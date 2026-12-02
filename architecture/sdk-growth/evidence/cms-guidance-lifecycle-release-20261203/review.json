@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "kind": "consumer-module-standard-publication-review",
+  "previous": {
+    "commit": "16d096d23d4a0232c4eab46520d42153baa4e338",
+    "gitBlob": "12ccc2fa8a6f267d1008bc6fec64a055923d7f78",
+    "sha256": "ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7"
+  },
+  "current": {
+    "commit": "cc90c715ef4ebc0284fb61f37ffab0a1e7565f80",
+    "gitBlob": "daa5695bc70bf257721595b936d96f0e9fa54d3c",
+    "sha256": "c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3"
+  },
+  "deltaSha256": "67036327af3a86b8b08dc176bfd22ec857c58b1f5e5626fbf77efd18a9787684",
+  "classification": "lifecycle-publication-boundary",
+  "review": "The delta changes publication guidance only; Host ownership and runtime contracts remain unchanged. SDK growth remains pending on hold; its selected development scope does not adopt dynamic lifecycle.",
+  "g1Activation": "hold",
+  "productAdoption": "unchanged"
+}

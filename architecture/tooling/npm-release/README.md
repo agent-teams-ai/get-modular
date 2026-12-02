@@ -2,8 +2,7 @@
 
 The owner authorized automatic publication and promotion of the public
 packages on 2026-10-20. `latest` is the intended tag for each package. The
-private lifecycle kernel stays excluded until its separate public admission.
-Once its exact leaf classification becomes public, the release inventory includes
+public lifecycle kernel is admitted by ADR-0045. The release inventory includes
 it, builds its archive and verifies the downloaded package in an isolated typed
 consumer before promotion. Package readiness remains a separate decision. This
 workflow changes release delivery;
@@ -79,8 +78,7 @@ publisher configuration or a provider-required bootstrap.
 
 For lifecycle-kernel, configure its Trusted Publisher only when the first
 qualified publication is ready: npm expires a newly configured publisher that
-does not complete its first successful publication within two days. The private
-candidate itself does not establish that readiness.
+does not complete its first successful publication within two days.
 
 For a new npm name, the provider requires package registration before a Trusted
 Publisher can be configured. Bootstrap only from the exact archive prepared by

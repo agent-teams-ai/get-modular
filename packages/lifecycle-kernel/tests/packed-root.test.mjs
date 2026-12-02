@@ -33,7 +33,8 @@ test("candidate archive exposes the full lifecycle semantics through its public 
     const manifest = JSON.parse(await readFile(join(installed, "package.json"), "utf8"));
     assert.deepEqual(Object.keys(manifest.exports), ["."]);
     assert.equal(manifest.type, "module");
-    assert.equal(manifest.private, true);
+    assert.equal(manifest.private, undefined);
+    assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
     await readFile(join(installed, "dist/index.js"));
     await readFile(join(installed, "dist/index.d.ts"));
     await writeFile(join(temporary, "consumer/package.json"), '{"type":"module"}\n');
