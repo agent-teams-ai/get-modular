@@ -135,7 +135,7 @@
       },
       {
         "id": "lifecycle-generation-and-lease",
-        "authority": "docs/decisions/0029-admit-an-optional-lifecycle-kernel-candidate.md"
+        "authority": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md"
       },
       {
         "id": "module-resource-scopes",
