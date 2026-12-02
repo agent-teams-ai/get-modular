@@ -61,7 +61,7 @@ export async function registryArchive(url: string, options: {
 } = {}): Promise<Buffer> {
   const request = options.request ?? fetch; const pause = options.pause ?? setTimeout;
   const maximum = 16 * 1024 * 1024;
-  const match = /^https:\/\/registry\.npmjs\.org\/@get-modular\/([a-z]+)\/-\/([a-z]+)-((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\.tgz$/u.exec(url);
+  const match = /^https:\/\/registry\.npmjs\.org\/@get-modular\/([a-z]+(?:-[a-z]+)*)\/-\/([a-z]+(?:-[a-z]+)*)-((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\.tgz$/u.exec(url);
   assert(match && match[1] === match[2] && packageIds.some(id => id === match[1]), "release.registry-archive-url");
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let response: Response;
