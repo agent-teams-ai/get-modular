@@ -125,7 +125,8 @@ Do not introduce a generic lifecycle manager for passive construction.
 ### Optional dynamic Host lifecycle candidate
 
 [ADR-0029](../decisions/0029-admit-an-optional-lifecycle-kernel-candidate.md)
-admits `@get-modular/lifecycle-kernel` only as a candidate shared policy package.
+defines the optional shared policy kernel. [ADR-0045](../decisions/0045-admit-public-lifecycle-kernel-releases.md)
+admits its qualified public release while keeping G1 and product adoption separate.
 The Host still owns trusted artifact admission, literal imports, grants,
 product generation IDs, readiness, routing, async work, resource handles,
 cleanup and recovery. Core/Assembly do not import the kernel. This does not
@@ -145,8 +146,8 @@ An observer timeout never releases held work or proves physical disposal.
 Record source SHA, exact package/archive hashes, this standard's full-document
 SHA-256 and retained copy, TEST/production classification and real rejecting
 commands in the consumer profile. A synthetic TEST Host can demonstrate these
-races but cannot establish production adoption or G1 public qualification.
-Until those gates and a product's local adoption decision pass, classify the
+races but cannot establish production adoption or G1 qualification.
+Until the product's local adoption decision and evidence pass, classify the
 dynamic boundary as pending. Retained consumers that initiate **new** calls
 after owner retirement are outside the first kernel contract; supporting them
 requires a successor decision, separate evidence and product policy rather
