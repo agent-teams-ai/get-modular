@@ -17,9 +17,9 @@ export async function sourcePackages(root: string): Promise<SourcePackages> {
   for (const id of packageIds) {
     const manifest = record(json(await readFile(join(root, "packages", id, "package.json"), "utf8")));
     assert.notEqual(manifest.private, true, "release.private-package");
-    if (id === "effect") {
+    if (id === "effect" || id === "lifecycle-kernel") {
       const leaf = LEAF_PACKAGES.find(row => row.id === id);
-      assert(leaf?.root === "packages/effect" && leaf.name === "@get-modular/effect" && leaf.publication === PUBLIC
+      assert(leaf?.root === `packages/${id}` && leaf.name === `@get-modular/${id}` && leaf.publication === PUBLIC
         && manifest.private === undefined, "release.unclassified-public-package");
     }
     assert.equal(manifest.name, `@get-modular/${id}`, "release.package-name");

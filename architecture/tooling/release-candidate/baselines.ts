@@ -10,6 +10,7 @@ import type { PreparedRelease } from "./host.ts";
 import { assertCustody, custody, execute, git, hash, identity, record, snapshot, treeDigest, type SourceTree } from "./io.ts";
 import { RELEASE_POLICY_DECISION } from "../../checks/assembly-admission.mjs";
 import { assertReleasePolicyAuthority, assertMetadataAuthority, metadataDecision } from "./metadata-authority.ts";
+import { packageIds } from "../npm-release/policy.ts";
 
 export const baselinePaths = ["architecture/public-api/core.json", "architecture/public-api/assembly.json"] as const;
 const configPath = "architecture/foundation/public-api-compatibility.yaml";
@@ -18,8 +19,7 @@ const admittedMetadataCohort = [
   ["@get-modular/conformance", "0.5.0", "0.5.1", "patch"],
   ["@get-modular/core", "0.7.0", "0.7.1", "patch"],
 ] as const;
-const publicNames = ["assembly", "conformance", "core", "effect", "observation", "resources"]
-  .map(id => `@get-modular/${id}`);
+const publicNames = packageIds.map(id => `@get-modular/${id}`);
 const firstEffectCohort = [
   ["@get-modular/assembly", "0.7.1", "0.8.0", "minor"],
   ["@get-modular/conformance", "0.5.1", "0.5.2", "patch"],

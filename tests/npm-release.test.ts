@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -11,7 +11,7 @@ import test from "node:test";
 import { parse } from "yaml";
 import {
   archiveHashes, assertArchive, assertQualifiedCi, assertRegistryReceipt, assertRetainedBuildInputs, expectedCiJobNames,
-  json, manifestFrom, packageIds, record, repository, requiresRelease, retainedBuildPaths, retainedPackage, retainedSource, type ReleaseManifest,
+  json, manifestFrom, packageIds, record, releasePackageIds, repository, requiresRelease, retainedBuildPaths, retainedPackage, retainedSource, type ReleaseManifest,
 } from "../architecture/tooling/npm-release/policy.ts";
 
 import { registryArchive, registryIdentity, registryVersion } from "../architecture/tooling/npm-release/registry.ts";
@@ -36,6 +36,66 @@ function manifest(): ReleaseManifest {
     name: `@get-modular/${id}`, version: "1.2.3", file: `get-modular-${id}-1.2.3.tgz`, ...archiveHashes(Buffer.from(id)),
   })) };
 }
+
+test("lifecycle enters the release inventory only after its exact leaf is public", () => {
+  const candidate = { id: "lifecycle-kernel", name: "@get-modular/lifecycle-kernel",
+    root: "packages/lifecycle-kernel", publication: "private-candidate" as const };
+  assert(!releasePackageIds([candidate]).includes("lifecycle-kernel"));
+  assert(releasePackageIds([{ ...candidate, publication: "public" }]).includes("lifecycle-kernel"));
+  assert.throws(() => releasePackageIds([]), /release.lifecycle-classification/u);
+  assert.throws(() => releasePackageIds([candidate, candidate]), /release.lifecycle-classification/u);
+  assert.throws(() => releasePackageIds([{ ...candidate, name: "@foreign/lifecycle-kernel", publication: "public" }]), /release.lifecycle-name/u);
+  assert.throws(() => releasePackageIds([{ ...candidate, root: "packages/other", publication: "public" }]), /release.lifecycle-root/u);
+});
+
+test("admitted lifecycle source is inventoried and accepted in the release manifest", () => {
+  const root = mkdtempSync(join(tmpdir(), "lifecycle-release-admission-TEST-"));
+  try {
+    for (const path of ["architecture/tooling/npm-release/policy.ts", "architecture/tooling/npm-release/source-packages.ts", "architecture/tooling/npm-release/registry.ts",
+      "architecture/checks/leaf-packages.ts"]) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      let sourceText = readFileSync(path, "utf8");
+      if (path.endsWith("leaf-packages.ts")) {
+        const before = 'id: "lifecycle-kernel",';
+        assert.equal(sourceText.split(before).length, 2);
+        sourceText = sourceText.replace("publication: PRIVATE_CANDIDATE,", "publication: PUBLIC,");
+      }
+      writeFileSync(join(root, path), sourceText);
+    }
+    mkdirSync(join(root, "node_modules"));
+    cpSync(resolve("node_modules/yaml"), join(root, "node_modules/yaml"), { recursive: true, dereference: true });
+    const ids = ["core", "assembly", "resources", "conformance", "observation", "effect", "lifecycle-kernel"];
+    for (const id of ids) {
+      const dir = join(root, "packages", id); mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: `@get-modular/${id}`,
+        version: id === "core" || id === "assembly" ? "0.8.0" : "0.1.0" }));
+    }
+    git(root, "init", "--quiet");
+    git(root, "add", "packages");
+    const settings = ["-c", "user.name=iliya", "-c", "user.email=iliyazelenkog@gmail.com"];
+    for (const role of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) {
+      assert.match(git(root, ...settings, "var", role), /^iliya <iliyazelenkog@gmail\.com> \d+ [+-]\d{4}\n$/u);
+    }
+    git(root, ...settings, "commit", "--quiet", "-m", "test(release): create lifecycle admission fixture");
+    const program = `
+      import assert from 'node:assert/strict';
+      import { sourcePackages } from './architecture/tooling/npm-release/source-packages.ts';
+      import { archiveHashes, manifestFrom, repository } from './architecture/tooling/npm-release/policy.ts';
+      import { registryArchive } from './architecture/tooling/npm-release/registry.ts';
+      const source = 'a'.repeat(40);
+      const inventory = await sourcePackages(process.cwd());
+      assert.equal(inventory.pendingAdmission, false);
+      assert(inventory.packages.some(item => item.name === '@get-modular/lifecycle-kernel'));
+      const packages = inventory.packages.map(item => ({name:item.name, version:item.version,
+        file:'get-modular-' + item.id + '-' + item.version + '.tgz', ...archiveHashes(Buffer.from(item.id))}));
+      assert.equal(manifestFrom({schemaVersion:1, repository, source, packages}, source).packages.length, 7);
+      const url = 'https://registry.npmjs.org/@get-modular/lifecycle-kernel/-/lifecycle-kernel-0.1.0.tgz';
+      assert.equal((await registryArchive(url, {request: async () => new Response('archive')})).toString(), 'archive');
+      await assert.rejects(registryArchive(url.replace('/-/lifecycle-kernel-', '/-/other-')), /release.registry-archive-url/);
+    `;
+    execFileSync(process.execPath, ["--input-type=module", "--eval", program], { cwd: root, stdio: "pipe" });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 
 test("release qualification requires the complete actual CI matrix and successful exact-source jobs", () => {
   const independentNames = ["ubuntu-24.04", "macos-15", "windows-2025"].flatMap(host =>
@@ -330,9 +390,12 @@ test("source inventory defers the Effect candidate and admits only a coordinated
   };
   const candidate = { name: "@get-modular/effect", version: "0.0.0" };
   try {
-    writeManifest("lifecycle-kernel", { name: "@get-modular/lifecycle-kernel", version: "0.0.0", private: true });
+    const lifecyclePublic = packageIds.includes("lifecycle-kernel");
+    writeManifest("lifecycle-kernel", { name: "@get-modular/lifecycle-kernel", version: "0.1.0",
+      ...(lifecyclePublic ? {} : { private: true }) });
     writeManifest("effect", candidate);
-    git(subject.root, "add", "--force", "packages/effect/package.json");
+    git(subject.root, "add", "--force", "packages/effect/package.json",
+      ...(lifecyclePublic ? ["packages/lifecycle-kernel/package.json"] : []));
     const settings = ["-c", "user.name=iliya", "-c", "user.email=iliyazelenkog@gmail.com"];
     for (const role of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) assert.match(git(subject.root, ...settings, "var", role), /^iliya <iliyazelenkog@gmail\.com> \d+ [+-]\d{4}\n$/u);
     git(subject.root, ...settings, "commit", "--quiet", "-m", "test(release): add effect fixture");

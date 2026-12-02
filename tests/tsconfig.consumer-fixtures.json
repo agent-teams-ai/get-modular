@@ -9,6 +9,7 @@
     "qualification/consumer-fixtures/source/installed.ts",
     "qualification/consumer-fixtures/source/policy.ts",
     "npm-release-consumer.ts",
+    "../packages/lifecycle-kernel/tests/installed-release.ts",
     "../packages/core/tests/qualification/runtime-primitives.test.ts"
   ],
   "include": []
