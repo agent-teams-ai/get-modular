@@ -324,7 +324,7 @@ commands to Bun; the owning SDK evidence migration is retained unchanged.
 The earlier review observations above remain historical. SDK activation remains
 on HOLD. This tooling integration changes no production composition boundary.
 
-The current reviewed standard is now source checkpoint
+The preceding reviewed standard was source checkpoint
 `16d096d23d4a0232c4eab46520d42153baa4e338`, Git blob
 `12ccc2fa8a6f267d1008bc6fec64a055923d7f78`, SHA-256
 `ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7`.
@@ -335,6 +335,12 @@ Effect reviews, their exact deltas and all earlier reviews remain authenticated
 by the SDK guidance owner. Ordinary Promise ownership remains intact. This
 source-candidate pin does not claim registry publication, production adoption
 or SDK activation.
+
+The current lifecycle-publication successor is source checkpoint
+`cc90c715ef4ebc0284fb61f37ffab0a1e7565f80`, Git blob
+`daa5695bc70bf257721595b936d96f0e9fa54d3c`, SHA-256
+`c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3`.
+Its retained review keeps G1 and product adoption separate from release.
 
 ## Coordinated metadata patch
 

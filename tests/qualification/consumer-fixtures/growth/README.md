@@ -495,9 +495,9 @@ The full snapshot, both raw deltas and exact prior SDK/source reviews are retain
 as non-authoritative evidence in
 `architecture/sdk-growth/evidence/cms-guidance-drain-bun-20261022/`.
 
-### Current source guidance review for external subscriptions
+### Previous source guidance review for external subscriptions
 
-Current `source.ts` and the SDK review pin source checkpoint
+The preceding `source.ts` and SDK review pinned source checkpoint
 `16d096d23d4a0232c4eab46520d42153baa4e338`, CMS blob
 `12ccc2fa8a6f267d1008bc6fec64a055923d7f78`, SHA-256
 `ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7`.
@@ -513,3 +513,13 @@ Resources or Observation lifecycle; historical measurements do not qualify the
 new source bytes. Current-source qualification remains pending and SDK
 activation remains HOLD with the same four external blockers. Preparation,
 native Effect, descriptor, drain, Bun and P0 custody stays intact.
+
+### Current lifecycle publication guidance review
+
+The current source checkpoint is `cc90c715ef4ebc0284fb61f37ffab0a1e7565f80`,
+CMS blob `daa5695bc70bf257721595b936d96f0e9fa54d3c`, SHA-256
+`c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3`.
+The retained publication review and exact delta are in
+`architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/`.
+They do not change this flat fixture's composition or establish product adoption.
+G1 remains on HOLD and current-source qualification remains pending.
