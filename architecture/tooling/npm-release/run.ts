@@ -191,7 +191,9 @@ async function verify(original: string, registry: string): Promise<void> {
     assert.equal(effectFixture.split(localCarrier).length, 2, "release.effect-fixture-carrier");
     await writeFile(join(consumer, "effect-consumer.ts"), effectFixture.replace(localCarrier, 'from "@get-modular/effect"'));
     if (manifest.packages.some(entry => entry.name === "@get-modular/lifecycle-kernel")) {
-      await copyFile(join(root, "tests/lifecycle-release-consumer.ts"), join(consumer, "lifecycle-consumer.ts"));
+      const lifecycleFixture = await readFile(join(root, "packages/lifecycle-kernel/tests/installed-release.ts"), "utf8");
+      assert.equal(lifecycleFixture.split(localCarrier).length, 2, "release.lifecycle-fixture-carrier");
+      await writeFile(join(consumer, "lifecycle-consumer.ts"), lifecycleFixture.replace(localCarrier, 'from "@get-modular/lifecycle-kernel"'));
       run(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "--strict", "--skipLibCheck", "false",
         "--target", "ES2024", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--noEmit", "lifecycle-consumer.ts"], consumer);
       run(process.execPath, ["lifecycle-consumer.ts"], consumer);

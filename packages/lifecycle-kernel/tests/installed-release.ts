@@ -1,5 +1,5 @@
 // Installed from the downloaded registry archive, outside the source workspace.
-import { createLifecycleKernel } from "@get-modular/lifecycle-kernel";
+import { createLifecycleKernel } from "../dist/index.js";
 
 const kernel = createLifecycleKernel();
 const generation = kernel.stage();
