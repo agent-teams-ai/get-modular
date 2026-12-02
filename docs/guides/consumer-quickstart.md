@@ -291,6 +291,37 @@ They do not introduce another standard or qualify a new runtime scope.
 | Hide a capability/token mismatch behind `any` or a double cast | Correct the declaration, factory or binding; preserve rejecting type fixtures. |
 | Treat a green library suite as consumer adoption | Retain the consumer's own pin, wiring oracle and blocking positive/rejecting checks for its actual scope. |
 
+## Independently built module and plugin contracts
+
+The current [package and contract rules](../architecture/common-assembly.md#module-packages-and-contracts)
+use the same capability revision for a provider and its consumers. A provider
+implementation can have its own release without changing that contract; a
+different implementation version is not itself a capability-revision mismatch.
+Changing a published value type, including an additive change, raises the
+revision. Core rejects a mismatched binding before construction.
+
+The owner deferred the existing [contract revision-window plan](../../research/contract-evolution-2026-10/README.md)
+until separately built plugins appear. Revisit it when the assigned plugin
+profile needs an old independently built consumer to keep working across a
+contract revision. Its original 0.4.0 release numbers, source observations and
+prototype results remain historical; re-read its briefs' verification steps
+against the actual current source and accepted consumer pins. The package pair
+in this guide remains 0.8.0.
+
+For that decision, the contract owner records one useful compatibility promise,
+the supported provider/consumer revisions and their behavior: defaults, errors,
+cancellation, ordering and resource ownership where applicable. Reuse existing
+conformance and packed-consumer fixtures to exercise an old consumer without
+rebuilding it, a separately built provider that preserves the promise, and an
+incompatible binding that is refused before factory effects. Record the exact
+packages and runtime cohort as evidence. Type compatibility alone does not
+establish the behavioral promise.
+
+Keep composition compatibility with GM, artifact selection with EF and actual
+operation/adoption with the Host and LMU. Use the existing decision route before
+implementing revision windows; a plugin planner does not select a new GM wire
+contract. Ordinary exact-revision composition continues under the current CMS.
+
 ## Runtime expectations
 
 Assembly constructs a selected graph; it does not provide plugin activation or
