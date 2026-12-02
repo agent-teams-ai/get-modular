@@ -147,7 +147,7 @@ Record source SHA, exact package/archive hashes, this standard's full-document
 SHA-256 and retained copy, TEST/production classification and real rejecting
 commands in the consumer profile. A synthetic TEST Host can demonstrate these
 races but cannot establish production adoption or G1 qualification.
-Until the product's local adoption decision and evidence pass, classify the
+Until G1 qualification and the product's local adoption decision pass, classify the
 dynamic boundary as pending. Retained consumers that initiate **new** calls
 after owner retirement are outside the first kernel contract; supporting them
 requires a successor decision, separate evidence and product policy rather
