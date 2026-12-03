@@ -95,3 +95,9 @@ resource policy is the single profile described in the current contract.
 - [V1 contract council and resource profile](qualification/v1-contract-council-and-resource-profile.md)
 
 - [GM-02 API evidence erratum](qualification/gm02-api-erratum.md)
+
+## Paradev implementation reference (2026-12-02; advisory)
+
+[Central source-pinned research dossier](https://github.com/agent-teams-ai/engineering-research/blob/bac02d07ee3bce3a0b4b2efd318ce0510c9597e7/docs/competitors/competitor-watchlist.md#paradev-targeted-source-audit-2026-12-02) (PD-14/15). Study shared libraries, narrow agent-drivable interfaces and pragmatic monorepo/package boundaries against the existing composition model. These examples do not establish independent module lifecycle, portable composition or dynamic-update qualification.
+
+Reference only: inspected source and documented claims, no executed competitor benchmark or adoption. Reconcile current owner evidence, existing contracts and counterexamples before considering a change; no new implementation is authorized by this link.
