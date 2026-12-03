@@ -5,6 +5,15 @@ Hosts. It records admission and retention for one JavaScript execution agent. It
 does not load executables, grant permissions, run callbacks, supervise async work,
 or dispose resources.
 
+Install the package from npm:
+
+```sh
+npm install @get-modular/lifecycle-kernel
+```
+
+The package requires Node.js 24.18 or later in the 24.x line, or 26.10 or
+later in the 26.x line.
+
 For a resource already owned by a Host, retain its record across async work and
 cleanup failure. Acquisition with an unknown outcome needs its own retained
 attempt owner before this example begins.
