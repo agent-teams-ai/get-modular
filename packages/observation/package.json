@@ -1,6 +1,6 @@
 {
   "name": "@get-modular/observation",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "State with one writer, read-only facets and subscriptions owned by the subscriber's resource scope.",
   "publishConfig": {
     "access": "public",

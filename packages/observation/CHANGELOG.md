@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+### Patch Changes
+
+- 63ff653: Publish the current package guides and qualification metadata with new versions.
+- Updated dependencies [63ff653]
+  - @get-modular/resources@0.2.3
+
 ## 0.2.1
 
 ### Patch Changes
