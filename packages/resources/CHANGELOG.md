@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### Patch Changes
+
+- 63ff653: Publish the current package guides and qualification metadata with new versions.
+
 ## 0.2.2
 
 ### Patch Changes
