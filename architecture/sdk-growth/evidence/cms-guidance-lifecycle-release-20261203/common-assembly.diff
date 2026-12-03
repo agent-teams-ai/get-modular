@@ -1,0 +1,11 @@
+--- previous/common-assembly.md
++++ current/common-assembly.md
+@@ -128 +128,2 @@
+-admits `@get-modular/lifecycle-kernel` only as a candidate shared policy package.
++defines the optional shared policy kernel. [ADR-0045](../decisions/0045-admit-public-lifecycle-kernel-releases.md)
++admits its qualified public release while keeping G1 and product adoption separate.
+@@ -148,2 +149,2 @@
+-races but cannot establish production adoption or G1 public qualification.
+-Until those gates and a product's local adoption decision pass, classify the
++races but cannot establish production adoption or G1 qualification.
++Until G1 qualification and the product's local adoption decision pass, classify the

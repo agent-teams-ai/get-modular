@@ -201,6 +201,11 @@
       "id": "ADR-0044",
       "path": "docs/decisions/0044-admit-checked-public-release-automation-and-effect.md",
       "immutableDigest": "sha256:b20b22948285a90f914cd0e20d3ccda30e9bafa00db13787767726fd37e9e565"
+    },
+    {
+      "id": "ADR-0045",
+      "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md",
+      "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"
     }
   ]
 }

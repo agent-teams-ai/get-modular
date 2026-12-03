@@ -17,6 +17,8 @@ summary: Index of Get Modular architecture decisions.
 
 ## Accepted decisions
 
+- [ADR-0045: Admit public lifecycle kernel releases](0045-admit-public-lifecycle-kernel-releases.md)
+
 - [ADR-0044: Admit checked public release automation and Effect](0044-admit-checked-public-release-automation-and-effect.md)
 
 - [ADR-0043: Admit optional native Effect composition](0043-plan-optional-native-effect-composition.md)

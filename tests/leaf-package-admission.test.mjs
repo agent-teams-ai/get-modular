@@ -217,8 +217,8 @@ test("T95 T98 [P1] a synthetic two-entry row requires both exports and both sour
 // only way to change it and that edit has to change this pin too.
 test("the lifecycle-kernel row keeps its reviewed tests and command chain", () => {
   const kernel = leafPackageById("lifecycle-kernel");
-  assert.equal(kernel.publication, "private-candidate");
-  assert.equal(String(kernel.version), "/^0\\.1\\.0$/u");
+  assert.equal(kernel.publication, "public");
+  assert.equal(String(kernel.version), "/^0\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$/u");
   assert.deepEqual(kernel.requiredTests, [
     "packages/lifecycle-kernel/tests/kernel.test.mjs",
     "packages/lifecycle-kernel/tests/packed-root.test.mjs",
@@ -378,7 +378,8 @@ test("the table rejects peers that are not Core, Assembly or an earlier public r
   for (const [label, rows] of [
     ["a peer on a private candidate", [...LEAF_PACKAGES, { ...exampleLeaf, peers: ["@get-modular/core"] }]],
     ["a peer on a later row", [...LEAF_PACKAGES, later, laterRow]],
-    ["a peer on a private earlier row", [...LEAF_PACKAGES, { ...examplePeer, peers: ["@get-modular/lifecycle-kernel"] }]],
+    ["a peer on a private earlier row", [...LEAF_PACKAGES.map(leaf => leaf.id === "lifecycle-kernel"
+      ? { ...leaf, publication: "private-candidate" } : leaf), { ...examplePeer, peers: ["@get-modular/lifecycle-kernel"] }]],
     ["an unknown peer", [...LEAF_PACKAGES, { ...examplePeer, peers: ["@get-modular/unknown"] }]],
     ["a peer on itself", [...LEAF_PACKAGES, { ...examplePeer, peers: [examplePeer.name] }]],
     ["a foreign peer", [...LEAF_PACKAGES, { ...examplePeer, peers: ["@example/other"] }]],

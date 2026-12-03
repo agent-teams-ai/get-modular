@@ -1,11 +1,14 @@
 {
   "name": "@get-modular/lifecycle-kernel",
   "version": "0.1.0",
-  "private": true,
   "description": "Pure executable generation and lease bookkeeping for product Hosts.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "engines": {
     "node": ">=24.18.0 <25 || >=26.10.0 <27"
   },
