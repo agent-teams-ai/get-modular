@@ -1,6 +1,6 @@
 # @get-modular/lifecycle-kernel
 
-An optional, synchronous generation and lease bookkeeping candidate for product
+An optional, synchronous generation and lease bookkeeping package for product
 Hosts. It records admission and retention for one JavaScript execution agent. It
 does not load executables, grant permissions, run callbacks, supervise async work,
 or dispose resources.
@@ -58,6 +58,9 @@ bookkeeping; the Host calls it after separately proving physical cleanup.
 Snapshots contain frozen, detached counts and phase facts. A token is valid only
 in the kernel instance that issued it.
 
-This candidate has no release or product adoption claim. The Host owns artifact
+Package publication does not imply product adoption. The Host owns artifact
 trust, authorization, readiness, routing, effects, cleanup, recovery and the
 meaning of a public `released` outcome.
+
+<!-- cspell:ignore iliya -->
+Copyright 2026 iliya. Licensed under the Apache License, Version 2.0.

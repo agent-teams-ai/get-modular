@@ -59,7 +59,7 @@ consume both.
   ownership. Core and ordinary Assembly need no Effect installation. The package
   README records its qualified peer and installation requirements.
 - [`@get-modular/lifecycle-kernel`](packages/lifecycle-kernel/README.md) is an
-  unreleased candidate for a dynamic Host that must revoke old generations
+  optional mechanism for a dynamic Host that must revoke old generations
   while retaining calls or resources across async work and cleanup. The Host
   still owns plugin admission, effects, physical cleanup, and recovery. Use it
   only for an explicitly adopted dynamic scope; ordinary static composition and

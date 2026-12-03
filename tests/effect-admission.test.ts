@@ -43,9 +43,8 @@ test("registry peer admission rejects ranges, tags, prereleases and workspace id
       /LEAF_PACKAGE_TABLE_INVALID: effect: externalPeers$/u);
   }
   const privateLeaf = leafPackageById("lifecycle-kernel");
-  assert.equal(privateLeaf.publication, PRIVATE_CANDIDATE);
   assert.throws(() => assertLeafPackageTable(LEAF_PACKAGES.map(leaf => leaf.id === privateLeaf.id
-    ? { ...leaf, externalPeers: { effect: "4.1.4" } } : leaf)),
+    ? { ...leaf, publication: PRIVATE_CANDIDATE, externalPeers: { effect: "4.1.4" } } : leaf)),
   /LEAF_PACKAGE_TABLE_INVALID: lifecycle-kernel: externalPeers$/u);
 });
 

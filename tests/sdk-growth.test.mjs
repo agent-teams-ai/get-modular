@@ -200,7 +200,7 @@ test("CMS guidance authenticates migrated inputs without promoting pending adopt
   await t.test("subscription custody guidance cannot claim a new composition contract", () => rejectCms(model => {
     model.cmsReview.delta.changesGetModularCompositionContract = true;
   }, /CMS delta review/u));
-  for (const field of ["cmsBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
+  for (const field of ["cmsBytes", "cmsPublicationBytes", "cmsPublicationDeltaBytes", "cmsPublicationReviewBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
     "cmsHistoricalDeltaBytes", "cmsP0ReviewBytes", "cms300eBytes", "cmsBunDeltaBytes", "cmsBunReviewBytes",
     "cmsGrowthPreviousBytes", "cmsGrowthDeltaBytes", "cmsGrowthReviewBytes",
     "cmsDrainPreviousBytes", "cmsDrainDeltaBytes", "cmsDrainReviewBytes", "cmsDrainGrowthPreviousBytes",
@@ -281,7 +281,8 @@ test("CMS evidence loading rejects absent current and historical inputs", async 
   }
   validateCmsGuidance(await loadSdkGrowthModel(root));
   const review = JSON.parse(await readFile("architecture/sdk-growth/evidence/consumer-module-standard.json", "utf8"));
-  for (const path of new Set([review.retainedEvidence.currentDocumentPath, review.retainedEvidence.previousDocumentPath, review.retainedEvidence.deltaPath,
+  for (const path of new Set([review.publicationReview.documentPath, review.publicationReview.deltaPath, review.publicationReview.reviewPath,
+    review.retainedEvidence.currentDocumentPath, review.retainedEvidence.previousDocumentPath, review.retainedEvidence.deltaPath,
     review.retainedEvidence.previousReviewPath, review.retainedEvidence.growthPreviousDocumentPath,
     review.retainedEvidence.growthDeltaPath, review.retainedEvidence.growthPreviousReviewPath,
     "architecture/sdk-growth/evidence/cms-guidance-bun-20261020/common-assembly.diff",

@@ -114,6 +114,7 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0042", "path": "docs/decisions/0042-admit-the-coordinated-0-7-1-metadata-release.md", "immutableDigest": "sha256:1abf9f97ebe089f82c2183dc45a15f8528b09322184b6c19ecdc95df1dd0557f"},
     {"id": "ADR-0043", "path": "docs/decisions/0043-plan-optional-native-effect-composition.md", "immutableDigest": "sha256:765fae287d9e893618fb5a4b1259810281323c76a6f6aad1a1c5a93af4daa716"},
     {"id": "ADR-0044", "path": "docs/decisions/0044-admit-checked-public-release-automation-and-effect.md", "immutableDigest": "sha256:b20b22948285a90f914cd0e20d3ccda30e9bafa00db13787767726fd37e9e565"},
+    {"id": "ADR-0045", "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md", "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"},
   ]);
   const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", checkpoint.evidence.base,
     "docs/decisions"], { encoding: "utf8" }).trim().split("\n");
@@ -190,11 +191,13 @@ test("observations bind historical lock bytes, production importers and reviewed
   const historicalCms = execFileSync("git", ["show", `${checkpoint.evidence.base}:${cmsPath}`]);
   assert.equal(digest(historicalCms), checkpoint.evidence.cms.digest,
     "C0 retains the CMS bytes observed at its base");
-  // The reviewed subscription-custody clarification preserves the preparation
-  // envelope, ADR-0043, complete-map authoring and every historical C0 observation.
+  // Preserve the reviewed subscription-custody predecessor as well as the
+  // publication successor; neither promotes a historical C0 observation.
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-subscriptions-20261124/common-assembly.txt")),
+    "sha256:ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7");
   const currentCms = readFileSync(cmsPath);
   assert.equal(digest(currentCms),
-    "sha256:ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7",
+    "sha256:c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3",
     "the current CMS successor must match its separately reviewed bytes");
   // Package versions are observations at the evidence base; later releases move the working tree.
   for (const [name, version] of Object.entries(checkpoint.evidence.packages)) {

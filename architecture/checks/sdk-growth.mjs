@@ -22,6 +22,18 @@ const CMS_PATH = "architecture/sdk-growth/evidence/consumer-module-standard.json
 const FEASIBILITY_PATH = "architecture/sdk-growth/evidence/p0-feasibility.json";
 const ROOT_CLASSIFICATION_PATH = "architecture/sdk-growth/root-classification.json";
 const CMS_SHA256 = "ef5044eef1da7a01f3ca40323cd17d9f2597fc22b5abb905c7c77e5318b408d7";
+const PUBLICATION_CMS = Object.freeze({
+  commit: "cc90c715ef4ebc0284fb61f37ffab0a1e7565f80",
+  gitBlob: "daa5695bc70bf257721595b936d96f0e9fa54d3c",
+  sha256: "c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3",
+});
+const PUBLICATION_EVIDENCE = Object.freeze({
+  documentPath: "architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/common-assembly.txt",
+  deltaPath: "architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/common-assembly.diff",
+  deltaSha256: "67036327af3a86b8b08dc176bfd22ec857c58b1f5e5626fbf77efd18a9787684",
+  reviewPath: "architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/review.json",
+  reviewSha256: "661a2f78cf340ddf198ee2ab3105ad212f33c97f0b3e4a29cae86fe25e597522",
+});
 const NATIVE_CMS = Object.freeze({
   "commit": "49f09f5121ea6da544dd98f3c1cf7015e38c66cc",
   "gitBlob": "465c3645a8108205a2026c965e5ff1269f32e75e",
@@ -366,6 +378,9 @@ export async function loadSdkGrowthModel(root = process.cwd()) {
     cmsPreviousBytes: await readFile(join(root, CMS_EVIDENCE.previousDocumentPath)),
     cmsP0Bytes: await readFile(join(root, CMS_EVIDENCE.p0DocumentPath)),
     cmsSourceBytes: await readFile(join(root, "docs/architecture/common-assembly.md")),
+    cmsPublicationBytes: await readFile(join(root, PUBLICATION_EVIDENCE.documentPath)),
+    cmsPublicationDeltaBytes: await readFile(join(root, PUBLICATION_EVIDENCE.deltaPath)),
+    cmsPublicationReviewBytes: await readFile(join(root, PUBLICATION_EVIDENCE.reviewPath)),
     cmsDeltaBytes: await readFile(join(root, CMS_EVIDENCE.deltaPath)),
     cmsPreviousReviewBytes: await readFile(join(root, CMS_EVIDENCE.previousReviewPath)),
     cmsHistoricalDeltaBytes: await readFile(join(root, HISTORICAL_CMS_DELTA.path)),
@@ -508,11 +523,13 @@ export function validateCmsGuidance(model) {
     gitBlob: "7bf511f88d4f3547b107cad9ec85d54b009ed033",
     sha256: "e6cd8d26b4317bf5f94ddd22f6e36bf25e90548f72265d94808eaf20b947e553",
   }, "original CMS pin");
-  same(cms.acceptedCurrent, {
+  same(cms.previousAcceptedCurrent, {
     commit: "16d096d23d4a0232c4eab46520d42153baa4e338",
     gitBlob: "12ccc2fa8a6f267d1008bc6fec64a055923d7f78",
     sha256: CMS_SHA256,
-  }, "current CMS pin");
+  }, "previous accepted CMS pin");
+  same(cms.acceptedCurrent, PUBLICATION_CMS, "current CMS pin");
+  same(cms.publicationReview, PUBLICATION_EVIDENCE, "CMS publication review");
   same(cms.delta.fromAcceptedCurrent, PREPARATION_CMS, "previous CMS pin");
   same(cms.delta, CMS_DELTA, "CMS delta review");
   same(cms.authoringReview, CMS_AUTHORING_REVIEW, "CMS authoring contract review");
@@ -521,7 +538,8 @@ export function validateCmsGuidance(model) {
   same(cms.scopeReview, CMS_SCOPE_REVIEW, "CMS scope review");
   same(cms.growthScopeReview, GROWTH_CMS_SCOPE_REVIEW, "growth CMS scope review");
   for (const [bytes, pin, label] of [
-    [model.cmsBytes, cms.acceptedCurrent, "CMS document bytes"],
+    [model.cmsBytes, cms.previousAcceptedCurrent, "CMS document bytes"],
+    [model.cmsPublicationBytes, cms.acceptedCurrent, "CMS publication document bytes"],
     [model.cmsPreviousBytes, PREPARATION_CMS, "previous CMS document bytes"],
     [model.cmsPreparationPreviousBytes, NATIVE_CMS, "CMS preparation predecessor bytes"],
     [model.cmsPreparationGrowthPreviousBytes, NATIVE_CMS, "CMS preparation growth predecessor bytes"],
@@ -541,6 +559,15 @@ export function validateCmsGuidance(model) {
     if (createHash("sha256").update(bytes).digest("hex") !== pin.sha256
       || createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex") !== pin.gitBlob) fail(`${label} drifted`);
   }
+  if (createHash("sha256").update(model.cmsPublicationDeltaBytes).digest("hex") !== PUBLICATION_EVIDENCE.deltaSha256
+    || createHash("sha256").update(model.cmsPublicationReviewBytes).digest("hex") !== PUBLICATION_EVIDENCE.reviewSha256) {
+    fail("CMS publication review bytes drifted");
+  }
+  const publication = JSON.parse(model.cmsPublicationReviewBytes.toString("utf8"));
+  same(publication.previous, cms.previousAcceptedCurrent, "CMS publication previous pin");
+  same(publication.current, cms.acceptedCurrent, "CMS publication current pin");
+  if (publication.deltaSha256 !== PUBLICATION_EVIDENCE.deltaSha256 || publication.g1Activation !== "hold"
+    || publication.productAdoption !== "unchanged") fail("CMS publication review changed adoption");
   if (createHash("sha256").update(model.cmsDeltaBytes).digest("hex") !== CMS_EVIDENCE.deltaSha256
     || createHash("sha256").update(model.cmsPreviousReviewBytes).digest("hex") !== CMS_EVIDENCE.previousReviewSha256) {
     fail("CMS retained delta or previous review bytes drifted");
