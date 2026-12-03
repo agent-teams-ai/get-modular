@@ -1,5 +1,11 @@
 # @get-modular/effect
 
+## 0.1.2
+
+### Patch Changes
+
+- 63ff653: Publish the current package guides and qualification metadata with new versions.
+
 ## 0.1.1
 
 ### Patch Changes
