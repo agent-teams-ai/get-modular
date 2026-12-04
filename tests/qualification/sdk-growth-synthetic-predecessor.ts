@@ -12,7 +12,12 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 /** The legacy synthetic input is an active refusal, never a native predecessor. */
-export async function assertLegacyProvenanceRefusal(root: string, cli: string, foundationVersion: string, checkoutRoot: string): Promise<void> {
+export async function assertLegacyProvenanceRefusal(
+  root: string,
+  cli: string,
+  foundationVersion: string,
+  checkoutRoot: string,
+): Promise<void> {
   let result: unknown;
   try {
     result = { ...await execute(process.execPath, [cli, "check", "package.public-api-compatibility", "--consumer", root, "--format", "json"],
@@ -30,7 +35,11 @@ export async function assertLegacyProvenanceRefusal(root: string, cli: string, f
   if (reportedCode !== "UNEXPECTED_FAILURE" || failure.code !== 3) {
     let checkoutSha: string | undefined;
     try {
-      const { stdout } = await execute("git", ["rev-parse", "HEAD"], { cwd: checkoutRoot, timeout: 5_000, maxBuffer: 1024 });
+      const { stdout } = await execute("git", ["rev-parse", "HEAD"], {
+        cwd: checkoutRoot,
+        timeout: 5_000,
+        maxBuffer: 1024,
+      });
       if (stdout.trim() === process.env.SDK_GROWTH_CHECKOUT_SHA) checkoutSha = stdout.trim();
     } catch { /* Missing checkout identity suppresses the optional artifact. */ }
     await retainSdkGrowthFailure(failure, {
