@@ -257,7 +257,7 @@ acceptedBaselinePath: architecture/decisions/accepted-decisions.json
 
   // The old synthetic input remains a current refusal control. It is not
   // relabeled as a native observation or presented as historical publication.
-  await assertLegacyProvenanceRefusal(temporary, foundationCli, foundationManifest.version);
+  await assertLegacyProvenanceRefusal(temporary, foundationCli, foundationManifest.version, workspace);
   const nativePredecessor = await extractNativeSyntheticPredecessor(temporary,
     () => createPublicApiExtractor().extract(temporary, packagePolicy, "0.1.0"), extractorVersion);
   const nativePredecessorBytes = `${JSON.stringify(nativePredecessor, null, 2)}\n`;
