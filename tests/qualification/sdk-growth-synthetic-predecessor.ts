@@ -24,15 +24,22 @@ export async function assertLegacyProvenanceRefusal(
       { cwd: root, timeout: 120_000, maxBuffer: 8_000_000 }), code: 0 };
   } catch (error) { result = error; }
   const failure = record(result);
-  let reportedCode: unknown;
   try {
-    const report = record(JSON.parse(String(failure.stdout)));
-    const capabilities = report.capabilities;
-    if (Array.isArray(capabilities) && capabilities.length === 1) {
-      reportedCode = record(record(capabilities[0]).problem).code;
-    }
-  } catch { /* Malformed or absent output is itself worth retaining. */ }
-  if (reportedCode !== "UNEXPECTED_FAILURE" || failure.code !== 3) {
+    assert.equal(failure.code, 3, String(failure.stdout) + String.fromCharCode(10) + String(failure.stderr));
+    assert.equal(failure.signal, null);
+    assert.equal(failure.killed, false);
+    assert.equal(typeof failure.stdout, "string");
+    assert.deepEqual(JSON.parse(failure.stdout as string), {
+      reportSchemaVersion: 1, foundationVersion, coverage: "selected", outcome: "failed",
+      summary: { errors: 0, warnings: 0, infos: 0 }, capabilities: [{
+        capabilityId: "package.public-api-compatibility", capabilityConfigSchemaVersion: 2, diagnostics: [], outcome: "failed",
+        problem: { code: "UNEXPECTED_FAILURE", message: "An unexpected failure occurred.",
+          phase: "public-api-compatibility-execution", retryable: false },
+        summary: { errors: 0, warnings: 0, infos: 0 },
+      }],
+    });
+    await assert.rejects(readFile(join(root, "reports/sdk.json")), (error: unknown) => record(error).code === "ENOENT");
+  } catch (error) {
     let checkoutSha: string | undefined;
     try {
       const { stdout } = await execute("git", ["rev-parse", "HEAD"], {
@@ -48,21 +55,8 @@ export async function assertLegacyProvenanceRefusal(
       checkoutSha,
       producerVersion: foundationVersion,
     });
+    throw error;
   }
-  assert.equal(failure.code, 3, String(failure.stdout) + String.fromCharCode(10) + String(failure.stderr));
-  assert.equal(failure.signal, null);
-  assert.equal(failure.killed, false);
-  assert.equal(typeof failure.stdout, "string");
-  assert.deepEqual(JSON.parse(failure.stdout as string), {
-    reportSchemaVersion: 1, foundationVersion, coverage: "selected", outcome: "failed",
-    summary: { errors: 0, warnings: 0, infos: 0 }, capabilities: [{
-      capabilityId: "package.public-api-compatibility", capabilityConfigSchemaVersion: 2, diagnostics: [], outcome: "failed",
-      problem: { code: "UNEXPECTED_FAILURE", message: "An unexpected failure occurred.",
-        phase: "public-api-compatibility-execution", retryable: false },
-      summary: { errors: 0, warnings: 0, infos: 0 },
-    }],
-  });
-  await assert.rejects(readFile(join(root, "reports/sdk.json")), (error: unknown) => record(error).code === "ENOENT");
 }
 
 /** Observe a distinct real empty synthetic package with the installed native
