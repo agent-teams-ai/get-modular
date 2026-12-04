@@ -49,7 +49,7 @@ export async function assertLegacyProvenanceRefusal(
       producerVersion: foundationVersion,
     });
   }
-  assert.equal(failure.code, 3, String(failure.stdout) + "\\n" + String(failure.stderr));
+  assert.equal(failure.code, 3, String(failure.stdout) + String.fromCharCode(10) + String(failure.stderr));
   assert.equal(failure.signal, null);
   assert.equal(failure.killed, false);
   assert.equal(typeof failure.stdout, "string");
