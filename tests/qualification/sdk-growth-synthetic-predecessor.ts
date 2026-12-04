@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { retainSdkGrowthFailure } from "./sdk-growth-failure-retention.ts";
 
 const execute = promisify(execFile);
 function record(value: unknown): Record<string, unknown> {
@@ -11,14 +12,35 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 /** The legacy synthetic input is an active refusal, never a native predecessor. */
-export async function assertLegacyProvenanceRefusal(root: string, cli: string, foundationVersion: string): Promise<void> {
+export async function assertLegacyProvenanceRefusal(root: string, cli: string, foundationVersion: string, checkoutRoot: string): Promise<void> {
   let result: unknown;
   try {
     result = { ...await execute(process.execPath, [cli, "check", "package.public-api-compatibility", "--consumer", root, "--format", "json"],
       { cwd: root, timeout: 120_000, maxBuffer: 8_000_000 }), code: 0 };
   } catch (error) { result = error; }
   const failure = record(result);
-  assert.equal(failure.code, 3, `${String(failure.stdout)}\n${String(failure.stderr)}`);
+  let reportedCode: unknown;
+  try {
+    const report = record(JSON.parse(String(failure.stdout)));
+    const capabilities = report.capabilities;
+    if (Array.isArray(capabilities) && capabilities.length === 1) {
+      reportedCode = record(record(capabilities[0]).problem).code;
+    }
+  } catch { /* Malformed or absent output is itself worth retaining. */ }
+  if (reportedCode !== "UNEXPECTED_FAILURE" || failure.code !== 3) {
+    let checkoutSha: string | undefined;
+    try {
+      const { stdout } = await execute("git", ["rev-parse", "HEAD"], { cwd: checkoutRoot, timeout: 5_000, maxBuffer: 1024 });
+      if (stdout.trim() === process.env.SDK_GROWTH_CHECKOUT_SHA) checkoutSha = stdout.trim();
+    } catch { /* Missing checkout identity suppresses the optional artifact. */ }
+    await retainSdkGrowthFailure(failure, {
+      artifact: process.env.SDK_GROWTH_FAILURE_ARTIFACT,
+      directory: process.env.RUNNER_TEMP,
+      checkoutSha,
+      producerVersion: foundationVersion,
+    });
+  }
+  assert.equal(failure.code, 3, String(failure.stdout) + "\\n" + String(failure.stderr));
   assert.equal(failure.signal, null);
   assert.equal(failure.killed, false);
   assert.equal(typeof failure.stdout, "string");
