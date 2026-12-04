@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { retainSdkGrowthFailure } from "./sdk-growth-failure-retention.ts";
+import { assertLegacyProvenanceRefusal } from "./sdk-growth-synthetic-predecessor.ts";
 
 const execute = promisify(execFile);
 const sha = "8fc8242049442a6c8838146b92dc1cb029ff8280";
@@ -327,4 +328,66 @@ test("exclusive creation and invalid destinations preserve the primary assertion
       else await assert.rejects(bytes(directory), { code: "ENOENT" });
     });
   }
+});
+
+// Regression: the legacy refusal control must retain bounded evidence when its
+// structured report differs from the expected refusal, then preserve the failure.
+test("legacy refusal assertion failure is retained before the original assertion is rethrown", async () => {
+  await fixture(async directory => {
+    const root = join(directory, "fixture");
+    await mkdir(root);
+    const cli = join(root, "unexpected-report.mjs");
+    const expectedReport = {
+      reportSchemaVersion: 1,
+      foundationVersion: "3.0.0",
+      coverage: "selected",
+      outcome: "failed",
+      summary: { errors: 0, warnings: 0, infos: 0 },
+      capabilities: [{
+        capabilityId: "package.public-api-compatibility",
+        capabilityConfigSchemaVersion: 2,
+        diagnostics: [],
+        outcome: "failed",
+        problem: {
+          code: "UNEXPECTED_PROCESS_FAILURE",
+          message: "The process could not be started.",
+          phase: "public-api-compatibility-execution",
+          retryable: false,
+        },
+        summary: { errors: 0, warnings: 0, infos: 0 },
+      }],
+    };
+    await writeFile(cli,
+      `process.stdout.write(${JSON.stringify(JSON.stringify(expectedReport))}); process.exitCode = 3;\n`);
+    const checkoutRoot = resolve(import.meta.dirname, "../..");
+    const { stdout: checkoutSha } = await execute("git", ["rev-parse", "HEAD"], { cwd: checkoutRoot });
+    const artifact = join(directory, "sdk-growth-failure.json");
+    const keys = ["SDK_GROWTH_FAILURE_ARTIFACT", "SDK_GROWTH_CHECKOUT_SHA", "RUNNER_TEMP"] as const;
+    const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+    process.env.SDK_GROWTH_FAILURE_ARTIFACT = artifact;
+    process.env.SDK_GROWTH_CHECKOUT_SHA = checkoutSha.trim();
+    process.env.RUNNER_TEMP = directory;
+    try {
+      await assert.rejects(
+        assertLegacyProvenanceRefusal(root, cli, "3.0.0", checkoutRoot),
+        /deepStrictEqual|Expected values to be strictly deep-equal/u,
+      );
+      const retained = JSON.parse(await readFile(artifact, "utf8"));
+      assert.deepEqual(retained.publicCapability, {
+        outcome: "failed",
+        code: "UNEXPECTED_PROCESS_FAILURE",
+        retryable: false,
+      });
+      assert.equal(retained.checkoutSha, checkoutSha.trim());
+      assert.equal(retained.exit, 3);
+      assert.equal(retained.messageOmission, "producer-safety-not-admitted");
+      assert.equal(JSON.stringify(retained).includes("The process could not be started."), false);
+    } finally {
+      for (const key of keys) {
+        const value = previous[key];
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
 });
