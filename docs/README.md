@@ -10,6 +10,10 @@ summary: Canonical navigation for Get Modular architecture and evidence.
 
 ## Choose a task
 
+| Task | Start here |
+| --- | --- |
+| Author, extend or qualify the embedded SDK | [Universal SDK standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md), [local profile adoption](../README.md#universal-sdk-embedded-profile) |
+
 | Task | Start here | Owning contract or evidence |
 | --- | --- | --- |
 | Qualify a foundation before applications | [Foundation starting route](guides/consumer-quickstart.md#qualify-the-foundation-before-an-application) | [Representative fixtures](../tests/qualification/consumer-fixtures/README.md), [Consumer Module Standard](architecture/common-assembly.md#consumer-module-standard) and later consumer adoption |
