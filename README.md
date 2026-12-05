@@ -17,6 +17,24 @@ the waiting applications; a first product is not the library's proving ground.
 Keep feature behavior behind consumer-owned ports, with Get Modular in the
 outer composition adapter. Changing accepted consumer pins requires a reviewed migration.
 
+## Universal SDK Embedded profile
+
+Get Modular's Core, Assembly and optional libraries follow the **E — embedded
+library** profile in the [organization Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md).
+The product owner retains module declarations, composition semantics, package
+exports, lifecycle boundaries and release compatibility.
+
+The common engineering route is applied through the existing package
+scaffolding, source/quality checks, public API/release mechanisms and
+development-only conformance tooling. The existing `check` and packed SDK
+growth qualification routes remain authoritative. No network service IDL,
+generated RPC client, common product runtime or Foundation runtime import is
+introduced. `@get-modular/conformance` is author/Host development tooling, not
+a dependency required by ordinary application runtime.
+
+The standard does not replace Get Modular's own CMS, Core/Assembly contracts,
+independent Host evidence or target-specific plugin/LMU qualification.
+
 ## Work on Get Modular
 
 Bun 1.4.3 is the default repository manager and development-tool runtime.
