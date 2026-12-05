@@ -10,12 +10,9 @@ summary: Canonical navigation for Get Modular architecture and evidence.
 
 ## Choose a task
 
-| Task | Start here |
-| --- | --- |
-| Author, extend or qualify the embedded SDK | [Universal SDK standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md), [local profile adoption](../README.md#universal-sdk-embedded-profile) |
-
 | Task | Start here | Owning contract or evidence |
 | --- | --- | --- |
+| Author, extend or qualify the embedded SDK | [Universal SDK standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md), [local profile adoption](../README.md#universal-sdk-embedded-profile) | Get Modular's Core/Assembly public contracts and packed Host qualification |
 | Qualify a foundation before applications | [Foundation starting route](guides/consumer-quickstart.md#qualify-the-foundation-before-an-application) | [Representative fixtures](../tests/qualification/consumer-fixtures/README.md), [Consumer Module Standard](architecture/common-assembly.md#consumer-module-standard) and later consumer adoption |
 | Write or extract a headless feature | [Module authoring](guides/module-authoring.md), then [portable boundaries](guides/consumer-quickstart.md#portable-headless-boundaries) | [Feature layout](architecture/common-assembly.md#feature-layout-and-implementation-form) and [package contracts](architecture/common-assembly.md#module-packages-and-contracts) |
 | Plan independently built module or plugin compatibility | [Contract evolution entry](guides/consumer-quickstart.md#independently-built-module-and-plugin-contracts) | Current exact-revision rules in the CMS; the existing deferred revision-window plan supplies proposals and re-verification steps |
