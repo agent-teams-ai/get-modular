@@ -1,143 +1,21 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { chmod, cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test, { type TestContext } from "node:test";
+import {
+  createProductionFixture, fails, recoverColdConstruction, succeeds,
+} from "../qualification-support/support/production-construction.ts";
 
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
 const generated = "src/composition/generated/stage1.ts";
-const fixtureInputs = [
-  "package.json", "tsconfig.base.json",
-  "architecture/tooling/build-core.ts", "architecture/tooling/generate-core.ts", "architecture/tooling/typescript-build.ts",
-  "architecture/tooling/construction-witness-projection.ts",
-  "tests/qualification/support/construction-witness.ts",
-  "packages/core/tests/qualification-support/support/construction-witness.ts",
-  "packages/core/package.json", "packages/core/tsconfig.json",
-  "packages/core/tsconfig.typecheck.json", "packages/core/tsconfig.test.json",
-  "packages/core/tsconfig.stage0.json", "packages/core/tsconfig.seed.json",
-  "packages/core/src", "packages/core/self-composition",
-  "packages/core/tests/features/canonicalization/witness-variant",
-];
-
 async function fixture(t: TestContext) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-production-generation-")));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const path of fixtureInputs) {
-    await mkdir(dirname(join(directory, path)), { recursive: true });
-    await cp(join(repository, path), join(directory, path), { recursive: true });
-  }
-  // Includes the emitter's compiler and the independent witness's TypeScript
-  // scanner and canonicalize dependency. No fixture imports workspace Core.
-  await symlink(join(repository, "node_modules"), join(directory, "node_modules"),
-    process.platform === "win32" ? "junction" : "dir");
-  const core = join(directory, "packages/core");
-  await rm(join(core, "src/composition/generated"), { recursive: true, force: true });
-  const run = (args: readonly string[]) => spawnSync(process.execPath, args, {
-    cwd: directory, encoding: "utf8", timeout: 120_000, maxBuffer: 4_000_000,
-  });
-  const build = () => run(["architecture/tooling/build-core.ts"]);
-  const generate = () => run(["architecture/tooling/generate-core.ts"]);
-  const typecheck = () => run(["architecture/tooling/generate-core.ts", "--typecheck"]);
-  const put = async (path: string, text: string) => {
-    await mkdir(dirname(join(core, path)), { recursive: true });
-    await writeFile(join(core, path), text);
-  };
-  const absent = async () => {
-    for (const path of [generated, "dist/index.js", "dist/composition/generated/stage1.js"]) {
-      await assert.rejects(readFile(join(core, path)), { code: "ENOENT" });
-    }
-  };
-  const poison = async () => {
-    await put(generated, "invalid stale generated source !!!\n");
-    await put("dist/index.js", "export const stale = true;\n");
-    await put("dist-stage0/self-composition/stage0-entry.js", "throw new Error('stale seed');\n");
-  };
-  return { directory, core, run, build, generate, typecheck, put, absent, poison };
-}
-
-function succeeds(result: SpawnSyncReturns<string>): void {
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-}
-
-function fails(result: SpawnSyncReturns<string>, expected: RegExp): void {
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  assert.notEqual(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout + result.stderr, expected);
-}
-
-async function fileBytes(root: string, paths: readonly string[]): Promise<[string, Buffer][]> {
-  const files: [string, Buffer][] = [];
-  async function visit(path: string): Promise<void> {
-    const target = join(root, path);
-    if ((await stat(target)).isDirectory()) {
-      for (const name of (await readdir(target)).sort()) await visit(`${path}/${name}`);
-    } else {
-      files.push([path, await readFile(target)]);
-    }
-  }
-  for (const path of paths) await visit(path);
-  return files;
-}
-
-// Run this typed probe in a fresh process so recovery cannot reuse loaded ESM
-// namespaces. It observes the real production build through the existing witness.
-async function observeColdBuild(): Promise<void> {
-  const assert: typeof import("node:assert/strict") = (await import("node:assert/strict")).default;
-  const { readFile, realpath } = await import("node:fs/promises");
-  const { createRequire } = await import("node:module");
-  const { join } = await import("node:path");
-  const { pathToFileURL } = await import("node:url");
-  const root = process.cwd();
-  const core = join(root, "packages/core");
-  const buildRoot = join(core, "dist-stage0");
-  async function exported(path: string, name: string): Promise<unknown> {
-    const namespace: unknown = await import(pathToFileURL(join(root, path)).href);
-    assert.ok(typeof namespace === "object" && namespace !== null && Object.hasOwn(namespace, name));
-    const value: unknown = Reflect.get(namespace, name);
-    return value;
-  }
-  function invoke(value: unknown, args: readonly unknown[]): unknown {
-    assert.ok(typeof value === "function");
-    const result: unknown = Reflect.apply(value, undefined, args);
-    return result;
-  }
-  const seed = "packages/core/dist-stage0/self-composition/";
-  const direct = await exported(`${seed}stage0-entry.js`, "compileComposition");
-  const production = await exported("packages/core/dist/index.js", "compileComposition");
-  assert.notEqual(production, direct);
-  const input = {
-    declarations: await exported(`${seed}own-profile.js`, "ownDeclarations"),
-    profile: await exported(`${seed}own-profile.js`, "ownProfile"),
-  };
-  const p0 = await invoke(direct, [input]);
-  const p1 = await invoke(production, [input]);
-  assert.ok(typeof p0 === "object" && p0 !== null && "ok" in p0 && p0.ok === true && "plan" in p0);
-  assert.ok(typeof p1 === "object" && p1 !== null && "ok" in p1 && p1.ok === true && "plan" in p1);
-  assert.deepEqual(p1, p0);
-  const emit = await exported(`${seed}emit.js`, "emitComposition");
-  const allowlist = await exported(`${seed}allowlist.js`, "allowlist");
-  const w0 = invoke(emit, [p0, allowlist]);
-  const w1 = invoke(emit, [p1, allowlist]);
-  assert.equal(w0, await readFile(join(core, "src/composition/generated/stage1.ts"), "utf8"));
-  assert.equal(w1, w0);
-  const verify = await exported("tests/qualification/support/construction-witness.ts", "verifyConstruction");
-  const mapping = { packageRoot: core, buildRoot, allowlistPath: "self-composition/allowlist.ts" };
-  const directWitness = await invoke(verify, [{ ...mapping, compositionPath: "src/composition/stage0.ts", plan: p0.plan }]);
-  const generatedWitness = await invoke(verify, [{ ...mapping, compositionPath: "src/composition/generated/stage1.ts", plan: p1.plan }]);
-  assert.deepEqual(generatedWitness, directWitness);
-  const require = createRequire(join(root, "package.json"));
-  const compilerPath = await realpath(require.resolve("typescript/package.json"));
-  process.stdout.write(JSON.stringify({
-    p0, p1, w0, w1, directWitness, generatedWitness,
-    node: { executable: await realpath(process.execPath), version: process.version },
-    compiler: { path: compilerPath, metadata: await readFile(compilerPath, "utf8") },
-  }) + "\n");
+  return createProductionFixture(repository, directory);
 }
 
 async function bounded<T>(promise: Promise<T>, milliseconds: number, message: () => string): Promise<T> {
@@ -742,55 +620,7 @@ test("cold production executes generated M2 and retains direct qualification", a
 });
 
 test("two cold workspaces reproduce production after exact-input recovery", async t => {
-  const reference = await fixture(t);
-  const recovered = await fixture(t);
-  assert.notEqual(reference.directory, recovered.directory);
-  const stages = ["src/composition/generated", "dist", "dist-stage0", "dist-seed", "dist-test", "dist-qualification"];
-  async function assertCold(core: string): Promise<void> {
-    for (const path of stages) await assert.rejects(stat(join(core, path)), { code: "ENOENT" });
-    assert.equal((await readdir(core)).some(path => path.endsWith(".tsbuildinfo")), false);
-  }
-  async function removeStages(core: string): Promise<void> {
-    for (const path of stages) await rm(join(core, path), { recursive: true, force: true });
-    await assertCold(core);
-  }
-  function observe(f: typeof reference): unknown {
-    const result = f.run(["--input-type=module", "-e", `await (${observeColdBuild.toString()})();`]);
-    succeeds(result);
-    const value: unknown = JSON.parse(result.stdout);
-    return value;
-  }
-  await assertCold(reference.core);
-  await assertCold(recovered.core);
-  const originalInputs = await fileBytes(reference.directory, fixtureInputs);
-  assert.deepEqual(await fileBytes(recovered.directory, fixtureInputs), originalInputs);
-  succeeds(reference.build());
-  const expected = observe(reference);
-  const expectedClosure = await fileBytes(reference.core, ["dist"]);
-  // The second workspace cannot borrow the first workspace's compiled seed or
-  // generated output. Only the unchanged installed toolchain is shared.
-  await removeStages(reference.core);
-  assert.deepEqual(await fileBytes(reference.directory, fixtureInputs), originalInputs);
-  succeeds(recovered.build());
-  assert.deepEqual(observe(recovered), expected);
-  assert.deepEqual(await fileBytes(recovered.core, ["dist"]), expectedClosure);
-
-  const source = join(recovered.core, "src/index.ts");
-  const originalSource = await readFile(source);
-  const brokenSource = Buffer.concat([originalSource, Buffer.from('\nexport const broken: number = "wrong";\n')]);
-  await writeFile(source, brokenSource);
-  fails(recovered.build(), /TS2322/u);
-  await recovered.absent();
-  assert.deepEqual(await readFile(source), brokenSource, "failure must not silently restore authored input");
-
-  // Deliberate recovery restores the exact source bytes and discards every
-  // stage. No generated wiring or previous output is restored from a snapshot.
-  await writeFile(source, originalSource);
-  await removeStages(recovered.core);
-  assert.deepEqual(await fileBytes(recovered.directory, fixtureInputs), originalInputs);
-  succeeds(recovered.build());
-  assert.deepEqual(observe(recovered), expected);
-  assert.deepEqual(await fileBytes(recovered.core, ["dist"]), expectedClosure);
+  await recoverColdConstruction(await fixture(t), await fixture(t));
 });
 
 test("standalone typecheck prepares cold wiring and rejects unselected source", async t => {

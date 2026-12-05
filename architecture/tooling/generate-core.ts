@@ -96,6 +96,8 @@ async function inputs(snapshot: GitIndexSnapshot | undefined): Promise<string> {
     "architecture/tooling/construction-witness-projection.ts",
     "tests/qualification/support/construction-witness.ts",
     "packages/core/tests/qualification-support/support/construction-witness.ts",
+    "tests/qualification/support/production-construction.ts",
+    "packages/core/tests/qualification-support/support/production-construction.ts",
   ];
   if (snapshot) {
     // Installed packages retain the pinned-install trust assumption. Local
