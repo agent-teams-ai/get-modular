@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
+import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
+  verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
+import { productionFixtureInputs } from "./qualification/support/production-construction.ts";
 import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, admitManifest, prepareCases } from "./qualification/m3-retained-parity.mjs";
 
 // Transport completeness is separate from driver execution and release authority.
@@ -251,7 +254,9 @@ test("retained ordered-many fixture preserves the existing independently authore
 test("the collector imports retained joins without installed compiler or archive tooling", async t => {
   const root = await mkdtemp(join(tmpdir(), "gm-m3-collector-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs"]) {
+  for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts",
+    "support/production-construction.ts"]) {
+    await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));
   }
   await writeFile(join(root, "package.json"), '{"type":"module"}\n');
@@ -260,4 +265,158 @@ test("the collector imports retained joins without installed compiler or archive
   { cwd: root, encoding: "utf8" });
   assert.equal(run.error, undefined, run.stderr);
   assert.equal(run.status, 0, run.stderr);
+  const construction = spawnSync(process.execPath, ["--input-type=module", "-e",
+    `const namespace = await import(${JSON.stringify(pathToFileURL(join(root, "m3-retained-construction.ts")).href)}); if (typeof namespace.verifyRetainedConstructionJoin !== "function") throw new Error("missing construction join");`],
+  { cwd: root, encoding: "utf8" });
+  assert.equal(construction.error, undefined, construction.stderr);
+  assert.equal(construction.status, 0, construction.stderr);
+});
+
+// Synthetic transport records exercise the join, never stand in for an executed
+// plan, independent construction witness or retained production archive.
+function constructionFixtures() {
+  const content = Buffer.from("export {};\n"), wiring = "// generated transport fixture\n";
+  const fact = (path: string) => ({ path, bytes: content.length, sha256: sha256(content) });
+  const directories = new Map([
+    ["packages/core/src", "packages/core/src/index.ts"],
+    ["packages/core/self-composition", "packages/core/self-composition/own-profile.ts"],
+    ["packages/core/tests/features/canonicalization/witness-variant",
+      "packages/core/tests/features/canonicalization/witness-variant/index.ts"],
+  ]);
+  const entries = productionFixtureInputs.map(path => directories.get(path) ?? path).sort().map(fact);
+  const node = { path: resolve("/tools/node"), version: "v26.11.1", sha256: "c".repeat(64) };
+  const members = ["dist/composition/generated/stage1.js", "dist/index.js"].map(fact);
+  const subject = {
+    status: "prepared", claim: "not-claimed", packInvocations: 1,
+    input: { repositoryRoot: resolve("/source"), exactSourceSHA: expected.sourceCommit },
+    source: { commit: expected.sourceCommit, entries,
+      sha256: sha256(Buffer.from(`${JSON.stringify(entries, null, 2)}\n`)) },
+    node, generatedWiring: { path: "packages/core/src/composition/generated/stage1.ts",
+      bytes: Buffer.byteLength(wiring), sha256: sha256(Buffer.from(wiring)) },
+    archive: { path: resolve("/retained.tgz"), identity: expected.archiveIdentity },
+    inventory: members.map(({ path, bytes: size, sha256 }) => ({ path, size, sha256 })),
+  };
+  const plan = { ok: true, plan: { dependencyOrder: ["fixture"] }, digest: "transport-fixture" };
+  const witness = { tuples: [["fixture", 0, []]], digest: `sha256:${"d".repeat(64)}` };
+  const observation = {
+    p0: plan, p1: structuredClone(plan), w0: wiring, w1: wiring,
+    directWitness: witness, generatedWitness: structuredClone(witness),
+    node: { executable: node.path, version: node.version },
+    compiler: { path: resolve("/tools/typescript/package.json"),
+      metadata: '{"name":"typescript","version":"7.0.2"}' },
+  };
+  const command = { status: 0, signal: null as string | null, error: null as string | null, stdout: "", stderr: "" };
+  const result = {
+    status: "verified", purpose: "diagnostic", claim: "not-claimed", custody: "not-established", promotion: "none",
+    limitation: COLD_CONSTRUCTION_LIMITATION, sourceCommit: expected.sourceCommit, runnerCommit: expected.runnerCommit,
+    sourceSha256: subject.source.sha256, archiveIdentity: expected.archiveIdentity, node, inputs: entries,
+    rows: ["reference", "isolated", "recovered"].map(id => ({ id, build: { ...command },
+      probe: { ...command, stdout: bytes(observation).toString("utf8") },
+      observation: structuredClone(observation), outputs: structuredClone(members) })),
+    failure: { id: "broken-source", path: "packages/core/src/index.ts",
+      build: { ...command, status: 1, stdout: "fixture diagnostic TS2322" },
+      beforeSha256: sha256(content), brokenSha256: "e".repeat(64), restoredSha256: sha256(content) },
+    members,
+  };
+  return { subject, result, content };
+}
+type ConstructionFixture = ReturnType<typeof constructionFixtures>;
+function joinConstruction(subject: unknown, result: unknown) {
+  const subjectBytes = bytes(subject), resultBytes = bytes(result);
+  return verifyRetainedConstructionJoin(subjectBytes, resultBytes, { ...expected,
+    subjectSha256: sha256(subjectBytes), resultSha256: sha256(resultBytes) });
+}
+function rejectConstruction(mutate: (fixture: ConstructionFixture) => void, reason?: RegExp) {
+  const fixture = constructionFixtures();
+  mutate(fixture);
+  assert.throws(() => joinConstruction(fixture.subject, fixture.result), reason ?? /./u);
+}
+
+test("M3 joins cold P/W/construction and recovered emitted members to the same retained archive", () => {
+  const { subject, result } = constructionFixtures();
+  assert.deepEqual(joinConstruction(subject, result), result);
+  assert.match(result.limitation, /share the unchanged installed toolchain and inherited environment/u);
+  assert.match(result.limitation, /no network isolation, immutable dependency custody, conformance or promotion/u);
+  const subjectBytes = bytes(subject), resultBytes = bytes(result);
+  const anchored = { ...expected, subjectSha256: sha256(subjectBytes), resultSha256: sha256(resultBytes) };
+  assert.throws(() => verifyRetainedConstructionJoin(Buffer.concat([subjectBytes, Buffer.from(" ")]), resultBytes, anchored),
+    /pack subject binding/u);
+  assert.throws(() => verifyRetainedConstructionJoin(subjectBytes, Buffer.concat([resultBytes, Buffer.from(" ")]), anchored),
+    /construction result binding/u);
+  for (const patch of [{ sourceCommit: "e".repeat(40) }, { runnerCommit: "e".repeat(40) },
+    { archiveIdentity: { ...expected.archiveIdentity, sha256: "e".repeat(64) } }]) {
+    assert.throws(() => verifyRetainedConstructionJoin(subjectBytes, resultBytes, { ...anchored, ...patch }));
+  }
+  rejectConstruction(f => { f.subject.source.sha256 = sha256(bytes(f.subject.source.entries)); }, /pack source inventory binding/u);
+});
+
+test("M3 requires all three cold rows, complete selected inputs and matching actual probe output", () => {
+  for (let index = 0; index < 3; index += 1) {
+    rejectConstruction(f => { f.result.rows.splice(index, 1); }, /three cold construction rows/u);
+    rejectConstruction(f => { f.result.rows[index]!.probe.stdout = "{}"; }, /retained probe output/u);
+    rejectConstruction(f => { f.result.rows[index]!.build.status = 1; }, /successful construction child/u);
+    rejectConstruction(f => { f.result.rows[index]!.probe.signal = "SIGKILL"; }, /close naturally/u);
+    rejectConstruction(f => { f.result.rows[index]!.build.error = "spawn failed"; }, /must execute/u);
+  }
+  rejectConstruction(f => { f.result.rows.reverse(); }, /closed cold construction rows/u);
+  rejectConstruction(f => { f.result.rows[1] = structuredClone(f.result.rows[0]!); }, /closed cold construction rows/u);
+  rejectConstruction(f => { f.result.inputs = f.result.inputs.slice(1); }, /complete exact cold source inputs/u);
+  rejectConstruction(f => {
+    f.subject.source.entries = f.subject.source.entries.slice(1);
+    f.subject.source.sha256 = sha256(Buffer.from(`${JSON.stringify(f.subject.source.entries, null, 2)}\n`));
+    f.result.sourceSha256 = f.subject.source.sha256; f.result.inputs = f.subject.source.entries;
+  }, /every cold fixture input/u);
+});
+
+test("M3 rejects changed plans, wiring, witnesses, tools and equally substituted emitted inventories", () => {
+  const changes: ((f: ConstructionFixture["result"]["rows"][number]["observation"]) => void)[] = [
+    value => { value.p1.digest = "changed"; },
+    value => { value.w1 += "changed"; },
+    value => { value.w0 = value.w1 = "changed"; },
+    value => { value.generatedWitness.digest = `sha256:${"e".repeat(64)}`; },
+    value => { value.node.executable = resolve("/other/node"); },
+    value => { value.compiler.metadata = '{"name":"typescript","version":"6.0.0"}'; },
+  ];
+  for (const change of changes) rejectConstruction(f => {
+    for (const row of f.result.rows) {
+      change(row.observation); row.probe.stdout = bytes(row.observation).toString("utf8");
+    }
+  });
+  rejectConstruction(f => { f.result.node = { ...f.result.node, sha256: "e".repeat(64) }; }, /same construction executable bytes/u);
+  rejectConstruction(f => { for (const row of f.result.rows) row.outputs.pop(); }, /archived bytes equal cold emitted bytes/u);
+  rejectConstruction(f => {
+    for (const row of f.result.rows) row.outputs[0]!.sha256 = "e".repeat(64);
+  }, /archived bytes equal cold emitted bytes/u);
+  rejectConstruction(f => { f.result.members = f.result.members.slice(1); }, /complete archived production member inventory/u);
+  rejectConstruction(f => { Object.assign(f.result.rows[0]!.outputs[0]!, { trusted: true }); }, /closed emitted file observations/u);
+});
+
+test("M3 requires actual failed-source recovery and refuses custody or promotion claims", () => {
+  rejectConstruction(f => { f.result.failure.build.status = 0; }, /broken source must fail/u);
+  rejectConstruction(f => { f.result.failure.build.stdout = "some other failure"; }, /TS2322/u);
+  rejectConstruction(f => { f.result.failure.restoredSha256 = "e".repeat(64); }, /restore exact authored source/u);
+  rejectConstruction(f => { f.result.failure.brokenSha256 = f.result.failure.beforeSha256; }, /actual source failure injection/u);
+  const { subject, result } = constructionFixtures();
+  for (const patch of [{ claim: "qualified" }, { custody: "established" }, { promotion: "approved" },
+    { limitation: "hermetic" }, { sourceSha256: "e".repeat(64) }, { releaseEligible: true }]) {
+    assert.throws(() => joinConstruction(subject, { ...result, ...patch }));
+  }
+  rejectConstruction(f => { Object.assign(f.result.rows[0]!, { releaseEligible: true }); }, /closed construction diagnostic fields/u);
+});
+
+test("M3 re-reads retained emitted member bytes and rejects missing or same-length replacements", async t => {
+  const { result, content } = constructionFixtures();
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-retained-construction-members-")));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const member of result.members) {
+    const path = join(directory, "emitted", member.path);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+  }
+  await verifyRetainedConstructionMembers(directory, result);
+  const path = join(directory, "emitted", result.members[0]!.path);
+  await writeFile(path, Buffer.alloc(content.length, 32));
+  await assert.rejects(verifyRetainedConstructionMembers(directory, result), /retained emitted member bytes/u);
+  await rm(path);
+  await assert.rejects(verifyRetainedConstructionMembers(directory, result), { code: "ENOENT" });
 });

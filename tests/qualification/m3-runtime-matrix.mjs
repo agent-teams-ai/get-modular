@@ -339,6 +339,12 @@ async function pack(ctx) {
   });
   assert.equal(subject.status, 'prepared', 'pack preparation failed');
   assert.equal(subject.packInvocations, 1);
+  const { joinRetainedConstruction } = await import('./m3-retained-construction.ts');
+  const construction = await joinRetainedConstruction({
+    repositoryRoot: repository, sourceCommit: ctx.sourceCommit,
+    subjectPath: join(ctx.diagnostics, 'pack/subject.json'),
+    outputDirectory: join(ctx.diagnostics, 'construction'),
+  });
   const { joinRetainedArchive } = await import('./m3-retained-archive.ts');
   const parity = await joinRetainedArchive({
     repositoryRoot: repository, sourceCommit: ctx.sourceCommit,
@@ -366,7 +372,8 @@ async function pack(ctx) {
   });
   await appendFile(process.env.GITHUB_OUTPUT,
     `sha256=${subject.archive.identity.sha256}\nintegrity=${subject.archive.identity.integrity}\n`
-    + `parity-input-sha256=${parity.inputSha256}\nparity-result-sha256=${parity.resultSha256}\n`);
+    + `parity-input-sha256=${parity.inputSha256}\nparity-result-sha256=${parity.resultSha256}\n`
+    + `construction-subject-sha256=${construction.subjectSha256}\nconstruction-result-sha256=${construction.resultSha256}\n`);
 }
 
 async function row(ctx, expected, id, diagnosticPath, outcome = 'verified') {
@@ -699,7 +706,17 @@ async function collect(ctx) {
     { ...expected, inputSha256: process.env.M3_PARITY_INPUT_SHA256 ?? '',
       resultSha256: process.env.M3_PARITY_RESULT_SHA256 ?? '' },
   );
-  await json(join(ctx.diagnostics, 'collection.json'), { ...summary, retainedParity });
+  const constructionRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'construction');
+  const { verifyRetainedConstructionJoin, verifyRetainedConstructionMembers } =
+    await import('./m3-retained-construction.ts');
+  const retainedConstruction = verifyRetainedConstructionJoin(
+    await readBytes(join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'pack/subject.json'), 2 * 1024 * 1024),
+    await readBytes(join(constructionRoot, 'result.json'), 2 * 1024 * 1024),
+    { ...expected, subjectSha256: process.env.M3_CONSTRUCTION_SUBJECT_SHA256 ?? '',
+      resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
+  );
+  await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
+  await json(join(ctx.diagnostics, 'collection.json'), { ...summary, retainedParity, retainedConstruction });
 }
 
 async function main() {

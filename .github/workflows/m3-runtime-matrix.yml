@@ -23,6 +23,8 @@ jobs:
       integrity: ${{ steps.pack.outputs.integrity }}
       parity-input-sha256: ${{ steps.pack.outputs.parity-input-sha256 }}
       parity-result-sha256: ${{ steps.pack.outputs.parity-result-sha256 }}
+      construction-subject-sha256: ${{ steps.pack.outputs.construction-subject-sha256 }}
+      construction-result-sha256: ${{ steps.pack.outputs.construction-result-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,6 +175,8 @@ jobs:
       M3_ARCHIVE_INTEGRITY: ${{ needs.pack.outputs.integrity }}
       M3_PARITY_INPUT_SHA256: ${{ needs.pack.outputs.parity-input-sha256 }}
       M3_PARITY_RESULT_SHA256: ${{ needs.pack.outputs.parity-result-sha256 }}
+      M3_CONSTRUCTION_SUBJECT_SHA256: ${{ needs.pack.outputs.construction-subject-sha256 }}
+      M3_CONSTRUCTION_RESULT_SHA256: ${{ needs.pack.outputs.construction-result-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

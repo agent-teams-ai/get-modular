@@ -8,6 +8,8 @@ import test, { type TestContext } from "node:test";
 const helper = "architecture/tooling/construction-witness-projection.ts";
 const canonical = "tests/qualification/support/construction-witness.ts";
 const projection = "packages/core/tests/qualification-support/support/construction-witness.ts";
+const coldCanonical = "tests/qualification/support/production-construction.ts";
+const coldProjection = "packages/core/tests/qualification-support/support/production-construction.ts";
 const authored = Buffer.from("// Authored witness — exact bytes.\r\nexport const witness = true;\r\n", "utf8");
 const divergent = Buffer.from("// Divergent copy.\nexport const witness = false;\n", "utf8");
 
@@ -17,7 +19,7 @@ async function fixture(t: TestContext) {
   await mkdir(dirname(join(directory, helper)), { recursive: true });
   await cp(new URL("../" + helper, import.meta.url), join(directory, helper));
   await writeFile(join(directory, "package.json"), '{"private":true,"type":"module"}\n');
-  for (const path of [canonical, projection]) {
+  for (const path of [canonical, projection, coldCanonical, coldProjection]) {
     await mkdir(dirname(join(directory, path)), { recursive: true });
     await writeFile(join(directory, path), authored);
   }
@@ -64,6 +66,8 @@ test("witness projection check rejects drift without repairing either file", asy
 const missingCases: readonly (readonly [string, string, string])[] = [
   ["canonical source", canonical, projection],
   ["Core projection", projection, canonical],
+  ["cold construction source", coldCanonical, coldProjection],
+  ["cold construction projection", coldProjection, coldCanonical],
 ];
 for (const [name, missing, retained] of missingCases) {
   test("witness projection check preserves missing-file failure for " + name, async t => {
@@ -103,5 +107,20 @@ test("witness projection CLI rejects unsupported options before modifying a dive
     assert.deepEqual(await readFile(join(f.directory, canonical)), authored);
     assert.deepEqual(await readFile(join(f.directory, projection)), divergent);
   }
+  await f.noBuildOutputs();
+});
+
+test("cold construction projection rejects drift and explicit write restores its exact bytes", async t => {
+  const f = await fixture(t);
+  await writeFile(join(f.directory, coldProjection), divergent);
+  const rejected = f.run("--check");
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /build\.construction-witness-projection-drift.*production-construction/u);
+  assert.deepEqual(await readFile(join(f.directory, coldProjection)), divergent);
+  const written = f.run("--write");
+  assert.equal(written.status, 0, written.stdout + written.stderr);
+  assert.deepEqual(await readFile(join(f.directory, coldProjection)), authored);
+  assert.deepEqual(await readFile(join(f.directory, canonical)), authored);
+  assert.deepEqual(await readFile(join(f.directory, projection)), authored);
   await f.noBuildOutputs();
 });
