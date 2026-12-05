@@ -193,9 +193,10 @@ async function toolIdentity(path, maximum = MAX_RECORD) {
   const bytes = await boundedRead(physicalPath, maximum);
   return { path, physicalPath, bytes: bytes.length, sha256: hash(bytes) };
 }
-export function admitManifest(files, assembly) {
+export function admitManifest(files, assembly, sourceManifest) {
   assert.ok(['direct', 'generated'].includes(assembly));
-  const manifest = JSON.parse(files.get('package.json')?.toString('utf8'));
+  const manifestBytes = files.get('package.json');
+  const manifest = JSON.parse(manifestBytes?.toString('utf8'));
   assert.equal(manifest.name, '@get-modular/core');
   assert.equal(manifest.type, 'module');
   assert.match(manifest.version, /^0\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u);
@@ -207,10 +208,19 @@ export function admitManifest(files, assembly) {
   assert.deepEqual(manifest.exports, {
     '.': { import: { types: `${stem}.d.ts`, default: `${stem}.js` }, default: `${stem}.js` },
   });
+  // The generated npm archive retains Core's development metadata. It is
+  // admitted only as exact authored bytes already bound to the runner inventory.
+  if (assembly === 'generated' && sourceManifest !== undefined) {
+    assert.ok(Buffer.isBuffer(sourceManifest), 'authenticated source manifest bytes required');
+    assert.deepEqual(manifestBytes, sourceManifest, 'generated manifest differs from authored source bytes');
+  } else {
+    assert.ok(!Object.hasOwn(manifest, 'devDependencies'),
+      'dependency lookup or alternate carrier: devDependencies');
+  }
   for (const key of [
     'main', 'module', 'types', 'typings', 'typesVersions', 'browser', 'scripts',
     'dependencies', 'optionalDependencies', 'peerDependencies', 'peerDependenciesMeta',
-    'bundledDependencies', 'bundleDependencies', 'devDependencies', 'overrides', 'workspaces',
+    'bundledDependencies', 'bundleDependencies', 'overrides', 'workspaces',
   ]) assert.ok(!Object.hasOwn(manifest, key), `dependency lookup or alternate carrier: ${key}`);
   for (const suffix of ['.js', '.d.ts']) assert.ok(files.has(`${stem.slice(2)}${suffix}`));
   assert.ok(![...files.keys()].some(path => path.split('/').includes('node_modules')));
@@ -479,6 +489,10 @@ export async function runRetainedParity(rawInput) {
   const source = await sourceIdentity(input.trustedRunner.path);
   assert.equal(source.sourceCommit, input.trustedRunner.sourceCommit, 'actual runner commit');
   assert.equal(source.sha256, input.trustedRunner.sha256, 'authenticated runner source mismatch');
+  const sourceManifest = await boundedRead(join(ROOT, 'packages/core/package.json'), 1024 * 1024);
+  assert.equal(hash(sourceManifest),
+    source.inventory.find(row => row.path === 'packages/core/package.json')?.sha256,
+    'Core manifest must match the authenticated runner inventory');
   const tools = { node: await toolIdentity(input.nodePath, MAX_NODE_EXECUTABLE), npm: await npmIdentity(input.npmPath) };
   const orderedBytes = await boundedRead(input.orderedManyPath, 1024 * 1024);
   const prepared = await prepareCases(orderedBytes);
@@ -487,7 +501,7 @@ export async function runRetainedParity(rawInput) {
   for (const subject of input.archives) {
     const bytes = await boundedRead(subject.path, 16 * 1024 * 1024);
     const archive = readPackageArchive(bytes, { sha256: subject.sha256, integrity: subject.integrity });
-    const manifest = admitManifest(archive.files, subject.assembly);
+    const manifest = admitManifest(archive.files, subject.assembly, sourceManifest);
     archives.push({ subject, bytes, archive, manifest });
   }
   await mkdir(input.outputDir, { mode: 0o700 });

@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
-import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, prepareCases } from "./qualification/m3-retained-parity.mjs";
+import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, admitManifest, prepareCases } from "./qualification/m3-retained-parity.mjs";
 
 // Transport completeness is separate from driver execution and release authority.
 const requiredRows = [
@@ -191,6 +191,45 @@ test("M3 rejects changed parity bytes, incomplete subjects and broader claims", 
   const extraSubjectField = structuredClone(result);
   Object.assign(extraSubjectField.subjects[0]!, { releaseEligible: true });
   assert.throws(() => joinParity(input, extraSubjectField), /closed retained subject/u);
+});
+
+test("retained replay admits development metadata only from the exact generated source manifest", async () => {
+  const source = await readFile(new URL("../packages/core/package.json", import.meta.url));
+  const authored = JSON.parse(source.toString("utf8")) as Record<string, unknown>;
+  assert.ok(Object.hasOwn(authored, "devDependencies"), "exercise the actual authored development metadata");
+  const files = new Map<string, Buffer>([
+    ["package.json", source],
+    ["dist/index.js", Buffer.from("export {};")],
+    ["dist/index.d.ts", Buffer.from("export {};")],
+  ]);
+  assert.deepEqual(admitManifest(files, "generated", source), authored);
+  assert.throws(() => admitManifest(files, "generated"), /devDependencies/u);
+  assert.throws(() => admitManifest(files, "generated", Buffer.concat([source, Buffer.from(" ")])),
+    /authored source bytes/u);
+  const changed = new Map(files);
+  for (const development of [{ "fixture-tool": "catalog:" }, undefined]) {
+    const substituted = { ...authored };
+    if (development === undefined) delete substituted.devDependencies;
+    else substituted.devDependencies = development;
+    changed.set("package.json", bytes(substituted));
+    assert.throws(() => admitManifest(changed, "generated", source), /authored source bytes/u);
+  }
+  for (const key of ["dependencies", "optionalDependencies", "peerDependencies", "scripts", "overrides"]) {
+    const prohibited = bytes({ ...authored, [key]: {} });
+    changed.set("package.json", prohibited);
+    assert.throws(() => admitManifest(changed, "generated", prohibited),
+      /dependency lookup or alternate carrier/u);
+  }
+  const stem = "./dist-stage0/self-composition/stage0-entry";
+  const direct = { ...authored, exports: {
+    ".": { import: { types: `${stem}.d.ts`, default: `${stem}.js` }, default: `${stem}.js` },
+  } };
+  const directFiles = new Map<string, Buffer>([
+    ["package.json", bytes(direct)],
+    [`${stem.slice(2)}.js`, Buffer.from("export {};")],
+    [`${stem.slice(2)}.d.ts`, Buffer.from("export {};")],
+  ]);
+  assert.throws(() => admitManifest(directFiles, "direct", bytes(direct)), /devDependencies/u);
 });
 
 test("retained ordered-many fixture preserves the existing independently authored member results", async () => {
