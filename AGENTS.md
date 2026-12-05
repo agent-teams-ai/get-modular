@@ -3,6 +3,7 @@
 Read these sources before changing this repository:
 
 1. [System boundary](docs/architecture/system-boundary.md)
+2. [Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md) — this repository's Embedded profile and installed-consumer evidence.
 2. [Current implementation contract](docs/architecture/current-contract.md)
 3. [MVP implementation roadmap](docs/architecture/mvp-implementation-roadmap.md)
 4. [Self-composition implementation guide](docs/architecture/self-composition-implementation-guide.md)
