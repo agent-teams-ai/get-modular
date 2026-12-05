@@ -1,0 +1,107 @@
+{
+  "vectorId": "od006.extended-overlap.v1/ordered-many-reversal",
+  "members": [
+    {
+      "member": "forward",
+      "expected": {
+        "ok": true,
+        "plan": {
+          "kind": "get-modular.composition-plan",
+          "schemaVersion": 1,
+          "profileId": "example/extended-overlap",
+          "roots": [
+            "example/c"
+          ],
+          "selections": [
+            {
+              "moduleId": "example/c",
+              "implementationId": "example/c/default"
+            },
+            {
+              "moduleId": "example/p",
+              "implementationId": "example/p/default"
+            },
+            {
+              "moduleId": "example/q",
+              "implementationId": "example/q/default"
+            }
+          ],
+          "bindings": [
+            {
+              "consumerImplementationId": "example/c/default",
+              "slotId": "dependency",
+              "capabilityId": "example/link",
+              "compatibility": {
+                "family": "exact",
+                "familyVersion": 1,
+                "token": "example/link"
+              },
+              "providerImplementationIds": [
+                "example/p/default",
+                "example/q/default"
+              ]
+            }
+          ],
+          "dependencyOrder": [
+            "example/p/default",
+            "example/q/default",
+            "example/c/default"
+          ]
+        },
+        "digest": "gm-plan:v1:sha-256:4776af9296c66f725f03510faa8552446c0c2b893194f20619808fc5f42d8a25"
+      },
+      "canonicalEnvelope": "{\"canonicalization\":\"RFC8785\",\"hashAlgorithm\":\"SHA-256\",\"kind\":\"get-modular.plan-content\",\"plan\":{\"bindings\":[{\"capabilityId\":\"example/link\",\"compatibility\":{\"family\":\"exact\",\"familyVersion\":1,\"token\":\"example/link\"},\"consumerImplementationId\":\"example/c/default\",\"providerImplementationIds\":[\"example/p/default\",\"example/q/default\"],\"slotId\":\"dependency\"}],\"dependencyOrder\":[\"example/p/default\",\"example/q/default\",\"example/c/default\"],\"kind\":\"get-modular.composition-plan\",\"profileId\":\"example/extended-overlap\",\"roots\":[\"example/c\"],\"schemaVersion\":1,\"selections\":[{\"implementationId\":\"example/c/default\",\"moduleId\":\"example/c\"},{\"implementationId\":\"example/p/default\",\"moduleId\":\"example/p\"},{\"implementationId\":\"example/q/default\",\"moduleId\":\"example/q\"}]},\"protocolVersion\":1}"
+    },
+    {
+      "member": "reverse",
+      "expected": {
+        "ok": true,
+        "plan": {
+          "kind": "get-modular.composition-plan",
+          "schemaVersion": 1,
+          "profileId": "example/extended-overlap",
+          "roots": [
+            "example/c"
+          ],
+          "selections": [
+            {
+              "moduleId": "example/c",
+              "implementationId": "example/c/default"
+            },
+            {
+              "moduleId": "example/p",
+              "implementationId": "example/p/default"
+            },
+            {
+              "moduleId": "example/q",
+              "implementationId": "example/q/default"
+            }
+          ],
+          "bindings": [
+            {
+              "consumerImplementationId": "example/c/default",
+              "slotId": "dependency",
+              "capabilityId": "example/link",
+              "compatibility": {
+                "family": "exact",
+                "familyVersion": 1,
+                "token": "example/link"
+              },
+              "providerImplementationIds": [
+                "example/q/default",
+                "example/p/default"
+              ]
+            }
+          ],
+          "dependencyOrder": [
+            "example/p/default",
+            "example/q/default",
+            "example/c/default"
+          ]
+        },
+        "digest": "gm-plan:v1:sha-256:9b48afb145d97ed61f45994d5cebf3d338fb7e924ddb747a19de63150254cd70"
+      },
+      "canonicalEnvelope": "{\"canonicalization\":\"RFC8785\",\"hashAlgorithm\":\"SHA-256\",\"kind\":\"get-modular.plan-content\",\"plan\":{\"bindings\":[{\"capabilityId\":\"example/link\",\"compatibility\":{\"family\":\"exact\",\"familyVersion\":1,\"token\":\"example/link\"},\"consumerImplementationId\":\"example/c/default\",\"providerImplementationIds\":[\"example/q/default\",\"example/p/default\"],\"slotId\":\"dependency\"}],\"dependencyOrder\":[\"example/p/default\",\"example/q/default\",\"example/c/default\"],\"kind\":\"get-modular.composition-plan\",\"profileId\":\"example/extended-overlap\",\"roots\":[\"example/c\"],\"schemaVersion\":1,\"selections\":[{\"implementationId\":\"example/c/default\",\"moduleId\":\"example/c\"},{\"implementationId\":\"example/p/default\",\"moduleId\":\"example/p\"},{\"implementationId\":\"example/q/default\",\"moduleId\":\"example/q\"}]},\"protocolVersion\":1}"
+    }
+  ]
+}
