@@ -4,14 +4,14 @@ Read these sources before changing this repository:
 
 1. [System boundary](docs/architecture/system-boundary.md)
 2. [Universal SDK engineering standard](https://github.com/agent-teams-ai/.github/blob/main/docs/universal-sdk-standard.md) — this repository's Embedded profile and installed-consumer evidence.
-2. [Current implementation contract](docs/architecture/current-contract.md)
-3. [MVP implementation roadmap](docs/architecture/mvp-implementation-roadmap.md)
-4. [Self-composition implementation guide](docs/architecture/self-composition-implementation-guide.md)
-5. [Feature Module Standard profile](docs/architecture/feature-module-standard.md)
-6. [Accepted decisions](docs/decisions/README.md)
-7. [Open decisions](docs/open-decisions/README.md)
-8. [Normative requirements](docs/requirements/module-system-v1.md)
-9. [Provenance map](docs/provenance/source-map.yaml)
+3. [Current implementation contract](docs/architecture/current-contract.md)
+4. [MVP implementation roadmap](docs/architecture/mvp-implementation-roadmap.md)
+5. [Self-composition implementation guide](docs/architecture/self-composition-implementation-guide.md)
+6. [Feature Module Standard profile](docs/architecture/feature-module-standard.md)
+7. [Accepted decisions](docs/decisions/README.md)
+8. [Open decisions](docs/open-decisions/README.md)
+9. [Normative requirements](docs/requirements/module-system-v1.md)
+10. [Provenance map](docs/provenance/source-map.yaml)
 
 For implementation tasks, follow the [agent execution route](docs/architecture/mvp-implementation-roadmap.md#agent-execution-route) and phase reading map before editing.
 For admission, graph or diagnostic work, also read the [compiler engineer handbook](docs/qualification/compiler-engineer-handbook.md) and its linked complete examples.
