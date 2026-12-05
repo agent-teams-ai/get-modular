@@ -13,9 +13,15 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const ORDERED_SHA = '3743e08de1c73b8c920145f56219ccbe89219ec8bf27023a2cd0ed7bb78ed6d2';
+// The pre-existing public ordered-many literals are retained in one shared fixture.
+export const ORDERED_SHA = '7a0b60d3ada83997943a4d77ede8348339f6db41a401ac9e6057bd2af7349f6b';
+export const RETAINED_M1_GROUPS = 57;
+export const RETAINED_M1_SCOPE = 'complete unchanged objectSubjectCases; group inventory retained separately; nested calls and P500 overlap M2';
+export const ORDERED_MANY_AUTHORITY = 'independent member expectations; frozen relation unchanged; no new normative authority';
 const RELATION = 'od006.extended-overlap.v1/ordered-many-reversal';
 const MAX_RECORD = 128 * 1024 * 1024;
+// The pinned Node 26 executable has its own finite budget, as in m3-pack-subject.
+const MAX_NODE_EXECUTABLE = 192 * 1024 * 1024;
 const MAX_TOTAL = 2 * 1024 * 1024 * 1024;
 const MAX_LOG = 2 * 1024 * 1024;
 const TIMEOUT = 600_000;
@@ -181,14 +187,15 @@ export async function npmIdentity(path) {
   };
 }
 
-async function toolIdentity(path) {
+async function toolIdentity(path, maximum = MAX_RECORD) {
   const physicalPath = await realpath(path);
-  const bytes = await boundedRead(physicalPath);
+  const bytes = await boundedRead(physicalPath, maximum);
   return { path, physicalPath, bytes: bytes.length, sha256: hash(bytes) };
 }
-export function admitManifest(files, assembly) {
+export function admitManifest(files, assembly, sourceManifest) {
   assert.ok(['direct', 'generated'].includes(assembly));
-  const manifest = JSON.parse(files.get('package.json')?.toString('utf8'));
+  const manifestBytes = files.get('package.json');
+  const manifest = JSON.parse(manifestBytes?.toString('utf8'));
   assert.equal(manifest.name, '@get-modular/core');
   assert.equal(manifest.type, 'module');
   assert.match(manifest.version, /^0\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u);
@@ -200,10 +207,19 @@ export function admitManifest(files, assembly) {
   assert.deepEqual(manifest.exports, {
     '.': { import: { types: `${stem}.d.ts`, default: `${stem}.js` }, default: `${stem}.js` },
   });
+  // The generated npm archive retains Core's development metadata. It is
+  // admitted only as exact authored bytes already bound to the runner inventory.
+  if (assembly === 'generated' && sourceManifest !== undefined) {
+    assert.ok(Buffer.isBuffer(sourceManifest), 'authenticated source manifest bytes required');
+    assert.deepEqual(manifestBytes, sourceManifest, 'generated manifest differs from authored source bytes');
+  } else {
+    assert.ok(!Object.hasOwn(manifest, 'devDependencies'),
+      'dependency lookup or alternate carrier: devDependencies');
+  }
   for (const key of [
     'main', 'module', 'types', 'typings', 'typesVersions', 'browser', 'scripts',
     'dependencies', 'optionalDependencies', 'peerDependencies', 'peerDependenciesMeta',
-    'bundledDependencies', 'bundleDependencies', 'devDependencies', 'overrides', 'workspaces',
+    'bundledDependencies', 'bundleDependencies', 'overrides', 'workspaces',
   ]) assert.ok(!Object.hasOwn(manifest, key), `dependency lookup or alternate carrier: ${key}`);
   for (const suffix of ['.js', '.d.ts']) assert.ok(files.has(`${stem.slice(2)}${suffix}`));
   assert.ok(![...files.keys()].some(path => path.split('/').includes('node_modules')));
@@ -330,6 +346,7 @@ export async function prepareCases(orderedBytes) {
   }
   assert.equal(rows.length, 1903);
   const m1 = h.object.objectSubjectCases.map(row => ({ id: `m1/${row.id}`, suite: 'm1', run: row.run }));
+  assert.equal(m1.length, RETAINED_M1_GROUPS, 'complete authored M1 group inventory');
   const concurrent = ORDERS.map(modes => ({
     id: `concurrent/${modes.join('/')}`, suite: 'concurrent', modes, fixture: baseline,
   }));
@@ -471,7 +488,11 @@ export async function runRetainedParity(rawInput) {
   const source = await sourceIdentity(input.trustedRunner.path);
   assert.equal(source.sourceCommit, input.trustedRunner.sourceCommit, 'actual runner commit');
   assert.equal(source.sha256, input.trustedRunner.sha256, 'authenticated runner source mismatch');
-  const tools = { node: await toolIdentity(input.nodePath), npm: await npmIdentity(input.npmPath) };
+  const sourceManifest = await boundedRead(join(ROOT, 'packages/core/package.json'), 1024 * 1024);
+  assert.equal(hash(sourceManifest),
+    source.inventory.find(row => row.path === 'packages/core/package.json')?.sha256,
+    'Core manifest must match the authenticated runner inventory');
+  const tools = { node: await toolIdentity(input.nodePath, MAX_NODE_EXECUTABLE), npm: await npmIdentity(input.npmPath) };
   const orderedBytes = await boundedRead(input.orderedManyPath, 1024 * 1024);
   const prepared = await prepareCases(orderedBytes);
   const { readPackageArchive } = await import('./support/package-archive.mjs');
@@ -479,7 +500,7 @@ export async function runRetainedParity(rawInput) {
   for (const subject of input.archives) {
     const bytes = await boundedRead(subject.path, 16 * 1024 * 1024);
     const archive = readPackageArchive(bytes, { sha256: subject.sha256, integrity: subject.integrity });
-    const manifest = admitManifest(archive.files, subject.assembly);
+    const manifest = admitManifest(archive.files, subject.assembly, sourceManifest);
     archives.push({ subject, bytes, archive, manifest });
   }
   await mkdir(input.outputDir, { mode: 0o700 });
@@ -530,7 +551,7 @@ export async function runRetainedParity(rawInput) {
       subjects.push({ assembly: subject.assembly, sha256: subject.sha256,
         m1Groups: prepared.m1Groups, m2Calls: prepared.m2Calls, concurrentCalls: 8 });
     }
-    assert.deepEqual(await toolIdentity(input.nodePath), tools.node);
+    assert.deepEqual(await toolIdentity(input.nodePath, MAX_NODE_EXECUTABLE), tools.node);
     assert.deepEqual(await npmIdentity(input.npmPath), tools.npm, 'npm implementation changed');
     assert.equal((await sourceIdentity(input.trustedRunner.path)).sha256, source.sha256);
     assert.deepEqual(await boundedRead(input.orderedManyPath, 1024 * 1024), orderedBytes);
@@ -539,10 +560,10 @@ export async function runRetainedParity(rawInput) {
       custody: 'not-established', sourceCommit: input.archives[0].sourceCommit,
       runnerCommit: source.sourceCommit, runnerSha256: source.sha256,
       orderedManySha256: ORDERED_SHA,
-      orderedManyAuthority: 'independent member expectations; frozen relation unchanged; no new normative authority',
+      orderedManyAuthority: ORDERED_MANY_AUTHORITY,
       m2CallsPerSubject: 1903, m2CallsPair: 3806,
       concurrentCallsPerSubject: 8, concurrentOrdersPerSubject: 4,
-      m1: 'complete unchanged objectSubjectCases; group inventory retained separately; nested calls and P500 overlap M2',
+      m1: RETAINED_M1_SCOPE,
       subjects,
     };
     await exclusive(join(input.outputDir, 'result.json'), result);
