@@ -337,12 +337,19 @@ async function pack(ctx) {
     nodeExecutable: tools.node.path, npmCLI: tools.npm.path,
     outputDirectory: join(ctx.diagnostics, 'pack'),
   });
+  assert.equal(subject.status, 'prepared', 'pack preparation failed');
+  assert.equal(subject.packInvocations, 1);
+  const { joinRetainedArchive } = await import('./m3-retained-archive.ts');
+  const parity = await joinRetainedArchive({
+    repositoryRoot: repository, sourceCommit: ctx.sourceCommit,
+    nodePath: tools.node.path, npmPath: tools.npm.path,
+    generatedArchive: subject.archive,
+    outputDirectory: join(ctx.diagnostics, 'retained'),
+  });
   const buildAfter = { pnpm: { ...pnpm, sha256: digest(await readBytes(pnpmPath)) },
     npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot) };
   await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
   assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
-  assert.equal(subject.status, 'prepared', 'pack preparation failed');
-  assert.equal(subject.packInvocations, 1);
   await mkdir(join(ctx.root, 'transfer'));
   const transfer = join(ctx.root, 'transfer/core.tgz');
   await copyFile(subject.archive.path, transfer);
@@ -358,7 +365,8 @@ async function pack(ctx) {
     archiveIdentity: subject.archive.identity,
   });
   await appendFile(process.env.GITHUB_OUTPUT,
-    `sha256=${subject.archive.identity.sha256}\nintegrity=${subject.archive.identity.integrity}\n`);
+    `sha256=${subject.archive.identity.sha256}\nintegrity=${subject.archive.identity.integrity}\n`
+    + `parity-input-sha256=${parity.inputSha256}\nparity-result-sha256=${parity.resultSha256}\n`);
 }
 
 async function row(ctx, expected, id, diagnosticPath, outcome = 'verified') {
@@ -674,7 +682,8 @@ async function collect(ctx) {
       records.push({ group, file, record });
     }
   }
-  const summary = collectRows(records, expectedIdentity());
+  const expected = expectedIdentity();
+  const summary = collectRows(records, expected);
   for (const { group, record } of records) {
     const evidenceRoot = join(ctx.root, 'driver-evidence',
       group.replace('m3-rows-', 'm3-diagnostics-'));
@@ -682,7 +691,15 @@ async function collect(ctx) {
     assert.equal(digest(diagnostic), record.diagnostic.sha256,
       'downloaded driver evidence differs from row binding');
   }
-  await json(join(ctx.diagnostics, 'collection.json'), summary);
+  const parityRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'retained', 'replay');
+  const { verifyRetainedArchiveJoin } = await import('./m3-retained-archive.ts');
+  const retainedParity = verifyRetainedArchiveJoin(
+    await readBytes(join(parityRoot, 'input.json'), 1024 * 1024),
+    await readBytes(join(parityRoot, 'result.json'), 1024 * 1024),
+    { ...expected, inputSha256: process.env.M3_PARITY_INPUT_SHA256 ?? '',
+      resultSha256: process.env.M3_PARITY_RESULT_SHA256 ?? '' },
+  );
+  await json(join(ctx.diagnostics, 'collection.json'), { ...summary, retainedParity });
 }
 
 async function main() {
