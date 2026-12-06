@@ -1051,13 +1051,154 @@ boundaries:
       builtins:
         - node:url
       runtimeReferences: []
+  # Only the finite loopback control imports node:net. Its construction callers
+  # retain their ordinary development builtin allowances.
+  - id: repository.construction-network-controls
+    dependencyMode: development
+    roots:
+      - tests/qualification/support/closed-construction-network.ts
+    entrypoints:
+      - tests/qualification/support/closed-construction-network.ts
+    allow:
+      boundaries: []
+      packages: []
+      builtins:
+        - node:assert/strict
+        - node:net
+      runtimeReferences: []
   - id: repository.development
     dependencyMode: development
     roots:
       - architecture/contracts/ownership/public-contract.d.ts
       - architecture/checks
       - architecture/tooling
-      - tests
+      - tests/assembly
+      - tests/assembly-admission-retained.test.mjs
+      - tests/assembly-admission.test.mjs
+      - tests/build-custody-contract.test.ts
+      - tests/ci-check-lanes.test.mjs
+      - tests/ci-impact.test.mjs
+      - tests/codemods
+      - tests/compiler-engineer-examples.test.mjs
+      - tests/compiler-floor.test.ts
+      - tests/construction-witness-projection.test.ts
+      - tests/effect-admission.test.ts
+      - tests/effect-carrier.types.ts
+      - tests/effect-communication.test.ts
+      - tests/feature-module-standard-profile.test.mjs
+      - tests/fixtures
+      - tests/generated-production-source.test.ts
+      - tests/governance.test.mjs
+      - tests/implementation-clarifications.test.mjs
+      - tests/leaf-package-admission.test.mjs
+      - tests/m2-lock-witness.test.mjs
+      - tests/m2-start.test.mjs
+      - tests/m3-runtime-collection.test.ts
+      - tests/m3-start.test.mjs
+      - tests/native-public-api-migration.test.ts
+      - tests/native-tooling.test.ts
+      - tests/node-runtime-compatibility.test.mjs
+      - tests/npm-release-consumer.ts
+      - tests/npm-release.test.ts
+      - tests/observation
+      - tests/ownership-checkpoint.test.mjs
+      - tests/private-core-start.test.mjs
+      - tests/public-api-compatibility.test.mjs
+      - tests/qualification/consumer-fixtures
+      - tests/qualification/effect-communication
+      - tests/qualification/fixtures
+      - tests/qualification/implementation-readiness
+      - tests/qualification/lifecycle-qualification-contracts.mts
+      - tests/qualification/lifecycle-tool-prepare.mts
+      - tests/qualification/lifecycle-tool-prepare.test.mts
+      - tests/qualification/m1-retained-session.mjs
+      - tests/qualification/m2-candidate
+      - tests/qualification/m2-raw-invocation-expectations.test.mjs
+      - tests/qualification/m2-raw-invocation-fixtures.test.mjs
+      - tests/qualification/m3-chromium-consumer.mjs
+      - tests/qualification/m3-electron-consumer.mjs
+      - tests/qualification/m3-node-row.mjs
+      - tests/qualification/m3-pack-subject.mjs
+      - tests/qualification/m3-retained-archive.ts
+      - tests/qualification/m3-retained-construction.ts
+      - tests/qualification/m3-retained-parity.mjs
+      - tests/qualification/m3-runtime-matrix.mjs
+      - tests/qualification/m3-runtime-node.mjs
+      - tests/qualification/m3-stage-direct.mjs
+      - tests/qualification/metadata-patch-pack.ts
+      - tests/qualification/sdk-growth-admission.mjs
+      - tests/qualification/sdk-growth-failure-retention.test.ts
+      - tests/qualification/sdk-growth-failure-retention.ts
+      - tests/qualification/sdk-growth-packed-consumers.mjs
+      - tests/qualification/sdk-growth-public-import.ts
+      - tests/qualification/sdk-growth-registry-consumer.ts
+      - tests/qualification/sdk-growth-synthetic-predecessor.ts
+      - tests/qualification/support/build-dependencies-cases.ts
+      - tests/qualification/support/build-dependencies.ts
+      - tests/qualification/support/closed-construction-command.ts
+      - tests/qualification/support/closed-construction.ts
+      - tests/qualification/support/construction-witness.ts
+      - tests/qualification/support/diagnostic-type-cases.mjs
+      - tests/qualification/support/forged-changesets-status.ts
+      - tests/qualification/support/load-repo-json.mjs
+      - tests/qualification/support/m1-declarations-closure.ts
+      - tests/qualification/support/m1-javascript-closure.ts
+      - tests/qualification/support/m1-packed-consumers.mjs
+      - tests/qualification/support/m1-packed-object-consumer.mjs
+      - tests/qualification/support/m1-retained-observations.mjs
+      - tests/qualification/support/m2-evidence-fixture.mjs
+      - tests/qualification/support/m2-packed-raw-cases.mjs
+      - tests/qualification/support/m2-raw-invocation-expectations.mjs
+      - tests/qualification/support/m2-raw-invocation-fixtures.mjs
+      - tests/qualification/support/m2-resource-outcomes.mjs
+      - tests/qualification/support/m3-cdp.mjs
+      - tests/qualification/support/m3-descriptor-runtime-executor.mjs
+      - tests/qualification/support/m3-descriptor-runtime-fixtures.mjs
+      - tests/qualification/support/m3-descriptor-runtime-materializers.mjs
+      - tests/qualification/support/m3-invocation-runtime-executor.mjs
+      - tests/qualification/support/m3-invocation-runtime-fixtures.mjs
+      - tests/qualification/support/m3-invocation-runtime-materializers.mjs
+      - tests/qualification/support/m3-node-policy.ts
+      - tests/qualification/support/m3-p500-runtime-fixtures.mjs
+      - tests/qualification/support/m3-runtime-executor.mjs
+      - tests/qualification/support/m3-runtime-fixture-producer.mjs
+      - tests/qualification/support/m3-runtime-materializers.mjs
+      - tests/qualification/support/m3-runtime-observations.mjs
+      - tests/qualification/support/m3-semantic-runtime-executor.mjs
+      - tests/qualification/support/m3-semantic-runtime-fixtures.mjs
+      - tests/qualification/support/materialize-graph-recipe.mjs
+      - tests/qualification/support/npm-cli.mjs
+      - tests/qualification/support/object-resource-admission.mjs
+      - tests/qualification/support/object-resource-coverage-cases.mjs
+      - tests/qualification/support/object-resource-semantics.mjs
+      - tests/qualification/support/object-subject-cases.mjs
+      - tests/qualification/support/ordinary-result-format.mjs
+      - tests/qualification/support/ordinary-result-store.mjs
+      - tests/qualification/support/package-archive.mjs
+      - tests/qualification/support/pinned-pnpm.ts
+      - tests/qualification/support/production-construction.ts
+      - tests/qualification/support/resource-profile-v2.mjs
+      - tests/qualification/support/scale-output.mjs
+      - tests/qualification/support/static-consumer-source.mjs
+      - tests/qualification/support/type-scale.mjs
+      - tests/qualification/support/typescript-project.ts
+      - tests/qualification/v1-diagnostics-protocol.mjs
+      - tests/qualification/v1-graph-semantics.mjs
+      - tests/qualification/v1-resource-profile.mjs
+      - tests/quality-activation.test.mjs
+      - tests/release-candidate.test.ts
+      - tests/release-owned-files.test.mjs
+      - tests/repository-agent-workflow.test.ts
+      - tests/repository-runtime.test.ts
+      - tests/required-quality-tests.test.mjs
+      - tests/resources
+      - tests/runtime-projection-custody.test.ts
+      - tests/sdk-growth.test.mjs
+      - tests/self-composition-templates.test.mjs
+      - tests/source-dependencies.test.mjs
+      - tests/tooling-node-policy.test.ts
+      - tests/tracked-file-custody.test.ts
+      - tests/v1-contract.test.mjs
     entrypoints:
       - architecture/checks/assembly-admission.mjs
       - architecture/checks/feature-module-standard-profile.mjs
@@ -1105,6 +1246,7 @@ boundaries:
       - tests/qualification/support/pinned-pnpm.ts
     allow:
       boundaries:
+        - repository.construction-network-controls
         - assembly-examples
         - assembly-public-entrypoint
         - core-public-entrypoint

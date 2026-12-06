@@ -15,12 +15,18 @@ env:
 
 jobs:
   pack:
-    runs-on: ubuntu-24.04
+    # This construction host uses ordinary unprivileged namespaces. Every
+    # network/read-only control still has to pass; no host restriction is changed.
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     outputs:
       artifact-id: ${{ steps.archive.outputs.artifact-id }}
       sha256: ${{ steps.pack.outputs.sha256 }}
       integrity: ${{ steps.pack.outputs.integrity }}
+      parity-input-sha256: ${{ steps.pack.outputs.parity-input-sha256 }}
+      parity-result-sha256: ${{ steps.pack.outputs.parity-result-sha256 }}
+      construction-subject-sha256: ${{ steps.pack.outputs.construction-subject-sha256 }}
+      construction-result-sha256: ${{ steps.pack.outputs.construction-result-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +58,9 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: m3-diagnostics-pack
-          path: ${{ env.M3_ROOT }}/diagnostics
+          path: |
+            ${{ env.M3_ROOT }}/diagnostics
+            !${{ env.M3_ROOT }}/diagnostics/retained/replay/generated/archive.tgz
           include-hidden-files: true
           if-no-files-found: warn
 
@@ -167,6 +175,10 @@ jobs:
       M3_ARCHIVE_ARTIFACT_ID: ${{ needs.pack.outputs.artifact-id }}
       M3_ARCHIVE_SHA256: ${{ needs.pack.outputs.sha256 }}
       M3_ARCHIVE_INTEGRITY: ${{ needs.pack.outputs.integrity }}
+      M3_PARITY_INPUT_SHA256: ${{ needs.pack.outputs.parity-input-sha256 }}
+      M3_PARITY_RESULT_SHA256: ${{ needs.pack.outputs.parity-result-sha256 }}
+      M3_CONSTRUCTION_SUBJECT_SHA256: ${{ needs.pack.outputs.construction-subject-sha256 }}
+      M3_CONSTRUCTION_RESULT_SHA256: ${{ needs.pack.outputs.construction-result-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

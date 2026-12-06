@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { assertM3NodePin, m3NodePinPath } from './support/m3-node-policy.ts';
+import { buildDependencies } from './support/build-dependencies.ts';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -286,40 +287,16 @@ async function archive(ctx, expected) {
   return { path, identity: { ...expected.archiveIdentity }, bytes: bytes.length };
 }
 
-// Build-only inventory permits the one explicitly bound workspace link.
-// Its target is covered by the separate exact tracked source inventory.
-async function buildDependencies(root) {
-  const entries = [], pending = [''];
-  let total = 0;
-  assert.equal(await realpath(root), root);
-  while (pending.length) {
-    const suffix = pending.pop();
-    assert.ok(suffix.split('/').length <= 64);
-    for (const name of (await readdir(join(root, suffix))).sort()) {
-      assert.ok(!/[\\\0\r\n]/u.test(name));
-      const path = suffix ? `${suffix}/${name}` : name, full = join(root, path);
-      const stat = await lstat(full);
-      if (stat.isSymbolicLink()) {
-        const target = await realpath(full);
-        assert.ok(within(target, root) || (path === 'node_modules/@get-modular/core'
-          && target === await realpath(join(repository, 'packages/core'))), 'build dependency link escape');
-        entries.push({ path, kind: 'link', target: await readlink(full), resolved: target });
-      } else if (stat.isDirectory()) {
-        entries.push({ path, kind: 'directory' }); pending.push(path);
-      } else {
-        assert.ok(stat.isFile()); total += stat.size;
-        assert.ok(total <= 2 * 1024 ** 3);
-        const bytes = await readBytes(full);
-        entries.push({ path, kind: 'file', bytes: bytes.length, mode: stat.mode & 0o777, sha256: digest(bytes) });
-      }
-      assert.ok(entries.length + pending.length <= 100000);
-    }
-  }
-  return entries.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-}
-
 async function pack(ctx) {
   assert.equal(process.platform, 'linux');
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  assert.equal(process.env.ImageOS, 'ubuntu22', 'selected closed-construction pack host');
+  assert.match(process.env.ImageVersion ?? '', /^[0-9]+(?:\.[0-9]+)+$/u);
+  await json(join(ctx.diagnostics, 'pack-host.json'), {
+    platform: process.platform, arch: process.arch, imageOS: process.env.ImageOS,
+    imageVersion: process.env.ImageVersion, runnerEnvironment: process.env.RUNNER_ENVIRONMENT,
+    node: process.version, scope: 'pack/construction host only; runtime rows retain their own platforms',
+  });
   const trusted = await trustedRunner(ctx);
   await json(join(ctx.diagnostics, 'trusted-runner.json'), trusted);
   const tools = await nodeAndNpm();
@@ -329,7 +306,7 @@ async function pack(ctx) {
   assert.equal(pnpm.version, '11.20.0');
   const dependenciesRoot = await realpath(join(repository, 'node_modules/.pnpm'));
   const buildBefore = { pnpm, npm: await scanTree(tools.npmRoot),
-    dependencies: await buildDependencies(dependenciesRoot) };
+    dependencies: await buildDependencies(dependenciesRoot, repository) };
   await json(join(ctx.diagnostics, 'build-tools-before.json'), buildBefore);
   const { runPackSubject } = await import('./m3-pack-subject.mjs');
   const subject = await runPackSubject({
@@ -337,12 +314,25 @@ async function pack(ctx) {
     nodeExecutable: tools.node.path, npmCLI: tools.npm.path,
     outputDirectory: join(ctx.diagnostics, 'pack'),
   });
-  const buildAfter = { pnpm: { ...pnpm, sha256: digest(await readBytes(pnpmPath)) },
-    npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot) };
-  await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
-  assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
   assert.equal(subject.status, 'prepared', 'pack preparation failed');
   assert.equal(subject.packInvocations, 1);
+  const { joinRetainedConstruction } = await import('./m3-retained-construction.ts');
+  const construction = await joinRetainedConstruction({
+    repositoryRoot: repository, sourceCommit: ctx.sourceCommit,
+    subjectPath: join(ctx.diagnostics, 'pack/subject.json'),
+    outputDirectory: join(ctx.diagnostics, 'construction'),
+  });
+  const { joinRetainedArchive } = await import('./m3-retained-archive.ts');
+  const parity = await joinRetainedArchive({
+    repositoryRoot: repository, sourceCommit: ctx.sourceCommit,
+    nodePath: tools.node.path, npmPath: tools.npm.path,
+    generatedArchive: subject.archive,
+    outputDirectory: join(ctx.diagnostics, 'retained'),
+  });
+  const buildAfter = { pnpm: { ...pnpm, sha256: digest(await readBytes(pnpmPath)) },
+    npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot, repository) };
+  await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
+  assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
   await mkdir(join(ctx.root, 'transfer'));
   const transfer = join(ctx.root, 'transfer/core.tgz');
   await copyFile(subject.archive.path, transfer);
@@ -358,7 +348,9 @@ async function pack(ctx) {
     archiveIdentity: subject.archive.identity,
   });
   await appendFile(process.env.GITHUB_OUTPUT,
-    `sha256=${subject.archive.identity.sha256}\nintegrity=${subject.archive.identity.integrity}\n`);
+    `sha256=${subject.archive.identity.sha256}\nintegrity=${subject.archive.identity.integrity}\n`
+    + `parity-input-sha256=${parity.inputSha256}\nparity-result-sha256=${parity.resultSha256}\n`
+    + `construction-subject-sha256=${construction.subjectSha256}\nconstruction-result-sha256=${construction.resultSha256}\n`);
 }
 
 async function row(ctx, expected, id, diagnosticPath, outcome = 'verified') {
@@ -674,7 +666,8 @@ async function collect(ctx) {
       records.push({ group, file, record });
     }
   }
-  const summary = collectRows(records, expectedIdentity());
+  const expected = expectedIdentity();
+  const summary = collectRows(records, expected);
   for (const { group, record } of records) {
     const evidenceRoot = join(ctx.root, 'driver-evidence',
       group.replace('m3-rows-', 'm3-diagnostics-'));
@@ -682,7 +675,25 @@ async function collect(ctx) {
     assert.equal(digest(diagnostic), record.diagnostic.sha256,
       'downloaded driver evidence differs from row binding');
   }
-  await json(join(ctx.diagnostics, 'collection.json'), summary);
+  const parityRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'retained', 'replay');
+  const { verifyRetainedArchiveJoin } = await import('./m3-retained-archive.ts');
+  const retainedParity = verifyRetainedArchiveJoin(
+    await readBytes(join(parityRoot, 'input.json'), 1024 * 1024),
+    await readBytes(join(parityRoot, 'result.json'), 1024 * 1024),
+    { ...expected, inputSha256: process.env.M3_PARITY_INPUT_SHA256 ?? '',
+      resultSha256: process.env.M3_PARITY_RESULT_SHA256 ?? '' },
+  );
+  const constructionRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'construction');
+  const { verifyRetainedConstructionJoin, verifyRetainedConstructionMembers } =
+    await import('./m3-retained-construction.ts');
+  const retainedConstruction = verifyRetainedConstructionJoin(
+    await readBytes(join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'pack/subject.json'), 2 * 1024 * 1024),
+    await readBytes(join(constructionRoot, 'result.json'), 2 * 1024 * 1024),
+    { ...expected, subjectSha256: process.env.M3_CONSTRUCTION_SUBJECT_SHA256 ?? '',
+      resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
+  );
+  await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
+  await json(join(ctx.diagnostics, 'collection.json'), { ...summary, retainedParity, retainedConstruction });
 }
 
 async function main() {

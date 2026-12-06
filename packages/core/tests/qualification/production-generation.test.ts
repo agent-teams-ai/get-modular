@@ -1,73 +1,21 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { chmod, cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test, { type TestContext } from "node:test";
+import {
+  createProductionFixture, fails, recoverColdConstruction, succeeds,
+} from "../qualification-support/support/production-construction.ts";
 
 const repository = fileURLToPath(new URL("../../../../", import.meta.url));
 const generated = "src/composition/generated/stage1.ts";
-
 async function fixture(t: TestContext) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-production-generation-")));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  for (const path of [
-    "package.json", "tsconfig.base.json",
-    "architecture/tooling/build-core.ts", "architecture/tooling/generate-core.ts", "architecture/tooling/typescript-build.ts",
-    "architecture/tooling/construction-witness-projection.ts",
-    "tests/qualification/support/construction-witness.ts",
-    "packages/core/tests/qualification-support/support/construction-witness.ts",
-    "packages/core/package.json", "packages/core/tsconfig.json",
-    "packages/core/tsconfig.typecheck.json", "packages/core/tsconfig.test.json",
-    "packages/core/tsconfig.stage0.json", "packages/core/tsconfig.seed.json",
-    "packages/core/src", "packages/core/self-composition",
-    "packages/core/tests/features/canonicalization/witness-variant",
-  ]) {
-    await mkdir(dirname(join(directory, path)), { recursive: true });
-    await cp(join(repository, path), join(directory, path), { recursive: true });
-  }
-  // Includes the emitter's compiler and the independent witness's TypeScript
-  // scanner and canonicalize dependency. No fixture imports workspace Core.
-  await symlink(join(repository, "node_modules"), join(directory, "node_modules"),
-    process.platform === "win32" ? "junction" : "dir");
-  const core = join(directory, "packages/core");
-  await rm(join(core, "src/composition/generated"), { recursive: true, force: true });
-  const run = (args: readonly string[]) => spawnSync(process.execPath, args, {
-    cwd: directory, encoding: "utf8", timeout: 120_000, maxBuffer: 4_000_000,
-  });
-  const build = () => run(["architecture/tooling/build-core.ts"]);
-  const generate = () => run(["architecture/tooling/generate-core.ts"]);
-  const typecheck = () => run(["architecture/tooling/generate-core.ts", "--typecheck"]);
-  const put = async (path: string, text: string) => {
-    await mkdir(dirname(join(core, path)), { recursive: true });
-    await writeFile(join(core, path), text);
-  };
-  const absent = async () => {
-    for (const path of [generated, "dist/index.js", "dist/composition/generated/stage1.js"]) {
-      await assert.rejects(readFile(join(core, path)), { code: "ENOENT" });
-    }
-  };
-  const poison = async () => {
-    await put(generated, "invalid stale generated source !!!\n");
-    await put("dist/index.js", "export const stale = true;\n");
-    await put("dist-stage0/self-composition/stage0-entry.js", "throw new Error('stale seed');\n");
-  };
-  return { directory, core, run, build, generate, typecheck, put, absent, poison };
-}
-
-function succeeds(result: SpawnSyncReturns<string>): void {
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-}
-
-function fails(result: SpawnSyncReturns<string>, expected: RegExp): void {
-  assert.ifError(result.error);
-  assert.equal(result.signal, null);
-  assert.notEqual(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout + result.stderr, expected);
+  return createProductionFixture(repository, directory);
 }
 
 async function bounded<T>(promise: Promise<T>, milliseconds: number, message: () => string): Promise<T> {
@@ -669,6 +617,10 @@ test("cold production executes generated M2 and retains direct qualification", a
   await f.poison();
   succeeds(f.build());
   assert.equal(await readFile(join(f.core, generated), "utf8"), first);
+});
+
+test("two cold workspaces reproduce production after exact-input recovery", async t => {
+  await recoverColdConstruction(await fixture(t), await fixture(t));
 });
 
 test("standalone typecheck prepares cold wiring and rejects unselected source", async t => {

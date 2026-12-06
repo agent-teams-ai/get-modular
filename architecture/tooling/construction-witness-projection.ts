@@ -2,17 +2,25 @@ import { copyFile, mkdir, readFile, realpath } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const canonical = "tests/qualification/support/construction-witness.ts";
-const projection = "packages/core/tests/qualification-support/support/construction-witness.ts";
+const pairs = [
+  ["tests/qualification/support/construction-witness.ts",
+    "packages/core/tests/qualification-support/support/construction-witness.ts"],
+  ["tests/qualification/support/production-construction.ts",
+    "packages/core/tests/qualification-support/support/production-construction.ts"],
+] as const;
 
 // The checked-in Core copy crosses no executable package boundary. Root owns
-// the authored implementation; builds verify this exact two-file projection.
+// the authored implementations; builds verify these two fixed projections.
 export async function assertConstructionWitnessProjection(repositoryRoot: string): Promise<void> {
-  const [authored, generated] = await Promise.all([
-    readFile(join(repositoryRoot, canonical)),
-    readFile(join(repositoryRoot, projection)),
-  ]);
-  if (!authored.equals(generated)) throw new Error("build.construction-witness-projection-drift");
+  for (const [canonical, projection] of pairs) {
+    const [authored, generated] = await Promise.all([
+      readFile(join(repositoryRoot, canonical)),
+      readFile(join(repositoryRoot, projection)),
+    ]);
+    if (!authored.equals(generated)) {
+      throw new Error(`build.construction-witness-projection-drift: ${canonical}`);
+    }
+  }
 }
 
 if (process.argv[1]
@@ -22,9 +30,11 @@ if (process.argv[1]
   }
   const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
   if (process.argv[2] === "--write") {
-    const destination = join(repositoryRoot, projection);
-    await mkdir(dirname(destination), { recursive: true });
-    await copyFile(join(repositoryRoot, canonical), destination);
+    for (const [canonical, projection] of pairs) {
+      const destination = join(repositoryRoot, projection);
+      await mkdir(dirname(destination), { recursive: true });
+      await copyFile(join(repositoryRoot, canonical), destination);
+    }
   }
   await assertConstructionWitnessProjection(repositoryRoot);
 }

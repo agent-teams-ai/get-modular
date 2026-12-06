@@ -32,6 +32,33 @@ native CI matrix, shared M3 archive qualification or production adoption.
 Earlier dated checkpoints below retain their original package coordinates,
 archive evidence and qualification limits.
 
+## Closed construction host correction, 2026-12-06
+
+[M3 run 47647244398](https://github.com/agent-teams-ai/get-modular/actions/runs/47647244398)
+at source `aacc939b35970b9aa010fc08d115221782cb7e13` failed in the pack job on
+Ubuntu 24.04: the unprivileged namespace command could not write its user-ID map.
+The retained command records that failure before dependency installation; no
+construction or downstream runtime result from that attempt passed.
+
+The correction selects the already admitted Ubuntu 22.04 hosted Linux family
+for pack only and retains its observed image and Node versions in `pack-host.json`.
+It keeps every source, tool, offline frozen-store, private environment, network,
+read-only mount, reference-build, failed-build and recovery check. No global
+AppArmor setting, host restriction or privileged executable is changed.
+A fresh exact-source dispatch must qualify this selection; the configuration
+change itself is not execution evidence.
+
+[Ordinary CI run 47646728711](https://github.com/agent-teams-ai/get-modular/actions/runs/47646728711)
+also rejected the two construction helpers' network imports. Their finite
+loopback control now has one development-only leaf owner; the existing helpers
+consume that entrypoint. Unrelated `node:net` imports remain forbidden.
+Disjoint test roots preserve full source-policy coverage and
+reject new unclassified test source.
+
+Per-stage dependency and cache separation within one build remains unqualified.
+These cooperative construction diagnostics do not establish hostile-code
+isolation, durable custody, runtime conformance, release eligibility or adoption.
+
 ## Scope and authority
 
 The repository owner's explicit instruction requires every executed TypeScript

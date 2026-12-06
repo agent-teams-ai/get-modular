@@ -455,6 +455,7 @@ const qualificationRunner = "packages/lifecycle-kernel/tests/run-node20-qualific
 const qualificationPrepare = "tests/qualification/lifecycle-tool-prepare.mts";
 const qualificationTest = "tests/qualification/lifecycle-tool-prepare.test.mts";
 const qualificationContract = "tests/qualification/lifecycle-qualification-contracts.mts";
+const constructionNetwork = "tests/qualification/support/closed-construction-network.ts";
 async function checkQualificationFixture(change = () => {}) {
   const files = new Map([
     ["package.json", JSON.stringify({ name: "@get-modular/repository", private: true, type: "module" })],
@@ -464,14 +465,15 @@ async function checkQualificationFixture(change = () => {}) {
     [qualificationPrepare, 'export const prepared = true;\n'],
     [qualificationTest, 'import "node:events"; import "node:stream"; export {};\n'],
     [qualificationContract, 'export interface InputIdentity { path: string; sha256: string }\n'],
+    [constructionNetwork, 'import "node:net"; export {};\n'],
   ]);
   const configuration = structuredClone(policy);
   configuration.packageRoots = ["packages/lifecycle-kernel"];
   configuration.governedRoots = ["packages/lifecycle-kernel/tests", "tests/qualification"];
   configuration.boundaries = configuration.boundaries.filter(boundary =>
-    ["repository.development", "lifecycle-kernel-development"].includes(boundary.id));
+    ["repository.development", "lifecycle-kernel-development", "repository.construction-network-controls"].includes(boundary.id));
   for (const boundary of configuration.boundaries) {
-    if (boundary.id === "repository.development") boundary.roots = ["tests/qualification"];
+    if (boundary.id === "repository.development") boundary.roots = [qualificationPrepare, qualificationTest, qualificationContract];
     boundary.entrypoints = boundary.entrypoints.filter(path => files.has(path));
     boundary.allow.boundaries = boundary.allow.boundaries.filter(id =>
       configuration.boundaries.some(target => target.id === id));
@@ -484,6 +486,15 @@ test("Foundation admits the finite qualification builtin allowances", async () =
   const report = await checkQualificationFixture();
   assert.equal(report.outcome, "passed", JSON.stringify(report));
   assert.equal(rules(report), "");
+  const denied = await checkQualificationFixture((_files, configuration) => {
+    const boundary = configuration.boundaries.find(item => item.id === "repository.construction-network-controls");
+    boundary.allow.builtins = boundary.allow.builtins.filter(item => item !== "node:net");
+  });
+  assert.equal(denied.outcome, "violations", JSON.stringify(denied));
+  assert.ok(denied.capabilities[0].diagnostics.some(item =>
+    item.ruleId === "architecture.source-dependencies.forbidden-builtin-dependency"
+    && item.location.path === constructionNetwork
+    && item.subject === "repository.construction-network-controls->node:net"), JSON.stringify(denied));
 });
 
 test("Foundation allows bare and prefixed filesystem access at the declared development owner", async () => {
