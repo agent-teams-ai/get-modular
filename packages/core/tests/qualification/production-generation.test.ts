@@ -118,14 +118,32 @@ const windowsLockScript = `
       [Console]::Error.Flush()
       $failure = $_.Exception
       if ($null -ne $failure.InnerException) { $failure = $failure.InnerException }
-      $detail = @{
-        type = $failure.GetType().FullName
-        hresult = [int]$failure.HResult
-        message = $failure.Message
+      # This failure-path protocol must not cold-import PowerShell.Utility:
+      # on Windows Node 24 CI, ConvertTo-Json loaded after LOCK_OPEN_FAILED
+      # and did not acknowledge until the existing 30s readiness deadline.
+      # Encode the three fixed JSON fields using only available .NET primitives.
+      function Escape-JsonString([string]$value) {
+        $builder = [System.Text.StringBuilder]::new()
+        foreach ($character in $value.ToCharArray()) {
+          $code = [int][char]$character
+          if ($code -eq 34 -or $code -eq 92) {
+            [void]$builder.Append([char]92)
+            [void]$builder.Append($character)
+          } elseif ($code -lt 32) {
+            [void]$builder.Append([char]92)
+            [void]$builder.Append('u')
+            [void]$builder.Append($code.ToString('x4'))
+          } else {
+            [void]$builder.Append($character)
+          }
+        }
+        return $builder.ToString()
       }
       [Console]::Error.WriteLine('LOCK_FAILURE_SERIALIZING')
       [Console]::Error.Flush()
-      $detail = $detail | Microsoft.PowerShell.Utility\\ConvertTo-Json -Compress
+      $detail = '{"type":"' + (Escape-JsonString ($failure.GetType().FullName)) +
+        '","hresult":' + ([int]$failure.HResult) +
+        ',"message":"' + (Escape-JsonString ($failure.Message)) + '"}'
       [Console]::Error.WriteLine('LOCK_FAILURE_SERIALIZED')
       [Console]::Error.Flush()
       [Console]::Out.WriteLine("${LOCK_FAILED_PREFIX}$detail")
