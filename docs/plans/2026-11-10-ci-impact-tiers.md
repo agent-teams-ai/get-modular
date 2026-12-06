@@ -350,9 +350,15 @@ PR and every main/release run continue. No code change is currently needed.
 [CI/CD guide](https://github.com/agent-teams-ai/.github/blob/b0b024e7828d7c47c7d81a19cc07626ce3043d29/docs/ci-cd-practices.md#what-pays-off)
 now accepts the fail-closed same-tree route. A concrete implementation
 reference is [Orchestrator PR #216](https://github.com/777genius/agent_teams_orchestrator/pull/216),
-which proves one merged PR, exact merge/tree identity, unchanged CI workflow,
-the latest authenticated PR gate and a fresh main smoke. Reuse that proven
-shape; do not copy its entire workflow or create a new protocol.
+specifically its
+[merged implementation](https://github.com/777genius/agent_teams_orchestrator/blob/932651b8a3ed58252963d4da0773bd596f00d5c1/scripts/ci/post-merge-reuse.ts).
+It demonstrates the fail-closed shape: one merged PR, merge/tree and
+first-parent identity, unchanged CI workflow, the latest authenticated PR gate
+and a fresh main smoke. It is **not** a drop-in proof for GM: that implementation
+does not explicitly bind `run_attempt`, the selector/lane-script blobs, or the
+exact synthetic merge candidate tree when that is the SHA PR CI tested. GM must
+implement the stronger checks below; do not treat #216 as already satisfying
+them or copy its narrower checks as sufficient. Do not create a second protocol.
 
 **GM-specific safety finding:** the #270 exact-head PR CI passed (66 successful
 jobs and one policy-selected skip), but the subsequent
