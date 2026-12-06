@@ -386,10 +386,14 @@ the following dated evidence records distinct subjects, not inherited gates:
   is now merged as `45551135783cc73482540724f384c8355bef0fcf`. It adds bounded
   Windows managed-command diagnostics by draining the existing stderr suffix
   before destructive cleanup and projecting only allowlisted launch codes and
-  phases. It does **not** fix the underlying OS launch refusal. Upstream main
-  manifests now declare Engineering Foundation 4.2.3 and Feature Module
-  Standard 0.4.10 (whose peer range includes EF `^4.0.0`), but Get Modular
-  main still pins EF 3.0.0 and FMS 0.3.0. Therefore #518's diagnostic path is
+  phases. It does **not** fix the underlying OS launch refusal. Upstream
+  [Engineering Foundation manifest](https://github.com/agent-teams-ai/engineering-foundation/blob/73c6507ddde0f2f42ed40fd05a1bbcfea5b92618/packages/engineering-foundation/package.json)
+  declares 4.2.3 and the
+  [Feature Module Standard manifest](https://github.com/agent-teams-ai/engineering-foundation/blob/73c6507ddde0f2f42ed40fd05a1bbcfea5b92618/packages/feature-module-standard/package.json)
+  declares 0.4.10 (with EF `^4.0.0` peer compatibility), but Get Modular's
+  [observed main package manifest](https://github.com/agent-teams-ai/get-modular/blob/562088e7cd6a743cda1ab46bb906e5ff31cba108/package.json)
+  and [lockfile](https://github.com/agent-teams-ai/get-modular/blob/562088e7cd6a743cda1ab46bb906e5ff31cba108/pnpm-lock.yaml)
+  still pin EF 3.0.0 and FMS 0.3.0. Therefore #518's diagnostic path is
   not established as present in GM's current rollback profile. Verify exact
   published artifacts and lock compatibility before relying on it; do not
   infer adoption from the upstream merge or version manifests.
