@@ -412,11 +412,15 @@ CI. A different merge tree, squash conflict resolution, API error,
 missing check or changed input also takes full CI. Keep release and
 registry publication qualification separate.
 
-**Acceptance:** positive same-tree fixture, and rejecting fixtures for
-different tree, direct push, conflicting merge, stale/failed/cancelled PR
-run, wrong status issuer, API outage and missing aggregate. Preserve
-the current branch protection and exact required context names. Compare
-matched PR/main pairs before claiming a saving.
+**Acceptance:** one positive exact same-tree fixture; rejecting fixtures for
+no/ambiguous PR, untrusted author or unauthorized merge route, head/base/
+first-parent mismatch, PR-head versus tested synthetic-merge-tree mismatch,
+changed workflow/selector/lane-script blob, wrong or stale `run_attempt`,
+pending/failed/cancelled/neutral/skipped/missing required context, wrong
+status issuer, incomplete job roster, missing independent review or owner
+bypass misreported as approval, direct push, conflicting merge, API outage,
+and release/merge-group event. Preserve current branch protection and exact
+required context names. Compare matched PR/main pairs before claiming savings.
 
 ### H8 — Native GitHub auto-merge (optional)
 
