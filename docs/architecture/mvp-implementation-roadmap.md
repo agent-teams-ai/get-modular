@@ -143,10 +143,13 @@ boundaries, archive inventory and their guards switch together. The
 [production generator](../../architecture/tooling/generate-core.ts) uses the
 existing [emitter](../../packages/core/self-composition/emit.ts); the
 [production generation tests](../../packages/core/tests/qualification/production-generation.test.ts)
-cover that integration. Full M3 cold recovery, retained-archive qualification
-and runtime proof remain pending. This implementation authorization grants no
-conformance or promotion: neither `self-composed-qualified` nor
-`release-eligible` is claimed, and generated publication awaits its full gate.
+cover that integration. Subsequent retained-archive and cold/recovered
+construction diagnostics are recorded in the
+[remaining execution increments](#remaining-m3-execution-increments).
+Per-stage isolation, the precise migration witness and complete runtime proof
+remain open. This implementation authorization grants no conformance or
+promotion: neither `self-composed-qualified` nor `release-eligible` is claimed,
+and generated publication awaits its full gate.
 
 For new M2 replay, also read the accepted
 [two resource outcome correction](../decisions/0022-correct-two-in-envelope-m2-resource-outcomes.md).
@@ -333,6 +336,335 @@ transfer a dirty workspace as authority or silently accept an old-base result.
 Testing worker launch, provisioning or assignment uses disposable test projects,
 never an unrelated real product. Runtime limitations on Git writes require a
 verified patch handoff to the integration owner, not repeated failed commits.
+
+### Remaining M3 execution increments
+
+Owner planning direction, 2026-12-06: complete coherent increments with
+focused commits, not a new PR for each helper or review finding. This is the
+execution map for the existing authorized M3 scope and its later checkpoints,
+not an additional accepted contract, implementation assignment to another
+agent, or permission to change a release claim.
+
+#### Baseline and scope
+
+Re-read the live main, existing PRs and retained evidence before starting.
+The observed main is
+[`562088e7`](https://github.com/agent-teams-ai/get-modular/commit/562088e7cd6a743cda1ab46bb906e5ff31cba108);
+the following dated evidence records distinct subjects, not inherited gates:
+
+- [#272](https://github.com/agent-teams-ai/get-modular/pull/272): same retained
+  generated archive, independently installed direct/generated parity (1,964
+  groups per subject), six diagnostic runtime rows.
+- [#273](https://github.com/agent-teams-ai/get-modular/pull/273): cold
+  construction and exact-source recovery joined to that archive; all 48
+  emitted dist members match the retained archive in its own qualification.
+- [#274](https://github.com/agent-teams-ai/get-modular/pull/274): two independent
+  closed Linux workspaces, offline frozen install, read-only package store and
+  network-denial controls. [M3 run 47649224269](https://github.com/agent-teams-ai/get-modular/actions/runs/47649224269)
+  passed six jobs, with explicit partial native-runtime coverage. Stage0 and
+  stage1 still share dependency/cache roots within each workspace. The literal
+  migration witness and complete runtime proof remain open.
+- [#275](https://github.com/agent-teams-ai/get-modular/pull/275): Windows
+  failed-open serializer fixed without relaxing the readiness deadline.
+  Actual merge main
+  `3efc6fe866fe820958bfbb7e381d16a85b10d750` passed
+  [post-merge CI 47697021126](https://github.com/agent-teams-ai/get-modular/actions/runs/47697021126)
+  (67 successful jobs).
+- [#270](https://github.com/agent-teams-ai/get-modular/pull/270): Embedded SDK
+  guidance and scoped M3 status merged into the observed main. Its updated
+  head passed [CI 47697120466](https://github.com/agent-teams-ai/get-modular/actions/runs/47697120466)
+  (66 success, one policy-selected skip); its actual main CI
+  [47706681608](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608)
+  was pending at this checkpoint. Reconcile it before integration; do not
+  rerun an active job or hold independent work on that queue.
+- The installed Orchestrator Agent Context consumer uses Core/Assembly 0.8.0,
+  not an unqualified local candidate; see the
+  [exact consumer evidence](https://github.com/agent-teams-ai/get-modular/pull/270#issuecomment-7463955613).
+  Its private TEST Host evidence is useful, not Phase 6 production adoption.
+
+Keep the generated archive `not-claimed` until its respective gates are
+actually met. No second semantic resolver, service locator, lifecycle engine,
+new public generator, runtime dependency on tooling, or product migration.
+Reuse the current builder, witness, private collector, package manifests and
+runtime drivers. EF, LMU, product Host, Runtime and FMS have separate owners.
+
+#### Increment map and delivery order
+
+| Increment | Owned outcome | Depends on | Delivery |
+| --- | --- | --- | --- |
+| A | Separate stage roots and prove finite construction | Current accepted builder and #274 | M3 integration PR |
+| B | Complete native runtime applicability and evidence | Existing runtime contracts and drivers | Same integration PR, independently prepared patch; separate PR only for an independently reviewable driver boundary |
+| C | Literal path-rename and partial-migration witness | Current construction seam; coordinate with A | M3 integration PR |
+| D | Diagnose intermittent SDK Windows process start | Existing issue #266 and #269 evidence retention | Independent SDK owner; one corrective PR if reproduced |
+| E | Join A-C to one retained archive; run the accepted complete gate | Integrated A-C, current required checks | M3 integration PR |
+| F | Release custody and promotion decision, then rehearsal | Existing Phase 4/8 authority and E as applicable | Decision and implementation only when explicitly admitted |
+| G | Optional real consumer adoption and stable-API evidence | Consumer-owned admission and qualified cohort | Consumer-owned PR; not an M3 blocker |
+
+A, B, C and D can begin independently where their inputs already exist.
+The integration owner alone writes shared build configuration, lockfiles,
+source-boundary rules, the collector, shared projection map and workflow.
+C prepares witness cases without changing A's builder; B prepares driver
+changes and actual evidence without redefining the collector. Integrate their
+reviewed patches in order onto one fresh base. If a prerequisite is not yet
+available, prepare independent expected results or a focused test, not a
+placeholder interface. Do not create an extra PR just to move a shared file
+or to record a review fix. Reuse the current PR after each corrective commit.
+Split a patch only for a concrete ownership, review or rollback boundary.
+Do not assign multiple writers to the same branch or shared path.
+
+#### A: stage isolation and recovery
+
+**Owner:** Core build/qualification integration owner. Primary edit scope:
+`tests/qualification/support/closed-construction.ts`,
+`closed-construction-command.ts`, `build-dependencies.ts`,
+`production-construction.ts` in that support directory and
+`tests/qualification/m3-retained-construction.ts`; their existing tests and
+fixed Core-local projections. Inspect
+`architecture/tooling/generate-core.ts` and `build-core.ts` first; touch the
+private build seam only if the current single-process orchestration prevents
+an actual isolated stage handoff. Ordinary package entrypoints stay unchanged.
+
+1. Record the existing commands, input closure, physical dependency identities,
+   stage output and cache roots. Use ADR-0008's separate fresh temporary,
+   dependency-tree, output, incremental and compiler-cache roots per stage.
+   Reuse the same integrity-checked read-only package store; no shared mutable
+   dependency tree, generated output, previous package or compiler cache.
+2. Prepare each stage from the same frozen admitted source/config/tool pins,
+   using the existing closed environment and offline install. Retain observed
+   physical dependency roots, input inventory and stage command results.
+   Transfer only the independently verified current construction handoff
+   required to build stage1; never trust a stale stage0 output or add a public
+   build mode. Reuse the existing emitter and witness. A stage1 worker cannot
+   regenerate the stage0 authority from a previous release.
+3. Extend the existing cold/recovery test to prove clean bootstrap, poisoned
+   prior outputs/caches, actual distinct roots, exact source restoration,
+   P0/P1 and W0/W1 equality, canonical wiring tuples and actual public
+   behavior. Compare every emitted runtime member with the same retained
+   generated archive. Do not introduce a second pack operation.
+4. Reject shared physical dependency/cache roots, substituted inputs, missing
+   or changed transferred bytes, stale outputs, changed lockfiles, network
+   access, writable store and incomplete command/cleanup evidence. Preserve the
+   existing #274 positive network/store controls and Windows regression.
+
+Focused route: `bun run runtime:policy:typecheck`,
+`node --test tests/construction-witness-projection.test.ts`,
+`node --test tests/m3-runtime-collection.test.ts` and the existing
+`packages/core/tests/qualification/production-generation.test.ts` after its
+own build prerequisites. Use
+`node architecture/tooling/construction-witness-projection.ts --write` only
+for the existing fixed projections, then `--check`. The final native Linux
+qualification uses the existing admitted M3 pack workflow. Do not weaken
+namespace, time, resource or evidence requirements to get a passing run.
+
+Exit: verified per-stage isolation and recovery, same-archive emitted-member
+read-back, no changed public API or alternative compiler. Rollback the
+qualification changes as a coherent patch if the existing production builder
+or its cleanup invariants regress.
+
+#### B: runtime coverage on the same retained archive
+
+**Owner:** native runtime qualification writer. Primary edit scope:
+`tests/qualification/m3-chromium-consumer.mjs`,
+`m3-electron-consumer.mjs`, existing `support/m3-*-runtime-*.mjs` fixture and
+execution helpers under `tests/qualification`, and their current mirrored
+Core-local qualification/test paths. New maintained helpers are TypeScript in
+the owning strict project; do not rewrite unrelated legacy entrypoints.
+
+1. Derive one expected per-realm case inventory from the accepted ADR-0007,
+   ADR-0021, resource and carrier rules and existing independent fixtures.
+   Compare actual result rows, not just the top-level six job outcomes.
+2. Current #274 native results include 68 descriptor cases in the window,
+   65 in the dedicated worker (three foreign-realm descriptor cases unmet),
+   invocation coverage window 61/worker 58 of 62, and Electron main
+   62/renderer 61 of 62. Node Buffer and foreign-realm requirements need
+   explicit applicability decisions where the actual host lacks that
+   capability. Prove which cells can execute natively. Do not use a polyfill,
+   a mock realm, a structured clone that changes the tested semantics, or a
+   skip relabeled as PASS. Where accepted authority does not resolve a
+   genuinely impossible cell, record the minimal successor question and
+   continue the other applicable cases.
+3. Extend the existing raw, semantic, descriptor, invocation, concurrency,
+   mutation, P500 and boundary-case drivers only for missing accepted
+   obligations. Reuse the independent expected results; retain the actual
+   browser build, OS/architecture, Electron embedded Node/Chromium identities,
+   realm and exact archive digest. Exercise actual Chromium Window, Worker,
+   Electron main and renderer, not Node substitutes.
+4. Add rejecting controls for a missing/duplicate/foreign case ID, truncated
+   result, false successful omission, wrong realm/runtime, substituted archive,
+   and absent teardown evidence. Report observed failures and remaining
+   applicability decisions; keep the partial label until the complete
+   applicable inventory is executed.
+
+Focused route: existing `packages/core/tests/package/m3-runtime-matrix.test.mjs`
+and `tests/m3-runtime-collection.test.ts`; run the native drivers through the
+existing M3 workflow for actual runtime evidence, not as synthetic Node-only
+proof. E owns the collector integration. Exit: explicit, reviewed
+applicability and real complete results for each admitted native case;
+unresolved mandatory cases stay open. Rollback only the driver patch.
+
+#### C: literal migration and one construction owner
+
+**Owner:** independent witness/test writer. Primary edit scope:
+`packages/core/tests/qualification/construction-witness.test.ts`,
+`production-generation.test.ts` and their existing qualification fixtures.
+Reuse `tests/qualification/support/construction-witness.ts` and the variant
+profile, allowlist and factory replacement fixtures. Coordinate a necessary
+shared helper correction with A instead of adding another witness.
+
+1. In a disposable own-source fixture, rename a concrete implementation path,
+   update the existing source inventory, imports, literal allowlist and
+   profile as required by identity semantics. Verify the accepted semantic
+   identity rules, P/W equality, actual emitted import and behavior; prove the
+   old path cannot silently supply a provider.
+2. Exercise the ADR-0008 partial migration case with one real construction
+   edge moved behind the existing closed port. Retain one owner per edge
+   (generated wiring or an opaque handwritten adapter, never both).
+   Prove optional exclusion and the existing controlled binding replacement
+   with independently expected output; reverse the migration and cold-build
+   the original source to the same result.
+3. Reject stale old-path allowlist entries, duplicate edge ownership, hidden
+   imports, missing required edges and a witness that agrees on paper while
+   the facade uses a different implementation.
+
+Run the two owning Core tests after their existing build/variant preparation
+and the projection check. Exit: actual path/ownership change and reversal with
+static and behavioral witness evidence, no new production module merely to
+make a fixture. Rollback fixture-only changes independently of B.
+
+#### D: intermittent Windows SDK qualification failure
+
+**Owner:** existing SDK qualification owner. Follow
+[issue #266](https://github.com/agent-teams-ai/get-modular/issues/266);
+[#269](https://github.com/agent-teams-ai/get-modular/pull/269) already added
+failure evidence retention. Scope:
+`tests/qualification/sdk-growth-synthetic-predecessor.ts`,
+`sdk-growth-admission.mjs`, `sdk-growth-failure-retention.ts` and the
+existing regression tests in that directory, plus the actual subprocess
+owner only if the evidence identifies it.
+
+Reconcile the retained failure and subsequent successes. Use the pinned
+Windows Node 26 rollback environment; identify the exact child invocation,
+working directory, executable identity, bounded sanitized transport result
+and actual exit/error. Reproduce and fix the cause, then prove expected
+legacy-provenance refusal and rejection of process-start failure with the
+existing tests. Run `bun run sdk-growth:admission` in the selected supported
+profile and its Windows packaging lane; use the documented isolated Node
+rollback route when selected. Do not repeat green runs or widen timeouts
+until a failure appears. If it cannot be reproduced or attributed, retain
+the observed uncertainty in #266 and leave it open; a green CI alone does
+not establish a fix. An external producer defect goes to that owner, not a
+parallel SDK implementation in GM. This is not the already fixed #275.
+
+#### E: integrated M3 closure and release boundary
+
+**Owner:** M3 integration owner. Scope: existing
+`tests/qualification/m3-retained-archive.ts`, `m3-retained-construction.ts`,
+`m3-runtime-matrix.mjs`, `tests/m3-runtime-collection.test.ts`, current
+projection/source-boundary configuration if required, and
+`.github/workflows/m3-runtime-matrix.yml` only for a demonstrated missing
+connection. No new workflow, report schema, global evidence registry or
+release authority.
+
+1. Integrate reviewed A-C patches against current main. Verify the complete
+   changed diff, source and policy ownership, prior failure controls and
+   actual shared-file changes. Run focused checks during iteration and
+   `bun run check:fast` at the integrated checkpoint. Run the existing
+   required `bun run check` and exact-head platform CI using its existing
+   selection policy; do not manufacture success from omitted cases.
+2. Dispatch the existing M3 workflow on the reviewed exact integrated
+   source: pack once; separately qualify the direct subject; run the six
+   existing runtime rows against the one retained generated archive.
+   Bind archive SHA-256/SRI, source/runner, accepted inputs, complete
+   case inventories, parity and construction records. Re-read actual
+   retained output bytes and collector records. Reject swapped source,
+   archive, stage, runtime or case identities and missing/failed rows.
+3. Check all seven ADR-0008 acceptance groups, the packed Node and four
+   TypeScript/type-scale cases of ADR-0012/0018 and applicable Phase 5
+   obligations against executed evidence. Preserve the distinction between
+   complete finite construction and runtime conformance. Record every
+   unmet mandatory case and its exact owner; do not claim promotion from
+   six successful partial diagnostic rows.
+4. Repeat review and affected tests after each actionable finding; use the
+   same PR. Merge only under the live repository rules and authorized
+   route after all applicable required gates. Record exact merge SHA/tree
+   and actual main CI; do not reuse earlier green status on changed inputs.
+
+Exit: the complete accepted M3 construction and packed qualification
+criteria have executed for the retained archive, and the remaining runtime
+and promotion state is accurately recorded. A full runtime claim requires
+all its own accepted mandatory cases and applicable authority. If B requires
+a successor decision, deliver the independently completed construction
+increment with the precise unresolved runtime gate, not a false full-M3
+claim. Do not delay a qualified independent increment to resolve an optional
+consumer or proposed custody protocol. No registry publish in this PR.
+
+#### Later gated work
+
+F uses [Phase 8](#phase-8-release-and-conformance-checkpoint) and proposed
+ADR-0011. Before implementation, compare the existing protected release
+route and Foundation capabilities with ADR-0011's custody requirements;
+prefer reuse and a narrower successor over duplicating release tooling.
+Record the unresolved decision using the organization's estimate rule.
+If accepted, rehearse pack-once, exact-subject evidence and rollback without
+production credentials, then require actual owner publication authority and
+registry byte read-back. Until then, retain reviewed hash-bound evidence
+without a custody or release-eligible claim. No invented release schema.
+
+G uses [Phase 6](#phase-6-first-product-dogfooding), the CMS and the
+consumer's accepted adoption scope. Existing installed Agent Context TEST
+evidence is a baseline, not a candidate archive migration. A consumer owner
+selects a useful independently wired feature, pins the exact qualified
+artifact, records before/after wiring and rejecting construction behavior,
+and measures navigation, provider replacement and removal. A second real
+production adapter gates the cross-consumer stability claim, not ordinary
+0.x delivery. Do not change an existing product pin, start a production
+integration, introduce compatibility windows or promise stable 1.0 without
+the applicable owner decision.
+
+#### Estimates and progress control
+
+Planning ranges below are incremental handwritten implementation (P,
+including private build integration) and tests/qualification tooling (T);
+production runtime changes are expected to be zero. Generated projections,
+retained data, prose, vendor and deployment changes are excluded. Engineer
+days assume one experienced engineer with existing prerequisites and focused
+review, excluding CI queue time. C is complexity, N expected reliability
+within the stated scope, U confidence in fitness, each on a 1-10 scale
+(C higher is harder; N/U higher is better). These are estimates, not measured
+performance or certification.
+
+| Increment | P LOC | T LOC | Engineer days | C/N/U | Main uncertainty |
+| --- | ---: | ---: | ---: | --- | --- |
+| A | 100-250 | 300-750 | 2-4 | 7/9/7 | Existing builder handoff and physical dependency roots |
+| B | 0 | 500-1400 | 3-6 | 8/8/6 | Host-specific applicability and missing vectors |
+| C | 0 | 200-500 | 1-2 | 5/9/8 | Precise accepted migration witness |
+| D | 0-100 | 200-400 | 1-3 | 6/8/5 | Intermittent cause; estimate only if reproducible |
+| E | 0 | 300-700 | 2-3 | 7/9/7 | Complete same-archive evidence across all rows |
+| F | Decision first | Decision first | Unestimated | 8/8/5 | Custody authority and reusable existing mechanisms |
+| G | Consumer-owned | Consumer-owned | Unestimated | 6/8/6 | Consumer admission, actual migration benefit |
+
+A-E total is approximately 1,600-4,100 changed handwritten LOC, including
+conditional D and excluding F/G. Re-estimate after the first isolating
+experiment, applicability census and issue diagnosis. Do not force the
+upper estimate into new infrastructure. Observe the accepted ADR-0008
+complexity and performance budgets; escalate a demonstrated breach to the
+owner. Prefer eliminating redundant qualification orchestration over adding
+a new subsystem. Intentional source projections remain byte-checked; do not
+delete their independent checks or replace the test oracle with the subject.
+
+For every checkpoint retain the exact PR, head/base, changed paths, case
+inventory, focused and full gate results, independent review where required,
+and actual merge/main evidence in the owning PR and existing roadmap status.
+Keep one writer for shared integration. While CI, runner, or review jobs
+execute, continue already assigned independent increments or evidence work,
+not unrelated refactors. No no-op commits, polling loops, repeated active
+runs, or skipped required checks treated as PASS. The organization
+[CI selection rules](https://github.com/agent-teams-ai/.github/blob/main/docs/engineering-quality-standard.md#ci-selection-and-project-boundaries)
+and [CI/CD practices](https://github.com/agent-teams-ai/.github/blob/main/docs/ci-cd-practices.md)
+apply without changing local required gates. The proposed
+[organization coherent delivery rule](https://github.com/agent-teams-ai/.github/pull/576)
+records the broader workflow change separately; this GM plan does not rely
+on its merge or adopt new CI policy.
 
 ### Phase Definition of Done and evidence map
 
