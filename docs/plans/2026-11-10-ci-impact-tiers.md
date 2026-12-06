@@ -417,8 +417,9 @@ no/ambiguous PR, untrusted author or unauthorized merge route, head/base/
 first-parent mismatch, PR-head versus tested synthetic-merge-tree mismatch,
 changed workflow/selector/lane-script blob, wrong or stale `run_attempt`,
 pending/failed/cancelled/neutral/skipped/missing required context, wrong
-status issuer, incomplete job roster, missing independent review or owner
-bypass misreported as approval, direct push, conflicting merge, API outage,
+status issuer, incomplete job roster, review evidence missing where current policy requires it, unauthorized owner
+bypass, or an authorized owner bypass mislabeled as independent approval,
+direct push, conflicting merge, API outage,
 and release/merge-group event. Preserve current branch protection and exact
 required context names. Compare matched PR/main pairs before claiming savings.
 
