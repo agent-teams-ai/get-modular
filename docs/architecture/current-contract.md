@@ -72,10 +72,15 @@ direct construction and allowlist correspondence, and independently verifies
 rendered wiring before publishing it. The public barrel uses that generated
 root with unchanged compiler signatures, public exports and package resolution.
 The [production generation tests](../../packages/core/tests/qualification/production-generation.test.ts)
-cover the build integration. Full M3 cold/poisoned recovery, retained-archive
-qualification and runtime proof remain pending. No `self-composed-qualified`,
-conformance or `release-eligible` claim follows from implementation; generated
-publication still requires the complete M3 and packed-consumer gates.
+cover the build integration. The bounded retained-archive cold/recovered
+construction and independently installed, read-only Linux workspace TEST profiles
+were subsequently qualified in [#273](https://github.com/agent-teams-ai/get-modular/pull/273)
+and [#274](https://github.com/agent-teams-ai/get-modular/pull/274).
+These results preserve their original archive and environment limits: per-stage
+isolation, the complete runtime matrix and migration witness are still open.
+The archive remains `not-claimed`; no `self-composed-qualified`, broad
+conformance or `release-eligible` claim follows from this scoped evidence.
+Full M3 runtime and publication/packed-consumer gates remain separate.
 
 Standalone `bun run governance:check` performs a fresh build after validating the
 accepted implementation scope against one captured Git index. After the explicit runtime, committed peer and policy gates, `bun run check`
