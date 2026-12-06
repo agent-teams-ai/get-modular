@@ -753,11 +753,11 @@ performance or certification.
 | A | 100-250 | 300-750 | 2-4 | 7/9/7 | Existing builder handoff and physical dependency roots |
 | B | 0 | 500-1400 | 3-6 | 8/8/6 | Host-specific applicability and missing vectors |
 | C | 0 | 200-500 | 1-2 | 5/9/8 | Precise accepted migration witness |
-| D | 0-100 | 200-400 | 1-3 | 6/8/5 | Intermittent cause; estimate only if reproducible |
+| D | 0-150 | 200-400 | 1-3 | 7/8/6 | Observed Node 26 process-start mismatch; root cause still to isolate |
 | E | 0 | 300-700 | 2-3 | 7/9/7 | Complete same-archive evidence across all rows |
 | F | Decision first | Decision first | 1-2 for decision preparation | 8/8/5 | Custody authority and reusable existing mechanisms; implementation estimate after acceptance |
 | G | Consumer-owned | Consumer-owned | 1-2 for baseline/profile preparation | 6/8/6 | Consumer admission, actual migration benefit |
-| H | See CI plan | See CI plan | See CI plan | 5/8/7 | Safe affected-lane proof and measured benefit |
+| H | See CI plan | See CI plan | See CI plan | 7/8/6 | Same-tree proof and lane closure must remain fail-closed |
 
 A-E total is approximately 1,600-4,100 changed handwritten LOC, including
 conditional D and excluding F-H. Re-estimate after the first isolating
