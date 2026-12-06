@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
@@ -11,6 +11,8 @@ import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.t
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
 import { productionFixtureInputs } from "./qualification/support/production-construction.ts";
+import { closedEnvironment, installArguments } from "./qualification/support/closed-construction-command.ts";
+import { registerBuildDependencyCases } from "./qualification/support/build-dependencies-cases.ts";
 import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, admitManifest, prepareCases } from "./qualification/m3-retained-parity.mjs";
 
 // Transport completeness is separate from driver execution and release authority.
@@ -255,7 +257,8 @@ test("the collector imports retained joins without installed compiler or archive
   const root = await mkdtemp(join(tmpdir(), "gm-m3-collector-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts",
-    "support/production-construction.ts"]) {
+    "support/production-construction.ts", "support/closed-construction-command.ts",
+    "support/build-dependencies.ts", "support/m1-retained-observations.mjs"]) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));
   }
@@ -283,17 +286,18 @@ function constructionFixtures() {
     ["packages/core/tests/features/canonicalization/witness-variant",
       "packages/core/tests/features/canonicalization/witness-variant/index.ts"],
   ]);
-  const entries = productionFixtureInputs.map(path => directories.get(path) ?? path).sort().map(fact);
-  const node = { path: resolve("/tools/node"), version: "v26.11.1", sha256: "c".repeat(64) };
+  const entries = productionFixtureInputs.map(path => directories.get(path) ?? path).sort()
+    .map(path => ({ ...fact(path), mode: "100644" as const }));
+  const node = { path: posix.resolve("/tools/node"), version: "v26.11.1", sha256: "c".repeat(64) };
   const members = ["dist/composition/generated/stage1.js", "dist/index.js"].map(fact);
   const subject = {
     status: "prepared", claim: "not-claimed", packInvocations: 1,
-    input: { repositoryRoot: resolve("/source"), exactSourceSHA: expected.sourceCommit },
+    input: { repositoryRoot: posix.resolve("/source"), exactSourceSHA: expected.sourceCommit },
     source: { commit: expected.sourceCommit, entries,
       sha256: sha256(Buffer.from(`${JSON.stringify(entries, null, 2)}\n`)) },
     node, generatedWiring: { path: "packages/core/src/composition/generated/stage1.ts",
       bytes: Buffer.byteLength(wiring), sha256: sha256(Buffer.from(wiring)) },
-    archive: { path: resolve("/retained.tgz"), identity: expected.archiveIdentity },
+    archive: { path: posix.resolve("/retained.tgz"), identity: expected.archiveIdentity },
     inventory: members.map(({ path, bytes: size, sha256 }) => ({ path, size, sha256 })),
   };
   const plan = { ok: true, plan: { dependencyOrder: ["fixture"] }, digest: "transport-fixture" };
@@ -302,23 +306,59 @@ function constructionFixtures() {
     p0: plan, p1: structuredClone(plan), w0: wiring, w1: wiring,
     directWitness: witness, generatedWitness: structuredClone(witness),
     node: { executable: node.path, version: node.version },
-    compiler: { path: resolve("/tools/typescript/package.json"),
+    compiler: { path: posix.resolve("/tools/typescript/package.json"),
       metadata: '{"name":"typescript","version":"7.0.2"}' },
   };
   const command = { status: 0, signal: null as string | null, error: null as string | null, stdout: "", stderr: "" };
   const result = {
     status: "verified", purpose: "diagnostic", claim: "not-claimed", custody: "not-established", promotion: "none",
     limitation: COLD_CONSTRUCTION_LIMITATION, sourceCommit: expected.sourceCommit, runnerCommit: expected.runnerCommit,
-    sourceSha256: subject.source.sha256, archiveIdentity: expected.archiveIdentity, node, inputs: entries,
-    rows: ["reference", "isolated", "recovered"].map(id => ({ id, build: { ...command },
-      probe: { ...command, stdout: bytes(observation).toString("utf8") },
-      observation: structuredClone(observation), outputs: structuredClone(members) })),
+    sourceSha256: subject.source.sha256, archiveIdentity: expected.archiveIdentity, node,
+    inputs: entries.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })),
+    rows: ["reference", "isolated", "recovered"].map((id, index) => {
+      const observed = structuredClone(observation);
+      observed.compiler.path = posix.resolve(`/closed/${index === 0 ? "reference" : "recovery"}/dependencies/node_modules/typescript/package.json`);
+      return { id, build: { ...command }, probe: { ...command, stdout: bytes(observed).toString("utf8") },
+        observation: observed, outputs: structuredClone(members) };
+    }),
     failure: { id: "broken-source", path: "packages/core/src/index.ts",
       build: { ...command, status: 1, stdout: "fixture diagnostic TS2322" },
       beforeSha256: sha256(content), brokenSha256: "e".repeat(64), restoredSha256: sha256(content) },
     members,
   };
-  return { subject, result, content };
+  const dependencyEntries = [{ path: "typescript/package.json", kind: "file", bytes: 1, mode: 420, sha256: "d".repeat(64) }];
+  const store = posix.resolve("/store"), pnpm = posix.resolve("/tools/pnpm.cjs");
+  const dependencySha256 = sha256(bytes(dependencyEntries));
+  const closedBuild = {
+    platform: "linux", sourceSha256: subject.source.sha256, sourceFiles: entries.length, store,
+    tools: { node: { path: node.path, sha256: node.sha256 },
+      pnpm: { path: pnpm, version: "11.20.0", sha256: "d".repeat(64) },
+      unshare: { path: "/usr/bin/unshare", sha256: "e".repeat(64) },
+      mount: { path: "/usr/bin/mount", sha256: "f".repeat(64) } },
+    networkBaseline: { namespace: "net:[100]", port: 12345, outcome: "connected" },
+    installArguments, dependencySha256, dependencyRoot: "/source/node_modules/.pnpm", dependencyEntries: dependencyEntries.length,
+    roots: ["reference", "recovery"].map(id => {
+      const root = posix.resolve(`/closed/${id}`), source = posix.join(root, "source"), dependencies = posix.join(root, "dependencies");
+      const environment = closedEnvironment(root, node.path, pnpm, store);
+      const observations = id === "reference"
+        ? [result.rows[0]!.build, result.rows[0]!.probe]
+        : [result.rows[1]!.build, result.rows[1]!.probe, result.failure.build, result.rows[2]!.build, result.rows[2]!.probe];
+      return { id, root, source, dependencies, environment,
+        inventory: { path: `dependencies-${id}.json`, sha256: dependencySha256, entries: dependencyEntries.length },
+        cacheResets: 2,
+        commands: [{ ...command }, ...observations].map((result, index) => {
+          const install = index === 0, probe = id === "reference" ? index === 2 : index === 2 || index === 5;
+          return { operation: install ? "install" : "node", cwd: install ? dependencies : source,
+            args: install ? [] : probe ? ["--input-type=module", "-e", "existing cold observation"] : ["architecture/tooling/build-core.ts"],
+            result, control: { environment: { ...environment }, networkNamespace: "net:[101]", pid: 1,
+              address: "127.0.0.1", port: 12345, outcome: "ENETUNREACH", readOnlyRoot: install ? store : dependencies,
+              writeOutcome: "EROFS", pnpmPath: install ? pnpm : null, storePath: install ? store : null,
+              userConfigPath: install ? posix.join(root, "empty.npmrc") : null,
+              globalConfigPath: install ? posix.join(root, "home/config/pnpm/config.yaml") : null } };
+        }) };
+    }),
+  };
+  return { subject, result: { ...result, closedBuild }, content, dependencyEntries };
 }
 type ConstructionFixture = ReturnType<typeof constructionFixtures>;
 function joinConstruction(subject: unknown, result: unknown) {
@@ -335,8 +375,8 @@ function rejectConstruction(mutate: (fixture: ConstructionFixture) => void, reas
 test("M3 joins cold P/W/construction and recovered emitted members to the same retained archive", () => {
   const { subject, result } = constructionFixtures();
   assert.deepEqual(joinConstruction(subject, result), result);
-  assert.match(result.limitation, /share the unchanged installed toolchain and inherited environment/u);
-  assert.match(result.limitation, /no network isolation, immutable dependency custody, conformance or promotion/u);
+  assert.match(result.limitation, /two separately installed dependency\/source\/output\/cache roots/u);
+  assert.match(result.limitation, /per-stage isolation remains unqualified/u);
   const subjectBytes = bytes(subject), resultBytes = bytes(result);
   const anchored = { ...expected, subjectSha256: sha256(subjectBytes), resultSha256: sha256(resultBytes) };
   assert.throws(() => verifyRetainedConstructionJoin(Buffer.concat([subjectBytes, Buffer.from(" ")]), resultBytes, anchored),
@@ -405,7 +445,7 @@ test("M3 requires actual failed-source recovery and refuses custody or promotion
 });
 
 test("M3 re-reads retained emitted member bytes and rejects missing or same-length replacements", async t => {
-  const { result, content } = constructionFixtures();
+  const { result, content, dependencyEntries } = constructionFixtures();
   const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-retained-construction-members-")));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const member of result.members) {
@@ -413,6 +453,33 @@ test("M3 re-reads retained emitted member bytes and rejects missing or same-leng
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content);
   }
+
+  await writeFile(join(directory, "dependencies-input.json"), bytes(dependencyEntries));
+  for (const root of result.closedBuild.roots) {
+    await writeFile(join(directory, root.inventory.path), bytes(dependencyEntries));
+    for (const [index, step] of root.commands.entries()) {
+      await writeFile(join(directory, "namespace-" + root.id + "-" + index + ".json"), bytes(step.control));
+      await writeFile(join(directory, "command-" + root.id + "-" + index + ".json"),
+        bytes({ operation: step.operation, cwd: step.cwd, args: step.args, result: step.result }));
+    }
+  }
+  await verifyRetainedConstructionMembers(directory, result);
+  for (const root of result.closedBuild.roots) {
+    await writeFile(join(directory, root.inventory.path), bytes([]));
+    root.inventory.sha256 = sha256(bytes([]));
+    root.inventory.entries = 0;
+  }
+  await assert.rejects(verifyRetainedConstructionMembers(directory, result), /complete original dependency closure/u);
+  for (const root of result.closedBuild.roots) {
+    await writeFile(join(directory, root.inventory.path), bytes(dependencyEntries));
+    root.inventory.sha256 = sha256(bytes(dependencyEntries));
+    root.inventory.entries = dependencyEntries.length;
+  }
+  const controlPath = join(directory, "namespace-reference-0.json");
+  const controlBytes = await readFile(controlPath);
+  await writeFile(controlPath, Buffer.concat([controlBytes, Buffer.from(" ")]));
+  await assert.rejects(verifyRetainedConstructionMembers(directory, result), /actual retained namespace control bytes/u);
+  await writeFile(controlPath, controlBytes);
   await verifyRetainedConstructionMembers(directory, result);
   const path = join(directory, "emitted", result.members[0]!.path);
   await writeFile(path, Buffer.alloc(content.length, 32));
@@ -420,3 +487,74 @@ test("M3 re-reads retained emitted member bytes and rejects missing or same-leng
   await rm(path);
   await assert.rejects(verifyRetainedConstructionMembers(directory, result), { code: "ENOENT" });
 });
+
+
+test("M3 rejects shared roots, ambient child environments and incomplete closed construction", () => {
+  rejectConstruction(f => { f.result.closedBuild.roots.pop(); }, /two closed build workspaces/u);
+  rejectConstruction(f => { f.result.closedBuild.roots[1]!.root = f.result.closedBuild.roots[0]!.root; },
+    /separate physical build workspace/u);
+  rejectConstruction(f => { f.result.closedBuild.roots[1]!.dependencies = f.result.closedBuild.roots[0]!.dependencies; });
+  rejectConstruction(f => { f.result.closedBuild.sourceFiles -= 1; }, /complete copied source inventory/u);
+  rejectConstruction(f => {
+    Object.assign(f.result.closedBuild, { installArguments: installArguments.filter(value => value !== "--offline") });
+  }, /exact offline frozen copy install/u);
+  rejectConstruction(f => { f.result.closedBuild.networkBaseline.outcome = "unavailable"; }, /live parent listener/u);
+  for (let index = 0; index < 2; index += 1) {
+    rejectConstruction(f => { f.result.closedBuild.roots[index]!.cacheResets = 1; }, /cache removal/u);
+    rejectConstruction(f => { f.result.closedBuild.roots[index]!.commands.pop(); }, /actual command census/u);
+    rejectConstruction(f => { f.result.closedBuild.roots[index]!.environment.NODE_PATH = "/ambient"; },
+      /explicit construction environment/u);
+    rejectConstruction(f => { f.result.closedBuild.roots[index]!.inventory.sha256 = "bad"; });
+  }
+  rejectConstruction(f => {
+    for (const root of f.result.closedBuild.roots) root.inventory.entries = 0;
+  }, /complete original dependency closure/u);
+  rejectConstruction(f => {
+    for (const row of f.result.rows) {
+      row.observation.compiler.path = resolve("/other/typescript/package.json");
+      row.probe.stdout = bytes(row.observation).toString("utf8");
+    }
+  }, /compiler belongs to its installed dependency root/u);
+});
+
+test("M3 binds every actual cold command to network denial and read-only dependency observations", () => {
+  const mutations = [
+    { outcome: "connected" }, { networkNamespace: "net:[100]" }, { pid: 2 },
+    { writeOutcome: "allowed" }, { port: 12346 }, { hermetic: true },
+  ];
+  for (const [rootIndex, count] of [3, 6].entries()) {
+    for (let commandIndex = 0; commandIndex < count; commandIndex += 1) {
+      for (const mutation of mutations) rejectConstruction(f => {
+        Object.assign(f.result.closedBuild.roots[rootIndex]!.commands[commandIndex]!.control, mutation);
+      });
+    }
+  }
+  rejectConstruction(f => {
+    const step = f.result.closedBuild.roots[0]!.commands[1]!;
+    step.result = { ...step.result, stdout: "different actual command" };
+  }, /actual command equals retained cold observation/u);
+  rejectConstruction(f => {
+    f.result.closedBuild.roots[0]!.commands[0]!.control.pnpmPath = resolve("/other/pnpm.cjs");
+  }, /actual selected pnpm entry/u);
+  rejectConstruction(f => {
+    f.result.closedBuild.roots[0]!.commands[0]!.control.storePath = "/unbound/store/v11";
+  }, /actual selected pnpm store/u);
+  rejectConstruction(f => {
+    f.result.closedBuild.roots[0]!.commands[0]!.control.userConfigPath = "/unbound/user.npmrc";
+  }, /actual selected user config/u);
+  rejectConstruction(f => {
+    f.result.closedBuild.roots[0]!.commands[0]!.control.globalConfigPath = "/unbound/config.yaml";
+  }, /actual selected global config/u);
+  rejectConstruction(f => {
+    const environment = f.result.closedBuild.roots[0]!.environment;
+    environment.npm_config_store_dir = environment.PNPM_CONFIG_STORE_DIR!;
+    delete environment.PNPM_CONFIG_STORE_DIR;
+  }, /explicit construction environment/u);
+  rejectConstruction(f => {
+    const environment = f.result.closedBuild.roots[0]!.environment;
+    environment.NPM_CONFIG_USERCONFIG = environment.PNPM_CONFIG_USERCONFIG!;
+    delete environment.PNPM_CONFIG_USERCONFIG;
+  }, /explicit construction environment/u);
+});
+
+registerBuildDependencyCases();

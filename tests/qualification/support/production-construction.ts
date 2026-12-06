@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 const generated = "src/composition/generated/stage1.ts";
 
@@ -24,7 +24,13 @@ export const productionFixtureInputs = [
   "packages/core/tests/features/canonicalization/witness-variant",
 ];
 
-export async function createProductionFixture(repository: string, destination: string) {
+export interface ProductionExecution {
+  readonly dependencyRoot: string;
+  run(directory: string, args: readonly string[]): SpawnSyncReturns<string>;
+  clearCaches(): Promise<void>;
+}
+
+export async function createProductionFixture(repository: string, destination: string, execution?: ProductionExecution) {
   const directory = await realpath(destination);
   for (const path of productionFixtureInputs) {
     await mkdir(dirname(join(directory, path)), { recursive: true });
@@ -32,11 +38,11 @@ export async function createProductionFixture(repository: string, destination: s
   }
   // Includes the emitter's compiler and the independent witness's TypeScript
   // scanner and canonicalize dependency. No fixture imports workspace Core.
-  await symlink(join(repository, "node_modules"), join(directory, "node_modules"),
+  await symlink(join(execution?.dependencyRoot ?? repository, "node_modules"), join(directory, "node_modules"),
     process.platform === "win32" ? "junction" : "dir");
   const core = join(directory, "packages/core");
   await rm(join(core, "src/composition/generated"), { recursive: true, force: true });
-  const run = (args: readonly string[]) => spawnSync(process.execPath, args, {
+  const run = (args: readonly string[]) => execution ? execution.run(directory, args) : spawnSync(process.execPath, args, {
     cwd: directory, encoding: "utf8", timeout: 120_000, maxBuffer: 4_000_000,
   });
   const build = () => run(["architecture/tooling/build-core.ts"]);
@@ -56,7 +62,8 @@ export async function createProductionFixture(repository: string, destination: s
     await put("dist/index.js", "export const stale = true;\n");
     await put("dist-stage0/self-composition/stage0-entry.js", "throw new Error('stale seed');\n");
   };
-  return { directory, core, run, build, generate, typecheck, put, absent, poison };
+  const clearCaches = execution?.clearCaches ?? (async () => {});
+  return { directory, core, run, build, generate, typecheck, put, absent, poison, clearCaches };
 }
 
 export function succeeds(result: SpawnSyncReturns<string>): void {
@@ -180,6 +187,19 @@ export interface ColdConstructionFailure {
 }
 export type ProductionFixture = Awaited<ReturnType<typeof createProductionFixture>>;
 
+/** Retain the actual compiler location, normalizing only its verified installation root for equality. */
+export function normalizedColdObservation(value: unknown, nodeModules: string): Record<string, unknown> {
+  assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
+  assert.ok("compiler" in value && typeof value.compiler === "object" && value.compiler !== null);
+  const compiler = value.compiler;
+  assert.ok("path" in compiler && typeof compiler.path === "string" && isAbsolute(compiler.path));
+  assert.ok(isAbsolute(nodeModules));
+  const path = relative(nodeModules, compiler.path);
+  assert.ok(path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path),
+    "compiler belongs to its installed dependency root");
+  return { ...value, compiler: { ...compiler, path: path.split(sep).join("/") } };
+}
+
 /** The same two independent workspaces and exact-input recovery as the original test. */
 export async function recoverColdConstruction(
   reference: ProductionFixture,
@@ -214,11 +234,14 @@ export async function recoverColdConstruction(
   const first = await observe(reference, "reference");
   const emittedBytes = await fileBytes(reference.core, ["dist"]);
   // Neither the second build nor recovery can borrow the reference outputs.
-  // Only the unchanged installed toolchain is shared, as in the original test.
   await removeStages(reference.core);
+  await reference.clearCaches();
   assert.deepEqual(await fileBytes(reference.directory, productionFixtureInputs), originalInputs);
   const second = await observe(recovered, "isolated");
-  assert.deepEqual(second.observation, first.observation);
+  const referenceModules = await realpath(join(reference.directory, "node_modules"));
+  const recoveredModules = await realpath(join(recovered.directory, "node_modules"));
+  const baseline = normalizedColdObservation(first.observation, referenceModules);
+  assert.deepEqual(normalizedColdObservation(second.observation, recoveredModules), baseline);
   assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
 
   const source = join(recovered.core, "src/index.ts");
@@ -233,6 +256,7 @@ export async function recoverColdConstruction(
   // Restore authored bytes only. No seed, wiring or output is restored.
   await writeFile(source, originalSource);
   await removeStages(recovered.core);
+  await recovered.clearCaches();
   assert.deepEqual(await fileBytes(recovered.directory, productionFixtureInputs), originalInputs);
   const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
   const failure: ColdConstructionFailure = {
@@ -242,7 +266,7 @@ export async function recoverColdConstruction(
   };
   await retain(failure);
   const third = await observe(recovered, "recovered");
-  assert.deepEqual(third.observation, first.observation);
+  assert.deepEqual(normalizedColdObservation(third.observation, recoveredModules), baseline);
   assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
   return { inputs: fileObservations(originalInputs), rows: [first, second, third], failure, emittedBytes };
 }
