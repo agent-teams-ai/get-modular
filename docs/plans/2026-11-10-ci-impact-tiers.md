@@ -108,7 +108,41 @@ Engineer days exclude queue time and assume one experienced engineer.
 | C. Qualify exact-input reusable preparation via existing artifact route | 150-500 | 200-600 | 2-4 | 7/8/5 | Can reduce repeated preparation; source, platform and artifact identity must be verified |
 
 Start with A and the read-only comparison; B or C requires a demonstrated
-benefit and reviewed scope. Do not implement both by default. Stop if no
+benefit and reviewed scope.
+
+### First measurable experiment: repeated lane preparation
+
+The current workflow expands six lanes across three OS and three runtime
+profiles (54 lane jobs before aggregates and other jobs). Each lane runs
+a frozen workspace installation; many script lists repeat
+`governance:check`, `assembly:build`, `lifecycle:build`,
+`resources:build`, `conformance:build`, `observation:build` and
+`effect:build` or their owning checks. This is a source observation,
+not proof that all repeated invocations are semantically redundant.
+
+Use completed job step timestamps and inspect the actual script
+dependency graph first. Record per-platform/profile install, build,
+test and runner-wait costs where observable. Check whether nested
+scripts rebuild unchanged artifacts inside a lane. Remove only
+demonstrated duplicate work with the same inputs and ownership; keep
+the same native compiler, environment, cold and negative controls.
+
+If cross-lane preparation is the larger cost, test a single existing
+GitHub Actions artifact preparation path for one compatible platform
+and runtime profile. Transfer only the admitted output and its exact
+input identity, not credentials, mutable compiler caches or the whole
+workspace. Keep independent cold-build/recovery qualification where
+required. Compare the existing full lane inventory with the candidate
+inventory and test missing, altered and wrong-platform artifacts.
+
+Acceptance: no missing required case, same required aggregate names,
+no release job-roster change, correct fail-closed behavior and a
+measured reduction in job minutes or required-gate elapsed time.
+Record time-to-first-failure and queue observations separately.
+Do not introduce a CI framework or another provider. Choose affected
+selection or shared preparation only when evidence shows the greater
+benefit; neither delays independent M3 work.
+ Do not implement both by default. Stop if no
 independent safe lane or reusable preparation is demonstrated, or if
 qualification cost exceeds the likely saving. Report the real measurement,
 maintain all accepted checks and keep M3 work moving independently.

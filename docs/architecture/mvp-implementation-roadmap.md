@@ -603,6 +603,51 @@ increment with the precise unresolved runtime gate, not a false full-M3
 claim. Do not delay a qualified independent increment to resolve an optional
 consumer or proposed custody protocol. No registry publish in this PR.
 
+#### M3 acceptance cross-check and critical path
+
+Use the complete seven acceptance groups in
+[ADR-0008](../decisions/0008-bounded-internal-engine-self-composition.md)
+as the integration owner's final checklist. The following routing table
+does not replace those groups or assert that the historical evidence
+qualifies this candidate.
+
+| Accepted group | Existing basis and remaining proof | Owner |
+| --- | --- | --- |
+| 1. Clean bootstrap, isolation, poison and complete inputs | #273/#274; distinct physical stage roots and fresh recovery | A/E |
+| 2. Independent positive/negative vectors and packed APIs | #272 parity; complete inventory, rejecting controls, actual retained subjects | E |
+| 3. Construction identity and behavior | Existing witness and controlled replacement; rejecting missing/extra/wrong edges, literal rename and migration | C/E |
+| 4. Determinism, ordered dependencies and bounded growth | Existing vectors and cold outputs; preserve 100-module scale fixture, P500 and 1000-declaration requirements where applicable | A/E |
+| 5. Concurrent calls, mutation and no caller bootstrap | Existing object/raw isolation cases; bind results to admitted runtime cells | B/E |
+| 6. Runtime closure, exclusions, rename and reversal | Existing tarball/import audits; close C and A without new public surface | A/C/E |
+| 7. Pack-once archive and exact runtime rows | #272/#273/#274 diagnostic workflow; reconcile full applicable inventory and keep custody/promotion separately gated | B/E/F |
+
+For ADR-0018 publication evidence, independently check packed Node
+root resolution and the four accepted TypeScript modes and type-scale
+fixture. A passed six-row diagnostic workflow is not evidence of complete
+native coverage. Reconcile M2 retained vector and resource evidence as
+part of the same subject proof; do not introduce a separate M2 runner.
+Use current accepted scopes and the existing record identities rather
+than adding tests for already-covered cases simply to increase counts.
+
+Measure the ADR-0008 direct-build baseline and compare the integrated
+candidate using its existing budgets: daily gate at most 2x, promotion
+at most 3x, generated runtime overhead at most 5%, tarball growth at
+most 3% or 10 KiB, whichever is larger. These are accepted review
+thresholds, not a reason to drop tests. If qualification tooling exceeds
+the accepted complexity boundary or a budget is breached, return the
+measured cause and smallest correction for the owner's decision.
+
+Start A with the first actual isolated-stage experiment, B with the
+native applicability census and C with the disposable rename witness.
+D investigates #266 independently. Integrate A/C and B once their
+owned focused tests are credible; run the complete existing M3
+qualification on the resulting exact candidate. If B needs an
+unresolved contract decision, finish A/C/E for the admitted construction
+scope without labeling partial runtime evidence complete. F, G and H
+do not become prerequisites of that independent construction work.
+No new production API, runtime owner or release gate is authorized
+by this checklist.
+
 #### Later gated work
 
 **F — custody decision and release rehearsal.** Use
