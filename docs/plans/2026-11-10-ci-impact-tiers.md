@@ -78,10 +78,11 @@ Observed source and policy at main `562088e7`:
   newer commit arrives on the same PR. Main runs use a unique run ID and
   are not cancelled. This is already the correct boundary; preserve it.
 - Repository `allow_auto_merge=false`. Native auto-merge is not enabled.
-- Central #576 is merged. Central #578 proposes clarifying low-risk
-  documentation delivery; it is not a prerequisite for this plan.
-  The existing central guide permits direct documentation delivery only
-  when the assigned route and live repository rules permit it.
+- Central #576 merged as `cbced1d7`. Central #578 also merged as
+  [`b0b024e7`](https://github.com/agent-teams-ai/.github/commit/b0b024e7828d7c47c7d81a19cc07626ce3043d29);
+  its current [documentation delivery and CI guidance](https://github.com/agent-teams-ai/.github/blob/b0b024e7828d7c47c7d81a19cc07626ce3043d29/docs/ci-cd-practices.md)
+  defines the low-risk route and same-tree main proof. This GM plan follows
+  that accepted guidance but still requires local live-rule checks.
 
 Two complete, comparable 67-job runs provide an initial cost sample:
 
@@ -97,9 +98,31 @@ in #275 and 37.4/65.8 minutes in #270. The 369/370 runner-minute
 totals are sums of overlapping job durations, not provider billing or
 wall-clock time. Two runs are a useful signal, not a stable service-level
 baseline. The post-merge run for #270,
-[47706681608](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608),
-was still queued at this observation. Do not infer that a build cache
-alone will solve runner queueing.
+[47706681608](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608)
+completed with **failure** in the Windows Node 26 rollback packaging lane:
+`sdk-growth:admission` produced `UNEXPECTED_PROCESS_FAILURE` / “The process
+could not be started.” where the legacy-provenance refusal expected
+`UNEXPECTED_FAILURE` in `public-api-compatibility-execution`. See
+[job 146262924057](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/job/146262924057)
+and [retained artifact 16011214737](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/artifacts/16011214737)
+(SHA-256 `4e3a9e0f078fbefcb365c540ac3ef6081da98e3550a79fa5a6e28a2e7ecd46fb`).
+This is current evidence for D/#266, not a resolved or proven-flaky failure.
+A build cache alone will not solve runner queueing.
+
+### What each optimization actually saves
+
+| Point | Primary benefit | Does not directly save |
+| --- | --- | --- |
+| H1 coherent batches | Review/coordination and repeated setup overhead | Runner time for one unchanged full matrix |
+| H2 eligible docs direct-main | Pre-merge waiting and PR handoff | Post-push CI; GM main currently runs full CI |
+| H3 affected-lane selection | Scheduled jobs, queue exposure and runner-minutes on genuinely isolated changes | Shared prerequisites that still affect all lanes |
+| H4 in-lane deduplication | Execution time and runner-minutes inside a job | Number of queued jobs |
+| H5 immutable cache/artifact reuse | Repeated package download or build preparation | Queue time if job count and runner availability are unchanged |
+| H6 same-PR supersession | Wasted work on obsolete PR heads | Latency of the newest head |
+| H7 exact-tree main reuse | Duplicate post-merge matrix work and main queue exposure | Required PR CI, fresh main smoke or release evidence |
+| H8 native auto-merge | Manual handoff after gates pass | Runner queue, job count or compute |
+
+Prioritize based on the bottleneck being measured; do not report a reduction in runner-minutes as a wall-clock saving unless elapsed time also improves.
 
 ### H1 — Batch coherent work, not micro-PRs
 
@@ -159,6 +182,33 @@ Do not replace it or add GitHub top-level path filters. Extend the same
 selector and always-running aggregate only if the measured affected-lane
 benefit justifies the extra policy.
 
+**Important: lane names are not package ownership boundaries.** The six
+effective command closures repeat shared prerequisites: runtime preflight,
+governance checks, and the build/check chain for Assembly, Lifecycle,
+Resources, Conformance, Observation and Effect. Packaging uses package
+`*:check` scripts that own build/typecheck/test/pack prerequisites; other
+lanes invoke several of those builds directly. A source change under one
+`packages/<name>/src` directory can therefore affect multiple or all six
+lanes. A one-directory-to-one-lane classifier would be unsound.
+
+| Lane | Lane-specific obligations after shared prerequisites |
+| --- | --- |
+| `core` | `core:typecheck:prepared`, `core:test` |
+| `assembly` | `assembly:typecheck`, `assembly:test` |
+| `packaging` | Lifecycle/Resources/Conformance/Effect checks, Foundation, SDK growth, typed lint |
+| `governance` | Ownership checkpoint, runtime policy typecheck/tests, release-owned-files, governance tests |
+| `static` | Docs protocol, feature-module profile/tests, contracts, resource profile, diagnostics, graph semantics, self-composition templates |
+| `observation` | Observation check and its package-owned typecheck/tests/evidence/pack |
+
+The exact script lists in `.github/workflows/ci.yml` are authoritative.
+Expand each root script recursively through `package.json` scripts before
+classifying an input. `architecture/foundation/source-dependencies.yaml`
+supplies governed roots and ownership constraints; it is not, by itself,
+a complete CI lane dependency graph. Include generated outputs and test
+imports in the closure. The first pilot must target a truly lane-local
+test-only input whose invocation and imports are proven not to enter another
+lane, not an arbitrary leaf package source change.
+
 **Implementation sequence:**
 
 1. Derive a bounded input map for the six existing lanes from the current
@@ -198,6 +248,16 @@ package with a small, independently understood dependency closure.
 
 ### H4 — Remove repeated work inside each lane
 
+Do not confuse repeated prerequisites **across separate jobs** with a
+duplicate invocation **inside one job**. The common builds listed under H3
+mostly repeat because each OS/runtime lane is an isolated job. That cross-job
+repetition belongs to H5, not H4. First expand nested `*:check` scripts and
+record the exact per-job command DAG. If a build is invoked only once in a
+lane, or a nested check owns a required clean build, H4 has no code change.
+Record that result and move on; do not refactor scripts merely to satisfy
+this plan.
+
+
 **Current state:** the lane script lists repeat common commands such as
 runtime preflight, governance and several package builds. This is a
 source-level observation, not proof that every invocation is redundant:
@@ -227,6 +287,27 @@ assertion, timeout or test is weakened.
 Do this only after H4 and only if repeated cross-job preparation remains
 a measured cost. Use existing GitHub Actions artifacts, not a new cache
 service, registry or scheduler.
+
+Before choosing an artifact, split repeated preparation into two measured
+cases:
+
+- If dependency download/install dominates, pilot the existing GitHub Actions
+  cache mechanism for the **pnpm content-addressed store only**, keyed by
+  OS/architecture, exact lockfile digest and pinned pnpm version. Treat restored
+  bytes as untrusted; let pnpm verify package integrity and retain an uncached
+  cold-install qualification. Never cache credentials, mutable `node_modules`,
+  workspace symlinks or build outputs under a dependency-cache key. The current
+  GM workflow has no explicit `actions/cache` step and installs independently
+  in each lane, so this would be a small new use of the existing GitHub Actions
+  cache—not a new service.
+- If package compilation dominates, pilot one existing Actions artifact
+  producer/consumer pair for a single deterministic package output. Keep the
+  artifact distinct from the dependency store and bind it to exact source/build
+  inputs and the platform tuple below.
+
+Choose one pilot, not both by default. Include upload/download time and queue
+delay in the comparison; a cache hit or fewer build commands is not itself
+proof of lower end-to-end time.
 
 A producer manifest must bind at least source commit/tree, lockfile digest,
 toolchain/package-manager versions, OS/architecture, runtime profile,
@@ -261,9 +342,23 @@ PR and every main/release run continue. No code change is currently needed.
 ### H7 — Reuse exact-tree PR qualification after merge
 
 **Current state:** main always runs full CI. The central
-[CI/CD guide](https://github.com/agent-teams-ai/.github/blob/cbced1d71bf97496aa663212c7bf0bd294816bc1/docs/ci-cd-practices.md#what-pays-off)
-already describes a same-tree proof route; GM has not qualified that
-route in its local workflow.
+[CI/CD guide](https://github.com/agent-teams-ai/.github/blob/b0b024e7828d7c47c7d81a19cc07626ce3043d29/docs/ci-cd-practices.md#what-pays-off)
+now accepts the fail-closed same-tree route. A concrete implementation
+reference is [Orchestrator PR #216](https://github.com/777genius/agent_teams_orchestrator/pull/216),
+which proves one merged PR, exact merge/tree identity, unchanged CI workflow,
+the latest authenticated PR gate and a fresh main smoke. Reuse that proven
+shape; do not copy its entire workflow or create a new protocol.
+
+**GM-specific safety finding:** the #270 exact-head PR CI passed (66 successful
+jobs and one policy-selected skip), but the subsequent
+[main push CI 47706681608](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608)
+failed in [Windows Node 26 rollback packaging](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/job/146262924057)
+because the SDK legacy-provenance refusal encountered an actual process-start
+failure. Identical trees and a green PR run alone are therefore not sufficient
+to skip this GM-specific Windows check. Until D/#266 is diagnosed and closed,
+keep the Windows Node 26 SDK-growth negative-provenance smoke on main; if it
+cannot be run independently with the same accepted environment, use full main
+CI. H7 must not hide this observed failure.
 
 **Implementation:** add this only after H3/H4 and only if duplicated
 post-merge work is a material cost. A read-only main job must prove all
@@ -274,8 +369,20 @@ of the following before any expensive lane can be treated as reused:
   current identity and owner policy;
 - the PR head tree exactly equals the resulting main commit tree;
   a matching subset of files is insufficient;
-- the exact PR run attempt used the current workflow/selector version,
-  correct Actions integration and complete authoritative job roster;
+- the qualifying PR used the current workflow, selector and lane-script blobs
+  unchanged from its trusted base. A PR that changes CI policy or workflow
+  files cannot bootstrap its own post-merge reuse;
+- the latest authoritative GitHub Actions run for that PR/head/base/target
+  completed before merge, has the expected workflow identity and attempt, and
+  its required aggregates and complete applicable job roster succeeded;
+- the exact required contexts are present on the SHA GitHub evaluated, from
+  the expected Actions integration. GM currently requires
+  `check (ubuntu-24.04)`, `check (macos-15)` and `check (windows-2025)`;
+- review/thread and merge-route evidence is read from the actual merged PR;
+  `merged=true` alone does not prove an independent approval or an authorized
+  owner merge. Do not relabel owner bypass as independent approval;
+- the new main commit identity is valid and fresh main smoke succeeds,
+  including the Windows Node 26 SDK-growth smoke described above.
 - every required PR aggregate and applicable selected lane succeeded;
   pending, failed, cancelled, missing, skipped or stale evidence rejects;
 - required review/thread and merge rules were satisfied at the actual
@@ -315,13 +422,13 @@ No ruleset or required-check change is implied.
 
 | Order | Work | Change | Why |
 | --- | --- | --- | --- |
-| 0 | H1 batching, H2 eligible docs route, H6 existing concurrency | Process only; no new workflow | Immediate delivery improvement; H6 needs no code |
-| 1 | Read-only measurement | No code | Confirm queue vs execution vs repeated preparation |
-| 2 | H3 affected-lane pilot | Existing selector/tests/aggregates only | Highest likely wall-clock benefit given macOS queue sample |
-| 3 | H4 in-lane duplicate removal | Existing lane scripts and focused tests | Lower runner-minutes without cross-job trust transfer |
-| 4 | H7 exact-tree post-merge proof | Existing CI workflow and proof tests | Avoid duplicate PR/main matrix when exact evidence permits |
-| 5 | H5 artifact pilot, only if still justified | Existing artifact actions and one manifest | More trust/maintenance cost; use only for demonstrated repeated outputs |
-| 6 | H8 optional owner decision | Repository setting only after qualification | Removes manual delay, not CI execution |
+| 0 | H1 batching, H2 eligible docs route, H6 existing concurrency | Process only; no new workflow | Immediate delivery/coordination benefit; H6 already works |
+| 1 | D: diagnose the observed Windows Node 26 failure | Existing SDK issue #266 and retained failure evidence | Prevent a real post-merge failure from being hidden by CI reuse |
+| 2 | Read-only CI measurement and command-closure audit | No code | Separate queue, install, build and test costs before selecting an optimization |
+| 3 | H7 same-tree main proof | Existing CI workflow and focused proof tests; keep Windows SDK smoke fresh | Largest potential reduction in duplicate post-merge matrix work; based on Orchestrator #216 |
+| 4 | H3 affected-lane pilot | Existing selector/tests/aggregates only | Reduce PR jobs where a complete lane-local closure is actually proven |
+| 5 | H4 in-lane audit, then H5 one cache/artifact pilot only if justified | Existing lane scripts or Actions cache/artifact | Remove demonstrated repeated work; no change if no safe duplication exists |
+| 6 | H8 optional owner decision | Repository setting only after qualification | Removes manual handoff, not CI execution or runner queue |
 
 The CI owner is the sole writer for `.github/workflows/ci.yml`,
 `architecture/tooling/ci-impact.mjs`, its tests, shared lane scripts
@@ -365,12 +472,15 @@ engineer-days, not a commitment to implement every option:
 | H7 exact-tree main reuse | 150-300 | 200-400 | 2-4 | 8/9/5 | Conditional on full provenance proof |
 | H8 native auto-merge | 0 code | 0 | 0.5-1 | 3/9/8 | Owner decision; currently disabled |
 
-Do not sum these as a required project. H3, H5 and H7 are alternatives/
-complements whose benefit must be measured. Start with H3; if the safe
-dependency closure is too expensive or uncertain, stop and prefer H4.
-Do not implement H5 if H4 removes the repeated work. Do not implement
-H7 if PR/main duplication is not a material cost or the exact proof
-cannot be established. Do not enable H8 without a separate owner request.
+Do not sum these as a required project. H3, H5 and H7 are conditional and
+must be measured independently. D is first because there is a concrete main
+failure. H7 follows D and must retain the Windows smoke until that failure
+is closed. H3 starts with a test-only pilot; if the script/dependency closure
+is too broad or uncertain, stop rather than claim lane savings. H4 may
+legitimately produce no code change. Do not implement H5 if H4 removes the
+repeated work or if install/build preparation is not a material cost. Do not
+implement H7 if exact provenance cannot be established. Do not enable H8
+without a separate owner request.
 
 **Non-goals:** new CI provider, scheduler, workflow framework, cross-platform
 cache, mutable shared `node_modules`, blanket docs path ignore, broad
