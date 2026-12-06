@@ -399,12 +399,15 @@ runtime drivers. EF, LMU, product Host, Runtime and FMS have separate owners.
 | E | Join A-C to one retained archive; run the accepted complete gate | Integrated A-C, current required checks | M3 integration PR |
 | F | Release custody and promotion decision, then rehearsal | Existing Phase 4/8 authority and E as applicable | Decision and implementation only when explicitly admitted |
 | G | Optional real consumer adoption and stable-API evidence | Consumer-owned admission and qualified cohort | Consumer-owned PR; not an M3 blocker |
+| H | Reduce measured qualification overhead | Existing CI selector and input proof | Separate CI owner only if a useful correction is demonstrated |
 
 A, B, C and D can begin independently where their inputs already exist.
 The integration owner alone writes shared build configuration, lockfiles,
 source-boundary rules, the collector, shared projection map and workflow.
-C prepares witness cases without changing A's builder; B prepares driver
-changes and actual evidence without redefining the collector. Integrate their
+C prepares witness cases without changing A's builder; A owns existing shared
+construction fixtures, C owns the new witness cases, and the integration owner
+applies their shared test-file changes in order. B prepares driver changes and
+actual evidence without redefining the collector. Integrate their
 reviewed patches in order onto one fresh base. If a prerequisite is not yet
 available, prepare independent expected results or a focused test, not a
 placeholder interface. Do not create an extra PR just to move a shared file
@@ -547,10 +550,12 @@ Windows Node 26 rollback environment; identify the exact child invocation,
 working directory, executable identity, bounded sanitized transport result
 and actual exit/error. Reproduce and fix the cause, then prove expected
 legacy-provenance refusal and rejection of process-start failure with the
-existing tests. Run `bun run sdk-growth:admission` in the selected supported
-profile and its Windows packaging lane; use the documented isolated Node
-rollback route when selected. Do not repeat green runs or widen timeouts
-until a failure appears. If it cannot be reproduced or attributed, retain
+existing tests. Run `node architecture/tooling/runtime/command.ts run sdk-growth:admission`
+in the selected supported profile and its Windows packaging lane; use the
+existing isolated Node rollback preparation/install route for Node 26.
+Use a bounded, predeclared reproduction experiment with discriminating
+observations, not blind green reruns or wider timeouts. If the failure cannot
+be reproduced or attributed, retain
 the observed uncertainty in #266 and leave it open; a green CI alone does
 not establish a fix. An external producer defect goes to that owner, not a
 parallel SDK implementation in GM. This is not the already fixed #275.
@@ -600,26 +605,66 @@ consumer or proposed custody protocol. No registry publish in this PR.
 
 #### Later gated work
 
-F uses [Phase 8](#phase-8-release-and-conformance-checkpoint) and proposed
-ADR-0011. Before implementation, compare the existing protected release
-route and Foundation capabilities with ADR-0011's custody requirements;
-prefer reuse and a narrower successor over duplicating release tooling.
-Record the unresolved decision using the organization's estimate rule.
-If accepted, rehearse pack-once, exact-subject evidence and rollback without
-production credentials, then require actual owner publication authority and
-registry byte read-back. Until then, retain reviewed hash-bound evidence
-without a custody or release-eligible claim. No invented release schema.
+**F — custody decision and release rehearsal.** Use
+[Phase 8](#phase-8-release-and-conformance-checkpoint), proposed ADR-0011,
+accepted [ADR-0044](../decisions/0044-admit-checked-public-release-automation-and-effect.md)
+and the existing [npm release route](../../architecture/tooling/npm-release/README.md).
 
-G uses [Phase 6](#phase-6-first-product-dogfooding), the CMS and the
-consumer's accepted adoption scope. Existing installed Agent Context TEST
-evidence is a baseline, not a candidate archive migration. A consumer owner
-selects a useful independently wired feature, pins the exact qualified
-artifact, records before/after wiring and rejecting construction behavior,
-and measures navigation, provider replacement and removal. A second real
-production adapter gates the cross-consumer stability claim, not ordinary
-0.x delivery. Do not change an existing product pin, start a production
-integration, introduce compatibility windows or promise stable 1.0 without
-the applicable owner decision.
+- Inventory the existing exact-source CI admission, Changesets version
+  replay, archive preparation, installed consumer and shared publisher
+  responsibilities before proposing code. Read the current release candidate
+  and publisher manifests and actual release evidence.
+- Map ADR-0011's source, runner, runtime inventory, reuse, verifier,
+  attestation and rollback obligations to those existing mechanisms.
+  Compare three credible routes: retain ordinary admitted 0.x publication
+  with no new claim; adopt a narrow reviewed successor reusing existing
+  custody primitives; or implement the broader proposed protocol where a
+  concrete unresolved failure justifies it. The first cannot confer
+  `release-eligible`. The preferred direction is reuse, subject to the
+  owner decision and the organization's estimate rule.
+- If accepted, rehearse one exact retained archive without production
+  credentials. Reject mismatched source/runner/archive, missing mandatory
+  evidence and invalid promotion; restore known-good source/toolchain and
+  prove recovery without repacking the publication subject. The actual
+  publish and registry byte read-back follow the existing owner route.
+  Keep Changesets and the shared publisher as sole version/publish owners.
+- Exit: an accepted decision and reviewed executed evidence for the precise
+  claimed scope, with no parallel release system. Until then retain
+  reviewed hash-bound evidence without a custody or release-eligible claim.
+  Ordinary authorized pre-1.0 releases retain their own existing gates.
+
+**G — consumer adoption and stable API evidence.** Use
+[Phase 6](#phase-6-first-product-dogfooding), the
+[consumer profile template](../templates/consumer-module-profile.md),
+[Consumer Module Standard](common-assembly.md#consumer-module-standard)
+and the consumer's accepted adoption scope.
+
+- Reconcile the [external-consumer traceability record](../traceability/module-system-v1.yaml)
+  and current pinned package/standard identities. The installed Agent
+  Context TEST evidence is a baseline, not a candidate archive migration.
+  Select a useful independently wired feature with its actual owner.
+- Record the direct-wiring baseline, exact retained qualified artifact,
+  installed public entrypoints/peer identities and frozen lock. Exercise
+  valid provider replacement, removal, invalid bindings before factories,
+  partial construction, cancellation/cleanup where applicable, and rollback.
+  Product domain APIs and Host authority remain with that consumer.
+- Measure before/after handwritten wiring, edit loci, navigation,
+  replacement and removal. Obtain the consumer owner's verdict; negative
+  or inconclusive evidence stays visible. Register the actual adoption
+  rather than declaring a fixture to be production.
+- A second independent production adapter gates the cross-consumer stability
+  claim, not ordinary 0.x delivery. If none is admitted, record that fact.
+  Do not change product pins, start production integration, implement
+  compatibility windows or promise stable 1.0 without the applicable
+  owner decision. Existing consumer work remains in its owner repository.
+
+**H — qualification delivery overhead.** Use the existing
+[CI impact plan](../plans/2026-11-10-ci-impact-tiers.md) and its current
+selector, not another pipeline. Its dated follow-up records real job
+durations and the bounded next experiment. Read-only measurement can run
+beside A-D; do not mix workflow-policy changes into M3 or hold M3 progress
+on them. Implement an independently justified, reviewed selector/runner
+correction only after its safety and benefit are demonstrated.
 
 #### Estimates and progress control
 
@@ -640,11 +685,12 @@ performance or certification.
 | C | 0 | 200-500 | 1-2 | 5/9/8 | Precise accepted migration witness |
 | D | 0-100 | 200-400 | 1-3 | 6/8/5 | Intermittent cause; estimate only if reproducible |
 | E | 0 | 300-700 | 2-3 | 7/9/7 | Complete same-archive evidence across all rows |
-| F | Decision first | Decision first | Unestimated | 8/8/5 | Custody authority and reusable existing mechanisms |
-| G | Consumer-owned | Consumer-owned | Unestimated | 6/8/6 | Consumer admission, actual migration benefit |
+| F | Decision first | Decision first | 1-2 for decision preparation | 8/8/5 | Custody authority and reusable existing mechanisms; implementation estimate after acceptance |
+| G | Consumer-owned | Consumer-owned | 1-2 for baseline/profile preparation | 6/8/6 | Consumer admission, actual migration benefit |
+| H | See CI plan | See CI plan | See CI plan | 5/8/7 | Safe affected-lane proof and measured benefit |
 
 A-E total is approximately 1,600-4,100 changed handwritten LOC, including
-conditional D and excluding F/G. Re-estimate after the first isolating
+conditional D and excluding F-H. Re-estimate after the first isolating
 experiment, applicability census and issue diagnosis. Do not force the
 upper estimate into new infrastructure. Observe the accepted ADR-0008
 complexity and performance budgets; escalate a demonstrated breach to the
