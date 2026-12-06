@@ -399,7 +399,7 @@ runtime drivers. EF, LMU, product Host, Runtime and FMS have separate owners.
 | E | Join A-C to one retained archive; run the accepted complete gate | Integrated A-C, current required checks | M3 integration PR |
 | F | Release custody and promotion decision, then rehearsal | Existing Phase 4/8 authority and E as applicable | Decision and implementation only when explicitly admitted |
 | G | Optional real consumer adoption and stable-API evidence | Consumer-owned admission and qualified cohort | Consumer-owned PR; not an M3 blocker |
-| H | Reduce measured qualification overhead | Existing CI selector and input proof | Separate CI owner only if a useful correction is demonstrated |
+| H | Improve delivery and CI throughput across eight bounded mechanisms | Existing GitHub Actions selector, artifacts, concurrency and owner routes | Separate CI owner; implementation only for measured benefit |
 
 A, B, C and D can begin independently where their inputs already exist.
 The integration owner alone writes shared build configuration, lockfiles,
@@ -703,13 +703,19 @@ and the consumer's accepted adoption scope.
   compatibility windows or promise stable 1.0 without the applicable
   owner decision. Existing consumer work remains in its owner repository.
 
-**H — qualification delivery overhead.** Use the existing
-[CI impact plan](../plans/2026-11-10-ci-impact-tiers.md) and its current
-selector, not another pipeline. Its dated follow-up records real job
-durations and the bounded next experiment. Read-only measurement can run
-beside A-D; do not mix workflow-policy changes into M3 or hold M3 progress
-on them. Implement an independently justified, reviewed selector/runner
-correction only after its safety and benefit are demonstrated.
+**H — delivery and CI throughput (independent track).** The existing
+[CI impact plan](../plans/2026-11-10-ci-impact-tiers.md#eight-point-delivery-optimization-plan-2026-12-07)
+covers all eight points: coherent batches, low-risk docs delivery,
+affected-lane selection, in-lane deduplication, exact artifact reuse,
+same-PR supersession, exact-tree post-merge proof and optional native
+auto-merge. Same-PR cancellation already works; native auto-merge is
+disabled. Current queue measurements identify macOS as the dominant
+observed wait. Start with a read-only measurement and the smallest safe
+affected-lane pilot. The CI owner alone changes shared workflow/selector
+files. Keep H separately rollbackable from M3 A-E; no new provider,
+scheduler, broad cache, changed required check or branch-rule change.
+Direct main is only for an explicitly assigned low-risk correction under
+the live owner route; this roadmap and CI plan remain reviewed PR changes.
 
 #### Estimates and progress control
 
@@ -752,10 +758,11 @@ not unrelated refactors. No no-op commits, polling loops, repeated active
 runs, or skipped required checks treated as PASS. The organization
 [CI selection rules](https://github.com/agent-teams-ai/.github/blob/main/docs/engineering-quality-standard.md#ci-selection-and-project-boundaries)
 and [CI/CD practices](https://github.com/agent-teams-ai/.github/blob/main/docs/ci-cd-practices.md)
-apply without changing local required gates. The proposed
-[organization coherent delivery rule](https://github.com/agent-teams-ai/.github/pull/576)
-records the broader workflow change separately; this GM plan does not rely
-on its merge or adopt new CI policy.
+apply without changing local required gates. The organization coherent delivery rule is already merged in
+[central #576](https://github.com/agent-teams-ai/.github/pull/576).
+The low-risk documentation/CI-delivery clarification is proposed separately
+in [central #578](https://github.com/agent-teams-ai/.github/pull/578);
+this GM plan follows the live local rules and does not depend on #578 merging.
 
 ### Phase Definition of Done and evidence map
 
