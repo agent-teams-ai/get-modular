@@ -216,10 +216,10 @@ lane, not an arbitrary leaf package source change.
    source-dependency record, lockfiles, toolchain pins, generated-source
    inputs and tests. Do not infer a new dependency graph from filenames
    alone or build a generic graph engine.
-2. Map a leaf package change to its own lane and all proven downstream
-   consumers. Map shared Core, root scripts, package manager, lockfile,
-   toolchain, source-boundary, governance, selector or workflow changes
-   to every affected lane; use full when closure is uncertain.
+2. For subsequent source changes, map a leaf package change to its own
+   lane and all proven downstream consumers. Map shared Core, root scripts,
+   package manager, lockfile, toolchain, source-boundary, governance, selector
+   or workflow changes to every affected lane; use full when closure is uncertain.
 3. Emit an explicit per-lane decision: selected with a reason, or
    not-affected with the trusted input-closure proof. Unknown, renamed,
    deleted, symlink/mode-changed, incomplete-diff, missing-base or
@@ -243,8 +243,9 @@ aggregate; changed selector or workflow. Unknown input always means full.
 **Acceptance:** same required status-context names; every applicable
 lane executes on all required OS/runtime profiles; every omitted lane
 has a deterministic reason and positive/negative fixture; no release
-job-roster change; complete full fallback. First pilot only a leaf
-package with a small, independently understood dependency closure.
+job-roster change; complete full fallback. The first pilot must be a
+lane-local test-only input, preferably a test file owned by a leaf package,
+with a small, independently understood invocation/import closure.
 
 ### H4 — Remove repeated work inside each lane
 
