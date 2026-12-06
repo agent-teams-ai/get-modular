@@ -382,6 +382,17 @@ the following dated evidence records distinct subjects, not inherited gates:
   and [retained artifact 16011214737](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/artifacts/16011214737).
   D/#266 must reconcile this exact failure; do not treat the PR green run as
   proof that the Windows rollback failure is closed.
+- Engineering Foundation [#518](https://github.com/agent-teams-ai/engineering-foundation/pull/518)
+  is now merged as `45551135783cc73482540724f384c8355bef0fcf`. It adds bounded
+  Windows managed-command diagnostics by draining the existing stderr suffix
+  before destructive cleanup and projecting only allowlisted launch codes and
+  phases. It does **not** fix the underlying OS launch refusal. Upstream main
+  manifests now declare Engineering Foundation 4.2.3 and Feature Module
+  Standard 0.4.10 (whose peer range includes EF `^4.0.0`), but Get Modular
+  main still pins EF 3.0.0 and FMS 0.3.0. Therefore #518's diagnostic path is
+  not established as present in GM's current rollback profile. Verify exact
+  published artifacts and lock compatibility before relying on it; do not
+  infer adoption from the upstream merge or version manifests.
 - The installed Orchestrator Agent Context consumer uses Core/Assembly 0.8.0,
   not an unqualified local candidate; see the
   [exact consumer evidence](https://github.com/agent-teams-ai/get-modular/pull/270#issuecomment-7463955613).
@@ -559,6 +570,20 @@ has SHA-256 `4e3a9e0f078fbefcb365c540ac3ef6081da98e3550a79fa5a6e28a2e7ecd46fb`.
 Compare this with the retained #266 history and #269 evidence; do not assume
 it has the same root cause until the child process, executable, arguments,
 working directory, environment and transport are reconciled.
+
+Before relying on Foundation #518, verify the exact dependency graph used by
+the Windows rollback job. GM main currently pins
+`@agent-teams/engineering-foundation@3.0.0` and
+`@agent-teams/feature-module-standard@0.3.0`; the #518 implementation is in
+the upstream EF 4.2.3 line, while upstream FMS 0.4.10 is the current manifest
+whose peer range includes EF 4.x. Confirm the actual registry artifacts and
+frozen lock compatibility. If the compatible pair is not admitted/published,
+coordinate a narrow compatible diagnostic backport with the Foundation owner
+or continue from the currently pinned evidence. Do not bump only one package,
+copy the process host into GM, or widen this into a tooling migration. The
+diagnostic change exposes bounded launch code/phase observations; it still
+does not establish the spawn root cause.
+
 Use the pinned Windows Node 26 rollback environment; identify the exact child
 invocation, working directory, executable identity, bounded sanitized
 transport result and actual exit/error. Reproduce and fix the cause, then prove expected
