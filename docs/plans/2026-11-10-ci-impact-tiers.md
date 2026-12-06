@@ -300,6 +300,10 @@ cases:
   GM workflow has no explicit `actions/cache` step and installs independently
   in each lane, so this would be a small new use of the existing GitHub Actions
   cache—not a new service.
+- This pnpm cache applies only to Node profiles that actually install with
+  pnpm. Measure the default Bun profile separately and, only if justified,
+  use its own manager-specific store/key; never restore pnpm data into Bun or
+  share a cross-manager cache.
 - If package compilation dominates, pilot one existing Actions artifact
   producer/consumer pair for a single deterministic package output. Keep the
   artifact distinct from the dependency store and bind it to exact source/build
@@ -360,15 +364,18 @@ keep the Windows Node 26 SDK-growth negative-provenance smoke on main; if it
 cannot be run independently with the same accepted environment, use full main
 CI. H7 must not hide this observed failure.
 
-**Implementation:** add this only after H3/H4 and only if duplicated
-post-merge work is a material cost. A read-only main job must prove all
-of the following before any expensive lane can be treated as reused:
+**Implementation:** prioritize this after D's Windows failure diagnosis and a
+read-only feasibility check. It may proceed before H3/H4 because its trust
+proof is independent. A read-only main job must prove all of the following
+before any expensive lane can be treated as reused:
 
 - the main commit is associated with one actual merged PR in this repo;
 - the PR author/commit source and exact head/base are accepted by the
   current identity and owner policy;
-- the PR head tree exactly equals the resulting main commit tree;
-  a matching subset of files is insufficient;
+- the tree of the exact candidate that PR CI tested (the GitHub synthetic
+  merge candidate when that is the tested SHA) equals the resulting main
+  commit tree. Bind the PR head and base SHAs separately; comparing only the
+  PR head tree is insufficient when CI tested a synthetic merge tree;
 - the qualifying PR used the current workflow, selector and lane-script blobs
   unchanged from its trusted base. A PR that changes CI policy or workflow
   files cannot bootstrap its own post-merge reuse;
@@ -383,12 +390,9 @@ of the following before any expensive lane can be treated as reused:
   owner merge. Do not relabel owner bypass as independent approval;
 - the new main commit identity is valid and fresh main smoke succeeds,
   including the Windows Node 26 SDK-growth smoke described above.
-- every required PR aggregate and applicable selected lane succeeded;
-  pending, failed, cancelled, missing, skipped or stale evidence rejects;
-- required review/thread and merge rules were satisfied at the actual
-  merge; no unresolved conflict-resolution or extra post-merge edits;
-- API unavailability, unfamiliar merge mode, multiple/ambiguous PRs,
-  release event or changed workflow takes the full path.
+- pending, failed, cancelled, neutral, missing, stale or unexpectedly
+  skipped required evidence rejects reuse; an API error, ambiguous PR,
+  unknown merge mode, direct push or release event takes the full path.
 
 The main workflow still runs a fresh smoke/identity check and its
 always-running required aggregates. Those aggregates pass only after
@@ -465,11 +469,11 @@ engineer-days, not a commitment to implement every option:
 | --- | ---: | ---: | ---: | --- | --- |
 | H1 batching | 0 | 0 | 0.5 | 2/9/9 | Adopted in central #576 |
 | H2 direct low-risk docs | 0-20 | 0-20 | 0.5 | 3/9/8 | Use only under live owner route |
-| H3 lane selection | 150-350 | 250-500 | 2-4 | 7/8/6 | First conditional code optimization |
-| H4 in-lane deduplication | 50-150 | 100-200 | 1-2 | 4/9/8 | After command/timing proof |
-| H5 artifact reuse | 100-250 | 150-300 | 1-3 | 7/8/5 | Only if repeated cross-job output is proven |
+| H3 lane selection | 200-450 | 350-700 | 3-5 | 8/8/6 | First pilot must be test-local; package source often fans out |
+| H4 in-lane audit/deduplication | 0-100 | 0-100 | 0.5-1.5 | 4/9/8 | Zero LOC is valid if no duplicate exists |
+| H5 store cache or artifact pilot | 75-250 | 150-350 | 1-3 | 7/8/6 | Choose cache or build artifact from measured cost, not both |
 | H6 same-PR cancellation | 0 | 0 | 0 | 1/10/10 | Already implemented; preserve |
-| H7 exact-tree main reuse | 150-300 | 200-400 | 2-4 | 8/9/5 | Conditional on full provenance proof |
+| H7 exact-tree main reuse | 200-400 | 250-500 | 3-5 | 9/9/6 | Reuse Orchestrator proof pattern; keep Windows smoke |
 | H8 native auto-merge | 0 code | 0 | 0.5-1 | 3/9/8 | Owner decision; currently disabled |
 
 Do not sum these as a required project. H3, H5 and H7 are conditional and
