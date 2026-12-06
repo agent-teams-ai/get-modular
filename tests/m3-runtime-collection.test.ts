@@ -495,9 +495,11 @@ test("M3 rejects shared roots, ambient child environments and incomplete closed 
     /separate physical build workspace/u);
   rejectConstruction(f => { f.result.closedBuild.roots[1]!.dependencies = f.result.closedBuild.roots[0]!.dependencies; });
   rejectConstruction(f => { f.result.closedBuild.sourceFiles -= 1; }, /complete copied source inventory/u);
-  rejectConstruction(f => {
-    Object.assign(f.result.closedBuild, { installArguments: installArguments.filter(value => value !== "--offline") });
-  }, /exact offline frozen copy install/u);
+  for (const requiredArgument of ["--offline", "--frozen-store"]) {
+    rejectConstruction(f => {
+      Object.assign(f.result.closedBuild, { installArguments: installArguments.filter(value => value !== requiredArgument) });
+    }, /exact offline frozen copy install/u);
+  }
   rejectConstruction(f => { f.result.closedBuild.networkBaseline.outcome = "unavailable"; }, /live parent listener/u);
   for (let index = 0; index < 2; index += 1) {
     rejectConstruction(f => { f.result.closedBuild.roots[index]!.cacheResets = 1; }, /cache removal/u);

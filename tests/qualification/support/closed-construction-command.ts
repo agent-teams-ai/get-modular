@@ -7,7 +7,9 @@ import { dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const installArguments = [
-  "--pm-on-fail=ignore", "install", "--offline", "--frozen-lockfile", "--ignore-scripts",
+  // pnpm 11 uses a SQLite store index; offline alone still opens it writable.
+  // Keep both the package manager and the mount on the read-only store path.
+  "--pm-on-fail=ignore", "install", "--offline", "--frozen-store", "--frozen-lockfile", "--ignore-scripts",
   "--engine-strict", "--strict-peer-dependencies", "--package-import-method=copy",
   "--config.verify-store-integrity=true",
 ] as const;
