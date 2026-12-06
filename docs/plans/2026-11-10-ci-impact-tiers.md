@@ -128,8 +128,10 @@ Eligible changes are spelling, punctuation, broken navigation links,
 or a factual status correction that is already proved by accepted evidence
 and does not change meaning, policy or behavior. Use a fresh main SHA,
 canonical owner identity, a small non-force commit and an exact expected
-base. Verify the actual commit and post-push checks; continue other
-independent work while those checks run.
+base. Before doing so, verify that the live route permits direct push for
+this actor and scope. If a matching PR already exists, continue in that PR;
+do not duplicate its changes on main. Verify the actual commit and post-push
+checks; continue other independent work while those checks run.
 
 Do not use this shortcut for architecture plans, ADRs, AGENTS or agent
 instructions, governance, CI/workflow rules, security/admission policy,
