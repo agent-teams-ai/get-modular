@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, posix } from "node:path";
 import {
-  createProductionFixture, productionFixtureInputs, recoverColdConstruction,
+  normalizedColdObservation, productionFixtureInputs, recoverColdConstruction,
   type FileObservation,
 } from "./support/production-construction.ts";
+import { closedEnvironment, installArguments } from "./support/closed-construction-command.ts";
+import { verifyBuildDependencies } from "./support/build-dependencies.ts";
+import type { ConstructionSource } from "./support/closed-construction.ts";
 
 const digest = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");
 const encode = (value: unknown): Buffer => Buffer.from(`${JSON.stringify(value)}\n`);
-export const COLD_CONSTRUCTION_LIMITATION = "Two independent source/output roots share the unchanged installed toolchain and inherited environment; no network isolation, immutable dependency custody, conformance or promotion is established.";
+export const COLD_CONSTRUCTION_LIMITATION = "The canonical Linux build uses two separately installed dependency/source/output/cache roots, explicit environments and fresh network namespaces. Stage0 and stage1 still share dependency/cache roots within each build workspace; per-stage isolation remains unqualified. These cooperative construction observations establish no hostile-code isolation, durable custody, runtime conformance or promotion.";
 
 interface ArchiveIdentity { readonly sha256: string; readonly integrity: string }
 interface ConstructionExpected {
@@ -67,8 +70,16 @@ function subject(bytes: Buffer) {
   assert.equal(hash(source.sha256), digest(`${JSON.stringify(source.entries, null, 2)}\n`), "pack source inventory binding");
   assert.equal(generated.path, "packages/core/src/composition/generated/stage1.ts");
   fields(node, ["path", "version", "sha256"]);
+  const sourceEntries = source.entries;
+  assert.ok(Array.isArray(sourceEntries));
+  const sourceFiles = fileRows(sourceEntries);
+  const admittedSource: ConstructionSource[] = sourceFiles.map((entry, index) => {
+    const mode = record(sourceEntries[index]).mode;
+    assert.ok(mode === "100644" || mode === "100755", "regular exact source mode");
+    return { ...entry, mode };
+  });
   return {
-    commit, sourceSha256: hash(source.sha256), source: fileRows(source.entries),
+    commit, sourceSha256: hash(source.sha256), source: sourceFiles, admittedSource,
     repositoryRoot: text(input.repositoryRoot), archivePath: text(archive.path),
     archiveIdentity: identity(archive.identity), inventory: fileRows(value.inventory, "size"),
     generated: { bytes: integer(generated.bytes), sha256: hash(generated.sha256) },
@@ -112,6 +123,106 @@ function observation(value: unknown, packed: ReturnType<typeof subject>): Record
   return row;
 }
 
+
+function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
+  rows: readonly Record<string, unknown>[], failure: Record<string, unknown>): Record<string, unknown>[] {
+  const closed = record(value);
+  fields(closed, ["platform", "sourceSha256", "sourceFiles", "store", "tools", "networkBaseline",
+    "installArguments", "dependencySha256", "dependencyRoot", "dependencyEntries", "roots"]);
+  assert.equal(closed.platform, "linux");
+  assert.equal(closed.sourceSha256, packed.sourceSha256);
+  assert.equal(closed.sourceFiles, packed.source.length, "complete copied source inventory");
+  assert.deepEqual(closed.installArguments, installArguments, "exact offline frozen copy install");
+  const store = text(closed.store);
+  assert.ok(isAbsolute(store));
+  const tools = record(closed.tools);
+  fields(tools, ["node", "pnpm", "unshare", "mount"]);
+  for (const [name, value] of Object.entries(tools)) {
+    const tool = record(value);
+    fields(tool, name === "pnpm" ? ["path", "sha256", "version"] : ["path", "sha256"]);
+    assert.ok(isAbsolute(text(tool.path)));
+    hash(tool.sha256);
+  }
+  assert.deepEqual(tools.node, { path: packed.node.path, sha256: packed.node.sha256 });
+  const pnpm = record(tools.pnpm);
+  assert.equal(pnpm.version, "11.20.0");
+  assert.equal(record(tools.unshare).path, "/usr/bin/unshare");
+  assert.equal(record(tools.mount).path, "/usr/bin/mount");
+  const baseline = record(closed.networkBaseline);
+  fields(baseline, ["namespace", "port", "outcome"]);
+  assert.match(text(baseline.namespace), /^net:\[\d+\]$/u);
+  const port = integer(baseline.port);
+  assert.ok(port > 0 && port <= 65535);
+  assert.equal(baseline.outcome, "connected", "actual live parent listener");
+  hash(closed.dependencySha256);
+  assert.equal(closed.dependencyRoot, posix.join(packed.repositoryRoot, "node_modules/.pnpm"), "source-bound dependency root");
+  const count = integer(closed.dependencyEntries);
+  assert.ok(count > 0 && count <= 100000);
+  assert.ok(Array.isArray(closed.roots) && closed.roots.length === 2, "two closed build workspaces");
+  const roots = closed.roots.map(record);
+  assert.deepEqual(roots.map(root => root.id), ["reference", "recovery"]);
+  const parent = posix.dirname(text(roots[0]!.root));
+  assert.ok(isAbsolute(parent));
+  let probeArguments: unknown;
+  for (const root of roots) {
+    fields(root, ["id", "root", "source", "dependencies", "environment", "inventory", "commands", "cacheResets"]);
+    const id = text(root.id), path = text(root.root), dependencies = text(root.dependencies), source = text(root.source);
+    assert.equal(path, posix.join(parent, id), "separate physical build workspace");
+    assert.equal(source, posix.join(path, "source"));
+    assert.equal(dependencies, posix.join(path, "dependencies"));
+    assert.equal(root.cacheResets, 2, "initial and post-reference/failure cache removal");
+    const environment = closedEnvironment(path, packed.node.path, text(pnpm.path), store);
+    assert.deepEqual(root.environment, environment, "explicit construction environment");
+    const inventory = record(root.inventory);
+    fields(inventory, ["path", "sha256", "entries"]);
+    assert.equal(inventory.path, "dependencies-" + id + ".json");
+    hash(inventory.sha256);
+    assert.equal(inventory.entries, count, "complete original dependency closure in each fresh install");
+    assert.ok(Array.isArray(root.commands));
+    const expected = id === "reference"
+      ? [rows[0]!.build, rows[0]!.probe]
+      : [rows[1]!.build, rows[1]!.probe, failure.build, rows[2]!.build, rows[2]!.probe];
+    assert.equal(root.commands.length, expected.length + 1, "complete actual command census");
+    for (const [index, item] of root.commands.entries()) {
+      const step = record(item), control = record(step.control), install = index === 0;
+      fields(step, ["operation", "cwd", "args", "result", "control"]);
+      fields(control, ["environment", "networkNamespace", "pid", "address", "port", "outcome",
+        "readOnlyRoot", "writeOutcome", "pnpmPath", "storePath", "userConfigPath", "globalConfigPath"]);
+      assert.deepEqual(control.environment, environment, "actual child environment");
+      assert.match(text(control.networkNamespace), /^net:\[\d+\]$/u);
+      assert.notEqual(control.networkNamespace, baseline.namespace, "fresh network namespace");
+      assert.equal(control.pid, 1, "disposable PID namespace");
+      assert.equal(control.address, "127.0.0.1");
+      assert.equal(control.port, port);
+      assert.equal(control.outcome, "ENETUNREACH", "actual network denial");
+      assert.equal(control.readOnlyRoot, install ? store : dependencies, "actual read-only root");
+      assert.equal(control.writeOutcome, "EROFS", "actual denied write");
+      assert.equal(control.pnpmPath, install ? pnpm.path : null, "actual selected pnpm entry");
+      assert.equal(control.storePath, install ? store : null, "actual selected pnpm store");
+      assert.equal(control.userConfigPath, install ? posix.join(path, "empty.npmrc") : null, "actual selected user config");
+      assert.equal(control.globalConfigPath, install ? posix.join(path, "home/config/pnpm/config.yaml") : null,
+        "actual selected global config");
+      assert.equal(step.operation, install ? "install" : "node");
+      assert.equal(step.cwd, install ? dependencies : source);
+      if (install) {
+        assert.deepEqual(step.args, []);
+        command(step.result, true);
+      } else {
+        assert.deepEqual(step.result, expected[index - 1], "actual command equals retained cold observation");
+        const probe = id === "reference" ? index === 2 : index === 2 || index === 5;
+        if (probe) {
+          assert.ok(Array.isArray(step.args) && step.args.length === 3);
+          assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
+          text(step.args[2]);
+          probeArguments ??= step.args;
+          assert.deepEqual(step.args, probeArguments, "same existing cold observation");
+        } else assert.deepEqual(step.args, ["architecture/tooling/build-core.ts"]);
+      }
+    }
+  }
+  return roots;
+}
+
 /** Transport join only. The existing cold operation and witness own execution. */
 export function verifyRetainedConstructionJoin(
   subjectBytes: Buffer, resultBytes: Buffer, expected: ConstructionExpected,
@@ -124,7 +235,7 @@ export function verifyRetainedConstructionJoin(
   assert.equal(packed.commit, expected.sourceCommit, "same construction source");
   assert.deepEqual(packed.archiveIdentity, expected.archiveIdentity, "same retained construction archive");
   fields(result, ["status", "purpose", "claim", "custody", "promotion", "limitation", "sourceCommit",
-    "runnerCommit", "sourceSha256", "archiveIdentity", "node", "inputs", "rows", "failure", "members"]);
+    "runnerCommit", "sourceSha256", "archiveIdentity", "node", "inputs", "rows", "failure", "members", "closedBuild"]);
   for (const [key, value] of Object.entries({ status: "verified", purpose: "diagnostic", claim: "not-claimed",
     custody: "not-established", promotion: "none", limitation: COLD_CONSTRUCTION_LIMITATION })) assert.equal(result[key], value);
   assert.equal(result.sourceCommit, packed.commit);
@@ -139,20 +250,22 @@ export function verifyRetainedConstructionJoin(
   assert.ok(Array.isArray(result.rows) && result.rows.length === 3, "three cold construction rows");
   const rows = result.rows.map(record);
   assert.deepEqual(rows.map(row => row.id), ["reference", "isolated", "recovered"], "closed cold construction rows");
+  const failure = record(result.failure);
+  const roots = closedBuild(result.closedBuild, packed, rows, failure);
   let baseline: Record<string, unknown> | undefined, outputs: FileObservation[] | undefined;
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     fields(row, ["id", "build", "probe", "observation", "outputs"]);
     command(row.build, true);
     const probe = command(row.probe, true);
     assert.deepEqual(JSON.parse(text(probe.stdout)), row.observation, "retained probe output");
-    const observed = observation(row.observation, packed), current = fileRows(row.outputs);
+    const observed = normalizedColdObservation(observation(row.observation, packed),
+      posix.join(text(roots[index === 0 ? 0 : 1]!.dependencies), "node_modules")), current = fileRows(row.outputs);
     assert.deepEqual(row.outputs, current, "closed emitted file observations");
     assert.ok(current.every(file => file.path.startsWith("dist/")), "only emitted production outputs");
     baseline ??= observed; outputs ??= current;
     assert.deepEqual(observed, baseline, "same cold construction after recovery");
     assert.deepEqual(current, outputs, "same emitted production after recovery");
   }
-  const failure = record(result.failure);
   fields(failure, ["id", "build", "path", "beforeSha256", "brokenSha256", "restoredSha256"]);
   assert.equal(failure.id, "broken-source");
   assert.equal(failure.path, "packages/core/src/index.ts");
@@ -184,6 +297,39 @@ export async function verifyRetainedConstructionMembers(directory: string, value
     assert.equal(bytes.length, member.bytes);
     assert.equal(digest(bytes), member.sha256, "retained emitted member bytes");
   }
+
+  const closed = record(record(value).closedBuild);
+  assert.ok(Array.isArray(closed.roots) && closed.roots.length === 2);
+  async function retained(path: string, maximum: number): Promise<Buffer> {
+    const info = await lstat(path);
+    assert.ok(info.isFile() && !info.isSymbolicLink() && info.size <= maximum);
+    assert.equal(await realpath(path), path, "retained construction physical path");
+    return readFile(path);
+  }
+  const baseline = await retained(join(directory, "dependencies-input.json"), 64 * 1024 * 1024);
+  assert.equal(digest(baseline), closed.dependencySha256, "retained original dependency inventory bytes");
+  const entries: unknown = JSON.parse(baseline.toString("utf8"));
+  assert.ok(Array.isArray(entries));
+  assert.equal(entries.length, closed.dependencyEntries);
+  for (const value of closed.roots) {
+    const root = record(value), inventory = record(root.inventory), id = text(root.id);
+    assert.ok(id === "reference" || id === "recovery");
+    assert.equal(inventory.path, "dependencies-" + id + ".json");
+    const installed = await retained(join(directory, text(inventory.path)), 64 * 1024 * 1024);
+    assert.equal(digest(installed), inventory.sha256, "retained fresh dependency inventory bytes");
+    const installedEntries: unknown = JSON.parse(installed.toString("utf8"));
+    verifyBuildDependencies(entries, installedEntries, text(closed.dependencyRoot),
+      posix.join(text(root.dependencies), "node_modules/.pnpm"));
+    assert.ok(Array.isArray(root.commands));
+    for (const [index, value] of root.commands.entries()) {
+      const step = record(value);
+      assert.deepEqual(await retained(join(directory, "namespace-" + id + "-" + index + ".json"), 64 * 1024),
+        encode(step.control), "actual retained namespace control bytes");
+      assert.deepEqual(await retained(join(directory, "command-" + id + "-" + index + ".json"), 8 * 1024 * 1024),
+        encode({ operation: step.operation, cwd: step.cwd, args: step.args, result: step.result }),
+        "actual retained command bytes");
+    }
+  }
 }
 
 interface ConstructionOptions {
@@ -198,6 +344,7 @@ export async function joinRetainedConstruction(options: ConstructionOptions) {
   const { readPackageArchive } = await import("./support/package-archive.mjs");
   const { readM3NodeExecutable } = await import("./m3-pack-subject.mjs");
   const { physicalOutputDestination } = await import("./m3-retained-parity.mjs");
+  const { createClosedConstruction } = await import("./support/closed-construction.ts");
   const subjectBytes = await readFile(options.subjectPath), packed = subject(subjectBytes);
   assert.equal(packed.commit, options.sourceCommit);
   assert.equal(packed.repositoryRoot, await realpath(options.repositoryRoot));
@@ -211,11 +358,13 @@ export async function joinRetainedConstruction(options: ConstructionOptions) {
   await mkdir(output, { mode: 0o700 });
   const put = (name: string, value: unknown) => writeFile(join(output, name), encode(value), { flag: "wx", mode: 0o600 });
   const temporary = await realpath(await mkdtemp(join(tmpdir(), "gm-retained-construction-")));
+  let disposeClosed: (() => Promise<void>) | undefined;
   try {
-    for (const name of ["reference", "recovery"]) await mkdir(join(temporary, name));
-    const reference = await createProductionFixture(options.repositoryRoot, join(temporary, "reference"));
-    const recovered = await createProductionFixture(options.repositoryRoot, join(temporary, "recovery"));
-    const observed = await recoverColdConstruction(reference, recovered, row => put(`${row.id}.json`, row));
+    const closed = await createClosedConstruction({ repository: options.repositoryRoot, temporary, output,
+      source: packed.admittedSource, sourceSha256: packed.sourceSha256 });
+    disposeClosed = closed.dispose;
+    const observed = await recoverColdConstruction(closed.reference, closed.recovered, row => put(`${row.id}.json`, row));
+    const closedBuild = await closed.finish();
     const emitted = new Map(observed.emittedBytes);
     const members = packed.inventory.filter(row => row.path.startsWith("dist/"));
     for (const member of members) {
@@ -233,7 +382,7 @@ export async function joinRetainedConstruction(options: ConstructionOptions) {
       status: "verified", purpose: "diagnostic", claim: "not-claimed", custody: "not-established", promotion: "none",
       limitation: COLD_CONSTRUCTION_LIMITATION, sourceCommit: packed.commit, runnerCommit: options.sourceCommit,
       sourceSha256: packed.sourceSha256, archiveIdentity: packed.archiveIdentity, node: packed.node,
-      inputs: observed.inputs, rows: observed.rows, failure: observed.failure, members,
+      inputs: observed.inputs, rows: observed.rows, failure: observed.failure, members, closedBuild,
     };
     const resultBytes = encode(result);
     const binding = { sourceCommit: options.sourceCommit, runnerCommit: options.sourceCommit,
@@ -246,6 +395,7 @@ export async function joinRetainedConstruction(options: ConstructionOptions) {
     await put("failure.json", { status: "failed", claim: "not-claimed", error: error instanceof Error ? error.stack : String(error) });
     throw error;
   } finally {
+    await disposeClosed?.();
     await rm(temporary, { recursive: true, force: true });
   }
 }

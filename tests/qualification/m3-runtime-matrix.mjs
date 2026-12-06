@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { assertM3NodePin, m3NodePinPath } from './support/m3-node-policy.ts';
+import { buildDependencies } from './support/build-dependencies.ts';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -286,40 +287,16 @@ async function archive(ctx, expected) {
   return { path, identity: { ...expected.archiveIdentity }, bytes: bytes.length };
 }
 
-// Build-only inventory permits the one explicitly bound workspace link.
-// Its target is covered by the separate exact tracked source inventory.
-async function buildDependencies(root) {
-  const entries = [], pending = [''];
-  let total = 0;
-  assert.equal(await realpath(root), root);
-  while (pending.length) {
-    const suffix = pending.pop();
-    assert.ok(suffix.split('/').length <= 64);
-    for (const name of (await readdir(join(root, suffix))).sort()) {
-      assert.ok(!/[\\\0\r\n]/u.test(name));
-      const path = suffix ? `${suffix}/${name}` : name, full = join(root, path);
-      const stat = await lstat(full);
-      if (stat.isSymbolicLink()) {
-        const target = await realpath(full);
-        assert.ok(within(target, root) || (path === 'node_modules/@get-modular/core'
-          && target === await realpath(join(repository, 'packages/core'))), 'build dependency link escape');
-        entries.push({ path, kind: 'link', target: await readlink(full), resolved: target });
-      } else if (stat.isDirectory()) {
-        entries.push({ path, kind: 'directory' }); pending.push(path);
-      } else {
-        assert.ok(stat.isFile()); total += stat.size;
-        assert.ok(total <= 2 * 1024 ** 3);
-        const bytes = await readBytes(full);
-        entries.push({ path, kind: 'file', bytes: bytes.length, mode: stat.mode & 0o777, sha256: digest(bytes) });
-      }
-      assert.ok(entries.length + pending.length <= 100000);
-    }
-  }
-  return entries.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-}
-
 async function pack(ctx) {
   assert.equal(process.platform, 'linux');
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  assert.equal(process.env.ImageOS, 'ubuntu22', 'selected closed-construction pack host');
+  assert.match(process.env.ImageVersion ?? '', /^[0-9]+(?:\.[0-9]+)+$/u);
+  await json(join(ctx.diagnostics, 'pack-host.json'), {
+    platform: process.platform, arch: process.arch, imageOS: process.env.ImageOS,
+    imageVersion: process.env.ImageVersion, runnerEnvironment: process.env.RUNNER_ENVIRONMENT,
+    node: process.version, scope: 'pack/construction host only; runtime rows retain their own platforms',
+  });
   const trusted = await trustedRunner(ctx);
   await json(join(ctx.diagnostics, 'trusted-runner.json'), trusted);
   const tools = await nodeAndNpm();
@@ -329,7 +306,7 @@ async function pack(ctx) {
   assert.equal(pnpm.version, '11.20.0');
   const dependenciesRoot = await realpath(join(repository, 'node_modules/.pnpm'));
   const buildBefore = { pnpm, npm: await scanTree(tools.npmRoot),
-    dependencies: await buildDependencies(dependenciesRoot) };
+    dependencies: await buildDependencies(dependenciesRoot, repository) };
   await json(join(ctx.diagnostics, 'build-tools-before.json'), buildBefore);
   const { runPackSubject } = await import('./m3-pack-subject.mjs');
   const subject = await runPackSubject({
@@ -353,7 +330,7 @@ async function pack(ctx) {
     outputDirectory: join(ctx.diagnostics, 'retained'),
   });
   const buildAfter = { pnpm: { ...pnpm, sha256: digest(await readBytes(pnpmPath)) },
-    npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot) };
+    npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot, repository) };
   await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
   assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
   await mkdir(join(ctx.root, 'transfer'));

@@ -257,6 +257,13 @@ run `.node-version` (26.11.1). Each controller compares its working pin bytes
 with the exact dispatched Git source and requires that actual runtime; the
 Node 24 packed-consumer guards remain unchanged. This is a Node execution/retained-pnpm graph
 qualification route, separate from the projected rollback profile.
+The M3 pack job selects the hosted Ubuntu 22.04 construction environment and
+records its actual image identity in `pack-host.json`. The existing runtime rows
+keep their own platforms. Construction still requires fresh user, mount, network
+and PID namespaces, a live loopback positive control, network denial and actual
+read-only write rejection. The job changes no host protection and has no fallback
+when those controls fail. The [current qualification record](../qualification/native-typescript-tooling.md#closed-construction-host-correction-2026-12-06)
+retains the failed Ubuntu 24.04 attempt and the remaining execution gate.
 CI must prove all routes on the candidate
 head; configuration alone records no successful run.
 
