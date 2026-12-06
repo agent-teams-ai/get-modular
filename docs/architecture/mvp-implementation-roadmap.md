@@ -375,8 +375,13 @@ the following dated evidence records distinct subjects, not inherited gates:
   head passed [CI 47697120466](https://github.com/agent-teams-ai/get-modular/actions/runs/47697120466)
   (66 success, one policy-selected skip); its actual main CI
   [47706681608](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608)
-  was pending at this checkpoint. Reconcile it before integration; do not
-  rerun an active job or hold independent work on that queue.
+  completed with a Windows Node 26 rollback packaging failure at
+  `sdk-growth:admission`: actual `UNEXPECTED_PROCESS_FAILURE` / process-start
+  failure differed from the expected legacy-provenance refusal. See
+  [job 146262924057](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/job/146262924057)
+  and [retained artifact 16011214737](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/artifacts/16011214737).
+  D/#266 must reconcile this exact failure; do not treat the PR green run as
+  proof that the Windows rollback failure is closed.
 - The installed Orchestrator Agent Context consumer uses Core/Assembly 0.8.0,
   not an unqualified local candidate; see the
   [exact consumer evidence](https://github.com/agent-teams-ai/get-modular/pull/270#issuecomment-7463955613).
@@ -545,10 +550,18 @@ failure evidence retention. Scope:
 existing regression tests in that directory, plus the actual subprocess
 owner only if the evidence identifies it.
 
-Reconcile the retained failure and subsequent successes. Use the pinned
-Windows Node 26 rollback environment; identify the exact child invocation,
-working directory, executable identity, bounded sanitized transport result
-and actual exit/error. Reproduce and fix the cause, then prove expected
+Start with the concrete #270 main failure:
+[job 146262924057](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/job/146262924057)
+reported `UNEXPECTED_PROCESS_FAILURE` at `public-api-compatibility-execution`
+where `assertLegacyProvenanceRefusal` expected `UNEXPECTED_FAILURE`.
+The 548-byte sanitized [failure artifact](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/artifacts/16011214737)
+has SHA-256 `4e3a9e0f078fbefcb365c540ac3ef6081da98e3550a79fa5a6e28a2e7ecd46fb`.
+Compare this with the retained #266 history and #269 evidence; do not assume
+it has the same root cause until the child process, executable, arguments,
+working directory, environment and transport are reconciled.
+Use the pinned Windows Node 26 rollback environment; identify the exact child
+invocation, working directory, executable identity, bounded sanitized
+transport result and actual exit/error. Reproduce and fix the cause, then prove expected
 legacy-provenance refusal and rejection of process-start failure with the
 existing tests. Run `node architecture/tooling/runtime/command.ts run sdk-growth:admission`
 in the selected supported profile and its Windows packaging lane; use the
@@ -705,17 +718,23 @@ and the consumer's accepted adoption scope.
 
 **H — delivery and CI throughput (independent track).** The existing
 [CI impact plan](../plans/2026-11-10-ci-impact-tiers.md#eight-point-delivery-optimization-plan-2026-12-07)
-covers all eight points: coherent batches, low-risk docs delivery,
-affected-lane selection, in-lane deduplication, exact artifact reuse,
-same-PR supersession, exact-tree post-merge proof and optional native
-auto-merge. Same-PR cancellation already works; native auto-merge is
-disabled. Current queue measurements identify macOS as the dominant
-observed wait. Start with a read-only measurement and the smallest safe
-affected-lane pilot. The CI owner alone changes shared workflow/selector
-files. Keep H separately rollbackable from M3 A-E; no new provider,
-scheduler, broad cache, changed required check or branch-rule change.
-Direct main is only for an explicitly assigned low-risk correction under
-the live owner route; this roadmap and CI plan remain reviewed PR changes.
+covers all eight points and separates their actual benefits: H2 saves
+pre-merge handoff, H3 scheduled jobs, H4 execution time, H5 repeated
+preparation, H6 obsolete-run waste, H7 post-merge matrix duplication,
+and H8 manual handoff. Central #576 and #578 are both merged.
+Current evidence makes D/#266 the first correctness fix: #270's actual
+main run failed in the Windows Node 26 SDK-growth legacy-provenance test.
+H7 follows that diagnosis and must retain a fresh Windows SDK-growth smoke
+until the failure is fixed and the route is proven. Orchestrator
+[same-tree PR #216](https://github.com/777genius/agent_teams_orchestrator/pull/216)
+is the existing implementation reference; do not create a second proof
+protocol. H3 must use effective nested script/dependency closure, not
+package-directory-to-lane guesses. H4 may correctly yield no code change.
+The CI owner alone changes shared workflow/selector files. Keep H
+separately rollbackable from M3 A-E; no new provider, scheduler, broad
+cache, changed required check or branch-rule change. Direct main is only
+for an explicitly assigned low-risk correction under the live owner route;
+this roadmap and CI plan remain reviewed PR changes.
 
 #### Estimates and progress control
 
@@ -760,9 +779,11 @@ runs, or skipped required checks treated as PASS. The organization
 and [CI/CD practices](https://github.com/agent-teams-ai/.github/blob/main/docs/ci-cd-practices.md)
 apply without changing local required gates. The organization coherent delivery rule is already merged in
 [central #576](https://github.com/agent-teams-ai/.github/pull/576).
-The low-risk documentation/CI-delivery clarification is proposed separately
-in [central #578](https://github.com/agent-teams-ai/.github/pull/578);
-this GM plan follows the live local rules and does not depend on #578 merging.
+The low-risk documentation/CI-delivery clarification is also merged in
+[central #578](https://github.com/agent-teams-ai/.github/pull/578) and is present
+in central main [`b0b024e7`](https://github.com/agent-teams-ai/.github/commit/b0b024e7828d7c47c7d81a19cc07626ce3043d29).
+This GM plan follows the accepted central guidance while retaining local
+rules and evidence requirements.
 
 ### Phase Definition of Done and evidence map
 
