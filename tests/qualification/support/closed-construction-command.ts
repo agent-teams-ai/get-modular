@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
-import { createConnection } from "node:net";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { connectionOutcome } from "./closed-construction-network.ts";
 
 export const installArguments = [
   // pnpm 11 uses a SQLite store index; offline alone still opens it writable.
@@ -24,18 +24,6 @@ export function closedEnvironment(root: string, node: string, pnpm: string, stor
     npm_execpath: pnpm, PNPM_CONFIG_STORE_DIR: store,
     PNPM_CONFIG_USERCONFIG: posix.join(root, "empty.npmrc"),
   };
-}
-
-// Both controls use a listener owned by this qualification process. A timeout
-// is a failed probe, never evidence of network denial.
-export async function connectionOutcome(port: number): Promise<string> {
-  return new Promise((resolveOutcome, reject) => {
-    const socket = createConnection({ host: "127.0.0.1", port });
-    socket.setTimeout(1000);
-    socket.once("connect", () => { socket.destroy(); resolveOutcome("connected"); });
-    socket.once("error", (error: NodeJS.ErrnoException) => { socket.destroy(); resolveOutcome(error.code ?? "unknown"); });
-    socket.once("timeout", () => { socket.destroy(); reject(new Error("closed construction network probe timed out")); });
-  });
 }
 
 async function readOnly(root: string): Promise<void> {

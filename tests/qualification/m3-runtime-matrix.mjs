@@ -289,6 +289,14 @@ async function archive(ctx, expected) {
 
 async function pack(ctx) {
   assert.equal(process.platform, 'linux');
+  assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
+  assert.equal(process.env.ImageOS, 'ubuntu22', 'selected closed-construction pack host');
+  assert.match(process.env.ImageVersion ?? '', /^[0-9]+(?:\.[0-9]+)+$/u);
+  await json(join(ctx.diagnostics, 'pack-host.json'), {
+    platform: process.platform, arch: process.arch, imageOS: process.env.ImageOS,
+    imageVersion: process.env.ImageVersion, runnerEnvironment: process.env.RUNNER_ENVIRONMENT,
+    node: process.version, scope: 'pack/construction host only; runtime rows retain their own platforms',
+  });
   const trusted = await trustedRunner(ctx);
   await json(join(ctx.diagnostics, 'trusted-runner.json'), trusted);
   const tools = await nodeAndNpm();

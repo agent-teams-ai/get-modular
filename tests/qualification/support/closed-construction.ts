@@ -3,11 +3,11 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { chmod, lstat, mkdir, readFile, readlink, realpath, writeFile } from "node:fs/promises";
-import { createServer } from "node:net";
 import { dirname, isAbsolute, join } from "node:path";
 import { provisionedPnpmCli } from "../../../architecture/tooling/runtime/command.ts";
 import { buildDependencies, verifyBuildDependencies, type BuildDependencyEntry } from "./build-dependencies.ts";
-import { clearConstructionCaches, closedEnvironment, connectionOutcome, installArguments } from "./closed-construction-command.ts";
+import { clearConstructionCaches, closedEnvironment, installArguments } from "./closed-construction-command.ts";
+import { connectionOutcome, createNetworkControl } from "./closed-construction-network.ts";
 import { createProductionFixture, succeeds, type CommandObservation, type FileObservation } from "./production-construction.ts";
 
 const digest = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");
@@ -106,16 +106,8 @@ export async function createClosedConstruction(options: ClosedOptions) {
   const expectedDependencies = await buildDependencies(inputDependencyRoot, repository);
   const dependencySha256 = digest(encode(expectedDependencies));
   await writeFile(join(output, "dependencies-input.json"), encode(expectedDependencies), { flag: "wx", mode: 0o600 });
-  const server = createServer(socket => socket.destroy());
-  await new Promise<void>((resolveListening, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => { server.off("error", reject); resolveListening(); });
-  });
-  const dispose = () => new Promise<void>((resolveClosed, reject) => server.close(error => error ? reject(error) : resolveClosed()));
+  const { port, dispose } = await createNetworkControl();
   try {
-    const address = server.address();
-    assert.ok(address !== null && typeof address === "object");
-    const port = address.port;
     assert.equal(await connectionOutcome(port), "connected", "live network positive control");
     const networkBaseline = { namespace: await readlink("/proc/self/ns/net"), port, outcome: "connected" as const };
     const roots: ClosedConstructionRoot[] = [];

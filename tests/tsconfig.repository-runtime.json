@@ -34,6 +34,7 @@
     "qualification/support/build-dependencies-cases.ts",
     "qualification/support/closed-construction.ts",
     "qualification/support/closed-construction-command.ts",
+    "qualification/support/closed-construction-network.ts",
     "qualification/support/m3-node-policy.ts",
     "../packages/observation/tests/support/pnpm-probe.ts",
     "../packages/lifecycle-kernel/tests/support/pnpm-probe.ts",

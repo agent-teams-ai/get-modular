@@ -15,7 +15,9 @@ env:
 
 jobs:
   pack:
-    runs-on: ubuntu-24.04
+    # This construction host uses ordinary unprivileged namespaces. Every
+    # network/read-only control still has to pass; no host restriction is changed.
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     outputs:
       artifact-id: ${{ steps.archive.outputs.artifact-id }}

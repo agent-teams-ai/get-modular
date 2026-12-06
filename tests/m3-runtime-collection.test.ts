@@ -257,7 +257,7 @@ test("the collector imports retained joins without installed compiler or archive
   const root = await mkdtemp(join(tmpdir(), "gm-m3-collector-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts",
-    "support/production-construction.ts", "support/closed-construction-command.ts",
+    "support/production-construction.ts", "support/closed-construction-command.ts", "support/closed-construction-network.ts",
     "support/build-dependencies.ts", "support/m1-retained-observations.mjs"]) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));
