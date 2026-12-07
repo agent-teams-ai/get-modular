@@ -89,6 +89,8 @@ const aggregate = (value, host) => value.jobs[`check-${host}`];
 const runner = job => job.steps.find(step => step.env?.LANE_SCRIPTS);
 
 function validateLanes(value, manifest = packageJson) {
+  assert.equal(value.name, "CI");
+  assert.equal(value["run-name"], "${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || 'CI' }}", "PR run provenance must bind the tested synthetic merge SHA");
   assert.equal(value.defaults?.run?.shell, undefined, "payload needs the platform default shell");
   assert.equal(manifest.scripts.precheck, "node architecture/tooling/runtime/command.ts run ownership:checkpoint:test", "precheck drift");
   assert.equal(manifest.scripts.check, baseline.map(script => `node architecture/tooling/runtime/command.ts run ${script}`).join(" && "), "check chain drift");
@@ -453,6 +455,15 @@ test("nested check-owned builds execute once per native lane", () => {
 });
 
 test("every OS executes the independent baseline obligations with their prerequisites", () => validateLanes(workflow));
+
+test("rejects absent or head-only PR run provenance", () => {
+  const absent = clone(workflow);
+  delete absent["run-name"];
+  assert.throws(() => validateLanes(absent), /PR run provenance/u);
+  const headOnly = clone(workflow);
+  headOnly["run-name"] = headOnly["run-name"].replace("github.sha, github.base_ref", "github.event.pull_request.head.sha, github.base_ref");
+  assert.throws(() => validateLanes(headOnly), /PR run provenance/u);
+});
 
 function validateGrowthDiagnostic(value) {
   assert.deepEqual(value.on.push.branches, ["test/fixture-growth-upstream-diagnostic"]);

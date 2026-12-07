@@ -1,4 +1,8 @@
 name: CI
+# Server-evaluated provenance for future read-only same-tree proof. This is
+# not reuse authorization: the workflow/selector must match the trusted base,
+# and the exact successful attempt and every required gate must be verified.
+run-name: ${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || 'CI' }}
 
 on:
   pull_request:
