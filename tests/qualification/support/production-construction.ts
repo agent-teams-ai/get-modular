@@ -208,7 +208,7 @@ export async function createProductionStageFixture(
       if (existing !== undefined) assert.equal(existing, encoded, "stage1 retains the same verified handoff");
       else await writeFile(handoffPath, encoded, { flag: "wx" });
       return run(["--input-type=module", "-e", script, "--", handoffPath]);
-    },,
+    },
     clearCaches: execution.clearCaches,
     clearOutputs,
     poison: async () => {
