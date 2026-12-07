@@ -50,7 +50,7 @@ export function laneDecisions(tier, fullReason = "Shared, unknown or untrusted i
     const reasons = {
       core: "No Core command or import edge invokes the observation package test.",
       assembly: "No Assembly command or import edge invokes the observation package test.",
-      packaging: "Packaging invokes observation:build only; it does not invoke observation:check or observation:test.",
+      packaging: "Packaging invokes observation:build only; pinned Foundation v3.0.0 qualitySourceTargets excludes module testRoots from typed lint.",
       governance: "Governance commands and tests do not invoke the observation package test.",
       static: "Static docs, profile, contract and qualification commands do not invoke the observation package test.",
     };
