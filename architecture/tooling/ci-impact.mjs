@@ -37,6 +37,34 @@ export function lanesForTier(tier) {
   return tier === "observation" ? ["observation"] : [...ALL_LANES];
 }
 
+/** Retain an auditable decision and positive reason for every lane. */
+export function laneDecisions(tier, fullReason = "Shared, unknown or untrusted inputs require the complete lane matrix.") {
+  if (tier === "docs") {
+    return ALL_LANES.map(lane => ({
+      lane,
+      decision: "not-selected",
+      reason: "Only maintained guide paths changed; docs-protocol is the required gate and lane jobs remain skipped.",
+    }));
+  }
+  if (tier === "observation") {
+    const reasons = {
+      core: "No Core command or import edge invokes the observation package test.",
+      assembly: "No Assembly command or import edge invokes the observation package test.",
+      packaging: "Packaging invokes observation:build only; it does not invoke observation:check or observation:test.",
+      governance: "Governance commands and tests do not invoke the observation package test.",
+      static: "Static docs, profile, contract and qualification commands do not invoke the observation package test.",
+    };
+    return ALL_LANES.map(lane => lane === "observation"
+      ? {
+          lane,
+          decision: "selected",
+          reason: "The exact changed file is an observation package test; observation:check invokes observation:test.",
+        }
+      : { lane, decision: "not-affected", reason: reasons[lane] });
+  }
+  return ALL_LANES.map(lane => ({ lane, decision: "selected", reason: fullReason }));
+}
+
 function git(args, cwd) {
   const result = spawnSync("git", args, {
     cwd, encoding: null, maxBuffer: 32 * 1024 * 1024,
@@ -83,17 +111,24 @@ function main() {
   const tier = event === "pull_request" && paths !== null
     ? classifyChangedPaths(paths)
     : "full";
-  const lanes = lanesForTier(tier);
   const reason = event !== "pull_request"
     ? "main/merge queue/manual full CI"
-    : paths === null ? "invalid or unavailable trusted diff" : "reviewed merge diff";
-  process.stdout.write(`CI impact: ${tier} (${reason}); lanes=${lanes.join(",")}\n`);
+    : paths === null ? "invalid or unavailable trusted diff; fail closed"
+      : tier === "docs" ? "only maintained guide paths changed"
+        : tier === "observation" ? "exact observation test-only input"
+          : "shared, mixed, unknown or unsupported input; fail closed";
+  const lanes = lanesForTier(tier);
+  const decisions = laneDecisions(tier, reason);
+  process.stdout.write(`CI impact: ${tier} (${reason}); lanes=${lanes.join(",")}; decisions=${JSON.stringify(decisions)}\n`);
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `tier=${tier}\nlanes=${JSON.stringify(lanes)}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT,
+      `tier=${tier}\nlanes=${JSON.stringify(lanes)}\nlane_decisions=${JSON.stringify(decisions)}\n`);
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = decisions.map(({ lane, decision, reason: detail }) =>
+      `| ${lane} | ${decision} | ${detail} |`).join("\n");
     appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-      `Impact **${tier}**: ${reason}\nSelected lanes: ${lanes.join(", ")}\n`);
+      `Impact **${tier}**: ${reason}\n\n| Lane | Decision | Reason |\n| --- | --- | --- |\n${rows}\n`);
   }
 }
 
