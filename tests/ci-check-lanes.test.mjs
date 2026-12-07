@@ -105,6 +105,7 @@ function validateLanes(value, manifest = packageJson) {
   assert.ok(selector, "the trusted-base selector must exist");
   assert.ok(selector.run.includes("write_full_fallback"), "non-PR and untrusted-base paths must emit explicit full decisions");
   assert.ok(selector.run.includes("lane_decisions=%s"), "full fallback must emit lane decisions");
+  assert.ok(selector.run.includes("GITHUB_STEP_SUMMARY"), "full fallback must retain an auditable decision summary");
   assert.ok(selector.run.includes('decision: "selected"'), "full fallback must select every lane");
   assert.ok(selector.run.includes("main/merge queue/manual full CI"), "main must retain an explicit full reason");
   assert.ok(selector.run.includes("fork or untrusted PR head; full native CI"),
