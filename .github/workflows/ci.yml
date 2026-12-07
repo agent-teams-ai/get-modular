@@ -49,6 +49,10 @@ jobs:
             local decisions
             decisions="$(jq -cn --arg reason "$reason" '["core","assembly","packaging","governance","static","observation"] | map({lane: ., decision: "selected", reason: $reason})')"
             printf 'tier=full\nlanes=%s\nlane_decisions=%s\n' "$lanes" "$decisions" >> "$GITHUB_OUTPUT"
+            if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+              printf 'Impact **full**: %s\n\n| Lane | Decision | Reason |\n| --- | --- | --- |\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+              jq -r '.[] | "| \(.lane) | \(.decision) | \(.reason) |"' <<< "$decisions" >> "$GITHUB_STEP_SUMMARY"
+            fi
           }
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             write_full_fallback "main/merge queue/manual full CI"
