@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { changedPaths, classifyChangedPaths, lanesForTier } from "../architecture/tooling/ci-impact.mjs";
+import { changedPaths, classifyChangedPaths, laneDecisions, lanesForTier } from "../architecture/tooling/ci-impact.mjs";
 
 const cases = [
   ["empty => full", [], "full"],
@@ -38,11 +38,28 @@ const cases = [
 for (const [name, paths, expected] of cases)
   test(name, () => assert.equal(classifyChangedPaths(paths), expected));
 
-test("lane matrix is exact and fails closed to the full set", () => {
+test("lane matrix and per-lane decisions are exact and fail closed", () => {
+  const all = ["core", "assembly", "packaging", "governance", "static", "observation"];
   assert.deepEqual(lanesForTier("observation"), ["observation"]);
-  assert.deepEqual(lanesForTier("docs"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
-  assert.deepEqual(lanesForTier("full"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
-  assert.deepEqual(lanesForTier("unknown"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+  assert.deepEqual(lanesForTier("docs"), all);
+  assert.deepEqual(lanesForTier("full"), all);
+  assert.deepEqual(lanesForTier("unknown"), all);
+
+  const observation = laneDecisions("observation");
+  assert.deepEqual(observation.map(row => row.lane), all);
+  assert.deepEqual(observation.filter(row => row.decision === "selected").map(row => row.lane), ["observation"]);
+  assert.deepEqual(observation.filter(row => row.decision === "not-affected").map(row => row.lane),
+    ["core", "assembly", "packaging", "governance", "static"]);
+  assert.ok(observation.every(row => typeof row.reason === "string" && row.reason.length > 0));
+  assert.match(observation.find(row => row.lane === "observation").reason, /observation:check invokes observation:test/u);
+
+  const docs = laneDecisions("docs");
+  assert.deepEqual(docs.map(row => row.decision), all.map(() => "not-selected"));
+  assert.ok(docs.every(row => row.reason.includes("docs-protocol")));
+  const full = laneDecisions("full", "main push requires full CI");
+  assert.deepEqual(full.map(row => row.decision), all.map(() => "selected"));
+  assert.ok(full.every(row => row.reason === "main push requires full CI"));
+  assert.deepEqual(laneDecisions("unknown").map(row => row.decision), all.map(() => "selected"));
 });
 
 test("the observation pilot test is invoked only by the observation lane", () => {
