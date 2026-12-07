@@ -45,6 +45,23 @@ test("lane matrix is exact and fails closed to the full set", () => {
   assert.deepEqual(lanesForTier("unknown"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
 });
 
+test("the observation pilot test is invoked only by the observation lane", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(manifest.scripts["observation:test"], /packages\/observation\/tests\/processes\.test\.mjs/u);
+  assert.match(manifest.scripts["observation:check"], /command\.ts run observation:test/u);
+  const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  const laneLine = workflow.split("\n").find(line => line.includes("LANE_SCRIPTS:"));
+  assert.ok(laneLine, "the selected matrix must retain its exact script map");
+  const rows = [...laneLine.matchAll(/matrix\.lane == '([a-z]+)' && '([^']+)'/gu)]
+    .map(([, lane, scripts]) => [lane, scripts.split(/\s+/u)]);
+  assert.deepEqual(rows.map(([lane]) => lane), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+  for (const [lane, scripts] of rows) {
+    if (lane === "observation") assert.ok(scripts.includes("observation:check"));
+    else assert.ok(!scripts.includes("observation:check") && !scripts.includes("observation:test"),
+      `${lane} must not execute observation tests`);
+  }
+});
+
 test("real Git diff includes both old and new paths", () => {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-impact-"));
   const git = (...args) => execFileSync("git", ["-C", cwd, ...args], {encoding:"utf8"}).trim();
