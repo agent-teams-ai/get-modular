@@ -21,6 +21,7 @@ jobs:
     outputs:
       tier: ${{ steps.select.outputs.tier }}
       lanes: ${{ steps.select.outputs.lanes || '["core","assembly","packaging","governance","static","observation"]' }}
+      lane_decisions: ${{ steps.select.outputs.lane_decisions }}
     steps:
       - name: Check out reviewed merge source
         if: github.event_name == 'pull_request'
@@ -40,8 +41,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          write_full_fallback() {
+            local reason="$1"
+            local lanes='["core","assembly","packaging","governance","static","observation"]'
+            local decisions
+            decisions="$(jq -cn --arg reason "$reason" '["core","assembly","packaging","governance","static","observation"] | map({lane: ., decision: "selected", reason: $reason})')"
+            printf 'tier=full\nlanes=%s\nlane_decisions=%s\n' "$lanes" "$decisions" >> "$GITHUB_OUTPUT"
+          }
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            echo "tier=full" >> "$GITHUB_OUTPUT"
+            write_full_fallback "main/merge queue/manual full CI"
             exit 0
           fi
           # GitHub's event base.sha may lag changes on stacked PR base branches.
@@ -57,8 +65,7 @@ jobs:
             git show "${CI_BASE_SHA}:architecture/tooling/ci-impact.mjs" > "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
             CI_BASE_SHA="$CI_BASE_SHA" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
           else
-            echo "Trusted current base not part of reviewed merge; full native CI"
-            echo "tier=full" >> "$GITHUB_OUTPUT"
+            write_full_fallback "trusted current base unavailable; full native CI"
           fi
 
   ci-impact-tests:
@@ -208,7 +215,19 @@ jobs:
           set -euo pipefail
           jq -e --arg tier "$IMPACT_TIER" --arg event "$CI_EVENT_NAME" '
             (.impact.result == "success") and
-            (.["ci-impact-tests"].result == "success") and
+            (.[ "ci-impact-tests" ].result == "success") and
+            (.[ "impact" ].outputs.lane_decisions | fromjson) as $decisions |
+            (.[ "impact" ].outputs.lanes | fromjson) as $lanes |
+            ($decisions | length == 6) and
+            ($decisions | map(.lane) == ["core", "assembly", "packaging", "governance", "static", "observation"]) and
+            ($decisions | all(.[]; (.decision == "selected" or .decision == "not-affected" or .decision == "not-selected") and (.reason | type == "string" and length > 0))) and
+            (if $tier == "full"
+              then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "selected"))
+             elif $tier == "docs"
+              then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "not-selected"))
+             elif $tier == "observation"
+              then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+             else false end) and
             (if $tier == "docs" or ($tier == "full" and $event != "pull_request")
               then .["docs-protocol"].result == "success"
              elif ($tier == "full" or $tier == "observation") and $event == "pull_request"
