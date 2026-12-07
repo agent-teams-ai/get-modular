@@ -136,7 +136,7 @@ independent rollback or materially different review surface. The M3
 integration owner alone edits shared build configuration, lockfiles,
 projection map, source-boundary rules, collector and M3 workflow.
 
-**Acceptance:** one authoritative PR per workstream; every dependent patch
+**Acceptance:** one authoritative PR per work stream; every dependent patch
 is based on the reviewed predecessor; no competing writer to a shared file;
 full final diff reviewed. This is a process rule, not a new code project.
 
@@ -448,7 +448,7 @@ The CI owner is the sole writer for `.github/workflows/ci.yml`,
 `architecture/tooling/ci-impact.mjs`, its tests, shared lane scripts
 and aggregate logic. M3 A-E remain with the M3 integration owner.
 Do not have two agents edit the workflow or selector concurrently.
-H is an independently rollbackable CI track; do not mix it into the
+H is an independently reversible CI track; do not mix it into the
 M3 product implementation PR merely to reduce PR count. Keep the plan
 in this existing roadmap/CI plan and use the same implementation PR
 for H's related fixes.
