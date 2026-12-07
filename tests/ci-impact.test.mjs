@@ -67,6 +67,14 @@ test("the observation pilot test is invoked only by the observation lane", () =>
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(manifest.scripts["observation:test"], /packages\/observation\/tests\/processes\.test\.mjs/u);
   assert.match(manifest.scripts["observation:check"], /command\.ts run observation:test/u);
+  const profile = JSON.parse(readFileSync(new URL("../architecture/feature-module-standard-profile.json", import.meta.url), "utf8"));
+  const observation = profile.adoption.abstractLayout.modules.find(module => module.moduleRoot === "packages/observation");
+  assert.equal(observation.sourceRoot, "packages/observation/src");
+  assert.equal(observation.testRoot, "packages/observation/tests");
+  const source = readFileSync(new URL("../packages/observation/tests/processes.test.mjs", import.meta.url), "utf8");
+  const imports = [...source.matchAll(/from ["']([^"']+)["']/gu)].map(([, specifier]) => specifier);
+  assert.ok(imports.every(specifier => specifier.startsWith("node:") || specifier.startsWith("./")),
+    "the pilot test imports only Node builtins and test-local helpers");
   const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const laneLine = workflow.split("\n").find(line => line.includes("LANE_SCRIPTS:"));
   assert.ok(laneLine, "the selected matrix must retain its exact script map");
