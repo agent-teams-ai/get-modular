@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdir, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 const generated = "src/composition/generated/stage1.ts";
@@ -64,6 +64,282 @@ export async function createProductionFixture(repository: string, destination: s
   };
   const clearCaches = execution?.clearCaches ?? (async () => {});
   return { directory, core, run, build, generate, typecheck, put, absent, poison, clearCaches };
+}
+
+export interface Stage0HandoffFile {
+  readonly path: string;
+  readonly bytes: number;
+  readonly mode: number;
+  readonly sha256: string;
+}
+export interface Stage0Handoff {
+  readonly schemaVersion: 1;
+  readonly inputSha256: string;
+  readonly files: readonly Stage0HandoffFile[];
+  readonly sha256: string;
+}
+export interface ProductionStageExecution {
+  readonly dependencyRoot: string;
+  readonly cacheRoot: string;
+  run(directory: string, args: readonly string[]): SpawnSyncReturns<string>;
+  clearCaches(): Promise<void>;
+}
+export type ProductionStageId = "stage0" | "stage1";
+export interface ProductionStageFixture {
+  readonly id: ProductionStageId;
+  readonly directory: string;
+  readonly core: string;
+  run(args: readonly string[]): SpawnSyncReturns<string>;
+  generate(): Promise<{ readonly result: SpawnSyncReturns<string>; readonly handoff: Stage0Handoff }>;
+  buildFromHandoff(handoff: Stage0Handoff): SpawnSyncReturns<string>;
+  clearCaches(): Promise<void>;
+  clearOutputs(preserveHandoff?: boolean): Promise<void>;
+  poison(): Promise<void>;
+  assertPoisoned(): Promise<void>;
+  assertCachesCleared(): Promise<void>;
+  absent(): Promise<void>;
+}
+export interface IsolatedProductionBuild {
+  readonly stage0: SpawnSyncReturns<string>;
+  readonly stage1: SpawnSyncReturns<string>;
+}
+export interface IsolatedProductionFixture {
+  readonly directory: string;
+  readonly core: string;
+  readonly stage0: ProductionStageFixture;
+  readonly stage1: ProductionStageFixture;
+  readonly run: (args: readonly string[]) => SpawnSyncReturns<string>;
+  readonly handoff: Stage0Handoff | undefined;
+  build(): Promise<IsolatedProductionBuild>;
+  buildStage1(): SpawnSyncReturns<string>;
+  clearCaches(): Promise<void>;
+  clearStage1Caches(): Promise<void>;
+  clearAllOutputs(): Promise<void>;
+  clearStage1Outputs(): Promise<void>;
+  poison(): Promise<void>;
+  assertPoisoned(): Promise<void>;
+  assertCachesCleared(): Promise<void>;
+  absent(): Promise<void>;
+}
+
+export async function createProductionStageFixture(
+  repository: string,
+  destination: string,
+  execution: ProductionStageExecution,
+  id: ProductionStageId,
+): Promise<ProductionStageFixture> {
+  const directory = await realpath(destination);
+  for (const path of productionFixtureInputs) {
+    await mkdir(dirname(join(directory, path)), { recursive: true });
+    await cp(join(repository, path), join(directory, path), { recursive: true });
+  }
+  await symlink(join(execution.dependencyRoot, "node_modules"), join(directory, "node_modules"),
+    process.platform === "win32" ? "junction" : "dir");
+  const core = join(directory, "packages/core");
+  const run = (args: readonly string[]) => execution.run(directory, args);
+  const generated = "src/composition/generated/stage1.ts";
+  const handoffPath = join(directory, ".m3-stage0-handoff.json");
+  await rm(join(core, "src/composition/generated"), { recursive: true, force: true });
+  for (const output of ["dist", "dist-stage0", "dist-test", "dist-seed", "dist-qualification"]) {
+    await rm(join(core, output), { recursive: true, force: true });
+  }
+  await rm(handoffPath, { force: true });
+
+  const put = async (path: string, value: string) => {
+    await mkdir(dirname(join(core, path)), { recursive: true });
+    await writeFile(join(core, path), value);
+  };
+  const cachePoison = async () => {
+    for (const path of ["node/poison", "go/poison"]) {
+      await mkdir(dirname(join(execution.cacheRoot, path)), { recursive: true });
+      await writeFile(join(execution.cacheRoot, path), `stale ${id} cache\n`);
+    }
+  };
+  const assertCachePoisoned = async () => {
+    for (const path of ["node/poison", "go/poison"]) {
+      assert.match(await readFile(join(execution.cacheRoot, path), "utf8"), new RegExp(`stale ${id} cache`));
+    }
+  };
+  const assertCachesCleared = async () => {
+    for (const path of ["node/poison", "go/poison"]) {
+      await assert.rejects(readFile(join(execution.cacheRoot, path)), { code: "ENOENT" });
+    }
+  };
+  const clearOutputs = async (preserveHandoff = false) => {
+    const paths = id === "stage0"
+      ? [generated.slice(0, generated.lastIndexOf("/")), "dist-stage0", "dist", "dist-test", "dist-seed", "dist-qualification"]
+      : preserveHandoff
+        ? ["dist", "dist-test", "dist-seed", "dist-qualification"]
+        : [generated.slice(0, generated.lastIndexOf("/")), "dist-stage0", "dist", "dist-test", "dist-seed", "dist-qualification"];
+    for (const path of paths) await rm(join(core, path), { recursive: true, force: true });
+    if (!preserveHandoff) await rm(handoffPath, { force: true });
+  };
+  const generate = async () => {
+    if (id !== "stage0") throw new Error("construction.stage0-only");
+    const script = [
+      'import { writeFile } from "node:fs/promises";',
+      'import { generateCore } from "./architecture/tooling/generate-core.ts";',
+      "const result = await generateCore();",
+      'await writeFile(process.argv[1], JSON.stringify(result.handoff) + "\\n", { flag: "wx" });',
+    ].join("\n");
+    const result = run(["--input-type=module", "-e", script, "--", handoffPath]);
+    succeeds(result);
+    const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as Stage0Handoff;
+    return { result, handoff };
+  };
+  const buildFromHandoff = (handoff: Stage0Handoff) => {
+    if (id !== "stage1") throw new Error("construction.stage1-only");
+    const script = [
+      'import { readFile } from "node:fs/promises";',
+      'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
+      "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
+      "await buildCoreFromHandoff(handoff);",
+    ].join("\n");
+    return (async () => {
+      const existing = await readFile(handoffPath, "utf8").catch(error => {
+        if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+        throw error;
+      });
+      const encoded = JSON.stringify(handoff) + "\n";
+      if (existing !== undefined) assert.equal(existing, encoded, "stage1 retains the same verified handoff");
+      else await writeFile(handoffPath, encoded, { flag: "wx" });
+      return run(["--input-type=module", "-e", script, "--", handoffPath]);
+    })();
+  };
+
+  return {
+    id, directory, core, run, generate: async () => {
+      const generatedResult = await generate();
+      return generatedResult;
+    },
+    buildFromHandoff: (handoff) => {
+      if (id !== "stage1") throw new Error("construction.stage1-only");
+      // The public fixture method is synchronous to preserve the existing spawn observation shape.
+      let result: SpawnSyncReturns<string> | undefined;
+      const script = [
+        'import { readFile } from "node:fs/promises";',
+        'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
+        "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
+        "await buildCoreFromHandoff(handoff);",
+      ].join("\n");
+      const existing = readFile(handoffPath, "utf8");
+      // A small synchronous bridge keeps command execution in the closed child.
+      const encoded = JSON.stringify(handoff) + "\n";
+      const writeManifest = spawnSync(process.execPath, ["--input-type=module", "-e",
+        'import { writeFile } from "node:fs/promises"; await writeFile(process.argv[1], process.argv[2], { flag: "w" });',
+        "--", handoffPath, encoded], { cwd: directory, encoding: "utf8", timeout: 10_000, maxBuffer: 64 * 1024 });
+      assert.ifError(writeManifest.error);
+      assert.equal(writeManifest.status, 0, writeManifest.stderr);
+      result = run(["--input-type=module", "-e", script, "--", handoffPath]);
+      return result;
+    },
+    clearCaches: execution.clearCaches,
+    clearOutputs,
+    poison: async () => {
+      if (id === "stage0") {
+        await put(generated, "invalid stale generated source !!!\n");
+        await put("dist-stage0/self-composition/stage0-entry.js", "throw new Error('stale stage0');\n");
+      } else {
+        await put("dist/index.js", "export const stale = true;\n");
+        await put("dist-test/stale.js", "throw new Error('stale test output');\n");
+        await put("dist-seed/stale.js", "throw new Error('stale seed output');\n");
+      }
+      await cachePoison();
+    },
+    assertPoisoned: async () => {
+      if (id === "stage0") {
+        assert.match(await readFile(join(core, generated), "utf8"), /invalid stale generated source/u);
+        assert.match(await readFile(join(core, "dist-stage0/self-composition/stage0-entry.js"), "utf8"), /stale stage0/u);
+      } else {
+        assert.match(await readFile(join(core, "dist/index.js"), "utf8"), /stale = true/u);
+        assert.match(await readFile(join(core, "dist-test/stale.js"), "utf8"), /stale test output/u);
+        assert.match(await readFile(join(core, "dist-seed/stale.js"), "utf8"), /stale seed output/u);
+      }
+      await assertCachePoisoned();
+    },
+    assertCachesCleared,
+    absent: async () => {
+      const paths = id === "stage0"
+        ? [generated.slice(0, generated.lastIndexOf("/")), "dist-stage0", "dist"]
+        : ["dist", "dist-test", "dist-seed", "dist-qualification"];
+      for (const path of paths) await assert.rejects(stat(join(core, path)), { code: "ENOENT" });
+    },
+  };
+}
+
+async function transferStage0Handoff(
+  stage0: ProductionStageFixture,
+  stage1: ProductionStageFixture,
+  handoff: Stage0Handoff,
+): Promise<void> {
+  const payload = { schemaVersion: handoff.schemaVersion, inputSha256: handoff.inputSha256, files: handoff.files };
+  assert.equal(createHash("sha256").update(JSON.stringify(payload)).digest("hex"), handoff.sha256,
+    "stage0 handoff manifest digest");
+  await stage1.clearOutputs(false);
+  for (const file of handoff.files) {
+    assert.ok(file.path === "packages/core/src/composition/generated/stage1.ts"
+      || file.path.startsWith("packages/core/dist-stage0/"));
+    const source = join(stage0.directory, file.path), target = join(stage1.directory, file.path);
+    const info = await lstat(source);
+    assert.ok(info.isFile() && !info.isSymbolicLink(), "stage0 handoff source is regular");
+    const bytes = await readFile(source);
+    assert.equal(bytes.length, file.bytes);
+    assert.equal(info.mode & 0o777, file.mode);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, bytes, { flag: "wx" });
+    await chmod(target, file.mode);
+    const copied = await readFile(target);
+    const copiedInfo = await lstat(target);
+    assert.equal(copied.length, file.bytes);
+    assert.equal(copiedInfo.mode & 0o777, file.mode);
+    assert.equal(createHash("sha256").update(copied).digest("hex"), file.sha256);
+  }
+}
+
+export async function createIsolatedProductionFixture(
+  stage0: ProductionStageFixture,
+  stage1: ProductionStageFixture,
+): Promise<IsolatedProductionFixture> {
+  assert.equal(stage0.id, "stage0");
+  assert.equal(stage1.id, "stage1");
+  assert.notEqual(stage0.directory, stage1.directory);
+  assert.notEqual(await realpath(join(stage0.directory, "node_modules")),
+    await realpath(join(stage1.directory, "node_modules")));
+  let handoff: Stage0Handoff | undefined;
+  const build = async (): Promise<IsolatedProductionBuild> => {
+    const generatedResult = await stage0.generate();
+    handoff = generatedResult.handoff;
+    await transferStage0Handoff(stage0, stage1, handoff);
+    const stage1Build = stage1.buildFromHandoff(handoff);
+    return { stage0: generatedResult.result, stage1: stage1Build };
+  };
+  const buildStage1 = (): SpawnSyncReturns<string> => {
+    if (!handoff) throw new Error("construction.stage0-handoff-missing");
+    return stage1.buildFromHandoff(handoff);
+  };
+  return {
+    directory: stage0.directory,
+    core: stage1.core,
+    stage0,
+    stage1,
+    run: stage1.run,
+    get handoff() { return handoff; },
+    build,
+    buildStage1,
+    clearCaches: async () => { await stage0.clearCaches(); await stage1.clearCaches(); },
+    clearStage1Caches: stage1.clearCaches,
+    clearAllOutputs: async () => {
+      await stage0.clearOutputs(false);
+      await stage1.clearOutputs(false);
+      handoff = undefined;
+    },
+    clearStage1Outputs: () => stage1.clearOutputs(true),
+    poison: async () => { await stage0.poison(); await stage1.poison(); },
+    assertPoisoned: async () => { await stage0.assertPoisoned(); await stage1.assertPoisoned(); },
+    assertCachesCleared: async () => { await stage0.assertCachesCleared(); await stage1.assertCachesCleared(); },
+    absent: () => stage1.absent(),
+  };
 }
 
 export function succeeds(result: SpawnSyncReturns<string>): void {
