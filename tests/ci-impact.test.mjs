@@ -4,6 +4,7 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { changedPaths, classifyChangedPaths, laneDecisions, lanesForTier } from "../architecture/tooling/ci-impact.mjs";
 
 const cases = [
@@ -103,6 +104,55 @@ test("real Git diff includes both old and new paths", () => {
     assert.equal(changedPaths(base, base, cwd), null);
   } finally {
     rmSync(cwd, {recursive:true, force:true});
+  }
+});
+
+test("the trusted selector emits all per-lane decisions and reasons", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "get-modular-impact-output-"));
+  const git = (...args) => execFileSync("git", ["-C", cwd, ...args], {encoding:"utf8"}).trim();
+  const commit = message => {
+    git("add", "-A");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  try {
+    git("init", "-q");
+    const path = "packages/observation/tests/processes.test.mjs";
+    mkdirSync(join(cwd, "packages/observation/tests"), {recursive:true});
+    const file = join(cwd, path);
+    writeFileSync(file, "test('fixture', () => {});\n");
+    const base = commit("base");
+    writeFileSync(file, "test('fixture', () => assert.ok(true));\n");
+    const head = commit("observation test change");
+    const output = join(cwd, "github-output.txt");
+    const summary = join(cwd, "github-summary.md");
+    execFileSync(process.execPath, [fileURLToPath(new URL("../architecture/tooling/ci-impact.mjs", import.meta.url))], {
+      cwd,
+      env: {
+        ...process.env,
+        GITHUB_EVENT_NAME: "pull_request",
+        CI_BASE_SHA: base,
+        GITHUB_SHA: head,
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: summary,
+      },
+    });
+    const values = Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map(line => {
+      const index = line.indexOf("=");
+      return [line.slice(0, index), line.slice(index + 1)];
+    }));
+    assert.equal(values.tier, "observation");
+    assert.deepEqual(JSON.parse(values.lanes), ["observation"]);
+    const decisions = JSON.parse(values.lane_decisions);
+    assert.deepEqual(decisions.map(row => row.lane),
+      ["core", "assembly", "packaging", "governance", "static", "observation"]);
+    assert.deepEqual(decisions.filter(row => row.decision === "selected").map(row => row.lane), ["observation"]);
+    assert.ok(decisions.every(row => typeof row.reason === "string" && row.reason.length > 0));
+    const markdown = readFileSync(summary, "utf8");
+    assert.match(markdown, /\| observation \| selected \|/u);
+    assert.match(markdown, /\| core \| not-affected \|/u);
+  } finally {
+    rmSync(cwd, {recursive:true,force:true});
   }
 });
 
