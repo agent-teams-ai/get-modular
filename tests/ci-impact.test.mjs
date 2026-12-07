@@ -86,9 +86,9 @@ test("only a regular observation test file selects the observation lane", (t) =>
     git("init", "-q");
     mkdirSync(join(cwd, "packages/observation/tests"), {recursive:true});
     const file = join(cwd, path);
-    writeFileSync(file, "test('fixture', () => {});\\n");
+    writeFileSync(file, "test('fixture', () => {});\n");
     const base = commit("test-only");
-    writeFileSync(file, "test('fixture', () => assert.ok(true));\\n");
+    writeFileSync(file, "test('fixture', () => assert.ok(true));\n");
     const head = commit("test-only change");
     assert.deepEqual(changedPaths(base, head, cwd), [path]);
     assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
