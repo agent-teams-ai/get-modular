@@ -308,7 +308,6 @@ export async function createIsolatedProductionFixture(
     clearAllOutputs: async () => {
       await stage0.clearOutputs(false);
       await stage1.clearOutputs(false);
-      handoff = undefined;
     },
     clearStage1Outputs: () => stage1.clearOutputs(true),
     poison: async () => { await stage0.poison(); await stage1.poison(); },
