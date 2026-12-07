@@ -186,6 +186,42 @@ test("only a regular observation test file selects the observation lane", () => 
   }
 });
 
+test("lightweight tiers reject added and deleted paths", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "get-modular-impact-presence-"));
+  const git = (...args) => execFileSync("git", ["-C", cwd, ...args], {encoding:"utf8"}).trim();
+  const commit = message => {
+    git("add", "-A");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  try {
+    git("init", "-q");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "--allow-empty", "-q", "-m", "empty base");
+    const base = git("rev-parse", "HEAD");
+    const guide = join(cwd, "docs/guides/new-guide.md");
+    mkdirSync(join(cwd, "docs/guides"), {recursive:true});
+    writeFileSync(guide, "guide\n");
+    const guideAdded = commit("add guide");
+    assert.equal(changedPaths(base, guideAdded, cwd), null, "guide additions require full CI");
+    rmSync(guide);
+    const guideDeleted = commit("delete guide");
+    assert.equal(changedPaths(guideAdded, guideDeleted, cwd), null, "guide deletions require full CI");
+
+    const observation = join(cwd, "packages/observation/tests/processes.test.mjs");
+    mkdirSync(join(cwd, "packages/observation/tests"), {recursive:true});
+    writeFileSync(observation, "test('fixture', () => {});\n");
+    const observationAdded = commit("add observation test");
+    assert.equal(changedPaths(guideDeleted, observationAdded, cwd), null,
+      "observation test additions require full CI");
+    rmSync(observation);
+    const observationDeleted = commit("delete observation test");
+    assert.equal(changedPaths(observationAdded, observationDeleted, cwd), null,
+      "observation test deletions require full CI");
+  } finally {
+    rmSync(cwd, {recursive:true,force:true});
+  }
+});
+
 test("symlinked and executable maintained guides require full CI", (t) => {
   if (process.platform === "win32") return t.skip("POSIX Git modes");
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-modes-"));
