@@ -105,6 +105,9 @@ function validateLanes(value, manifest = packageJson) {
   assert.ok(selector, "the trusted-base selector must exist");
   assert.ok(selector.run.includes("write_full_fallback"), "non-PR and untrusted-base paths must emit explicit full decisions");
   assert.ok(selector.run.includes("lane_decisions=%s"), "full fallback must emit lane decisions");
+  assert.ok(selector.run.includes('selector_output="$RUNNER_TEMP/gm-ci-impact-output"'), "trusted selector output must be isolated before normalization");
+  assert.ok(selector.run.includes('GITHUB_OUTPUT="$selector_output" GITHUB_STEP_SUMMARY="$selector_summary"'), "trusted selector must not write incomplete outputs directly");
+  assert.ok(selector.run.includes("trusted selector output is incomplete or predates lane evidence; full native CI"), "legacy selector output must fall back to full CI");
   assert.ok(selector.run.includes("GITHUB_STEP_SUMMARY"), "full fallback must retain an auditable decision summary");
   assert.ok(selector.run.includes('decision: "selected"'), "full fallback must select every lane");
   assert.ok(selector.run.includes("main/merge queue/manual full CI"), "main must retain an explicit full reason");
@@ -393,7 +396,8 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
   };
   assert.notEqual(status(wrongLaneList, "observation", "reject wrong matrix"), 0);
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
-    assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0);
+    assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0,
+      `must reject observation ${result}`);
   }
   const docsNeeds = {
     ...successNeeds,
@@ -404,7 +408,8 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
   assert.equal(status(docsNeeds, "docs", "docs success"), 0);
   assert.equal(shell(step.run, cwd, { NEEDS_JSON: JSON.stringify({ ...successNeeds, "docs-protocol": { result: "success" } }), IMPACT_TIER: "full", CI_EVENT_NAME: "push" }), 0, "main must include docs proof");
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
-    assert.notEqual(status({ ...successNeeds, [dependencies[0]]: { result } }, "full", `reject full ${result}`), 0, `must reject ${result}`);
+    assert.notEqual(status({ ...successNeeds, [dependencies[0]]: { result } }, "full", `reject full ${result}`), 0,
+      `must reject full ${result}`);
   }
   for (const [index, needs] of [
     {}, { ...successNeeds, impact: { result: "failure" } },
@@ -627,7 +632,7 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
     // Demonstrates rejection of the credible regression: treating skipped as green.
     const permissive = {
       run: aggregate(workflow, "ubuntu").steps[0].run.replace(
-        'else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)',
+        'else (.value.result == "success" or .value.result == "skipped")',
         'else true',
       ),
     };

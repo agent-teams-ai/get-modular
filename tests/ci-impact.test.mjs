@@ -268,3 +268,84 @@ test("CI supersedes PRs only; preserves each protected main merge run", () => {
     "only superseded PR CI can be cancelled");
   assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
 });
+
+test("legacy trusted-base selector output falls back to the complete lane matrix", {
+  skip: process.platform === "win32" ? "workflow selector shell is exercised on the Ubuntu impact runner" : false,
+}, () => {
+  const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));
+  const repository = join(cwd, "repository");
+  const origin = join(cwd, "origin.git");
+  const runnerTemp = join(cwd, "runner-temp");
+  mkdirSync(repository, { recursive: true });
+  mkdirSync(runnerTemp, { recursive: true });
+  const git = (...args) => execFileSync("git", ["-C", repository, ...args], { encoding: "utf8" }).trim();
+  try {
+    execFileSync("git", ["init", "--bare", origin], { encoding: "utf8" });
+    git("init", "-q");
+    git("config", "user.name", "CI");
+    git("config", "user.email", "ci@example.invalid");
+    mkdirSync(join(repository, "architecture", "tooling"), { recursive: true });
+    writeFileSync(join(repository, "architecture", "tooling", "ci-impact.mjs"), [
+      'import { appendFileSync } from "node:fs";',
+      'appendFileSync(process.env.GITHUB_OUTPUT, "tier=docs\n");',
+      'appendFileSync(process.env.GITHUB_STEP_SUMMARY, "legacy selector summary\n");',
+      "",
+    ].join("\n"));
+    git("add", "-A");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-m", "legacy selector");
+    git("branch", "-M", "main");
+    git("remote", "add", "origin", origin);
+    git("push", "--quiet", "-u", "origin", "main");
+    const base = git("rev-parse", "HEAD");
+    writeFileSync(join(repository, "README.md"), "candidate\n");
+    git("add", "README.md");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-m", "candidate");
+    const head = git("rev-parse", "HEAD");
+
+    const workflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const selectStart = workflow.indexOf("        id: select\n");
+    assert.notEqual(selectStart, -1, "trusted impact selector step must exist");
+    const runMarker = "        run: |\n";
+    const runStart = workflow.indexOf(runMarker, selectStart);
+    assert.notEqual(runStart, -1, "trusted impact selector script must exist");
+    const scriptLines = [];
+    for (const line of workflow.slice(runStart + runMarker.length).split("\n")) {
+      if (line.length > 0 && !line.startsWith("          ")) break;
+      scriptLines.push(line.length > 0 ? line.slice(10) : "");
+    }
+    const script = scriptLines.join("\n");
+    const output = join(cwd, "github-output.txt");
+    const summary = join(cwd, "github-summary.md");
+    writeFileSync(output, "");
+    writeFileSync(summary, "");
+    execFileSync("bash", ["--noprofile", "--norc", "-e", "-c", script], {
+      cwd: repository,
+      env: {
+        ...process.env,
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REPOSITORY: "agent-teams-ai/get-modular",
+        GITHUB_SHA: head,
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: summary,
+        PR_BASE_REF: "main",
+        PR_HEAD_REPOSITORY: "agent-teams-ai/get-modular",
+        PR_BASE_REPOSITORY: "agent-teams-ai/get-modular",
+        RUNNER_TEMP: runnerTemp,
+      },
+    });
+    const values = Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map(line => {
+      const index = line.indexOf("=");
+      return [line.slice(0, index), line.slice(index + 1)];
+    }));
+    const allLanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
+    assert.equal(values.tier, "full", "legacy docs-tier output cannot authorize a narrowed run");
+    assert.deepEqual(JSON.parse(values.lanes), allLanes);
+    const decisions = JSON.parse(values.lane_decisions);
+    assert.deepEqual(decisions.map(row => row.lane), allLanes);
+    assert.ok(decisions.every(row => row.decision === "selected" && row.reason.length > 0));
+    assert.match(readFileSync(summary, "utf8"), /trusted selector output is incomplete or predates lane evidence; full native CI/u);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+

@@ -74,7 +74,23 @@ jobs:
              git merge-base --is-ancestor "$CI_BASE_SHA" "$GITHUB_SHA" &&
              git cat-file -e "${CI_BASE_SHA}:architecture/tooling/ci-impact.mjs"; then
             git show "${CI_BASE_SHA}:architecture/tooling/ci-impact.mjs" > "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
-            CI_BASE_SHA="$CI_BASE_SHA" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
+            selector_output="$RUNNER_TEMP/gm-ci-impact-output"
+            selector_summary="$RUNNER_TEMP/gm-ci-impact-summary"
+            : > "$selector_output"
+            : > "$selector_summary"
+            if CI_BASE_SHA="$CI_BASE_SHA" GITHUB_OUTPUT="$selector_output" GITHUB_STEP_SUMMARY="$selector_summary" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"; then
+              if grep -q '^tier=' "$selector_output" &&
+                 grep -q '^lanes=' "$selector_output" &&
+                 grep -q '^lane_decisions=' "$selector_output" &&
+                 [[ -s "$selector_summary" ]]; then
+                cat "$selector_output" >> "$GITHUB_OUTPUT"
+                cat "$selector_summary" >> "$GITHUB_STEP_SUMMARY"
+              else
+                write_full_fallback "trusted selector output is incomplete or predates lane evidence; full native CI"
+              fi
+            else
+              write_full_fallback "trusted selector failed; full native CI"
+            fi
           else
             write_full_fallback "trusted current base unavailable; full native CI"
           fi
