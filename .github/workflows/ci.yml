@@ -54,6 +54,31 @@ jobs:
               jq -r '.[] | "| \(.lane) | \(.decision) | \(.reason) |"' <<< "$decisions" >> "$GITHUB_STEP_SUMMARY"
             fi
           }
+          validate_selector_output() {
+            # The reviewed base may predate the lane protocol. Admit exactly
+            # one complete, consistent record before constructing the matrix.
+            jq -eRs '
+              split("\n") as $rows |
+              ["core","assembly","packaging","governance","static","observation"] as $all |
+              if ($rows | length != 4) or $rows[3] != "" or
+                 ($rows[0] | startswith("tier=") | not) or
+                 ($rows[1] | startswith("lanes=") | not) or
+                 ($rows[2] | startswith("lane_decisions=") | not)
+              then false
+              else
+                ($rows[0] | ltrimstr("tier=")) as $tier |
+                ($rows[1] | ltrimstr("lanes=") | fromjson) as $lanes |
+                ($rows[2] | ltrimstr("lane_decisions=") | fromjson) as $decisions |
+                ($decisions | type == "array" and length == 6) and
+                ($decisions | map(.lane) == $all) and
+                ($decisions | all(.[]; type == "object" and keys == ["decision","lane","reason"] and (.reason | type == "string" and length > 0))) and
+                (if $tier == "full" then $lanes == $all and ($decisions | all(.[]; .decision == "selected"))
+                 elif $tier == "docs" then $lanes == $all and ($decisions | all(.[]; .decision == "not-selected"))
+                 elif $tier == "observation" then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+                 else false end)
+              end
+            ' "$1" >/dev/null 2>&1
+          }
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             write_full_fallback "main/merge queue/manual full CI"
             exit 0
@@ -79,10 +104,7 @@ jobs:
             : > "$selector_output"
             : > "$selector_summary"
             if CI_BASE_SHA="$CI_BASE_SHA" GITHUB_OUTPUT="$selector_output" GITHUB_STEP_SUMMARY="$selector_summary" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"; then
-              if grep -q '^tier=' "$selector_output" &&
-                 grep -q '^lanes=' "$selector_output" &&
-                 grep -q '^lane_decisions=' "$selector_output" &&
-                 [[ -s "$selector_summary" ]]; then
+              if validate_selector_output "$selector_output" && [[ -s "$selector_summary" ]]; then
                 cat "$selector_output" >> "$GITHUB_OUTPUT"
                 cat "$selector_summary" >> "$GITHUB_STEP_SUMMARY"
               else

@@ -269,9 +269,7 @@ test("CI supersedes PRs only; preserves each protected main merge run", () => {
   assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
 });
 
-test("legacy trusted-base selector output falls back to the complete lane matrix", {
-  skip: process.platform === "win32" ? "workflow selector shell is exercised on the Ubuntu impact runner" : false,
-}, () => {
+function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false) {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));
   const repository = join(cwd, "repository");
   const origin = join(cwd, "origin.git");
@@ -287,8 +285,9 @@ test("legacy trusted-base selector output falls back to the complete lane matrix
     mkdirSync(join(repository, "architecture", "tooling"), { recursive: true });
     writeFileSync(join(repository, "architecture", "tooling", "ci-impact.mjs"), [
       'import { appendFileSync } from "node:fs";',
-      'appendFileSync(process.env.GITHUB_OUTPUT, "tier=docs\\n");',
-      'appendFileSync(process.env.GITHUB_STEP_SUMMARY, "legacy selector summary\\n");',
+      'appendFileSync(process.env.GITHUB_OUTPUT, ' + JSON.stringify(candidateOutput) + ');',
+      'appendFileSync(process.env.GITHUB_STEP_SUMMARY, ' + JSON.stringify(candidateSummary) + ');',
+      exits ? "process.exitCode = 1;" : "",
       "",
     ].join("\n"));
     git("add", "-A");
@@ -336,15 +335,59 @@ test("legacy trusted-base selector output falls back to the complete lane matrix
       const index = line.indexOf("=");
       return [line.slice(0, index), line.slice(index + 1)];
     }));
-    const allLanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
-    assert.equal(values.tier, "full", "legacy docs-tier output cannot authorize a narrowed run");
-    assert.deepEqual(JSON.parse(values.lanes), allLanes);
+    assert.equal(values.tier, expectedTier);
+    assert.deepEqual(Object.keys(values), ["tier", "lanes", "lane_decisions"], "exact output keys");
+    assert.deepEqual(JSON.parse(values.lanes), lanesForTier(expectedTier));
     const decisions = JSON.parse(values.lane_decisions);
-    assert.deepEqual(decisions.map(row => row.lane), allLanes);
-    assert.ok(decisions.every(row => row.decision === "selected" && row.reason.length > 0));
-    assert.match(readFileSync(summary, "utf8"), /trusted selector output is incomplete or predates lane evidence; full native CI/u);
+    const expected = laneDecisions(expectedTier);
+    assert.deepEqual(decisions.map(row => row.lane), expected.map(row => row.lane));
+    assert.deepEqual(decisions.map(row => row.decision), expected.map(row => row.decision));
+    assert.ok(decisions.every(row => typeof row.reason === "string" && row.reason.length > 0));
+    const actualSummary = readFileSync(summary, "utf8");
+    if (expectedTier === "full" && (exits || candidateOutput !== selectorRecord("full") || !candidateSummary)) {
+      assert.match(actualSummary, exits ? /trusted selector failed; full native CI/u
+        : /trusted selector output is incomplete or predates lane evidence; full native CI/u);
+      assert.ok(!actualSummary.includes("fixture summary"), "partial producer summary must not be published");
+    } else {
+      assert.equal(readFileSync(output, "utf8"), candidateOutput);
+      assert.equal(actualSummary, candidateSummary);
+    }
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
-});
+}
 
+function selectorRecord(tier, lanes = lanesForTier(tier), decisions = laneDecisions(tier)) {
+  return "tier=" + tier + "\nlanes=" + JSON.stringify(lanes) + "\nlane_decisions=" + JSON.stringify(decisions) + "\n";
+}
+
+test("reviewed selector wrapper validates complete outputs before scheduling any lane", {
+  skip: process.platform === "win32" ? "workflow selector shell is exercised on the Ubuntu impact runner" : false,
+}, async t => {
+  const valid = selectorRecord("observation");
+  const decisions = laneDecisions("observation");
+  const malformed = [
+    ["legacy docs tier", "tier=docs\n"],
+    ["malformed lane JSON", valid.replace('lanes=["observation"]', "lanes=invalid")],
+    ["malformed decision JSON", valid.replace(/lane_decisions=.*\n/u, "lane_decisions={\n")],
+    ["duplicate tier output", valid + "tier=full\n"],
+    ["extra output", valid + "other=value\n"],
+    ["unknown tier", valid.replace("tier=observation", "tier=unknown")],
+    ["inconsistent matrix", selectorRecord("observation", ["core"])],
+    ["missing decision", selectorRecord("observation", ["observation"], decisions.slice(1))],
+    ["wrong decision", selectorRecord("observation", ["observation"],
+      decisions.map((row, i) => i === 0 ? { ...row, decision: "selected" } : row))],
+    ["empty decision reason", selectorRecord("observation", ["observation"],
+      decisions.map((row, i) => i === 0 ? { ...row, reason: "" } : row))],
+    ["missing newline", valid.trimEnd()],
+  ];
+  for (const tier of ["full", "docs", "observation"]) {
+    await t.test("valid " + tier, () => assertTrustedSelectorWrapper(selectorRecord(tier), "fixture summary\n", tier));
+  }
+  for (const [name, output] of malformed) {
+    await t.test(name, () => assertTrustedSelectorWrapper(output, "fixture summary\n", "full"));
+  }
+  await t.test("missing summary", () => assertTrustedSelectorWrapper(valid, "", "full"));
+  await t.test("producer failed after writing valid output",
+    () => assertTrustedSelectorWrapper(valid, "fixture summary\n", "full", true));
+});

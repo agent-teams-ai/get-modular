@@ -107,6 +107,8 @@ function validateLanes(value, manifest = packageJson) {
   assert.ok(selector.run.includes("lane_decisions=%s"), "full fallback must emit lane decisions");
   assert.ok(selector.run.includes('selector_output="$RUNNER_TEMP/gm-ci-impact-output"'), "trusted selector output must be isolated before normalization");
   assert.ok(selector.run.includes('GITHUB_OUTPUT="$selector_output" GITHUB_STEP_SUMMARY="$selector_summary"'), "trusted selector must not write incomplete outputs directly");
+  assert.ok(selector.run.includes('validate_selector_output "$selector_output"'),
+    "the reviewed selector must return a consistent matrix before its output is forwarded");
   assert.ok(selector.run.includes("trusted selector output is incomplete or predates lane evidence; full native CI"), "legacy selector output must fall back to full CI");
   assert.ok(selector.run.includes("GITHUB_STEP_SUMMARY"), "full fallback must retain an auditable decision summary");
   assert.ok(selector.run.includes('decision: "selected"'), "full fallback must select every lane");
@@ -423,6 +425,32 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
   assert.notEqual(status(successNeeds, "unknown", "reject tier spoof"), 0);
   assert.notEqual(status("invalid JSON", "full", "reject invalid JSON"), 0);
 }
+
+// Expand only the repository's explicit runtime command invocations. The
+// seven owning builds must execute exactly once per lane even when a check
+// includes its own build. Do not treat distinct cold pack fixtures as duplicates.
+function assertOwnedBuildClosure(manifest) {
+  const expand = (script, ancestors = []) => {
+    assert.ok(!ancestors.includes(script), "cyclic package script: " + script);
+    const command = manifest.scripts[script];
+    assert.equal(typeof command, "string", "missing package script: " + script);
+    return [script, ...[...command.matchAll(/node architecture\/tooling\/runtime\/command\.ts run ([a-z0-9:._-]+)/gu)]
+      .flatMap(([, child]) => expand(child, [...ancestors, script]))];
+  };
+  const expected = ["assembly:build", "core:build", "lifecycle:build", "resources:build",
+    "conformance:build", "observation:build", "effect:build"];
+  for (const row of laneRows) {
+    const builds = scriptsOf(row).flatMap(script => expand(script)).filter(script => script.endsWith(":build"));
+    assert.deepEqual(builds, expected, row.lane + ": check-owned build closure");
+  }
+}
+
+test("nested check-owned builds execute once per native lane", () => {
+  assertOwnedBuildClosure(packageJson);
+  const duplicated = clone(packageJson);
+  duplicated.scripts["lifecycle:check"] += " && node architecture/tooling/runtime/command.ts run lifecycle:build";
+  assert.throws(() => assertOwnedBuildClosure(duplicated), /packaging: check-owned build closure/u);
+});
 
 test("every OS executes the independent baseline obligations with their prerequisites", () => validateLanes(workflow));
 
