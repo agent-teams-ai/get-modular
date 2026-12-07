@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.select.outputs.tier }}
-      lanes: ${{ steps.select.outputs.lanes }}
+      lanes: ${{ steps.select.outputs.lanes || '["core","assembly","packaging","governance","static","observation"]' }}
     steps:
       - name: Check out reviewed merge source
         if: github.event_name == 'pull_request'
