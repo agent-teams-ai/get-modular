@@ -595,7 +595,7 @@ legacy-provenance refusal and rejection of process-start failure with the
 existing tests. Run `node architecture/tooling/runtime/command.ts run sdk-growth:admission`
 in the selected supported profile and its Windows packaging lane; use the
 existing isolated Node rollback preparation/install route for Node 26.
-Use a bounded, predeclared reproduction experiment with discriminating
+Use a bounded, declared in advance reproduction experiment with discriminating
 observations, not blind green reruns or wider timeouts. If the failure cannot
 be reproduced or attributed, retain
 the observed uncertainty in #266 and leave it open; a green CI alone does
@@ -760,7 +760,7 @@ is the existing implementation reference; do not create a second proof
 protocol. H3 must use effective nested script/dependency closure, not
 package-directory-to-lane guesses. H4 may correctly yield no code change.
 The CI owner alone changes shared workflow/selector files. Keep H
-separately rollbackable from M3 A-E; no new provider, scheduler, broad
+independently reversible from M3 A-E; no new provider, scheduler, broad
 cache, changed required check or branch-rule change. Direct main is only
 for an explicitly assigned low-risk correction under the live owner route;
 this roadmap and CI plan remain reviewed PR changes.
