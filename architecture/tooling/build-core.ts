@@ -10,8 +10,7 @@ import type { GeneratedCore, GenerationOptions, Stage0Handoff, Stage0HandoffFile
 const sha256 = (value: Uint8Array | string): string =>
   createHash("sha256").update(value).digest("hex");
 
-async function observedStage0HandoffFiles(): Promise<Stage0HandoffFile[]> {
-  const repository = join(core, "../..");
+async function observedStage0HandoffFiles(repository: string): Promise<Stage0HandoffFile[]> {
   const files: Stage0HandoffFile[] = [];
   async function visit(path: string): Promise<void> {
     const absolute = join(repository, path);
@@ -56,9 +55,9 @@ function assertHandoffShape(value: Stage0Handoff): void {
   if (sha256(JSON.stringify(payload)) !== value.sha256) throw new Error("build.handoff-manifest-changed");
 }
 
-async function verifyStage0Handoff(value: Stage0Handoff): Promise<void> {
+export async function verifyStage0HandoffAt(repository: string, value: Stage0Handoff): Promise<void> {
   assertHandoffShape(value);
-  const actual = await observedStage0HandoffFiles();
+  const actual = await observedStage0HandoffFiles(repository);
   if (JSON.stringify(actual) !== JSON.stringify(value.files)) {
     throw new Error("build.handoff-output-changed");
   }
@@ -79,15 +78,15 @@ export async function buildCoreFromHandoff(
   verifyInputs: () => Promise<void> = () => verifyCoreInputs(handoff.inputSha256),
 ): Promise<void> {
   await verifyInputs();
-  await verifyStage0Handoff(handoff);
+  await verifyStage0HandoffAt(join(core, "../.."), handoff);
   await clearStage1Outputs();
   try {
     for (const configuration of ["tsconfig.json", "tsconfig.test.json", "tsconfig.seed.json"]) {
       await verifyInputs();
-      await verifyStage0Handoff(handoff);
+      await verifyStage0HandoffAt(join(core, "../.."), handoff);
       runTypeScript(configuration);
       await verifyInputs();
-      await verifyStage0Handoff(handoff);
+      await verifyStage0HandoffAt(join(core, "../.."), handoff);
     }
   } catch (error) {
     await clearStage1Outputs();
