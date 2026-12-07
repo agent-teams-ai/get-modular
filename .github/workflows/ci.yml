@@ -92,6 +92,12 @@ jobs:
             write_full_fallback "fork or untrusted PR head; full native CI"
             exit 0
           fi
+          # The governance lane owns the exact release-candidate check-pr gate.
+          # Never let a path-only tier omit it on the release branch.
+          if [[ -z "${GITHUB_HEAD_REF:-}" || "$GITHUB_HEAD_REF" == "changeset-release/main" ]]; then
+            write_full_fallback "release candidate or unavailable PR head ref; full native CI"
+            exit 0
+          fi
           # GitHub's event base.sha may lag changes on stacked PR base branches.
           # Only inspect the current base if it is an ancestor of this exact
           # reviewed merge SHA; otherwise conservatively require full CI.

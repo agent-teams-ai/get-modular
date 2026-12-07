@@ -119,6 +119,8 @@ function validateLanes(value, manifest = packageJson) {
     "fork and unavailable head identity must retain full CI");
   assert.ok(selector.run.includes('PR_HEAD_REPOSITORY" != "$PR_BASE_REPOSITORY"'),
     "only same-repository PR heads may use a lightweight tier");
+  assert.ok(selector.run.includes("[[ -z \"${GITHUB_HEAD_REF:-}\" || \"$GITHUB_HEAD_REF\" == \"changeset-release/main\" ]]"), "release candidates and unidentified PR refs must retain the governance gate");
+  assert.ok(selector.run.includes("release candidate or unavailable PR head ref; full native CI"));
   assert.deepEqual(selector.env, {
     PR_BASE_REF: "${{ github.base_ref }}",
     PR_HEAD_REPOSITORY: "${{ github.event.pull_request.head.repo.full_name }}",

@@ -288,7 +288,7 @@ test("CI supersedes PRs only; preserves each protected main merge run", () => {
   assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
 });
 
-function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false) {
+function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false, headRef = "fix/probe") {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));
   const repository = join(cwd, "repository");
   const origin = join(cwd, "origin.git");
@@ -340,6 +340,7 @@ function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expecte
       env: {
         ...process.env,
         GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_HEAD_REF: headRef,
         GITHUB_REPOSITORY: "agent-teams-ai/get-modular",
         GITHUB_SHA: head,
         GITHUB_OUTPUT: output,
@@ -363,9 +364,11 @@ function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expecte
     assert.deepEqual(decisions.map(row => row.decision), expected.map(row => row.decision));
     assert.ok(decisions.every(row => typeof row.reason === "string" && row.reason.length > 0));
     const actualSummary = readFileSync(summary, "utf8");
-    if (expectedTier === "full" && (exits || candidateOutput !== selectorRecord("full") || !candidateSummary)) {
-      assert.match(actualSummary, exits ? /trusted selector failed; full native CI/u
-        : /trusted selector output is incomplete or predates lane evidence; full native CI/u);
+    const releaseFallback = !headRef || headRef === "changeset-release/main";
+    if (expectedTier === "full" && (releaseFallback || exits || candidateOutput !== selectorRecord("full") || !candidateSummary)) {
+      assert.match(actualSummary, releaseFallback ? /release candidate or unavailable PR head ref; full native CI/u
+        : exits ? /trusted selector failed; full native CI/u
+          : /trusted selector output is incomplete or predates lane evidence; full native CI/u);
       assert.ok(!actualSummary.includes("fixture summary"), "partial producer summary must not be published");
     } else {
       assert.equal(readFileSync(output, "utf8"), candidateOutput);
@@ -408,6 +411,12 @@ test("reviewed selector wrapper validates complete outputs before scheduling any
   for (const [name, output] of malformed) {
     await t.test(name, () => assertTrustedSelectorWrapper(output, "fixture summary\n", "full"));
   }
+  for (const tier of ["docs", "observation"]) {
+    await t.test("release branch cannot select " + tier, () =>
+      assertTrustedSelectorWrapper(selectorRecord(tier), "fixture summary\n", "full", false, "changeset-release/main"));
+  }
+  await t.test("missing head ref cannot select a narrow tier", () =>
+    assertTrustedSelectorWrapper(valid, "fixture summary\n", "full", false, ""));
   await t.test("missing summary", () => assertTrustedSelectorWrapper(valid, "", "full"));
   await t.test("producer failed after writing valid output",
     () => assertTrustedSelectorWrapper(valid, "fixture summary\n", "full", true));
