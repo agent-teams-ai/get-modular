@@ -93,6 +93,7 @@ test("only a regular observation test file selects the observation lane", () => 
     assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
     const blob = git("hash-object", file);
     git("update-index", "--cacheinfo", `100755,${blob},${path}`);
+    assert.match(git("ls-files", "--stage", path), /^100755 /u);
     git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", "executable test");
     const executable = git("rev-parse", "HEAD");
     assert.equal(changedPaths(head, executable, cwd), null, "mode changes must force full CI");
