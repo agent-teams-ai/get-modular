@@ -5,22 +5,20 @@ import { chmod, lstat, mkdir, readFile, readlink, realpath, rm, writeFile } from
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { provisionedPnpmCli } from "../../../architecture/tooling/runtime/command.ts";
-import { verifyStage0HandoffAt } from "../../../architecture/tooling/build-core.ts";
+import { verifyStage0HandoffAt, type Stage0Handoff } from "../../../architecture/tooling/build-core.ts";
 import { buildDependencies, verifyBuildDependencies, type BuildDependencyEntry } from "./build-dependencies.ts";
-import { clearConstructionCaches, closedEnvironment, installArguments } from "./closed-construction-command.ts";
+import { clearConstructionCaches, closedEnvironment, installArguments, type CommandObservation } from "./closed-construction-command.ts";
 import { connectionOutcome, createNetworkControl } from "./closed-construction-network.ts";
 import {
   createIsolatedProductionFixture,
   createProductionStageFixture,
   productionFixtureInputs,
   succeeds,
-  type CommandObservation,
-  type FileObservation,
   type IsolatedProductionFixture,
   type ProductionStageExecution,
   type ProductionStageFixture,
-  type Stage0Handoff,
 } from "./production-construction.ts";
+import type { FileObservation } from "./packed-sources.ts";
 
 export interface ConstructionSource extends FileObservation {
   readonly mode: "100644" | "100755";

@@ -291,7 +291,7 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
     });
     assert.ok(handoffBytes <= 128 * 1024 * 1024);
     assert.equal(new Set(handoffFiles).size, handoffFiles.length);
-    assert.deepEqual(handoffFiles, [...handoffFiles].sort());
+    assert.deepEqual(handoffFiles, [...handoffFiles].sort((left, right) => left.localeCompare(right)));
     assert.ok(handoffFiles.includes("packages/core/src/composition/generated/stage1.ts"));
     assert.ok(handoffFiles.some(filePath => filePath.startsWith("packages/core/dist-stage0/")));
     const payload = {

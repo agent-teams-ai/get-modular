@@ -112,7 +112,7 @@ async function child(args: readonly string[]): Promise<void> {
     assert.ok(install);
     process.exitCode = install();
   } else {
-    assert.ok(nodeArguments.length > 0 && nodeArguments.length <= 4);
+    assert.ok(nodeArguments.length > 0 && nodeArguments.length <= 5);
     const result = spawnSync(process.execPath, nodeArguments, { cwd, stdio: "inherit", shell: false });
     assert.ifError(result.error);
     assert.equal(result.signal, null, "construction child must close naturally");
