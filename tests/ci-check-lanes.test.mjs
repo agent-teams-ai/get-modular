@@ -26,7 +26,7 @@ const hosts = {
 };
 // Independent closed oracle: dependency keys are opaque; only every result's
 // exact success value and a nonempty collection can admit the aggregate.
-const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[\"ci-impact-tests\"].result == \"success\") and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif $tier == \"full\" and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(.value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end)))\n' <<< \"$NEEDS_JSON\"\n";
+const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[\"ci-impact-tests\"].result == \"success\") and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
 
 // Independent oracle retains every check/precheck obligation at 0a81957c
 // and adds the explicit root peer and runtime policy gates. Never derive it
@@ -58,6 +58,27 @@ const primary = {
     "qualification:v1-graph-semantics", "qualification:self-composition-templates",
   ],
 };
+const sharedBuilds = ["runtime:preflight", "governance:check", "assembly:build", "lifecycle:build",
+  "resources:build", "conformance:build", "observation:build", "effect:build"];
+const laneScripts = {
+  core: [...sharedBuilds, ...primary.core].join(" "),
+  assembly: [...sharedBuilds, ...primary.assembly].join(" "),
+  packaging: [...sharedBuilds, ...primary.packaging].join(" "),
+  governance: [
+    "ownership:checkpoint:test", "runtime:preflight", "runtime:policy:typecheck",
+    "runtime:policy:test", "governance:check", "release-owned-files:check",
+    "assembly:build", "lifecycle:build", "resources:build", "conformance:build",
+    "observation:build", "effect:build", "governance:test",
+  ].join(" "),
+  static: [...sharedBuilds, ...primary.static].join(" "),
+  observation: [
+    "runtime:preflight", "governance:check", "assembly:build", "lifecycle:build",
+    "resources:build", "conformance:build", "observation:check", "effect:build",
+  ].join(" "),
+};
+const laneScriptsExpression = "${{ " + Object.entries(laneScripts)
+  .map(([lane, scripts]) => `matrix.lane == '${lane}' && '${scripts}'`).join(" || ") + " }}";
+const laneRows = Object.entries(laneScripts).map(([lane, scripts]) => ({ lane, scripts }));
 const scriptsOf = row => row.scripts.trim().split(/\s+/u);
 const laneJob = (value, host) => value.jobs[`lanes-${host}`];
 const aggregate = (value, host) => value.jobs[`check-${host}`];
@@ -97,12 +118,18 @@ function validateLanes(value, manifest = packageJson) {
         : 15);
     assert.equal(job.strategy["fail-fast"], false);
     assert.equal(job.needs, "impact", "every lane waits for the trusted scope selection");
-    assert.equal(job.if, "needs.impact.outputs.tier == 'full'", "all native work is required for full tier");
+    assert.equal(job.if, "needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'",
+      "full runs all lanes; the only narrowed tier is the exact observation test-only pilot");
     assert.equal(job["continue-on-error"], undefined);
     assert.equal(job.defaults?.run?.shell, undefined, "payload needs the platform default shell");
-    assert.deepEqual(Object.keys(job.strategy.matrix), ["include"]);
-    const rows = job.strategy.matrix.include;
+    assert.deepEqual(Object.keys(job.strategy.matrix), ["lane"]);
+    assert.equal(job.strategy.matrix.lane, "${{ fromJSON(needs.impact.outputs.lanes) }}");
+    const rows = laneRows;
     assert.deepEqual(rows.map(row => row.lane).sort(), Object.keys(primary).sort(), "lane inventory");
+    assert.deepEqual(value.jobs.impact.outputs, {
+      tier: "${{ steps.select.outputs.tier }}",
+      lanes: "${{ steps.select.outputs.lanes }}",
+    }, "trusted selector must export the exact lane matrix");
     assert.match(job.steps[0].uses, /^actions\/checkout@[a-f0-9]{40}$/u);
     assert.equal(job.steps[0].with["fetch-depth"], 0);
     assert.equal(job.steps[0].with["persist-credentials"], false);
@@ -126,7 +153,7 @@ function validateLanes(value, manifest = packageJson) {
     }
     const execution = runner(job);
     assert.equal(execution.shell, undefined, "payload needs the platform default shell");
-    assert.equal(execution.env.LANE_SCRIPTS, "${{ matrix.scripts }}");
+    assert.equal(execution.env.LANE_SCRIPTS, laneScriptsExpression);
     assert.equal(execution.env.FOUNDATION_PR_HEAD_REPOSITORY,
       "${{ github.event.pull_request.head.repo.full_name }}");
     assert.equal(execution.env.SDK_GROWTH_FAILURE_ARTIFACT, "${{ runner.temp }}/sdk-growth-failure.json");
@@ -300,6 +327,10 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     }
   };
   assert.equal(status(successNeeds, "full", "full success"), 0);
+  const observationNeeds = dependencies.includes("node-24-compatibility")
+    ? { ...successNeeds, "node-24-compatibility": { result: "skipped" } }
+    : successNeeds;
+  assert.equal(status(observationNeeds, "observation", "observation-only success"), 0);
   const docsNeeds = {
     ...successNeeds,
     "docs-protocol": { result: "success" },
@@ -424,23 +455,11 @@ test("rejects missing, duplicate, unknown and reordered obligations on any OS", 
       assert.throws(() => validateLanes(value));
     };
     if (hosts[host] === "macos-15") mutate(job => { job["runs-on"] = "ubuntu-24.04"; });
-    for (const row of laneJob(workflow, host).strategy.matrix.include) {
-      for (const script of scriptsOf(row)) {
-        mutate(job => {
-          const candidate = job.strategy.matrix.include.find(item => item.lane === row.lane);
-          candidate.scripts = scriptsOf(row).filter(item => item !== script).join(" ");
-        });
-      }
-    }
-    mutate(job => { job.strategy.matrix.include[0].scripts += " core:test"; });
-    mutate(job => { job.strategy.matrix.include[0].scripts += " unknown:check"; });
-    mutate(job => { job.strategy.matrix.include.pop(); });
-    mutate(job => { job.strategy.matrix.include.push(clone(job.strategy.matrix.include[0])); });
-    mutate(job => { job.strategy.matrix.include[0].lane = "unknown"; });
-    mutate(job => {
-      job.strategy.matrix.include[0].scripts = job.strategy.matrix.include[0].scripts
-        .replace("governance:check assembly:build", "assembly:build governance:check");
-    });
+    mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("core:test", ""); });
+    mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("core:test", "core:test core:test"); });
+    mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("core:test", "unknown:check"); });
+    mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("runtime:preflight governance:check", "governance:check runtime:preflight"); });
+    mutate(job => { job.strategy.matrix.lane = '["unknown"]'; });
     mutate(job => { job.steps[6].if = "false"; });
     mutate(job => { job.steps[6].run = "bun install"; });
     mutate(job => { job.steps[7].run = "pnpm peers check"; });
@@ -449,17 +468,15 @@ test("rejects missing, duplicate, unknown and reordered obligations on any OS", 
     mutate(job => { job.steps[2].with["node-version"] = "26.9.9"; });
     mutate(job => { delete job.steps[2].with["node-version-file"]; });
     mutate(job => {
-      const row = job.strategy.matrix.include.find(item => item.lane === "governance");
-      row.scripts = row.scripts.replace(
+      runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace(
         "runtime:policy:typecheck runtime:policy:test",
         "runtime:policy:test runtime:policy:typecheck",
       );
     });
     mutate(job => {
-      const row = job.strategy.matrix.include.find(item => item.lane === "governance");
-      row.scripts = row.scripts.replace(
-        "runtime:preflight runtime:policy:typecheck",
-        "runtime:policy:typecheck runtime:preflight",
+      runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace(
+        "ownership:checkpoint:test runtime:preflight",
+        "runtime:preflight ownership:checkpoint:test",
       );
     });
     mutate(job => { job["continue-on-error"] = true; });
@@ -498,9 +515,11 @@ test("rejects missing, duplicate, unknown and reordered obligations on any OS", 
 test("rejects an unexpected packaging build before governance", () => {
   for (const host of Object.keys(hosts)) {
     const value = clone(workflow);
-    const row = laneJob(value, host).strategy.matrix.include
-      .find(item => item.lane === "packaging");
-    row.scripts = `lifecycle:build ${row.scripts}`;
+    runner(laneJob(value, host)).env.LANE_SCRIPTS =
+      runner(laneJob(value, host)).env.LANE_SCRIPTS.replace(
+        "matrix.lane == 'packaging' && '",
+        "matrix.lane == 'packaging' && 'lifecycle:build ",
+      );
     assert.throws(() => validateLanes(value), /obligations/u);
   }
 });
@@ -543,8 +562,8 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
     // Demonstrates rejection of the credible regression: treating skipped as green.
     const permissive = {
       run: aggregate(workflow, "ubuntu").steps[0].run.replace(
-        'all(.value.result == (if $tier == "full" then "success" else "skipped" end))',
-        'all((.value.result == (if $tier == "full" then "success" else "skipped" end)) or .value.result == "skipped")',
+        'else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)',
+        'else true',
       ),
     };
     assert.throws(() => assertAggregate(permissive, cwd, ["lanes-ubuntu"]), /must reject skipped/u);
@@ -577,14 +596,14 @@ test("the actual native lane runner passes argv in order and preserves the first
     await prepareLane(cwd);
     const host = process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "ubuntu";
     const job = laneJob(workflow, host);
-    for (const row of job.strategy.matrix.include) {
-      const scripts = scriptsOf(row);
+    for (const [laneName, scriptsText] of Object.entries(laneScripts)) {
+      const scripts = scriptsText.trim().split(/\s+/u);
       for (const failure of [undefined, scripts[1], scripts.at(-2), scripts.at(-1)]) {
         await rm(join(cwd, "calls.txt"), { force: true });
         const status = lane(runner(job), cwd, {
-          PATH: `${cwd}${delimiter}${process.env.PATH}`, LANE_SCRIPTS: row.scripts, FAIL_SCRIPT: failure ?? "",
+          PATH: `${cwd}${delimiter}${process.env.PATH}`, LANE_SCRIPTS: scriptsText, FAIL_SCRIPT: failure ?? "",
         });
-        assert.equal(status, failure ? 37 : 0, `${row.lane}: failure propagation`);
+        assert.equal(status, failure ? 37 : 0, `${laneName}: failure propagation`);
         const calls = (await readFile(join(cwd, "calls.txt"), "utf8")).trim().split(/\r?\n/u).map(line => JSON.parse(line));
         const expected = failure ? scripts.slice(0, scripts.indexOf(failure) + 1) : scripts;
         assert.deepEqual(calls, expected.map(script => ["run", script]));
