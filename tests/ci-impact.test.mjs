@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { changedPaths, classifyChangedPaths, laneDecisions, lanesForTier } from "../architecture/tooling/ci-impact.mjs";
+import { observePostMergeCi } from "../architecture/tooling/ci-post-merge-proof.ts";
 
 const cases = [
   ["empty => full", [], "full"],
@@ -390,4 +391,90 @@ test("reviewed selector wrapper validates complete outputs before scheduling any
   await t.test("missing summary", () => assertTrustedSelectorWrapper(valid, "", "full"));
   await t.test("producer failed after writing valid output",
     () => assertTrustedSelectorWrapper(valid, "fixture summary\n", "full", true));
+});
+
+function proofFixture() {
+  const repository = "agent-teams-ai/get-modular", root = `repos/${repository}/`;
+  const head = "a".repeat(40), base = "b".repeat(40), candidate = "c".repeat(40), main = "d".repeat(40);
+  const tree = "e".repeat(40), baseTree = "f".repeat(40), source = "1".repeat(40);
+  const paths = [".github/workflows/ci.yml", ".github/workflows/commit-author-identity.yml",
+    "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs", "architecture/tooling/ci-post-merge-proof.ts",
+    "architecture/tooling/npm-release/policy.ts", "architecture/tooling/runtime/ci.ts",
+    "architecture/tooling/runtime/dev.ts", "architecture/tooling/runtime/command.ts"];
+  const profiles = ["", ", Node 24", ", Node 26 rollback"];
+  const hosts = ["ubuntu-24.04", "macos-15", "windows-2025"];
+  const lanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
+  const names = ["CI impact selection", "CI impact contract tests", "Scoped docs protocol", "Node 24 package root compatibility",
+    ...hosts.flatMap(os => profiles.flatMap(profile => [`check (${os}${profile})`,
+      ...lanes.map(lane => `check lane (${os}${profile}, ${lane})`)]))];
+  const repo = { full_name: repository }, completed = "2026-12-07T01:00:00Z", merged = "2026-12-07T02:00:00Z";
+  const pr = { number: 276, merged: true, merge_commit_sha: main, merged_at: merged,
+    base: { sha: base, ref: "main", repo }, head: { sha: head, ref: "fix/probe", repo } };
+  const title = `CI PR=276 HEAD=${head} BASE=${base} CANDIDATE=${candidate} TARGET=main`;
+  const run = { id: 42, run_attempt: 2, check_suite_id: 92, workflow_id: 35, path: ".github/workflows/ci.yml", event: "pull_request",
+    head_sha: head, head_branch: pr.head.ref, repository: repo, head_repository: repo, name: title, display_title: title,
+    status: "completed", conclusion: "success", updated_at: completed, pull_requests: [] };
+  const jobs = names.map((name, index) => ({ id: index + 100, name, head_sha: head, run_id: 42, run_attempt: 2,
+    status: "completed", conclusion: name === "Scoped docs protocol" ? "skipped" : "success", completed_at: completed }));
+  const checks = jobs.filter(job => job.name.startsWith("check (")).map(job => ({ id: job.id, name: job.name,
+    head_sha: head, app: { slug: "github-actions", id: 15368 }, check_suite: { id: 92 },
+    details_url: `https://github.com/${repository}/actions/runs/42/job/${job.id}`, status: "completed", conclusion: "success", completed_at: completed }));
+  const inventory = sha => ({ sha, truncated: false, tree: paths.map(path => ({ path, type: "blob", mode: "100644", sha: source })) });
+  const responses = new Map([
+    [`commits/${main}/pulls?per_page=2`, [pr]], [`pulls/276`, pr], [`commits/${head}/pulls?per_page=2`, [pr]],
+    ["actions/workflows/ci.yml", { id: 35, path: ".github/workflows/ci.yml" }],
+    [`actions/workflows/ci.yml/runs?head_sha=${head}&event=pull_request&per_page=100`, { total_count: 1, workflow_runs: [run] }],
+    ["actions/runs/42/attempts/2", structuredClone(run)], ["actions/runs/42", structuredClone(run)],
+    [`git/commits/${main}`, { sha: main, tree: { sha: tree }, parents: [{ sha: base }] }],
+    [`git/commits/${base}`, { sha: base, tree: { sha: baseTree }, parents: [] }],
+    [`git/commits/${candidate}`, { sha: candidate, tree: { sha: tree }, parents: [{ sha: base }, { sha: head }] }],
+    [`git/trees/${baseTree}?recursive=1`, inventory(baseTree)], [`git/trees/${tree}?recursive=1`, inventory(tree)],
+    ["actions/runs/42/attempts/2/jobs?per_page=100", { total_count: jobs.length, jobs }],
+    [`commits/${head}/check-runs?per_page=100`, { total_count: checks.length, check_runs: checks }],
+  ]);
+  const context = { event: "push", ref: "refs/heads/main", repository, sha: main };
+  const read = async route => { assert(route.startsWith(root)); const key = route.slice(root.length); assert(responses.has(key)); return structuredClone(responses.get(key)); };
+  return { context, read, responses, names, pr, run, jobs, checks, head, base, main, candidate, tree, baseTree };
+}
+
+test("post-merge observation binds a complete full PR attempt to the exact synthetic tree without authorizing omissions", async () => {
+  const f = proofFixture();
+  assert.equal(f.names.length, 67);
+  assert.deepEqual(await observePostMergeCi(f.context, f.read, f.names), { decision: "full", evidence: "bound-full-pr-ci", pr: 276,
+    head: f.head, base: f.base, candidate: f.candidate, tree: f.tree, run: 42, attempt: 2 });
+});
+
+test("post-merge observation rejects incomplete, stale, wrong-source and untrusted evidence", async t => {
+  const cases = [
+    ["non-main event", f => { f.context.event = "pull_request"; }, "event"],
+    ["release event", f => { f.context.event = "release"; }, "event"],
+    ["direct push", f => { f.responses.set(`commits/${f.main}/pulls?per_page=2`, []); }, "association"],
+    ["ambiguous PR", f => { f.responses.set(`commits/${f.main}/pulls?per_page=2`, [f.pr, f.pr]); }, "association"],
+    ["unmerged PR", f => { f.pr.merged = false; }, "association"],
+    ["fork", f => { f.pr.head.repo = { full_name: "other/repo" }; }, "association"],
+    ["old metadata without candidate", f => { f.run.display_title = "CI"; }, "latest-run"],
+    ["newer pending run", f => { const r = f.responses.get(`actions/workflows/ci.yml/runs?head_sha=${f.head}&event=pull_request&per_page=100`); r.workflow_runs.push({ ...f.run, id: 43, status: "queued" }); r.total_count++; }, "latest-run"],
+    ["stale attempt", f => { f.responses.get("actions/runs/42/attempts/2").run_attempt = 1; }, "attempt"],
+    ["wrong merge parent", f => { f.responses.get(`git/commits/${f.main}`).parents = [{ sha: f.head }]; }, "tree"],
+    ["wrong candidate parent", f => { f.responses.get(`git/commits/${f.candidate}`).parents = [{ sha: f.head }, { sha: f.base }]; }, "tree"],
+    ["wrong candidate tree", f => { f.responses.get(`git/commits/${f.candidate}`).tree.sha = f.baseTree; }, "tree"],
+    ["changed selector blob", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).tree[2].sha = f.head; }, "trusted-policy"],
+    ["changed lane mode", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).tree[3].mode = "120000"; }, "trusted-policy"],
+    ["truncated policy tree", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).truncated = true; }, "trusted-policy"],
+    ["omitted job", f => { f.jobs.pop(); }, "roster"],
+    ["skipped required job", f => { f.jobs[0].conclusion = "skipped"; }, "roster"],
+    ["failed required job", f => { f.jobs[0].conclusion = "failure"; }, "roster"],
+    ["cancelled required job", f => { f.jobs[0].conclusion = "cancelled"; }, "roster"],
+    ["neutral required job", f => { f.jobs[0].conclusion = "neutral"; }, "roster"],
+    ["unexpected job attempt", f => { f.jobs[0].run_attempt = 1; }, "roster"],
+    ["wrong required issuer", f => { f.checks[0].app.id = 1; }, "required-contexts"],
+    ["wrong required suite", f => { f.checks[0].check_suite.id = 3; }, "required-contexts"],
+    ["missing required context", f => { f.checks.pop(); }, "required-contexts"],
+    ["run changed while observed", f => { f.responses.get("actions/runs/42").run_attempt = 3; }, "attempt-changed"],
+    ["API unavailable", f => { f.responses.delete("actions/workflows/ci.yml"); }, "latest-run"],
+  ];
+  for (const [name, mutate, reason] of cases) await t.test(name, async () => {
+    const f = proofFixture(); mutate(f);
+    assert.deepEqual(await observePostMergeCi(f.context, f.read, f.names), { decision: "full", evidence: "unavailable", reason });
+  });
 });
