@@ -466,6 +466,28 @@ test("nested check-owned builds execute once per native lane", () => {
 
 test("every OS executes the independent baseline obligations with their prerequisites", () => validateLanes(workflow));
 
+
+test("post-merge proof runs read-only in the existing main docs job without changing gate authority", () => {
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  const job = workflow.jobs["docs-protocol"];
+  assert.deepEqual(job.permissions, { contents: "read", actions: "read", checks: "read", "pull-requests": "read" });
+  const observe = job.steps.find(step => step.name === "Observe exact post-merge CI evidence");
+  assert.deepEqual(observe, {
+    name: "Observe exact post-merge CI evidence",
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    env: { GH_TOKEN: "${{ github.token }}" },
+    run: "node architecture/tooling/ci-post-merge-proof.ts",
+  });
+  const verify = job.steps.find(step => step.name === "Verify tracked workspace integrity");
+  assert.ok(job.steps.indexOf(observe) > job.steps.findIndex(step => step.name === "Qualify maintained docs protocol and quality"));
+  assert.ok(job.steps.indexOf(observe) < job.steps.indexOf(verify));
+  assert.equal(job["continue-on-error"], undefined);
+  assert.equal(workflow.jobs.impact.outputs.reuse, undefined, "shadow evidence must not authorize omission");
+  for (const host of Object.keys(hosts)) {
+    assert.equal(laneJob(workflow, host).if, "needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'");
+  }
+});
+
 test("rejects absent or head-only PR run provenance", () => {
   const absent = clone(workflow);
   delete absent["run-name"];

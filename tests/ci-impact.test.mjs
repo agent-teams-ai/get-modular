@@ -420,7 +420,12 @@ function proofFixture() {
   const paths = [".github/workflows/ci.yml", ".github/workflows/commit-author-identity.yml",
     "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs", "architecture/tooling/ci-post-merge-proof.ts",
     "architecture/tooling/npm-release/policy.ts", "architecture/tooling/runtime/ci.ts",
-    "architecture/tooling/runtime/dev.ts", "architecture/tooling/runtime/command.ts"];
+    "architecture/tooling/runtime/dev.ts", "architecture/tooling/runtime/command.ts",
+    "architecture/tooling/runtime/policy.ts", "architecture/tooling/runtime/admission.ts",
+    "architecture/tooling/runtime/projection-custody.ts", "architecture/tooling/runtime/retained-history.ts",
+    "architecture/checks/node-version.mjs", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml",
+    "bun.lock", ".npmrc", "bunfig.toml", ".node-version", ".node-compat-version", ".bun-version",
+    "foundation.config.yaml", "architecture/foundation/source-dependencies.yaml"];
   const profiles = ["", ", Node 24", ", Node 26 rollback"];
   const hosts = ["ubuntu-24.04", "macos-15", "windows-2025"];
   const lanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
@@ -480,6 +485,10 @@ test("post-merge observation rejects incomplete, stale, wrong-source and untrust
     ["wrong candidate tree", f => { f.responses.get(`git/commits/${f.candidate}`).tree.sha = f.baseTree; }, "tree"],
     ["changed selector blob", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).tree[2].sha = f.head; }, "trusted-policy"],
     ["changed lane mode", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).tree[3].mode = "120000"; }, "trusted-policy"],
+    ...["package.json", "pnpm-lock.yaml", "bun.lock", ".node-version", "architecture/tooling/runtime/policy.ts",
+      "architecture/foundation/source-dependencies.yaml"].map(path => ["changed policy input " + path, f => {
+      f.responses.get(`git/trees/${f.tree}?recursive=1`).tree.find(entry => entry.path === path).sha = f.head;
+    }, "trusted-policy"]),
     ["truncated policy tree", f => { f.responses.get(`git/trees/${f.tree}?recursive=1`).truncated = true; }, "trusted-policy"],
     ["omitted job", f => { f.jobs.pop(); }, "roster"],
     ["skipped required job", f => { f.jobs[0].conclusion = "skipped"; }, "roster"],

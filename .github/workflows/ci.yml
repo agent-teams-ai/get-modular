@@ -140,6 +140,11 @@ jobs:
     if: needs.impact.result == 'success' && needs.ci-impact-tests.result == 'success' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -162,6 +167,13 @@ jobs:
           node architecture/tooling/runtime/dev.ts peers
       - name: Qualify maintained docs protocol and quality
         run: bun run docs:protocol:check
+      # Shadow evidence only: do not change the selected tier, release roster,
+      # required status contexts or fresh native lanes on main.
+      - name: Observe exact post-merge CI evidence
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node architecture/tooling/ci-post-merge-proof.ts
       - name: Verify tracked workspace integrity
         run: node architecture/tooling/runtime/dev.ts verify
   lanes-ubuntu:

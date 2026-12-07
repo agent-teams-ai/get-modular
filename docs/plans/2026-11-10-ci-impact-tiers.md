@@ -405,6 +405,14 @@ before any expensive lane can be treated as reused:
   skipped required evidence rejects reuse; an API error, ambiguous PR,
   unknown merge mode, direct push or release event takes the full path.
 
+While H7 is unqualified, use the existing main scoped-docs job to record
+read-only post-merge provenance after its frozen install and docs check.
+The observation has no workflow output or omission authority; its bounded
+policy inventory includes the root scripts, lockfiles, runtime pins and
+projection rules. Every main and release lane remains fresh and full. The
+observer does not certify independent review, an owner merge route, new
+main identity or Windows smoke.
+
 The main workflow still runs a fresh smoke/identity check and its
 always-running required aggregates. Those aggregates pass only after
 the exact PR evidence and fresh main smoke both pass. Do not copy PR

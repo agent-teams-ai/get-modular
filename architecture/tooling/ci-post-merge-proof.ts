@@ -17,7 +17,12 @@ const policyPaths = [workflow, ".github/workflows/commit-author-identity.yml",
   "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs",
   "architecture/tooling/ci-post-merge-proof.ts", "architecture/tooling/npm-release/policy.ts",
   "architecture/tooling/runtime/ci.ts", "architecture/tooling/runtime/dev.ts",
-  "architecture/tooling/runtime/command.ts"];
+  "architecture/tooling/runtime/command.ts", "architecture/tooling/runtime/policy.ts",
+  "architecture/tooling/runtime/admission.ts", "architecture/tooling/runtime/projection-custody.ts",
+  "architecture/tooling/runtime/retained-history.ts", "architecture/checks/node-version.mjs",
+  "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "bun.lock", ".npmrc", "bunfig.toml",
+  ".node-version", ".node-compat-version", ".bun-version", "foundation.config.yaml",
+  "architecture/foundation/source-dependencies.yaml"];
 const required = ["check (ubuntu-24.04)", "check (macos-15)", "check (windows-2025)"];
 const sha = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{40}$/u.test(value);
 const id = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
