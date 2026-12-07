@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -569,45 +569,49 @@ async function compileIdentifierFixture(f: Fixture, emit = false) {
   assert.equal(build.status, 0, build.stdout + build.stderr);
 }
 
-test('literal factory path rename updates the real construction witness and rejects a stale old path', async t => {
+test('literal module-directory migration updates the real construction witness and rejects a stale import path', async t => {
   const f = await fixture(t);
-  const oldPath = 'src/features/canonicalization/owned-jcs/factory.ts';
-  const newPath = 'src/features/canonicalization/owned-jcs/factory-renamed.ts';
-  const newModule = 'src/features/canonicalization/owned-jcs/factory-renamed.js';
-  const originalFactory = await readFile(join(f.packageRoot, oldPath), 'utf8');
+  const oldDirectory = 'src/features/canonicalization/owned-jcs';
+  const newDirectory = 'src/features/canonicalization/owned-jcs-migrated';
+  const oldModule = `${oldDirectory}/factory.js`;
+  const newModule = `${newDirectory}/factory.js`;
+  const profilePath = 'self-composition/own-profile.ts';
+  const originalComposition = await readFile(join(f.packageRoot, compositionPath), 'utf8');
+  const originalAllowlist = await readFile(join(f.packageRoot, allowlistPath), 'utf8');
+  const originalProfile = await readFile(join(f.packageRoot, profilePath), 'utf8');
 
-  // Perform a real file rename in the disposable source tree.
-  await cp(join(f.packageRoot, oldPath), join(f.packageRoot, newPath));
-  await rm(join(f.packageRoot, oldPath));
-  await assert.rejects(readFile(join(f.packageRoot, oldPath)), { code: 'ENOENT' });
+  // Move the complete feature directory so declaration/factory sibling ownership stays intact.
+  await rename(join(f.packageRoot, oldDirectory), join(f.packageRoot, newDirectory));
+  await assert.rejects(readFile(join(f.packageRoot, `${oldDirectory}/factory.ts`)), { code: 'ENOENT' });
   await rewrite(f, compositionPath, source => source.replace(
     '../features/canonicalization/owned-jcs/factory.js',
-    '../features/canonicalization/owned-jcs/factory-renamed.js'));
+    '../features/canonicalization/owned-jcs-migrated/factory.js'));
   await rewrite(f, allowlistPath, source => source
-    .replace('../src/features/canonicalization/owned-jcs/factory.js',
-      '../src/features/canonicalization/owned-jcs/factory-renamed.js')
-    .replace('importPath: "../../features/canonicalization/owned-jcs/factory.js"',
-      'importPath: "../../features/canonicalization/owned-jcs/factory-renamed.js"'));
+    .replaceAll('../src/features/canonicalization/owned-jcs/', '../src/features/canonicalization/owned-jcs-migrated/')
+    .replaceAll('../../features/canonicalization/owned-jcs/', '../../features/canonicalization/owned-jcs-migrated/'));
+  await rewrite(f, profilePath, source => source.replace(
+    '../src/features/canonicalization/owned-jcs/declaration.js',
+    '../src/features/canonicalization/owned-jcs-migrated/declaration.js'));
 
   await compileIdentifierFixture(f, true);
   f.buildRoot = join(f.packageRoot, 'built-identifiers');
-  const renamedWitness = await verifyConstruction(f);
-  assert.deepEqual(renamedWitness, expectedWitness());
+  const migratedWitness = await verifyConstruction(f);
+  assert.deepEqual(migratedWitness, expectedWitness());
 
-  // A stale allowlist path cannot silently keep the old provider identity.
+  // A stale importPath cannot silently keep the old provider identity.
   await rewrite(f, allowlistPath, source => source.replace(
-    'importPath: "../../features/canonicalization/owned-jcs/factory-renamed.js"',
+    'importPath: "../../features/canonicalization/owned-jcs-migrated/factory.js"',
     'importPath: "../../features/canonicalization/owned-jcs/factory.js"'));
   await rm(f.buildRoot, { recursive: true, force: true });
   await compileIdentifierFixture(f, true);
   await rejected(f, correspondenceCode,
-    correspondence('factory', newModule, 'createOwnedJcs'));
+    correspondence('importPath', oldModule, 'createOwnedJcs', newModule, 'createOwnedJcs'));
 
-  // Reverse the migration in the same workspace and prove the original witness again.
-  await write(f.packageRoot, oldPath, originalFactory);
-  await rm(join(f.packageRoot, newPath), { force: true });
-  await write(f.packageRoot, compositionPath, await readFile(join(packageRoot, compositionPath), 'utf8'));
-  await write(f.packageRoot, allowlistPath, await readFile(join(packageRoot, allowlistPath), 'utf8'));
+  // Reverse the same directory move and all literal references in the same workspace.
+  await rename(join(f.packageRoot, newDirectory), join(f.packageRoot, oldDirectory));
+  await write(f.packageRoot, compositionPath, originalComposition);
+  await write(f.packageRoot, allowlistPath, originalAllowlist);
+  await write(f.packageRoot, profilePath, originalProfile);
   f.buildRoot = buildRoot;
   f.plan = await ownPlan();
   assert.deepEqual(await verifyConstruction(f), expectedWitness());
