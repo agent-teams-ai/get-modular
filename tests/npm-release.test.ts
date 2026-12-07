@@ -147,7 +147,7 @@ test("release qualification requires the complete actual CI matrix and successfu
     "name: CI",
     "jobs:",
     "  fixture:",
-    "    name: check ($" + "{ matrix.os })",
+    "    name: check ($" + "{{ matrix.os }})",
     "    strategy:",
     "      matrix:",
     "        include:",
