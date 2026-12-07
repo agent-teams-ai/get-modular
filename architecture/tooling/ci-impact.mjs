@@ -68,7 +68,7 @@ export function changedPaths(base, head, cwd = process.cwd()) {
   const paths = output.split("\0");
   if (paths.at(-1) === "") paths.pop();
   if (paths.length > 100) return null;
-  // Never grant docs-only status for symlink/gitlink/executable mode changes.
+  // Never grant a lightweight tier for symlink/gitlink/executable mode changes.
   if (["docs", "observation"].includes(classifyChangedPaths(paths)) &&
       paths.some((path) => !regularAt(base, path, cwd) || !regularAt(head, path, cwd)))
     return null;
