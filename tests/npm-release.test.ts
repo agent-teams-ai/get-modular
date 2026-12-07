@@ -13,6 +13,7 @@ import {
   archiveHashes, assertArchive, assertQualifiedCi, assertRegistryReceipt, assertRetainedBuildInputs, expectedCiJobNames,
   json, manifestFrom, packageIds, record, releasePackageIds, repository, requiresRelease, retainedBuildPaths, retainedPackage, retainedSource, type ReleaseManifest,
 } from "../architecture/tooling/npm-release/policy.ts";
+import { lanesForTier } from "../architecture/tooling/ci-impact.mjs";
 
 import { registryArchive, registryIdentity, registryVersion } from "../architecture/tooling/npm-release/registry.ts";
 import { sourcePackages } from "../architecture/tooling/npm-release/source-packages.ts";
@@ -130,8 +131,30 @@ test("release qualification requires the complete actual CI matrix and successfu
     { path: ".github/workflows/other.yml" }, { conclusion: "failure" }, { head_repository: { full_name: "foreign/fork" } }]) {
     assert.throws(() => assertQualifiedCi({ ...ciRun(), ...mutation }, jobs(), expected, source), /release\.ci-/u);
   }
-  const expanded = expectedCiJobNames(workflow.replace("lane: observation\n", "lane: new-lane\n"));
-  assert(expanded.some(name => name.includes("new-lane")), "roster did not follow actual matrix");
+  const fullLanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
+  assert.deepEqual(lanesForTier("full"), fullLanes, "main/release roster remains the complete lane set");
+  assert.deepEqual(lanesForTier("observation"), ["observation"], "only the qualified pilot is narrowed");
+  const laneExpression = "${{ fromJSON(needs.impact.outputs.lanes) }}";
+  assert.throws(
+    () => expectedCiJobNames(workflow.replace(laneExpression, "${{ fromJSON(github.event.inputs.lanes) }}")),
+    /release\.ci-lane-expression/u,
+  );
+  const fullDefault = "'" + JSON.stringify(fullLanes) + "'";
+  const invalidDefault = workflow.replace(fullDefault, "'[]'");
+  assert.notEqual(invalidDefault, workflow, "full lane fallback must be present in the workflow");
+  assert.throws(() => expectedCiJobNames(invalidDefault), /release\.ci-lane-default/u);
+  const staticMatrixFixture = [
+    "name: CI",
+    "jobs:",
+    "  fixture:",
+    "    name: check ($" + "{ matrix.os })",
+    "    strategy:",
+    "      matrix:",
+    "        include:",
+    "          - os: linux",
+    "          - os: windows",
+  ].join("\n");
+  assert.deepEqual(expectedCiJobNames(staticMatrixFixture), ["check (linux)", "check (windows)"]);
 });
 
 test("automatic release finds pending versions after newer source CI and refuses tag regression", () => {
