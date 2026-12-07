@@ -91,7 +91,8 @@ test("only a regular observation test file selects the observation lane", () => 
     const head = commit("test-only change");
     assert.deepEqual(changedPaths(base, head, cwd), [path]);
     assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
-    git("update-index", "--chmod=+x", path);
+    const blob = git("hash-object", file);
+    git("update-index", "--cacheinfo", `100755,${blob},${path}`);
     git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", "executable test");
     const executable = git("rev-parse", "HEAD");
     assert.equal(changedPaths(head, executable, cwd), null, "mode changes must force full CI");
