@@ -205,7 +205,6 @@ test("lightweight tiers reject added and deleted paths", () => {
   try {
     git("init", "-q");
     git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "--allow-empty", "-q", "-m", "empty base");
-    const base = git("rev-parse", "HEAD");
     const guide = join(cwd, "docs/guides/new-guide.md");
     mkdirSync(join(cwd, "docs/guides"), {recursive:true});
     writeFileSync(guide, "guide\n");
