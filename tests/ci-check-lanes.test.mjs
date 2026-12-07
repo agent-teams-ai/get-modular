@@ -101,6 +101,12 @@ function validateLanes(value, manifest = packageJson) {
     "node architecture/tooling/runtime/projection-check.ts && node architecture/tooling/runtime/command.ts run tooling:native:typecheck && node node_modules/typescript/bin/tsc -p tests/tsconfig.tooling-node-policy.json --noEmit && node node_modules/typescript/bin/tsc -p tests/tsconfig.repository-runtime.json --noEmit", "policy compiler drift");
   assert.equal(manifest.scripts["runtime:policy:test"],
     "node --test tests/tooling-node-policy.test.ts tests/npm-release.test.ts tests/repository-runtime.test.ts tests/runtime-projection-custody.test.ts tests/m3-runtime-collection.test.ts tests/release-candidate.test.ts && node architecture/tooling/release-candidate/run.ts check-pr", "policy test drift");
+  const selector = value.jobs.impact.steps.find(step => step.id === "select");
+  assert.ok(selector, "the trusted-base selector must exist");
+  assert.ok(selector.run.includes("write_full_fallback"), "non-PR and untrusted-base paths must emit explicit full decisions");
+  assert.ok(selector.run.includes("lane_decisions=%s"), "full fallback must emit lane decisions");
+  assert.ok(selector.run.includes('decision: "selected"'), "full fallback must select every lane");
+  assert.ok(selector.run.includes("main/merge queue/manual full CI"), "main must retain an explicit full reason");
   // Every independent checkout validates peers before its lane payload.
   assert.deepEqual([...Object.values(primary).flat(), "lockfile:peers:check"].sort(),
     ["ownership:checkpoint:test", ...baseline.filter(script => !["runtime:preflight", "assembly:build"].includes(script))].sort());
@@ -360,6 +366,22 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
       : {}),
   };
   assert.equal(status(observationNeeds, "observation", "observation-only success"), 0);
+  const wrongDecisionRows = JSON.parse(observationNeeds.impact.outputs.lane_decisions);
+  wrongDecisionRows[0].decision = "selected";
+  const wrongDecisions = {
+    ...observationNeeds,
+    impact: { ...observationNeeds.impact, outputs: {
+      ...observationNeeds.impact.outputs, lane_decisions: JSON.stringify(wrongDecisionRows),
+    } },
+  };
+  assert.notEqual(status(wrongDecisions, "observation", "reject omitted-lane spoof"), 0);
+  const wrongLaneList = {
+    ...observationNeeds,
+    impact: { ...observationNeeds.impact, outputs: {
+      ...observationNeeds.impact.outputs, lanes: JSON.stringify(["core", "observation"]),
+    } },
+  };
+  assert.notEqual(status(wrongLaneList, "observation", "reject wrong matrix"), 0);
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0);
   }
