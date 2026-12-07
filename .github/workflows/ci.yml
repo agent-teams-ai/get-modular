@@ -198,7 +198,7 @@ jobs:
     needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]
     if: always()
     steps: &check-aggregate-steps
-      - name: Enforce exact docs/full CI evidence
+      - name: Enforce exact CI impact evidence
         shell: bash
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
@@ -215,12 +215,7 @@ jobs:
               then .["docs-protocol"].result == "skipped"
              else false end) and
             (to_entries | map(select(.key != "impact" and .key != "ci-impact-tests" and .key != "docs-protocol"))
-             | length > 0 and all(
-               if .key == "node-24-compatibility"
-               then .value.result == (if $tier == "full" then "success" else "skipped" end)
-               else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)
-               end
-             ))
+             | length > 0 and all(if .key == "node-24-compatibility" then .value.result == (if $tier == "full" then "success" else "skipped" end) else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end) end))
           ' <<< "$NEEDS_JSON"
 
   check-macos:
