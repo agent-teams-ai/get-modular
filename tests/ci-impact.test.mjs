@@ -4,12 +4,16 @@ import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { changedPaths, classifyChangedPaths } from "../architecture/tooling/ci-impact.mjs";
+import { changedPaths, classifyChangedPaths, lanesForTier } from "../architecture/tooling/ci-impact.mjs";
 
 const cases = [
   ["empty => full", [], "full"],
   ["ordinary maintained guide", ["docs/guides/consumer-quickstart.md"], "docs"],
   ["multiple guides", ["docs/guides/module-authoring.md", "docs/guides/consumer-quickstart.md"], "docs"],
+  ["exact observation leaf test only", ["packages/observation/tests/processes.test.mjs"], "observation"],
+  ["observation test plus guide => full", ["packages/observation/tests/processes.test.mjs", "docs/guides/consumer-quickstart.md"], "full"],
+  ["observation test plus support fixture => full", ["packages/observation/tests/processes.test.mjs", "packages/observation/tests/gc-probe.mjs"], "full"],
+  ["observation source => full", ["packages/observation/src/store.ts"], "full"],
   ["unknown docs tree => full", ["docs/architecture/guarantees.md"], "full"],
   ["decision docs => full", ["docs/decisions/README.md"], "full"],
   ["research with executable evidence => full", ["research/effect/raw/code.txt"], "full"],
@@ -33,6 +37,13 @@ const cases = [
 ];
 for (const [name, paths, expected] of cases)
   test(name, () => assert.equal(classifyChangedPaths(paths), expected));
+
+test("lane matrix is exact and fails closed to the full set", () => {
+  assert.deepEqual(lanesForTier("observation"), ["observation"]);
+  assert.deepEqual(lanesForTier("docs"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+  assert.deepEqual(lanesForTier("full"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+  assert.deepEqual(lanesForTier("unknown"), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+});
 
 test("real Git diff includes both old and new paths", () => {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-impact-"));
@@ -58,6 +69,34 @@ test("real Git diff includes both old and new paths", () => {
     assert.equal(changedPaths(base, base, cwd), null);
   } finally {
     rmSync(cwd, {recursive:true, force:true});
+  }
+});
+
+test("only a regular observation test file selects the observation lane", (t) => {
+  if (process.platform === "win32") return t.skip("POSIX Git modes");
+  const cwd = mkdtempSync(join(tmpdir(), "get-modular-observation-mode-"));
+  const git = (...args) => execFileSync("git", ["-C", cwd, ...args], {encoding:"utf8"}).trim();
+  const path = "packages/observation/tests/processes.test.mjs";
+  const commit = (message) => {
+    git("add", "-A");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  try {
+    git("init", "-q");
+    mkdirSync(join(cwd, "packages/observation/tests"), {recursive:true});
+    const file = join(cwd, path);
+    writeFileSync(file, "test('fixture', () => {});\\n");
+    const base = commit("test-only");
+    writeFileSync(file, "test('fixture', () => assert.ok(true));\\n");
+    const head = commit("test-only change");
+    assert.deepEqual(changedPaths(base, head, cwd), [path]);
+    assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
+    chmodSync(file, 0o755);
+    const executable = commit("executable test");
+    assert.equal(changedPaths(head, executable, cwd), null, "mode changes must force full CI");
+  } finally {
+    rmSync(cwd, {recursive:true,force:true});
   }
 });
 
