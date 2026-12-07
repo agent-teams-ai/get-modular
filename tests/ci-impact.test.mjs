@@ -72,8 +72,7 @@ test("real Git diff includes both old and new paths", () => {
   }
 });
 
-test("only a regular observation test file selects the observation lane", (t) => {
-  if (process.platform === "win32") return t.skip("POSIX Git modes");
+test("only a regular observation test file selects the observation lane", () => {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-observation-mode-"));
   const git = (...args) => execFileSync("git", ["-C", cwd, ...args], {encoding:"utf8"}).trim();
   const path = "packages/observation/tests/processes.test.mjs";
@@ -92,7 +91,7 @@ test("only a regular observation test file selects the observation lane", (t) =>
     const head = commit("test-only change");
     assert.deepEqual(changedPaths(base, head, cwd), [path]);
     assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
-    chmodSync(file, 0o755);
+    git("update-index", "--chmod=+x", path);
     const executable = commit("executable test");
     assert.equal(changedPaths(head, executable, cwd), null, "mode changes must force full CI");
   } finally {
