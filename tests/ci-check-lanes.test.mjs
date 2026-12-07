@@ -397,7 +397,7 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
   assert.notEqual(status(wrongLaneList, "observation", "reject wrong matrix"), 0);
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0,
-      `must reject observation ${result}`);
+      `must reject ${result} in observation`);
   }
   const docsNeeds = {
     ...successNeeds,
@@ -409,7 +409,7 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
   assert.equal(shell(step.run, cwd, { NEEDS_JSON: JSON.stringify({ ...successNeeds, "docs-protocol": { result: "success" } }), IMPACT_TIER: "full", CI_EVENT_NAME: "push" }), 0, "main must include docs proof");
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...successNeeds, [dependencies[0]]: { result } }, "full", `reject full ${result}`), 0,
-      `must reject full ${result}`);
+      `must reject ${result} in full`);
   }
   for (const [index, needs] of [
     {}, { ...successNeeds, impact: { result: "failure" } },
