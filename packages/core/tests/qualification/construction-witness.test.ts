@@ -487,6 +487,20 @@ test('the real qualification variant replaces only canonicalization and retains 
   ];
   assert.deepEqual(await verifyConstruction(f), expectedWitness(tuples));
 });
+
+test('the controlled canonicalization migration can be reversed to the original construction owner', async t => {
+  const f = await variantFixture(t);
+  const migrated = await verifyConstruction(f);
+  assert.equal(migrated.tuples[0][0], variantId);
+  assert.deepEqual(migrated.tuples.find(tuple => tuple[0] === admission)?.[2], [['scanner', scanner]]);
+
+  // Revert the same disposable workspace to the original root, allowlist and plan.
+  f.compositionPath = compositionPath;
+  f.allowlistPath = allowlistPath;
+  f.buildRoot = buildRoot;
+  f.plan = await ownPlan();
+  assert.deepEqual(await verifyConstruction(f), expectedWitness());
+});
 for (const [name, mutate, reason] of scannerRootMutations) {
   test(`variant root rejects ${name}`, async t => {
     const f = await variantFixture(t);
@@ -554,6 +568,50 @@ async function compileIdentifierFixture(f: Fixture, emit = false) {
   assert.equal(build.signal, null);
   assert.equal(build.status, 0, build.stdout + build.stderr);
 }
+
+test('literal factory path rename updates the real construction witness and rejects a stale old path', async t => {
+  const f = await fixture(t);
+  const oldPath = 'src/features/canonicalization/owned-jcs/factory.ts';
+  const newPath = 'src/features/canonicalization/owned-jcs/factory-renamed.ts';
+  const newModule = 'src/features/canonicalization/owned-jcs/factory-renamed.js';
+  const originalFactory = await readFile(join(f.packageRoot, oldPath), 'utf8');
+
+  // Perform a real file rename in the disposable source tree.
+  await cp(join(f.packageRoot, oldPath), join(f.packageRoot, newPath));
+  await rm(join(f.packageRoot, oldPath));
+  await assert.rejects(readFile(join(f.packageRoot, oldPath)), { code: 'ENOENT' });
+  await rewrite(f, compositionPath, source => source.replace(
+    '../features/canonicalization/owned-jcs/factory.js',
+    '../features/canonicalization/owned-jcs/factory-renamed.js'));
+  await rewrite(f, allowlistPath, source => source
+    .replace('../src/features/canonicalization/owned-jcs/factory.js',
+      '../src/features/canonicalization/owned-jcs/factory-renamed.js')
+    .replace('importPath: "../../features/canonicalization/owned-jcs/factory.js"',
+      'importPath: "../../features/canonicalization/owned-jcs/factory-renamed.js"'));
+
+  await compileIdentifierFixture(f, true);
+  f.buildRoot = join(f.packageRoot, 'built-identifiers');
+  const renamedWitness = await verifyConstruction(f);
+  assert.deepEqual(renamedWitness, expectedWitness());
+
+  // A stale allowlist path cannot silently keep the old provider identity.
+  await rewrite(f, allowlistPath, source => source.replace(
+    'importPath: "../../features/canonicalization/owned-jcs/factory-renamed.js"',
+    'importPath: "../../features/canonicalization/owned-jcs/factory.js"'));
+  await rm(f.buildRoot, { recursive: true, force: true });
+  await compileIdentifierFixture(f, true);
+  await rejected(f, correspondenceCode,
+    correspondence('factory', newModule, 'createOwnedJcs'));
+
+  // Reverse the migration in the same workspace and prove the original witness again.
+  await write(f.packageRoot, oldPath, originalFactory);
+  await rm(join(f.packageRoot, newPath), { force: true });
+  await write(f.packageRoot, compositionPath, await readFile(join(packageRoot, compositionPath), 'utf8'));
+  await write(f.packageRoot, allowlistPath, await readFile(join(packageRoot, allowlistPath), 'utf8'));
+  f.buildRoot = buildRoot;
+  f.plan = await ownPlan();
+  assert.deepEqual(await verifyConstruction(f), expectedWitness());
+});
 
 for (const slot of ['eval', 'default']) {
   test(`explicit ${slot} slot compiles and yields independent construction tuples`, async t => {
