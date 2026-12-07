@@ -216,18 +216,20 @@ jobs:
           jq -e --arg tier "$IMPACT_TIER" --arg event "$CI_EVENT_NAME" '
             (.impact.result == "success") and
             (.[ "ci-impact-tests" ].result == "success") and
-            (.[ "impact" ].outputs.lane_decisions | fromjson) as $decisions |
-            (.[ "impact" ].outputs.lanes | fromjson) as $lanes |
-            ($decisions | length == 6) and
-            ($decisions | map(.lane) == ["core", "assembly", "packaging", "governance", "static", "observation"]) and
-            ($decisions | all(.[]; (.decision == "selected" or .decision == "not-affected" or .decision == "not-selected") and (.reason | type == "string" and length > 0))) and
-            (if $tier == "full"
-              then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "selected"))
-             elif $tier == "docs"
-              then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "not-selected"))
-             elif $tier == "observation"
-              then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
-             else false end) and
+            (
+              (.[ "impact" ].outputs.lane_decisions | fromjson) as $decisions |
+              (.[ "impact" ].outputs.lanes | fromjson) as $lanes |
+              ($decisions | length == 6) and
+              ($decisions | map(.lane) == ["core", "assembly", "packaging", "governance", "static", "observation"]) and
+              ($decisions | all(.[]; (.decision == "selected" or .decision == "not-affected" or .decision == "not-selected") and (.reason | type == "string") and (.reason | length > 0))) and
+              (if $tier == "full"
+                then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "selected"))
+               elif $tier == "docs"
+                then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "not-selected"))
+               elif $tier == "observation"
+                then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+               else false end)
+            ) and
             (if $tier == "docs" or ($tier == "full" and $event != "pull_request")
               then .["docs-protocol"].result == "success"
              elif ($tier == "full" or $tier == "observation") and $event == "pull_request"
