@@ -128,7 +128,7 @@ function validateLanes(value, manifest = packageJson) {
     assert.deepEqual(rows.map(row => row.lane).sort(), Object.keys(primary).sort(), "lane inventory");
     assert.deepEqual(value.jobs.impact.outputs, {
       tier: "${{ steps.select.outputs.tier }}",
-      lanes: "${{ steps.select.outputs.lanes }}",
+      lanes: "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
     }, "trusted selector must export the exact lane matrix");
     assert.match(job.steps[0].uses, /^actions\/checkout@[a-f0-9]{40}$/u);
     assert.equal(job.steps[0].with["fetch-depth"], 0);
@@ -331,6 +331,9 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     ? { ...successNeeds, "node-24-compatibility": { result: "skipped" } }
     : successNeeds;
   assert.equal(status(observationNeeds, "observation", "observation-only success"), 0);
+  for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
+    assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0);
+  }
   const docsNeeds = {
     ...successNeeds,
     "docs-protocol": { result: "success" },
