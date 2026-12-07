@@ -107,6 +107,15 @@ function validateLanes(value, manifest = packageJson) {
   assert.ok(selector.run.includes("lane_decisions=%s"), "full fallback must emit lane decisions");
   assert.ok(selector.run.includes('decision: "selected"'), "full fallback must select every lane");
   assert.ok(selector.run.includes("main/merge queue/manual full CI"), "main must retain an explicit full reason");
+  assert.ok(selector.run.includes("fork or untrusted PR head; full native CI"),
+    "fork and unavailable head identity must retain full CI");
+  assert.ok(selector.run.includes('PR_HEAD_REPOSITORY" != "$PR_BASE_REPOSITORY"'),
+    "only same-repository PR heads may use a lightweight tier");
+  assert.deepEqual(selector.env, {
+    PR_BASE_REF: "${{ github.base_ref }}",
+    PR_HEAD_REPOSITORY: "${{ github.event.pull_request.head.repo.full_name }}",
+    PR_BASE_REPOSITORY: "${{ github.event.pull_request.base.repo.full_name }}",
+  });
   // Every independent checkout validates peers before its lane payload.
   assert.deepEqual([...Object.values(primary).flat(), "lockfile:peers:check"].sort(),
     ["ownership:checkpoint:test", ...baseline.filter(script => !["runtime:preflight", "assembly:build"].includes(script))].sort());
