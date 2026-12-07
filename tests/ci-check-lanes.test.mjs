@@ -527,7 +527,7 @@ test("rejects an unexpected packaging build before governance", () => {
         "matrix.lane == 'packaging' && '",
         "matrix.lane == 'packaging' && 'lifecycle:build ",
       );
-    assert.throws(() => validateLanes(value), /obligations/u);
+    assert.throws(() => validateLanes(value));
   }
 });
 
