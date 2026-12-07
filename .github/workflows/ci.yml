@@ -38,6 +38,8 @@ jobs:
         id: select
         env:
           PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -50,6 +52,11 @@ jobs:
           }
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             write_full_fallback "main/merge queue/manual full CI"
+            exit 0
+          fi
+          if [[ -z "$PR_HEAD_REPOSITORY" || "$PR_HEAD_REPOSITORY" != "$PR_BASE_REPOSITORY" ||
+                "$PR_HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            write_full_fallback "fork or untrusted PR head; full native CI"
             exit 0
           fi
           # GitHub's event base.sha may lag changes on stacked PR base branches.
