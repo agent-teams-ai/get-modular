@@ -91,7 +91,7 @@ export interface ProductionStageFixture {
   readonly core: string;
   run(args: readonly string[]): SpawnSyncReturns<string>;
   generate(): Promise<{ readonly result: SpawnSyncReturns<string>; readonly handoff: Stage0Handoff }>;
-  buildFromHandoff(handoff: Stage0Handoff): SpawnSyncReturns<string>;
+  buildFromHandoff(handoff: Stage0Handoff): Promise<SpawnSyncReturns<string>>;
   clearCaches(): Promise<void>;
   clearOutputs(preserveHandoff?: boolean): Promise<void>;
   poison(): Promise<void>;
@@ -111,7 +111,7 @@ export interface IsolatedProductionFixture {
   readonly run: (args: readonly string[]) => SpawnSyncReturns<string>;
   readonly handoff: Stage0Handoff | undefined;
   build(): Promise<IsolatedProductionBuild>;
-  buildStage1(): SpawnSyncReturns<string>;
+  buildStage1(): Promise<SpawnSyncReturns<string>>;
   clearCaches(): Promise<void>;
   clearStage1Caches(): Promise<void>;
   clearAllOutputs(): Promise<void>;
@@ -187,15 +187,19 @@ export async function createProductionStageFixture(
     const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as Stage0Handoff;
     return { result, handoff };
   };
-  const buildFromHandoff = (handoff: Stage0Handoff) => {
-    if (id !== "stage1") throw new Error("construction.stage1-only");
-    const script = [
-      'import { readFile } from "node:fs/promises";',
-      'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
-      "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
-      "await buildCoreFromHandoff(handoff);",
-    ].join("\n");
-    return (async () => {
+  return {
+    id, directory, core, run, generate: async () => {
+      const generatedResult = await generate();
+      return generatedResult;
+    },
+    buildFromHandoff: async (handoff) => {
+      if (id !== "stage1") throw new Error("construction.stage1-only");
+      const script = [
+        'import { readFile } from "node:fs/promises";',
+        'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
+        "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
+        "await buildCoreFromHandoff(handoff);",
+      ].join("\n");
       const existing = await readFile(handoffPath, "utf8").catch(error => {
         if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
         throw error;
@@ -204,35 +208,7 @@ export async function createProductionStageFixture(
       if (existing !== undefined) assert.equal(existing, encoded, "stage1 retains the same verified handoff");
       else await writeFile(handoffPath, encoded, { flag: "wx" });
       return run(["--input-type=module", "-e", script, "--", handoffPath]);
-    })();
-  };
-
-  return {
-    id, directory, core, run, generate: async () => {
-      const generatedResult = await generate();
-      return generatedResult;
-    },
-    buildFromHandoff: (handoff) => {
-      if (id !== "stage1") throw new Error("construction.stage1-only");
-      // The public fixture method is synchronous to preserve the existing spawn observation shape.
-      let result: SpawnSyncReturns<string> | undefined;
-      const script = [
-        'import { readFile } from "node:fs/promises";',
-        'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
-        "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
-        "await buildCoreFromHandoff(handoff);",
-      ].join("\n");
-      const existing = readFile(handoffPath, "utf8");
-      // A small synchronous bridge keeps command execution in the closed child.
-      const encoded = JSON.stringify(handoff) + "\n";
-      const writeManifest = spawnSync(process.execPath, ["--input-type=module", "-e",
-        'import { writeFile } from "node:fs/promises"; await writeFile(process.argv[1], process.argv[2], { flag: "w" });',
-        "--", handoffPath, encoded], { cwd: directory, encoding: "utf8", timeout: 10_000, maxBuffer: 64 * 1024 });
-      assert.ifError(writeManifest.error);
-      assert.equal(writeManifest.status, 0, writeManifest.stderr);
-      result = run(["--input-type=module", "-e", script, "--", handoffPath]);
-      return result;
-    },
+    },,
     clearCaches: execution.clearCaches,
     clearOutputs,
     poison: async () => {
@@ -311,10 +287,10 @@ export async function createIsolatedProductionFixture(
     const generatedResult = await stage0.generate();
     handoff = generatedResult.handoff;
     await transferStage0Handoff(stage0, stage1, handoff);
-    const stage1Build = stage1.buildFromHandoff(handoff);
+    const stage1Build = await stage1.buildFromHandoff(handoff);
     return { stage0: generatedResult.result, stage1: stage1Build };
   };
-  const buildStage1 = (): SpawnSyncReturns<string> => {
+  const buildStage1 = async (): Promise<SpawnSyncReturns<string>> => {
     if (!handoff) throw new Error("construction.stage0-handoff-missing");
     return stage1.buildFromHandoff(handoff);
   };
