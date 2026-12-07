@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { parse } from "yaml";
 import { LEAF_PACKAGES, PUBLIC, type LeafPackage } from "../../checks/leaf-packages.ts";
+import { lanesForTier } from "../ci-impact.mjs";
 
 export const repository = "agent-teams-ai/get-modular";
 const establishedPackageIds = ["core", "assembly", "resources", "conformance", "observation", "effect"] as const;
@@ -97,16 +98,34 @@ export function requiresRelease(version: string, exact: string | undefined, late
   return exact === undefined || latest !== version;
 }
 
-// Expand the actual closed include matrices, rather than assuming a job count.
+// Expand the actual closed matrices, including the trusted full-lane list used on main.
 export function expectedCiJobNames(workflowSource: string): string[] {
   const workflow = record(parse(workflowSource));
   assert.equal(workflow.name, "CI", "release.ci-name");
+  const jobs = record(workflow.jobs);
   const names: string[] = [];
-  for (const [id, unknownJob] of Object.entries(record(workflow.jobs))) {
+  for (const [id, unknownJob] of Object.entries(jobs)) {
     const job = record(unknownJob);
     const name = text(job.name ?? id);
     if (!job.strategy) { names.push(name); continue; }
     const matrix = record(record(job.strategy).matrix);
+    if (Object.hasOwn(matrix, "lane")) {
+      exactKeys(matrix, ["lane"]);
+      assert.equal(matrix.lane, "${{ fromJSON(needs.impact.outputs.lanes) }}", "release.ci-lane-expression");
+      const impact = record(jobs.impact);
+      const outputs = record(impact.outputs);
+      assert.equal(
+        outputs.lanes,
+        "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
+        "release.ci-lane-default",
+      );
+      for (const lane of lanesForTier("full")) {
+        const expanded = name.replace(/\$\{\{\s*matrix\.lane\s*\}\}/gu, lane);
+        assert(!expanded.includes("${{"), "release.ci-expression");
+        names.push(expanded);
+      }
+      continue;
+    }
     exactKeys(matrix, ["include"]);
     for (const rowValue of list(matrix.include)) {
       const row = record(rowValue);
@@ -119,6 +138,7 @@ export function expectedCiJobNames(workflowSource: string): string[] {
   assert(names.length > 0 && new Set(names).size === names.length, "release.ci-unique-jobs");
   return names.sort();
 }
+
 export function assertQualifiedCi(runValue: unknown, jobsValue: unknown[], expected: string[], source: string): void {
   const run = record(runValue);
   assert.equal(run.head_sha, source, "release.ci-source");
