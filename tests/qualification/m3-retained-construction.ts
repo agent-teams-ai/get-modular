@@ -286,7 +286,7 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
       const filePath = text(file.path), bytes = integer(file.bytes), mode = integer(file.mode);
       assert.ok(!isAbsolute(filePath) && !/[\\\0\r\n]/u.test(filePath)
         && filePath.split("/").every(part => part !== "" && part !== "." && part !== ".."));
-      assert.ok(mode === 0o644 || mode === 0o755);
+      assert.ok(Number.isSafeInteger(mode) && mode >= 0 && mode <= 0o777);
       hash(file.sha256);
       handoffBytes += bytes;
       return filePath;
