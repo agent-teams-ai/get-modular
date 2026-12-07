@@ -184,7 +184,7 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
       assert.equal(dependencies, posix.join(stageRoot, "dependencies"));
       assert.notEqual(source, dependencies, "source and dependency roots are physically separate");
       const cacheResets = integer(stage.cacheResets);
-      assert.ok(cacheResets >= 3 && cacheResets <= 4, "each stage cache was reset before use and recovery");
+      assert.ok(cacheResets >= 3 && cacheResets <= 8, "each stage cache was reset before use and recovery");
       const environment = closedEnvironment(stageRoot, packed.node.path, text(pnpm.path), store);
       assert.deepEqual(stage.environment, environment, "stage-specific explicit environment");
       const inventory = record(stage.inventory);

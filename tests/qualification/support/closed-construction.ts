@@ -153,8 +153,8 @@ export async function createClosedConstruction(options: ClosedOptions): Promise<
     const networkBaseline = { namespace: await readlink("/proc/self/ns/net"), port, outcome: "connected" as const };
     const roots: ClosedConstructionRoot[] = [];
     const installedInventories = new Map<string, readonly BuildDependencyEntry[]>();
-    const stageSource = source.filter(entry => productionFixtureInputs.some(path =>
-      entry.path === path || entry.path.startsWith(path + "/")));
+    const stageSource = source.filter(entry => entry.path !== "packages/core/src/composition/generated/stage1.ts"
+      && productionFixtureInputs.some(path => entry.path === path || entry.path.startsWith(path + "/")));
 
     async function fixture(id: ClosedConstructionRoot["id"]): Promise<IsolatedProductionFixture> {
       const root = join(temporary, id);
