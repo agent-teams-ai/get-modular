@@ -294,8 +294,9 @@ export async function createClosedConstruction(options: ClosedOptions): Promise<
           const installedRoot = await realpath(join(stage.dependencies, "node_modules/.pnpm"));
           const installed = await buildDependencies(installedRoot, stage.dependencies, true);
           verifyBuildDependencies(expectedDependencies, installed, inputDependencyRoot, installedRoot);
-          assert.deepEqual(installed, installedInventories.get(root.id + ":" + stage.id),
-            "raw installed dependency bytes unchanged after construction");
+          const recorded = installedInventories.get(root.id + ":" + stage.id);
+          assert.ok(recorded, "retained independent stage inventory exists");
+          assert.deepEqual(installed, recorded, "raw installed dependency bytes unchanged after construction");
         }
         if (root.id === "recovery") {
           const stage0 = root.stages.find(stage => stage.id === "stage0");

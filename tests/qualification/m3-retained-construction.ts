@@ -146,6 +146,8 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
   assert.deepEqual(tools.node, { path: packed.node.path, sha256: packed.node.sha256 });
   const pnpm = record(tools.pnpm);
   assert.equal(pnpm.version, "11.20.0");
+  assert.equal(pnpm.path, packed.pnpm.path);
+  assert.equal(pnpm.sha256, packed.pnpm.sha256);
   assert.equal(record(tools.unshare).path, "/usr/bin/unshare");
   assert.equal(record(tools.mount).path, "/usr/bin/mount");
   const baseline = record(closed.networkBaseline);
