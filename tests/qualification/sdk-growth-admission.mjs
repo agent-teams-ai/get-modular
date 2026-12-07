@@ -172,9 +172,8 @@ function valuesByReference(observation) {
   return new Map(observation.entries.map(entry => [entry.coordinate.subject.canonicalReference, entry.value.digest]));
 }
 
-const temporary = await mkdtemp(join(tmpdir(), "gm-sdk-growth-admission-"));
-try {
-  await symlink(join(workspace, "node_modules"), join(temporary, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+async function prepareLegacyFixture(temporary, dependencyWorkspace) {
+  await symlink(join(dependencyWorkspace, "node_modules"), join(temporary, "node_modules"), process.platform === "win32" ? "junction" : "dir");
   await put(temporary, ".gitignore", "node_modules/\n");
   await put(temporary, "package.json", `${JSON.stringify({ name: "sdk-growth-qualification-root", private: true, version: "0.0.0" }, null, 2)}\n`);
   await put(temporary, "pnpm-workspace.yaml", "packages:\n  - packages/*\n");
@@ -255,6 +254,149 @@ acceptedBaselinePath: architecture/decisions/accepted-decisions.json
     "evidence/released.json", "evidence/legacy-synthetic-baseline.json", "evidence/legacy-synthetic-released.json", "evidence/decisions.json",
   ]);
 
+  return { stableDeclaration, legacyBaselineBytes, legacyReleasedBytes };
+}
+
+// Branch-only diagnostic; never replace the existing admission or production pins.
+async function diagnoseWindowsLegacyLaunch() {
+  assert.equal(process.platform, "win32");
+  assert.equal(process.version, "v26.11.1");
+  assert.equal(process.env.ROOT_CI_RUNTIME_PROFILE, "node");
+  assert.equal(foundationManifest.version, "3.0.0");
+  const fms = "@agent-teams/feature-module-standard";
+  const json = async path => JSON.parse(await readFile(path, "utf8"));
+  assert.equal((await json(join(workspace, "node_modules", fms, "package.json"))).version, "0.3.0");
+  const pins = [
+    { name: "@agent-teams/engineering-foundation", version: "4.2.3",
+      filename: "agent-teams-engineering-foundation-4.2.3.tgz",
+      sha256: "f030f2ed0d7c2321ef8bc75f942fefc1db1cea1b5b056987581b5a41b09044d1",
+      integrity: "sha512-bUqhhxxQoLgnMpEzljWrklT2YKAyzh1L7DIf3r55u78W90/wyawoQBKX3+FZURp+auzCiUZO7SZqUhIhjmX6EA==" },
+    { name: fms, version: "0.4.10", filename: "agent-teams-feature-module-standard-0.4.10.tgz",
+      sha256: "1fb40f1fc4755464266748cd74c4c658184a2f93a0e6c1b362f61a6424dde686",
+      integrity: "sha512-S11szTAqjQX+6cduHu2bU4RJrqW70LdGExiNoKemowIucWYR7w/dzajOFy7Jn9qLAi6lhxd44wRpld2X6alAhw==" },
+  ];
+  const source = (await execute("git", ["rev-parse", "HEAD"], {
+    cwd: workspace, timeout: 5_000, maxBuffer: 1024,
+  })).stdout.trim();
+  assert.match(source, /^[a-f0-9]{40}$/u);
+  assert.equal(source, process.env.GITHUB_SHA);
+  assert.ok(process.env.RUNNER_TEMP);
+  const root = await mkdtemp(join(tmpdir(), "gm-sdk-launch-diagnostic-"));
+  const observations = [];
+  const receipt = { source, nodeVersion: process.version, comparison: "two-paired-fresh-fixtures",
+    baseline: { foundation: "3.0.0", fms: "0.3.0", install: "existing-frozen-workspace" },
+    candidate: pins.map(({ name, version, sha256, integrity }) => ({ name, version, sha256, integrity })),
+    observations, phase: "verify-candidate-archives", outcome: "incomplete" };
+  const environment = { ...process.env, npm_config_cache: join(root, "npm-cache"), npm_config_update_notifier: "false" };
+  let firstTree;
+  let failed = false;
+  const launchCodes = new Set(["EACCES", "EBUSY", "E2BIG", "EINVAL", "EMFILE", "ENFILE", "ENOENT",
+    "ENOTDIR", "EISDIR", "ENOEXEC", "EPERM", "EIO", "UNKNOWN", "unknown"]);
+  const launchPhases = new Set(["helper-source-read", "helper-compile", "helper-load", "bootstrap-request",
+    "managed-run", "managed-command", "unreported"]);
+  async function trial(producer, dependencyWorkspace, cli, version, index) {
+    const fixture = await mkdtemp(join(root, "fixture-"));
+    try {
+      await prepareLegacyFixture(fixture, dependencyWorkspace);
+      const tree = (await execute("git", ["rev-parse", "HEAD^{tree}"], {
+        cwd: fixture, timeout: 5_000, maxBuffer: 1024,
+      })).stdout.trim();
+      assert.match(tree, /^[a-f0-9]{40}$/u);
+      firstTree ??= tree;
+      assert.equal(tree, firstTree, "same committed legacy fixture inputs");
+      const row = { producer, index, fixtureTree: tree, outcome: "unexpected-result" };
+      try {
+        // Exact original assertion: no process failure is accepted as semantic refusal.
+        await assertLegacyProvenanceRefusal(fixture, cli, version, workspace);
+        row.outcome = "semantic-refusal";
+      } catch (error) {
+        failed = true;
+        // Read only the bounded semantic fields from the existing assertion.
+        // Never retain raw reports, exceptions, command paths, environment or stderr.
+        const report = error instanceof assert.AssertionError ? error.actual : undefined;
+        const capability = Array.isArray(report?.capabilities) && report.capabilities.length === 1
+          ? report.capabilities[0] : undefined;
+        const problem = capability?.problem;
+        if (report?.reportSchemaVersion === 1 && report.foundationVersion === version
+          && capability?.capabilityId === "package.public-api-compatibility" && capability.outcome === "failed"
+          && problem?.code === "UNEXPECTED_PROCESS_FAILURE"
+          && problem.phase === "public-api-compatibility-execution" && problem.retryable === false) {
+          row.outcome = "process-failure";
+          const message = problem.message;
+          if (version === "4.2.3" && typeof message === "string" && message.length <= 256) {
+            const match = /^The process could not be started\. \[windows-launch=([A-Za-z0-9]+);wrapper-phase=([a-z-]+)\]$/u.exec(message);
+            if (match && launchCodes.has(match[1]) && launchPhases.has(match[2])) {
+              row.launchCode = match[1];
+              row.launchPhase = match[2];
+            }
+          }
+        }
+      }
+      observations.push(row);
+      console.log(JSON.stringify(row));
+    } finally {
+      await rm(fixture, { recursive: true, force: true });
+    }
+  }
+  try {
+    const { resolveNpmCli } = await import("./support/npm-cli.mjs");
+    const npm = await resolveNpmCli();
+    const candidate = join(root, "candidate");
+    const registry = "--registry=https://registry.npmjs.org/";
+    await mkdir(candidate);
+    await writeFile(join(candidate, "package.json"), '{"name":"gm-sdk-launch-diagnostic","private":true,"type":"module"}\n');
+    await execute(process.execPath, [npm, "pack", ...pins.map(pin => pin.name + "@" + pin.version),
+      "--ignore-scripts", "--pack-destination", candidate, registry],
+      { cwd: candidate, timeout: 120_000, maxBuffer: 8_000_000, env: environment });
+    for (const pin of pins) {
+      const archive = await readFile(join(candidate, pin.filename));
+      assert.equal(createHash("sha256").update(archive).digest("hex"), pin.sha256);
+      assert.equal("sha512-" + createHash("sha512").update(archive).digest("base64"), pin.integrity);
+    }
+    receipt.phase = "install-isolated-pair";
+    await execute(process.execPath, [npm, "install", "--ignore-scripts", "--engine-strict", "--strict-peer-deps",
+      "--package-lock=true", "--no-audit", "--no-fund", registry, ...pins.map(pin => "./" + pin.filename)],
+      { cwd: candidate, timeout: 180_000, maxBuffer: 8_000_000, env: environment });
+    const lock = await json(join(candidate, "package-lock.json"));
+    for (const pin of pins) {
+      const manifest = await json(join(candidate, "node_modules", pin.name, "package.json"));
+      assert.equal(manifest.name, pin.name);
+      assert.equal(manifest.version, pin.version);
+      const locked = lock.packages["node_modules/" + pin.name];
+      assert.equal(locked.version, pin.version);
+      assert.equal(locked.integrity, pin.integrity);
+    }
+    assertFoundationCompilerFloor(candidate);
+    const candidateManifestPath = join(candidate, "node_modules", pins[0].name, "package.json");
+    const candidateManifest = await json(candidateManifestPath);
+    const candidateCli = resolve(dirname(candidateManifestPath), candidateManifest.bin["agent-teams-foundation"]);
+    receipt.phase = "paired-refusal-experiment";
+    for (let index = 1; index <= 2; index++) {
+      await trial("frozen-baseline", workspace, foundationCli, foundationManifest.version, index);
+      await trial("verified-diagnostic-pair", candidate, candidateCli, candidateManifest.version, index);
+    }
+    assert.equal(observations.length, 4);
+    receipt.phase = "completed";
+    receipt.outcome = failed ? "unexpected-refusal-observed" : "semantic-refusal-in-all-four-trials";
+  } catch {
+    failed = true;
+    receipt.outcome = "experiment-incomplete";
+  } finally {
+    await writeFile(join(process.env.RUNNER_TEMP, "sdk-launch-diagnostic.json"),
+      JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
+    await rm(root, { recursive: true, force: true });
+    console.log(JSON.stringify(receipt));
+  }
+  if (failed) process.exitCode = 1;
+}
+
+if (process.argv[2] === "--diagnose-windows-legacy-launch") {
+  assert.equal(process.argv.length, 3);
+  await diagnoseWindowsLegacyLaunch();
+} else {
+const temporary = await mkdtemp(join(tmpdir(), "gm-sdk-growth-admission-"));
+try {
+  const { stableDeclaration, legacyBaselineBytes, legacyReleasedBytes } = await prepareLegacyFixture(temporary, workspace);
   // The old synthetic input remains a current refusal control. It is not
   // relabeled as a native observation or presented as historical publication.
   await assertLegacyProvenanceRefusal(temporary, foundationCli, foundationManifest.version, workspace);
@@ -326,4 +468,6 @@ acceptedBaselinePath: architecture/decisions/accepted-decisions.json
     transitionComparison: "unavailable-without-trusted-base" })}\n`);
 } finally {
   await rm(temporary, { recursive: true, force: true });
+}
+
 }

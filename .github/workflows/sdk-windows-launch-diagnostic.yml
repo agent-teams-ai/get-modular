@@ -1,0 +1,58 @@
+name: Optional Windows SDK launch diagnostic
+
+on:
+  push:
+    branches: [test/sdk-windows-launch-diagnostic-266]
+
+permissions:
+  contents: read
+
+jobs:
+  paired:
+    name: Paired legacy-provenance refusal (Windows Node 26 rollback)
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      ROOT_CI_NODE_VERSION: 26.11.1
+      ROOT_CI_RUNTIME_PROFILE: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 26.11.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Provision the exact detached retained observation history
+        run: node architecture/tooling/runtime/retained-history.ts
+      - name: Prepare the existing isolated Node rollback profile
+        run: node architecture/tooling/runtime/ci.ts
+      - name: Install the unchanged frozen workspace
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/runtime/dev.ts install
+      - name: Validate the committed peer graph
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/runtime/dev.ts peers
+      - name: Run the bounded paired diagnostic
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node tests/qualification/sdk-growth-admission.mjs --diagnose-windows-legacy-launch
+      - name: Verify tracked workspace integrity
+        if: always() && env.GM_RUNTIME_CHECKOUT != ''
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: node architecture/tooling/runtime/dev.ts verify
+      - name: Retain only the bounded diagnostic receipt
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: sdk-launch-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sdk-launch-diagnostic.json
+          if-no-files-found: warn
