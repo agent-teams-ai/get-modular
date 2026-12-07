@@ -630,13 +630,15 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
       assertAggregate(step, cwd, dependencies, dependencies.join(", "));
     }
     // Demonstrates rejection of the credible regression: treating skipped as green.
+    const original = aggregate(workflow, "ubuntu").steps[0].run;
     const permissive = {
-      run: aggregate(workflow, "ubuntu").steps[0].run.replace(
+      run: original.replace(
+        'else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)',
         'else (.value.result == "success" or .value.result == "skipped")',
-        'else true',
       ),
     };
-    assert.throws(() => assertAggregate(permissive, cwd, ["lanes-ubuntu"]), /must reject skipped/u);
+    assert.notEqual(permissive.run, original, "the skipped-result mutation must change the actual gate");
+    assert.throws(() => assertAggregate(permissive, cwd, ["lanes-ubuntu"]), /must reject observation skipped/u);
   });
 });
 

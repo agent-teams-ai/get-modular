@@ -205,6 +205,7 @@ test("lightweight tiers reject added and deleted paths", () => {
   try {
     git("init", "-q");
     git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "--allow-empty", "-q", "-m", "empty base");
+    const base = git("rev-parse", "HEAD");
     const guide = join(cwd, "docs/guides/new-guide.md");
     mkdirSync(join(cwd, "docs/guides"), {recursive:true});
     writeFileSync(guide, "guide\n");
@@ -286,8 +287,8 @@ test("legacy trusted-base selector output falls back to the complete lane matrix
     mkdirSync(join(repository, "architecture", "tooling"), { recursive: true });
     writeFileSync(join(repository, "architecture", "tooling", "ci-impact.mjs"), [
       'import { appendFileSync } from "node:fs";',
-      'appendFileSync(process.env.GITHUB_OUTPUT, "tier=docs\n");',
-      'appendFileSync(process.env.GITHUB_STEP_SUMMARY, "legacy selector summary\n");',
+      'appendFileSync(process.env.GITHUB_OUTPUT, "tier=docs\\n");',
+      'appendFileSync(process.env.GITHUB_STEP_SUMMARY, "legacy selector summary\\n");',
       "",
     ].join("\n"));
     git("add", "-A");
@@ -295,7 +296,6 @@ test("legacy trusted-base selector output falls back to the complete lane matrix
     git("branch", "-M", "main");
     git("remote", "add", "origin", origin);
     git("push", "--quiet", "-u", "origin", "main");
-    const base = git("rev-parse", "HEAD");
     writeFileSync(join(repository, "README.md"), "candidate\n");
     git("add", "README.md");
     git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-m", "candidate");
