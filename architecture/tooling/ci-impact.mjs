@@ -9,6 +9,9 @@ function isOrdinaryGuide(path) {
   return /^docs\/guides\/[a-z0-9][a-z0-9-]*\.md$/u.test(path);
 }
 
+const OBSERVATION_TEST_ONLY_PATH = "packages/observation/tests/processes.test.mjs";
+const ALL_LANES = ["core", "assembly", "packaging", "governance", "static", "observation"];
+
 /** Unknown files and noncanonical paths always require the native matrix. */
 export function classifyChangedPaths(paths) {
   if (!Array.isArray(paths) || paths.length === 0) return "full";
@@ -19,11 +22,19 @@ export function classifyChangedPaths(paths) {
       path.startsWith("/") ||
       path.includes("\\") ||
       path.includes("\uFFFD") ||
-      path.split("/").some((segment) => !segment || segment === "." || segment === "..") ||
-      !isOrdinaryGuide(path)
+      path.split("/").some((segment) => !segment || segment === "." || segment === "..")
     ) return "full";
   }
-  return "docs";
+  // The first lane pilot is deliberately one test-only leaf input. Any
+  // companion path, rename, support-fixture change or production input falls
+  // back to the complete native matrix.
+  if (paths.length === 1 && paths[0] === OBSERVATION_TEST_ONLY_PATH) return "observation";
+  return paths.every(isOrdinaryGuide) ? "docs" : "full";
+}
+
+/** Return the exact matrix subset; docs still use a nonempty inert matrix because the job is skipped. */
+export function lanesForTier(tier) {
+  return tier === "observation" ? ["observation"] : [...ALL_LANES];
 }
 
 function git(args, cwd) {
@@ -58,7 +69,7 @@ export function changedPaths(base, head, cwd = process.cwd()) {
   if (paths.at(-1) === "") paths.pop();
   if (paths.length > 100) return null;
   // Never grant docs-only status for symlink/gitlink/executable mode changes.
-  if (classifyChangedPaths(paths) === "docs" &&
+  if (["docs", "observation"].includes(classifyChangedPaths(paths)) &&
       paths.some((path) => !regularAt(base, path, cwd) || !regularAt(head, path, cwd)))
     return null;
   return paths;
@@ -72,12 +83,18 @@ function main() {
   const tier = event === "pull_request" && paths !== null
     ? classifyChangedPaths(paths)
     : "full";
+  const lanes = lanesForTier(tier);
   const reason = event !== "pull_request"
     ? "main/merge queue/manual full CI"
     : paths === null ? "invalid or unavailable trusted diff" : "reviewed merge diff";
-  process.stdout.write(`CI impact: ${tier} (${reason})\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tier=${tier}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Impact **${tier}**: ${reason}\n`);
+  process.stdout.write(`CI impact: ${tier} (${reason}); lanes=${lanes.join(",")}\n`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `tier=${tier}\nlanes=${JSON.stringify(lanes)}\n`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+      `Impact **${tier}**: ${reason}\nSelected lanes: ${lanes.join(", ")}\n`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
