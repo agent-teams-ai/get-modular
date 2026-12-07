@@ -13,7 +13,7 @@ import type { ConstructionSource } from "./support/closed-construction.ts";
 
 const digest = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");
 const encode = (value: unknown): Buffer => Buffer.from(`${JSON.stringify(value)}\n`);
-export const COLD_CONSTRUCTION_LIMITATION = "The canonical Linux build uses two separately installed dependency/source/output/cache roots, explicit environments and fresh network namespaces. Stage0 and stage1 still share dependency/cache roots within each build workspace; per-stage isolation remains unqualified. These cooperative construction observations establish no hostile-code isolation, durable custody, runtime conformance or promotion.";
+export const COLD_CONSTRUCTION_LIMITATION = "The canonical Linux build uses physically separate stage0 and stage1 source, dependency, output and cache roots, independent offline installs, explicit environments and fresh network namespaces. This qualifies cooperative per-stage process/dependency/cache separation, not hostile-code isolation, durable custody, runtime conformance or promotion.";
 
 interface ArchiveIdentity { readonly sha256: string; readonly integrity: string }
 interface ConstructionExpected {
@@ -155,7 +155,8 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
   assert.ok(port > 0 && port <= 65535);
   assert.equal(baseline.outcome, "connected", "actual live parent listener");
   hash(closed.dependencySha256);
-  assert.equal(closed.dependencyRoot, posix.join(packed.repositoryRoot, "node_modules/.pnpm"), "source-bound dependency root");
+  assert.equal(closed.dependencyRoot, posix.join(packed.repositoryRoot, "node_modules/.pnpm"),
+    "source-bound dependency root");
   const count = integer(closed.dependencyEntries);
   assert.ok(count > 0 && count <= 100000);
   assert.ok(Array.isArray(closed.roots) && closed.roots.length === 2, "two closed build workspaces");
@@ -163,62 +164,142 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
   assert.deepEqual(roots.map(root => root.id), ["reference", "recovery"]);
   const parent = posix.dirname(text(roots[0]!.root));
   assert.ok(isAbsolute(parent));
+  let stage0Script: string | undefined;
+  let stage1Script: string | undefined;
   let probeArguments: unknown;
   for (const root of roots) {
-    fields(root, ["id", "root", "source", "dependencies", "environment", "inventory", "commands", "cacheResets"]);
-    const id = text(root.id), path = text(root.root), dependencies = text(root.dependencies), source = text(root.source);
+    fields(root, ["id", "root", "stages", "handoff"]);
+    const id = text(root.id), path = text(root.root);
     assert.equal(path, posix.join(parent, id), "separate physical build workspace");
-    assert.equal(source, posix.join(path, "source"));
-    assert.equal(dependencies, posix.join(path, "dependencies"));
-    assert.equal(root.cacheResets, 2, "initial and post-reference/failure cache removal");
-    const environment = closedEnvironment(path, packed.node.path, text(pnpm.path), store);
-    assert.deepEqual(root.environment, environment, "explicit construction environment");
-    const inventory = record(root.inventory);
-    fields(inventory, ["path", "sha256", "entries"]);
-    assert.equal(inventory.path, "dependencies-" + id + ".json");
-    hash(inventory.sha256);
-    assert.equal(inventory.entries, count, "complete original dependency closure in each fresh install");
-    assert.ok(Array.isArray(root.commands));
-    const expected = id === "reference"
-      ? [rows[0]!.build, rows[0]!.probe]
-      : [rows[1]!.build, rows[1]!.probe, failure.build, rows[2]!.build, rows[2]!.probe];
-    assert.equal(root.commands.length, expected.length + 1, "complete actual command census");
-    for (const [index, item] of root.commands.entries()) {
-      const step = record(item), control = record(step.control), install = index === 0;
-      fields(step, ["operation", "cwd", "args", "result", "control"]);
-      fields(control, ["environment", "networkNamespace", "pid", "address", "port", "outcome",
-        "readOnlyRoot", "writeOutcome", "pnpmPath", "storePath", "userConfigPath", "globalConfigPath"]);
-      assert.deepEqual(control.environment, environment, "actual child environment");
-      assert.match(text(control.networkNamespace), /^net:\[\d+\]$/u);
-      assert.notEqual(control.networkNamespace, baseline.namespace, "fresh network namespace");
-      assert.equal(control.pid, 1, "disposable PID namespace");
-      assert.equal(control.address, "127.0.0.1");
-      assert.equal(control.port, port);
-      assert.equal(control.outcome, "ENETUNREACH", "actual network denial");
-      assert.equal(control.readOnlyRoot, install ? store : dependencies, "actual read-only root");
-      assert.equal(control.writeOutcome, "EROFS", "actual denied write");
-      assert.equal(control.pnpmPath, install ? pnpm.path : null, "actual selected pnpm entry");
-      assert.equal(control.storePath, install ? store : null, "actual selected pnpm store");
-      assert.equal(control.userConfigPath, install ? posix.join(path, "empty.npmrc") : null, "actual selected user config");
-      assert.equal(control.globalConfigPath, install ? posix.join(path, "home/config/pnpm/config.yaml") : null,
-        "actual selected global config");
-      assert.equal(step.operation, install ? "install" : "node");
-      assert.equal(step.cwd, install ? dependencies : source);
-      if (install) {
-        assert.deepEqual(step.args, []);
-        command(step.result, true);
-      } else {
-        assert.deepEqual(step.result, expected[index - 1], "actual command equals retained cold observation");
-        const probe = id === "reference" ? index === 2 : index === 2 || index === 5;
-        if (probe) {
-          assert.ok(Array.isArray(step.args) && step.args.length === 3);
+    assert.ok(Array.isArray(root.stages) && root.stages.length === 2);
+    const stages = root.stages.map(record);
+    assert.deepEqual(stages.map(stage => stage.id), ["stage0", "stage1"]);
+    for (const stage of stages) {
+      fields(stage, ["id", "root", "source", "dependencies", "environment", "inventory", "commands", "cacheResets"]);
+      const stageId = text(stage.id);
+      const stageRoot = posix.join(path, stageId);
+      const source = text(stage.source), dependencies = text(stage.dependencies);
+      assert.equal(stage.root, stageRoot);
+      assert.equal(source, posix.join(stageRoot, "source"));
+      assert.equal(dependencies, posix.join(stageRoot, "dependencies"));
+      assert.notEqual(source, dependencies, "source and dependency roots are physically separate");
+      const cacheResets = integer(stage.cacheResets);
+      assert.ok(cacheResets >= 3 && cacheResets <= 4, "each stage cache was reset before use and recovery");
+      const environment = closedEnvironment(stageRoot, packed.node.path, text(pnpm.path), store);
+      assert.deepEqual(stage.environment, environment, "stage-specific explicit environment");
+      const inventory = record(stage.inventory);
+      fields(inventory, ["path", "sha256", "entries"]);
+      const inventoryPath = stageId === "stage1"
+        ? "dependencies-" + id + ".json"
+        : "dependencies-" + id + "-stage0.json";
+      assert.equal(inventory.path, inventoryPath);
+      hash(inventory.sha256);
+      assert.equal(inventory.entries, count, "complete original dependency closure in each independent install");
+      assert.ok(Array.isArray(stage.commands));
+      const expectedCommandCount = stageId === "stage0" ? 2 : id === "reference" ? 3 : 6;
+      assert.equal(stage.commands.length, expectedCommandCount, "complete per-stage command census");
+      for (const [index, item] of stage.commands.entries()) {
+        const step = record(item), control = record(step.control), install = index === 0;
+        fields(step, ["operation", "cwd", "args", "result", "control"]);
+        fields(control, ["environment", "networkNamespace", "pid", "address", "port", "outcome",
+          "readOnlyRoot", "writeOutcome", "pnpmPath", "storePath", "userConfigPath", "globalConfigPath"]);
+        assert.deepEqual(control.environment, environment, "actual child environment");
+        assert.match(text(control.networkNamespace), /^net:\[\d+\]$/u);
+        assert.notEqual(control.networkNamespace, baseline.namespace, "fresh network namespace per child");
+        assert.equal(control.pid, 1, "disposable PID namespace");
+        assert.equal(control.address, "127.0.0.1");
+        assert.equal(control.port, port);
+        assert.equal(control.outcome, "ENETUNREACH", "actual network denial");
+        assert.equal(control.readOnlyRoot, install ? store : dependencies, "actual read-only root");
+        assert.equal(control.writeOutcome, "EROFS", "actual denied write");
+        assert.equal(control.pnpmPath, install ? pnpm.path : null, "actual selected pnpm entry");
+        assert.equal(control.storePath, install ? store : null, "actual selected pnpm store");
+        assert.equal(control.userConfigPath, install ? posix.join(stageRoot, "empty.npmrc") : null,
+          "actual selected user config");
+        assert.equal(control.globalConfigPath, install ? posix.join(stageRoot, "home/config/pnpm/config.yaml") : null,
+          "actual selected global config");
+        assert.equal(step.operation, install ? "install" : "node");
+        assert.equal(step.cwd, install ? dependencies : source);
+        if (install) {
+          assert.deepEqual(step.args, []);
+          command(step.result, true);
+          continue;
+        }
+        const successful = !(stageId === "stage1" && id === "recovery" && index === 3);
+        command(step.result, successful);
+        if (stageId === "stage0") {
+          const expectedStage0Build = id === "reference" ? rows[0]!.stage0Build : rows[1]!.stage0Build;
+          assert.ok(expectedStage0Build && typeof expectedStage0Build === "object");
+          assert.deepEqual(step.result, expectedStage0Build, "actual stage0 generation equals retained row");
+          assert.ok(Array.isArray(step.args) && step.args.length === 5);
           assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
-          text(step.args[2]);
-          probeArguments ??= step.args;
-          assert.deepEqual(step.args, probeArguments, "same existing cold observation");
-        } else assert.deepEqual(step.args, ["architecture/tooling/build-core.ts"]);
+          assert.equal(step.args[3], "--");
+          assert.equal(step.args[4], posix.join(source, ".m3-stage0-handoff.json"));
+          const script = text(step.args[2]);
+          assert.match(script, /generateCore/u);
+          stage0Script ??= script;
+          assert.equal(script, stage0Script, "same stage0 generation command");
+        } else {
+          const expected = id === "reference"
+            ? [rows[0]!.build, rows[0]!.probe]
+            : [rows[1]!.build, rows[1]!.probe, failure.build, rows[2]!.build, rows[2]!.probe];
+          assert.deepEqual(step.result, expected[index - 1], "actual stage1 command equals retained cold observation");
+          const probe = id === "reference" ? index === 2 : index === 2 || index === 5;
+          assert.ok(Array.isArray(step.args));
+          if (probe) {
+            assert.equal(step.args.length, 3);
+            assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
+            const script = text(step.args[2]);
+            assert.match(script, /observeColdBuild/u);
+            probeArguments ??= step.args;
+            assert.deepEqual(step.args, probeArguments, "same existing cold observation");
+          } else {
+            assert.equal(step.args.length, 5);
+            assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
+            assert.equal(step.args[3], "--");
+            assert.equal(step.args[4], posix.join(source, ".m3-stage0-handoff.json"));
+            const script = text(step.args[2]);
+            assert.match(script, /buildCoreFromHandoff/u);
+            stage1Script ??= script;
+            assert.equal(script, stage1Script, "same stage1 build command");
+          }
+        }
       }
     }
+    const stage0 = stages[0]!, stage1 = stages[1]!;
+    assert.notEqual(stage0.dependencies, stage1.dependencies, "independent stage dependency roots");
+    assert.notEqual(stage0.source, stage1.source, "independent stage source roots");
+    assert.notEqual(posix.join(stage0.root, "cache"), posix.join(stage1.root, "cache"),
+      "independent stage cache roots");
+    const handoff = record(root.handoff);
+    fields(handoff, ["schemaVersion", "inputSha256", "files", "sha256"]);
+    assert.equal(handoff.schemaVersion, 1);
+    hash(handoff.inputSha256);
+    hash(handoff.sha256);
+    assert.ok(Array.isArray(handoff.files) && handoff.files.length >= 2 && handoff.files.length <= 10000);
+    let handoffBytes = 0;
+    const handoffFiles = handoff.files.map(value => {
+      const file = record(value);
+      fields(file, ["path", "bytes", "mode", "sha256"]);
+      const filePath = text(file.path), bytes = integer(file.bytes), mode = integer(file.mode);
+      assert.ok(!isAbsolute(filePath) && !/[\\\0\r\n]/u.test(filePath)
+        && filePath.split("/").every(part => part !== "" && part !== "." && part !== ".."));
+      assert.ok(mode === 0o644 || mode === 0o755);
+      hash(file.sha256);
+      handoffBytes += bytes;
+      return filePath;
+    });
+    assert.ok(handoffBytes <= 128 * 1024 * 1024);
+    assert.equal(new Set(handoffFiles).size, handoffFiles.length);
+    assert.deepEqual(handoffFiles, [...handoffFiles].sort());
+    assert.ok(handoffFiles.includes("packages/core/src/composition/generated/stage1.ts"));
+    assert.ok(handoffFiles.some(filePath => filePath.startsWith("packages/core/dist-stage0/")));
+    const payload = {
+      schemaVersion: handoff.schemaVersion,
+      inputSha256: handoff.inputSha256,
+      files: handoff.files,
+    };
+    assert.equal(digest(JSON.stringify(payload)), handoff.sha256, "stage0 handoff manifest digest");
   }
   return roots;
 }
@@ -254,12 +335,18 @@ export function verifyRetainedConstructionJoin(
   const roots = closedBuild(result.closedBuild, packed, rows, failure);
   let baseline: Record<string, unknown> | undefined, outputs: FileObservation[] | undefined;
   for (const [index, row] of rows.entries()) {
-    fields(row, ["id", "build", "probe", "observation", "outputs"]);
+    fields(row, ["id", "stage0Build", "build", "probe", "observation", "outputs"]);
+    if (row.stage0Build === null) assert.equal(row.id, "recovered");
+    else command(row.stage0Build, true);
     command(row.build, true);
     const probe = command(row.probe, true);
     assert.deepEqual(JSON.parse(text(probe.stdout)), row.observation, "retained probe output");
+    const selectedRoot = record(roots[index === 0 ? 0 : 1]!);
+    const selectedStages = selectedRoot.stages;
+    assert.ok(Array.isArray(selectedStages) && selectedStages.length === 2);
+    const stage1 = record(selectedStages[1]);
     const observed = normalizedColdObservation(observation(row.observation, packed),
-      posix.join(text(roots[index === 0 ? 0 : 1]!.dependencies), "node_modules")), current = fileRows(row.outputs);
+      posix.join(text(stage1.dependencies), "node_modules")), current = fileRows(row.outputs);
     assert.deepEqual(row.outputs, current, "closed emitted file observations");
     assert.ok(current.every(file => file.path.startsWith("dist/")), "only emitted production outputs");
     baseline ??= observed; outputs ??= current;
@@ -270,7 +357,7 @@ export function verifyRetainedConstructionJoin(
   assert.equal(failure.id, "broken-source");
   assert.equal(failure.path, "packages/core/src/index.ts");
   const failed = command(failure.build, false);
-  assert.match(text(failed.stdout) + text(failed.stderr), /TS2322/u);
+  assert.match(text(failed.stdout) + text(failed.stderr), /build\.source-changed/u);
   const original = selected.find(row => row.path === failure.path);
   assert.ok(original, "recovery input is in the source inventory");
   assert.equal(failure.beforeSha256, original.sha256);
@@ -312,26 +399,32 @@ export async function verifyRetainedConstructionMembers(directory: string, value
   assert.ok(Array.isArray(entries));
   assert.equal(entries.length, closed.dependencyEntries);
   for (const value of closed.roots) {
-    const root = record(value), inventory = record(root.inventory), id = text(root.id);
+    const root = record(value), id = text(root.id);
     assert.ok(id === "reference" || id === "recovery");
-    assert.equal(inventory.path, "dependencies-" + id + ".json");
-    const installed = await retained(join(directory, text(inventory.path)), 64 * 1024 * 1024);
-    assert.equal(digest(installed), inventory.sha256, "retained fresh dependency inventory bytes");
-    const installedEntries: unknown = JSON.parse(installed.toString("utf8"));
-    verifyBuildDependencies(entries, installedEntries, text(closed.dependencyRoot),
-      posix.join(text(root.dependencies), "node_modules/.pnpm"));
-    assert.ok(Array.isArray(root.commands));
-    for (const [index, value] of root.commands.entries()) {
-      const step = record(value);
-      assert.deepEqual(await retained(join(directory, "namespace-" + id + "-" + index + ".json"), 64 * 1024),
-        encode(step.control), "actual retained namespace control bytes");
-      assert.deepEqual(await retained(join(directory, "command-" + id + "-" + index + ".json"), 8 * 1024 * 1024),
-        encode({ operation: step.operation, cwd: step.cwd, args: step.args, result: step.result }),
-        "actual retained command bytes");
+    assert.ok(Array.isArray(root.stages) && root.stages.length === 2);
+    for (const value of root.stages) {
+      const stage = record(value), stageId = text(stage.id), inventory = record(stage.inventory);
+      assert.ok(stageId === "stage0" || stageId === "stage1");
+      const installed = await retained(join(directory, text(inventory.path)), 64 * 1024 * 1024);
+      assert.equal(digest(installed), inventory.sha256, "retained independent stage dependency inventory bytes");
+      const installedEntries: unknown = JSON.parse(installed.toString("utf8"));
+      assert.ok(Array.isArray(installedEntries));
+      assert.equal(installedEntries.length, inventory.entries);
+      verifyBuildDependencies(entries, installedEntries, text(closed.dependencyRoot),
+        posix.join(text(stage.dependencies), "node_modules/.pnpm"));
+      assert.ok(Array.isArray(stage.commands));
+      for (const [index, value] of stage.commands.entries()) {
+        const step = record(value);
+        const suffix = stageId === "stage1" ? id + "-" + index : id + "-stage0-" + index;
+        assert.deepEqual(await retained(join(directory, "namespace-" + suffix + ".json"), 64 * 1024),
+          encode(step.control), "actual retained namespace control bytes");
+        assert.deepEqual(await retained(join(directory, "command-" + suffix + ".json"), 8 * 1024 * 1024),
+          encode({ operation: step.operation, cwd: step.cwd, args: step.args, result: step.result }),
+          "actual retained command bytes");
+      }
     }
   }
 }
-
 interface ConstructionOptions {
   readonly repositoryRoot: string;
   readonly sourceCommit: string;
