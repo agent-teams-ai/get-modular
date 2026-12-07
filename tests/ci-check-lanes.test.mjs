@@ -26,7 +26,7 @@ const hosts = {
 };
 // Independent closed oracle: dependency keys are opaque; only every result's
 // exact success value and a nonempty collection can admit the aggregate.
-const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[ \"ci-impact-tests\" ].result == \"success\") and\n  (\n    (.[ \"impact\" ].outputs.lane_decisions | fromjson) as $decisions |\n    (.[ \"impact\" ].outputs.lanes | fromjson) as $lanes |\n    ($decisions | length == 6) and\n    ($decisions | map(.lane) == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"]) and\n    ($decisions | all(.[]; (.decision == \"selected\" or .decision == \"not-affected\" or .decision == \"not-selected\") and (.reason | type == \"string\") and (.reason | length > 0))) and\n    (if $tier == \"full\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"selected\"))\n     elif $tier == \"docs\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"not-selected\"))\n     elif $tier == \"observation\"\n      then $lanes == [\"observation\"] and ($decisions | all(.[]; if .lane == \"observation\" then .decision == \"selected\" else .decision == \"not-affected\" end))\n     else false end)\n  ) and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
+const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[ \"ci-impact-tests\" ].result == \"success\") and\n  (\n    (.[ \"impact\" ].outputs.lane_decisions | fromjson) as $decisions |\n    (.[ \"impact\" ].outputs.lanes | fromjson) as $lanes |\n    ($decisions | length == 6) and\n    ($decisions | map(.lane) == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"]) and\n    ($decisions | all(.[]; (.decision == \"selected\" or .decision == \"not-affected\" or .decision == \"not-selected\") and (.reason | type == \"string\") and (.reason | length > 0))) and\n    (if $tier == \"full\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"selected\"))\n     elif $tier == \"docs\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"not-selected\"))\n     elif $tier == \"observation\"\n      then $lanes == [\"packaging\",\"observation\"] and ($decisions | all(.[]; if .lane == \"packaging\" or .lane == \"observation\" then .decision == \"selected\" else .decision == \"not-affected\" end))\n     else false end)\n  ) and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
 
 // Independent oracle retains every check/precheck obligation at 0a81957c
 // and adds the explicit root peer and runtime policy gates. Never derive it
@@ -341,16 +341,16 @@ function impactEvidence(tier) {
   const decisions = lanes.map(lane => ({
     lane,
     decision: tier === "docs" ? "not-selected"
-      : tier === "observation" ? (lane === "observation" ? "selected" : "not-affected")
+      : tier === "observation" ? (["packaging", "observation"].includes(lane) ? "selected" : "not-affected")
         : "selected",
     reason: tier === "docs" ? "docs only"
-      : tier === "observation" ? (lane === "observation" ? "observation test" : "not affected")
+      : tier === "observation" ? (["packaging", "observation"].includes(lane) ? "observation test" : "not affected")
         : "full CI",
   }));
   return {
     result: "success",
     outputs: {
-      lanes: JSON.stringify(tier === "observation" ? ["observation"] : lanes),
+      lanes: JSON.stringify(tier === "observation" ? ["packaging", "observation"] : lanes),
       lane_decisions: JSON.stringify(decisions),
     },
   };
@@ -399,6 +399,16 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     } },
   };
   assert.notEqual(status(wrongLaneList, "observation", "reject wrong matrix"), 0);
+  const legacyRows = JSON.parse(observationNeeds.impact.outputs.lane_decisions);
+  legacyRows.find(row => row.lane === "packaging").decision = "not-affected";
+  const omittedGraph = {
+    ...observationNeeds,
+    impact: { ...observationNeeds.impact, outputs: {
+      lanes: JSON.stringify(["observation"]), lane_decisions: JSON.stringify(legacyRows),
+    } },
+  };
+  assert.notEqual(status(omittedGraph, "observation", "reject old observation-only proof"), 0,
+    "the live Foundation source graph cannot be omitted");
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0,
       `must reject ${result} in observation`);

@@ -78,7 +78,7 @@ jobs:
                 ($decisions | all(.[]; type == "object" and keys == ["decision","lane","reason"] and (.reason | type == "string" and length > 0))) and
                 (if $tier == "full" then $lanes == $all and ($decisions | all(.[]; .decision == "selected"))
                  elif $tier == "docs" then $lanes == $all and ($decisions | all(.[]; .decision == "not-selected"))
-                 elif $tier == "observation" then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+                 elif $tier == "observation" then $lanes == ["packaging","observation"] and ($decisions | all(.[]; if .lane == "packaging" or .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
                  else false end)
               end
             ' "$1" >/dev/null 2>&1
@@ -280,7 +280,7 @@ jobs:
                elif $tier == "docs"
                 then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "not-selected"))
                elif $tier == "observation"
-                then $lanes == ["observation"] and ($decisions | all(.[]; if .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+                then $lanes == ["packaging","observation"] and ($decisions | all(.[]; if .lane == "packaging" or .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
                else false end)
             ) and
             (if $tier == "docs" or ($tier == "full" and $event != "pull_request")

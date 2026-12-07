@@ -42,18 +42,19 @@ for (const [name, paths, expected] of cases)
 
 test("lane matrix and per-lane decisions are exact and fail closed", () => {
   const all = ["core", "assembly", "packaging", "governance", "static", "observation"];
-  assert.deepEqual(lanesForTier("observation"), ["observation"]);
+  assert.deepEqual(lanesForTier("observation"), ["packaging", "observation"]);
   assert.deepEqual(lanesForTier("docs"), all);
   assert.deepEqual(lanesForTier("full"), all);
   assert.deepEqual(lanesForTier("unknown"), all);
 
   const observation = laneDecisions("observation");
   assert.deepEqual(observation.map(row => row.lane), all);
-  assert.deepEqual(observation.filter(row => row.decision === "selected").map(row => row.lane), ["observation"]);
+  assert.deepEqual(observation.filter(row => row.decision === "selected").map(row => row.lane), ["packaging", "observation"]);
   assert.deepEqual(observation.filter(row => row.decision === "not-affected").map(row => row.lane),
-    ["core", "assembly", "packaging", "governance", "static"]);
+    ["core", "assembly", "governance", "static"]);
   assert.ok(observation.every(row => typeof row.reason === "string" && row.reason.length > 0));
   assert.match(observation.find(row => row.lane === "observation").reason, /observation:check invokes observation:test/u);
+  assert.match(observation.find(row => row.lane === "packaging").reason, /foundation:check runs the full live source-dependency graph/u);
 
   const docs = laneDecisions("docs");
   assert.deepEqual(docs.map(row => row.decision), all.map(() => "not-selected"));
@@ -64,7 +65,7 @@ test("lane matrix and per-lane decisions are exact and fail closed", () => {
   assert.deepEqual(laneDecisions("unknown").map(row => row.decision), all.map(() => "selected"));
 });
 
-test("the observation pilot test is invoked only by the observation lane", () => {
+test("the observation pilot retains both its executing lane and the live source-graph lane", () => {
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(manifest.scripts["observation:test"], /packages\/observation\/tests\/processes\.test\.mjs/u);
   assert.match(manifest.scripts["observation:check"], /command\.ts run observation:test/u);
@@ -82,6 +83,22 @@ test("the observation pilot test is invoked only by the observation lane", () =>
   const rows = [...laneLine.matchAll(/matrix\.lane == '([a-z]+)' && '([^']+)'/gu)]
     .map(([, lane, scripts]) => [lane, scripts.split(/\s+/u)]);
   assert.deepEqual(rows.map(([lane]) => lane), ["core", "assembly", "packaging", "governance", "static", "observation"]);
+  // The test is a governed source-graph entrypoint, even though only
+  // Observation runs it. Keep the actual full Foundation check in Packaging.
+  const policy = readFileSync(new URL("../architecture/foundation/source-dependencies.yaml", import.meta.url), "utf8");
+  assert.match(policy, /(?:^|\n)  - packages\/observation\/tests\n/u, "the live governed roots include observation tests");
+  const boundary = policy.slice(policy.indexOf("  - id: observation-development\n"));
+  assert.ok(boundary.startsWith("  - id: observation-development\n"), "the pilot belongs to a governed development boundary");
+  const nextBoundary = boundary.indexOf("\n  - id:", 1);
+  assert.ok(nextBoundary > 0);
+  assert.match(boundary.slice(0, nextBoundary), /(?:^|\n)      - packages\/observation\/tests\/processes\.test\.mjs\n/u);
+  const config = readFileSync(new URL("../foundation.config.yaml", import.meta.url), "utf8");
+  assert.match(config, /  architecture\.source-dependencies:\n    configPath: architecture\/foundation\/source-dependencies\.yaml\n/u);
+  assert.match(manifest.scripts["foundation:check"], /node architecture\/checks\/native-public-api-migration\.ts/u);
+  const admission = readFileSync(new URL("../architecture/checks/native-public-api-migration.ts", import.meta.url), "utf8");
+  assert.match(admission, /\[producer\.path, "check", "--consumer", root, "--format", "json"\], root/u);
+  assert.ok(rows.find(([lane]) => lane === "packaging")[1].includes("foundation:check"));
+  assert.deepEqual(lanesForTier("observation"), ["packaging", "observation"]);
   for (const [lane, scripts] of rows) {
     if (lane === "observation") assert.ok(scripts.includes("observation:check"));
     else assert.ok(!scripts.includes("observation:check") && !scripts.includes("observation:test"),
@@ -151,14 +168,15 @@ test("the trusted selector emits all per-lane decisions and reasons", () => {
       return [line.slice(0, index), line.slice(index + 1)];
     }));
     assert.equal(values.tier, "observation");
-    assert.deepEqual(JSON.parse(values.lanes), ["observation"]);
+    assert.deepEqual(JSON.parse(values.lanes), ["packaging", "observation"]);
     const decisions = JSON.parse(values.lane_decisions);
     assert.deepEqual(decisions.map(row => row.lane),
       ["core", "assembly", "packaging", "governance", "static", "observation"]);
-    assert.deepEqual(decisions.filter(row => row.decision === "selected").map(row => row.lane), ["observation"]);
+    assert.deepEqual(decisions.filter(row => row.decision === "selected").map(row => row.lane), ["packaging", "observation"]);
     assert.ok(decisions.every(row => typeof row.reason === "string" && row.reason.length > 0));
     const markdown = readFileSync(summary, "utf8");
     assert.match(markdown, /\| observation \| selected \|/u);
+    assert.match(markdown, /\| packaging \| selected \|/u);
     assert.match(markdown, /\| core \| not-affected \|/u);
   } finally {
     rmSync(cwd, {recursive:true,force:true});
@@ -369,16 +387,18 @@ test("reviewed selector wrapper validates complete outputs before scheduling any
   const decisions = laneDecisions("observation");
   const malformed = [
     ["legacy docs tier", "tier=docs\n"],
-    ["malformed lane JSON", valid.replace('lanes=["observation"]', "lanes=invalid")],
+    ["malformed lane JSON", valid.replace('lanes=["packaging","observation"]', "lanes=invalid")],
     ["malformed decision JSON", valid.replace(/lane_decisions=.*\n/u, "lane_decisions={\n")],
     ["duplicate tier output", valid + "tier=full\n"],
     ["extra output", valid + "other=value\n"],
     ["unknown tier", valid.replace("tier=observation", "tier=unknown")],
     ["inconsistent matrix", selectorRecord("observation", ["core"])],
-    ["missing decision", selectorRecord("observation", ["observation"], decisions.slice(1))],
-    ["wrong decision", selectorRecord("observation", ["observation"],
+    ["legacy observation-only output omits live source graph", selectorRecord("observation", ["observation"],
+      decisions.map(row => row.lane === "packaging" ? { ...row, decision: "not-affected" } : row))],
+    ["missing decision", selectorRecord("observation", ["packaging", "observation"], decisions.slice(1))],
+    ["wrong decision", selectorRecord("observation", ["packaging", "observation"],
       decisions.map((row, i) => i === 0 ? { ...row, decision: "selected" } : row))],
-    ["empty decision reason", selectorRecord("observation", ["observation"],
+    ["empty decision reason", selectorRecord("observation", ["packaging", "observation"],
       decisions.map((row, i) => i === 0 ? { ...row, reason: "" } : row))],
     ["missing newline", valid.trimEnd()],
   ];

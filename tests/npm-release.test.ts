@@ -133,7 +133,7 @@ test("release qualification requires the complete actual CI matrix and successfu
   }
   const fullLanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
   assert.deepEqual(lanesForTier("full"), fullLanes, "main/release roster remains the complete lane set");
-  assert.deepEqual(lanesForTier("observation"), ["observation"], "only the qualified pilot is narrowed");
+  assert.deepEqual(lanesForTier("observation"), ["packaging", "observation"], "the pilot retains its live source-graph gate");
   const laneExpression = "${{ fromJSON(needs.impact.outputs.lanes) }}";
   assert.throws(
     () => expectedCiJobNames(workflow.replace(laneExpression, "${{ fromJSON(github.event.inputs.lanes) }}")),

@@ -11,6 +11,9 @@ function isOrdinaryGuide(path) {
 
 const OBSERVATION_TEST_ONLY_PATH = "packages/observation/tests/processes.test.mjs";
 const ALL_LANES = ["core", "assembly", "packaging", "governance", "static", "observation"];
+// The test itself is Observation-owned, but the live Foundation source graph
+// also reads it in the packaging lane. Both obligations must remain selected.
+const OBSERVATION_LANES = ["packaging", "observation"];
 
 /** Unknown files and noncanonical paths always require the native matrix. */
 export function classifyChangedPaths(paths) {
@@ -34,7 +37,7 @@ export function classifyChangedPaths(paths) {
 
 /** Return the exact matrix subset; docs still use a nonempty inert matrix because the job is skipped. */
 export function lanesForTier(tier) {
-  return tier === "observation" ? ["observation"] : [...ALL_LANES];
+  return tier === "observation" ? [...OBSERVATION_LANES] : [...ALL_LANES];
 }
 
 /** Retain an auditable decision and positive reason for every lane. */
@@ -50,15 +53,16 @@ export function laneDecisions(tier, fullReason = "Shared, unknown or untrusted i
     const reasons = {
       core: "No Core command or import edge invokes the observation package test.",
       assembly: "No Assembly command or import edge invokes the observation package test.",
-      packaging: "Packaging invokes observation:build only; pinned Foundation v3.0.0 qualitySourceTargets excludes module testRoots from typed lint.",
       governance: "Governance commands and tests do not invoke the observation package test.",
       static: "Static docs, profile, contract and qualification commands do not invoke the observation package test.",
     };
-    return ALL_LANES.map(lane => lane === "observation"
+    return ALL_LANES.map(lane => OBSERVATION_LANES.includes(lane)
       ? {
           lane,
           decision: "selected",
-          reason: "The exact changed file is an observation package test; observation:check invokes observation:test.",
+          reason: lane === "packaging"
+            ? "foundation:check runs the full live source-dependency graph, including the observation-development entrypoint."
+            : "The exact changed file is an observation package test; observation:check invokes observation:test.",
         }
       : { lane, decision: "not-affected", reason: reasons[lane] });
   }
@@ -115,7 +119,7 @@ function main() {
     ? "main/merge queue/manual full CI"
     : paths === null ? "invalid or unavailable trusted diff; fail closed"
       : tier === "docs" ? "only maintained guide paths changed"
-        : tier === "observation" ? "exact observation test-only input"
+        : tier === "observation" ? "exact observation test input and its live source-graph gate"
           : "shared, mixed, unknown or unsupported input; fail closed";
   const lanes = lanesForTier(tier);
   const decisions = laneDecisions(tier, reason);
