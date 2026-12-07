@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { parse } from "yaml";
 import { LEAF_PACKAGES, PUBLIC, type LeafPackage } from "../../checks/leaf-packages.ts";
-import { lanesForTier } from "../ci-impact.mjs";
 
 export const repository = "agent-teams-ai/get-modular";
 const establishedPackageIds = ["core", "assembly", "resources", "conformance", "observation", "effect"] as const;
+const releaseFullCiLanes = ["core", "assembly", "packaging", "governance", "static", "observation"] as const;
 export type PackageId = typeof establishedPackageIds[number] | "lifecycle-kernel";
 /** A candidate enters the release route only when its independently governed leaf is public. */
 export function releasePackageIds(leaves: readonly Pick<LeafPackage, "id" | "name" | "root" | "publication">[]): readonly PackageId[] {
@@ -119,7 +119,7 @@ export function expectedCiJobNames(workflowSource: string): string[] {
         "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
         "release.ci-lane-default",
       );
-      for (const lane of lanesForTier("full")) {
+      for (const lane of releaseFullCiLanes) {
         const expanded = name.replace(/\$\{\{\s*matrix\.lane\s*\}\}/gu, lane);
         assert(!expanded.includes("${{"), "release.ci-expression");
         names.push(expanded);
