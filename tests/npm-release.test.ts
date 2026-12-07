@@ -139,6 +139,12 @@ test("release qualification requires the complete actual CI matrix and successfu
     () => expectedCiJobNames(workflow.replace(laneExpression, "${{ fromJSON(github.event.inputs.lanes) }}")),
     /release\.ci-lane-expression/u,
   );
+  const decisionsOutput = "lane_decisions: ${{ steps.select.outputs.lane_decisions }}";
+  assert.ok(workflow.includes(decisionsOutput), "the trusted selector must export per-lane decisions");
+  assert.throws(
+    () => expectedCiJobNames(workflow.replace(decisionsOutput, "lane_decisions: ${{ steps.select.outputs.lanes }}")),
+    /release\.ci-lane-decisions/u,
+  );
   const fullDefault = "'" + JSON.stringify(fullLanes) + "'";
   const invalidDefault = workflow.replace(fullDefault, "'[]'");
   assert.notEqual(invalidDefault, workflow, "full lane fallback must be present in the workflow");
