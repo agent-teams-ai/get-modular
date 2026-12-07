@@ -76,7 +76,7 @@ function git(args, cwd) {
 function regularAt(ref, path, cwd) {
   const entry = git(["ls-tree", "-z", ref, "--", path], cwd);
   if (entry === null) return false;
-  if (entry.length === 0) return true;
+  if (entry.length === 0) return false;
   const rows = entry.toString("utf8").split("\0");
   return rows.length === 2 && rows[1] === "" &&
     /^100644 blob [a-f0-9]{40}\t/u.test(rows[0]) &&
