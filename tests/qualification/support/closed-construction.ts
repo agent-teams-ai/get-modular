@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifyStage0HandoffAt } from "../../../architecture/tooling/build-core.ts";
 import { buildDependencies, verifyBuildDependencies } from "./build-dependencies.ts";
+import { copySource, verifySource, type ConstructionSource } from "./source-archive.ts";
 import {
   clearConstructionCaches,
   closedEnvironment,
@@ -14,7 +15,6 @@ import {
   type NetworkControl,
 } from "./closed-environment.ts";
 import {
-  copySource,
   createIsolatedProductionFixture,
   createProductionStageFixture,
   succeeds,
@@ -23,7 +23,6 @@ import {
   type ProductionStageFixture,
   type Stage0Handoff,
 } from "./production-construction.ts";
-import type { ConstructionSource } from "./source-archive.ts";
 
 export interface ClosedCommand {
   readonly operation: "install" | "node";
@@ -69,6 +68,7 @@ export interface ClosedConstruction {
   readonly sourceSha256: string;
   readonly network: NetworkControl;
   readonly roots: readonly ClosedConstructionRoot[];
+  finish(): Promise<unknown>;
   dispose(): Promise<void>;
 }
 type Spawn = ReturnType<typeof spawnSync>;
@@ -100,11 +100,10 @@ export async function createClosedConstruction(input: {
     : process.env.npm_execpath ?? "pnpm";
   const store = await realpath(join(repository, "node_modules/.pnpm-store"));
   const dependencyRoot = await realpath(join(repository, "node_modules/.pnpm"));
-  const dependencyEntries = await buildDependencies(repository, await buildDependencies(repository, []));
+  const dependencyEntries = await buildDependencies(repository, []);
   const network = await createNetworkControl(temporary);
   const roots: ClosedConstructionRoot[] = [];
   const installedInventories = new Map<string, readonly unknown[]>();
-  const stageFixtures = new Map<string, IsolatedProductionFixture>();
 
   async function fixture(id: "reference" | "recovery"): Promise<IsolatedProductionFixture> {
     const root = join(temporary, id);
@@ -174,7 +173,7 @@ export async function createClosedConstruction(input: {
       const installed = run("install", dependencies, []);
       succeeds(installed);
       await verifySource(dependencies, source);
-      const installedEntries = await buildDependencies(dependencies, await buildDependencies(dependencies, []), true);
+      const installedEntries = await buildDependencies(dependencies, dependencyEntries, true);
       verifyBuildDependencies(dependencyEntries, installedEntries, dependencies, { independentCopies: true });
       installedInventories.set(`${id}:${stageId}`, installedEntries);
       const inventoryPath = `dependencies-${id}-${stageId}.json`;
@@ -204,7 +203,6 @@ export async function createClosedConstruction(input: {
     const stage1 = fixtures.get("stage1");
     assert.ok(stage0 && stage1);
     const construction = await createIsolatedProductionFixture(stage0, stage1);
-    stageFixtures.set(id, construction);
     roots.push({
       id,
       root,
@@ -218,10 +216,7 @@ export async function createClosedConstruction(input: {
   }
 
   try {
-    const [reference, recovery] = await Promise.all([
-      fixture("reference"),
-      fixture("recovery"),
-    ]);
+    await Promise.all([fixture("reference"), fixture("recovery")]);
     return {
       temporary,
       dependencyRoot,
@@ -241,7 +236,7 @@ export async function createClosedConstruction(input: {
           for (const stage of root.stages) {
             await verifySource(stage.dependencies, source);
             await verifySource(stage.source, source);
-            const installed = await buildDependencies(stage.dependencies, await buildDependencies(stage.dependencies, []), true);
+            const installed = await buildDependencies(stage.dependencies, dependencyEntries, true);
             verifyBuildDependencies(dependencyEntries, installed, stage.dependencies, { independentCopies: true });
             assert.deepEqual(installed, installedInventories.get(`${root.id}:${stage.id}`));
           }
@@ -252,7 +247,7 @@ export async function createClosedConstruction(input: {
             await verifyStage0HandoffAt(stage1.source, root.handoff);
           }
         }
-        const current = await buildDependencies(repository, await buildDependencies(repository, []));
+        const current = await buildDependencies(repository, dependencyEntries);
         verifyBuildDependencies(dependencyEntries, current, repository);
         return {
           roots,
