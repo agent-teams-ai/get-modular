@@ -63,7 +63,11 @@ const sharedBuilds = ["runtime:preflight", "governance:check", "assembly:build",
 const laneScripts = {
   core: [...sharedBuilds, ...primary.core].join(" "),
   assembly: [...sharedBuilds, ...primary.assembly].join(" "),
-  packaging: [...sharedBuilds, ...primary.packaging].join(" "),
+  packaging: [
+    "runtime:preflight", "governance:check", "assembly:build", "lifecycle:check",
+    "resources:check", "conformance:check", "observation:build", "effect:check",
+    "foundation:check", "sdk-growth:check", "lint:typed",
+  ].join(" "),
   governance: [
     "ownership:checkpoint:test", "runtime:preflight", "runtime:policy:typecheck",
     "runtime:policy:test", "governance:check", "release-owned-files:check",
