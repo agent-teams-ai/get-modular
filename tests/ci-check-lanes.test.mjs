@@ -638,7 +638,7 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
       ),
     };
     assert.notEqual(permissive.run, original, "the skipped-result mutation must change the actual gate");
-    assert.throws(() => assertAggregate(permissive, cwd, ["lanes-ubuntu"]), /must reject observation skipped/u);
+    assert.throws(() => assertAggregate(permissive, cwd, ["lanes-ubuntu"]), /must reject skipped in observation/u);
   });
 });
 
