@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.select.outputs.tier }}
+      lanes: ${{ steps.select.outputs.lanes }}
     steps:
       - name: Check out reviewed merge source
         if: github.event_name == 'pull_request'
@@ -106,25 +107,13 @@ jobs:
   lanes-ubuntu:
     name: check lane (ubuntu-24.04, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix: &check-lane-matrix
-        include:
-          - lane: core
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build core:typecheck:prepared core:test
-          - lane: assembly
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build assembly:typecheck assembly:test
-          - lane: packaging
-            scripts: runtime:preflight governance:check assembly:build lifecycle:check resources:check conformance:check observation:build effect:check foundation:check sdk-growth:check lint:typed
-          - lane: governance
-            scripts: ownership:checkpoint:test runtime:preflight runtime:policy:typecheck runtime:policy:test governance:check release-owned-files:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build governance:test
-          - lane: static
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build docs:protocol:check architecture:feature-module-profile architecture:feature-module-profile:test contracts:check contracts:test qualification:resource-profile qualification:v1-diagnostics-protocol qualification:v1-graph-semantics qualification:self-composition-templates
-          - lane: observation
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:check effect:build
+        lane: ${{ fromJSON(needs.impact.outputs.lanes) }}
     steps: &check-lane-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,7 +142,7 @@ jobs:
         run: node architecture/tooling/runtime/dev.ts peers
       - name: Run check lane with its build prerequisites
         env:
-          LANE_SCRIPTS: ${{ matrix.scripts }}
+          LANE_SCRIPTS: ${{ matrix.lane == 'core' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build core:typecheck:prepared core:test' || matrix.lane == 'assembly' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build assembly:typecheck assembly:test' || matrix.lane == 'packaging' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build lifecycle:check resources:check conformance:check observation:build effect:check foundation:check sdk-growth:check lint:typed' || matrix.lane == 'governance' && 'ownership:checkpoint:test runtime:preflight runtime:policy:typecheck runtime:policy:test governance:check release-owned-files:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build governance:test' || matrix.lane == 'static' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build docs:protocol:check architecture:feature-module-profile architecture:feature-module-profile:test contracts:check contracts:test qualification:resource-profile qualification:v1-diagnostics-protocol qualification:v1-graph-semantics qualification:self-composition-templates' || matrix.lane == 'observation' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:check effect:build' }}
           FOUNDATION_PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           SDK_GROWTH_FAILURE_ARTIFACT: ${{ runner.temp }}/sdk-growth-failure.json
           SDK_GROWTH_CHECKOUT_SHA: ${{ github.sha }}
@@ -184,7 +173,7 @@ jobs:
   lanes-macos:
     name: check lane (macos-15, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     strategy:
@@ -195,7 +184,7 @@ jobs:
   lanes-windows:
     name: check lane (windows-2025, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     timeout-minutes: ${{ matrix.lane == 'governance' && 20 || 15 }}
     strategy:
@@ -222,11 +211,16 @@ jobs:
             (.["ci-impact-tests"].result == "success") and
             (if $tier == "docs" or ($tier == "full" and $event != "pull_request")
               then .["docs-protocol"].result == "success"
-             elif $tier == "full" and $event == "pull_request"
+             elif ($tier == "full" or $tier == "observation") and $event == "pull_request"
               then .["docs-protocol"].result == "skipped"
              else false end) and
             (to_entries | map(select(.key != "impact" and .key != "ci-impact-tests" and .key != "docs-protocol"))
-             | length > 0 and all(.value.result == (if $tier == "full" then "success" else "skipped" end)))
+             | length > 0 and all(
+               if .key == "node-24-compatibility"
+               then .value.result == (if $tier == "full" then "success" else "skipped" end)
+               else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)
+               end
+             ))
           ' <<< "$NEEDS_JSON"
 
   check-macos:
@@ -247,7 +241,7 @@ jobs:
   lanes-node24-ubuntu:
     name: check lane (ubuntu-24.04, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env: &node24-root-runtime
@@ -261,7 +255,7 @@ jobs:
   lanes-node24-macos:
     name: check lane (macos-15, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     env: *node24-root-runtime
@@ -273,7 +267,7 @@ jobs:
   lanes-node24-windows:
     name: check lane (windows-2025, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
     env: *node24-root-runtime
@@ -307,7 +301,7 @@ jobs:
   lanes-node26-ubuntu:
     name: check lane (ubuntu-24.04, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -328,7 +322,7 @@ jobs:
   lanes-node26-macos:
     name: check lane (macos-15, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     env:
@@ -349,7 +343,7 @@ jobs:
   lanes-node26-windows:
     name: check lane (windows-2025, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     # Static qualification repeatedly exhausted the 15-minute runner budget.
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
