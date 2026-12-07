@@ -1,23 +1,105 @@
-import { realpath, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, realpath, readdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  core, cleanProductionAfterFailure, generateCore, runTypeScript,
+  core, cleanProductionAfterFailure, generateCore, runTypeScript, verifyCoreInputs,
 } from "./generate-core.ts";
-import type { GeneratedCore, GenerationOptions } from "./generate-core.ts";
+import type { GeneratedCore, GenerationOptions, Stage0Handoff, Stage0HandoffFile } from "./generate-core.ts";
+
+const sha256 = (value: Uint8Array | string): string =>
+  createHash("sha256").update(value).digest("hex");
+
+async function observedStage0HandoffFiles(): Promise<Stage0HandoffFile[]> {
+  const repository = join(core, "../..");
+  const files: Stage0HandoffFile[] = [];
+  async function visit(path: string): Promise<void> {
+    const absolute = join(repository, path);
+    const info = await lstat(absolute);
+    if (info.isDirectory()) {
+      for (const name of (await readdir(absolute)).sort()) await visit(`${path}/${name}`);
+      return;
+    }
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error("build.handoff-unsupported-output");
+    const bytes = await readFile(absolute);
+    files.push({ path, bytes: bytes.length, mode: info.mode & 0o777, sha256: sha256(bytes) });
+  }
+  await visit("packages/core/dist-stage0");
+  await visit("packages/core/src/composition/generated/stage1.ts");
+  files.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+  return files;
+}
+
+function assertHandoffShape(value: Stage0Handoff): void {
+  if (value === null || typeof value !== "object" || value.schemaVersion !== 1
+    || !/^[a-f0-9]{64}$/u.test(value.inputSha256)
+    || !/^[a-f0-9]{64}$/u.test(value.sha256)
+    || !Array.isArray(value.files) || value.files.length < 2 || value.files.length > 10000) {
+    throw new Error("build.handoff-invalid");
+  }
+  const paths = value.files.map(file => file.path);
+  if (new Set(paths).size !== paths.length
+    || JSON.stringify(paths) !== JSON.stringify([...paths].sort())
+    || !paths.includes("packages/core/src/composition/generated/stage1.ts")
+    || paths.some(path => path !== "packages/core/src/composition/generated/stage1.ts"
+      && !path.startsWith("packages/core/dist-stage0/"))) {
+    throw new Error("build.handoff-paths-invalid");
+  }
+  for (const file of value.files) {
+    if (!Number.isSafeInteger(file.bytes) || file.bytes < 0
+      || !Number.isSafeInteger(file.mode) || file.mode < 0 || file.mode > 0o777
+      || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
+      throw new Error("build.handoff-file-invalid");
+    }
+  }
+  const payload = { schemaVersion: value.schemaVersion, inputSha256: value.inputSha256, files: value.files };
+  if (sha256(JSON.stringify(payload)) !== value.sha256) throw new Error("build.handoff-manifest-changed");
+}
+
+async function verifyStage0Handoff(value: Stage0Handoff): Promise<void> {
+  assertHandoffShape(value);
+  const actual = await observedStage0HandoffFiles();
+  if (JSON.stringify(actual) !== JSON.stringify(value.files)) {
+    throw new Error("build.handoff-output-changed");
+  }
+}
+
+async function clearStage1Outputs(): Promise<void> {
+  for (const directory of ["dist", "dist-test", "dist-seed"]) {
+    await rm(join(core, directory), { recursive: true, force: true });
+  }
+}
+
+/**
+ * Compile stage1 only from an independently verified current stage0 handoff.
+ * This is a private build seam; ordinary package entrypoints remain unchanged.
+ */
+export async function buildCoreFromHandoff(
+  handoff: Stage0Handoff,
+  verifyInputs: () => Promise<void> = () => verifyCoreInputs(handoff.inputSha256),
+): Promise<void> {
+  await verifyInputs();
+  await verifyStage0Handoff(handoff);
+  await clearStage1Outputs();
+  try {
+    for (const configuration of ["tsconfig.json", "tsconfig.test.json", "tsconfig.seed.json"]) {
+      await verifyInputs();
+      await verifyStage0Handoff(handoff);
+      runTypeScript(configuration);
+      await verifyInputs();
+      await verifyStage0Handoff(handoff);
+    }
+  } catch (error) {
+    await clearStage1Outputs();
+    throw error;
+  }
+}
 
 export async function buildCore({ snapshot }: GenerationOptions = {}): Promise<GeneratedCore> {
   // Generation owns initial cleanup and rejects indexed generated source first.
   const capability = await generateCore({ snapshot });
   try {
-    for (const directory of ["dist-test", "dist-seed"]) {
-      await rm(join(core, directory), { recursive: true, force: true });
-    }
-    for (const configuration of ["tsconfig.json", "tsconfig.test.json", "tsconfig.seed.json"]) {
-      await capability.verifyInputs();
-      runTypeScript(configuration);
-      await capability.verifyInputs();
-    }
+    await buildCoreFromHandoff(capability.handoff, capability.verifyInputs);
     return capability;
   } catch (error) {
     return cleanProductionAfterFailure(error);
