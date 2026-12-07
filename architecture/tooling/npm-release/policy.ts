@@ -114,6 +114,8 @@ export function expectedCiJobNames(workflowSource: string): string[] {
       assert.equal(matrix.lane, "${{ fromJSON(needs.impact.outputs.lanes) }}", "release.ci-lane-expression");
       const impact = record(jobs.impact);
       const outputs = record(impact.outputs);
+      assert.equal(outputs.tier, "${{ steps.select.outputs.tier }}", "release.ci-tier-output");
+      assert.equal(outputs.lane_decisions, "${{ steps.select.outputs.lane_decisions }}", "release.ci-lane-decisions");
       assert.equal(
         outputs.lanes,
         "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
