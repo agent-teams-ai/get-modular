@@ -26,7 +26,7 @@ const hosts = {
 };
 // Independent closed oracle: dependency keys are opaque; only every result's
 // exact success value and a nonempty collection can admit the aggregate.
-const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[\"ci-impact-tests\"].result == \"success\") and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
+const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[ \"ci-impact-tests\" ].result == \"success\") and\n  (\n    (.[ \"impact\" ].outputs.lane_decisions | fromjson) as $decisions |\n    (.[ \"impact\" ].outputs.lanes | fromjson) as $lanes |\n    ($decisions | length == 6) and\n    ($decisions | map(.lane) == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"]) and\n    ($decisions | all(.[]; (.decision == \"selected\" or .decision == \"not-affected\" or .decision == \"not-selected\") and (.reason | type == \"string\") and (.reason | length > 0))) and\n    (if $tier == \"full\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"selected\"))\n     elif $tier == \"docs\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"not-selected\"))\n     elif $tier == \"observation\"\n      then $lanes == [\"observation\"] and ($decisions | all(.[]; if .lane == \"observation\" then .decision == \"selected\" else .decision == \"not-affected\" end))\n     else false end)\n  ) and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
 
 // Independent oracle retains every check/precheck obligation at 0a81957c
 // and adds the explicit root peer and runtime policy gates. Never derive it
@@ -133,7 +133,8 @@ function validateLanes(value, manifest = packageJson) {
     assert.deepEqual(value.jobs.impact.outputs, {
       tier: "${{ steps.select.outputs.tier }}",
       lanes: "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
-    }, "trusted selector must export the exact lane matrix");
+      lane_decisions: "${{ steps.select.outputs.lane_decisions }}",
+    }, "trusted selector must export the exact lane matrix and auditable decisions");
     assert.match(job.steps[0].uses, /^actions\/checkout@[a-f0-9]{40}$/u);
     assert.equal(job.steps[0].with["fetch-depth"], 0);
     assert.equal(job.steps[0].with["persist-credentials"], false);
@@ -312,9 +313,29 @@ async function prepareLane(cwd) {
       : `#!/usr/bin/env node\n${fake}`, { mode: 0o755 });
 }
 
+function impactEvidence(tier) {
+  const lanes = ["core", "assembly", "packaging", "governance", "static", "observation"];
+  const decisions = lanes.map(lane => ({
+    lane,
+    decision: tier === "docs" ? "not-selected"
+      : tier === "observation" ? (lane === "observation" ? "selected" : "not-affected")
+        : "selected",
+    reason: tier === "docs" ? "docs only"
+      : tier === "observation" ? (lane === "observation" ? "observation test" : "not affected")
+        : "full CI",
+  }));
+  return {
+    result: "success",
+    outputs: {
+      lanes: JSON.stringify(tier === "observation" ? ["observation"] : lanes),
+      lane_decisions: JSON.stringify(decisions),
+    },
+  };
+}
+
 function assertAggregate(step, cwd, dependencies, context = dependencies.join(", ")) {
   const successNeeds = {
-    impact: { result: "success" },
+    impact: impactEvidence("full"),
     "ci-impact-tests": { result: "success" },
     "docs-protocol": { result: "skipped" },
     ...Object.fromEntries(dependencies.map(key => [key, { result: "success" }])),
@@ -331,15 +352,20 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     }
   };
   assert.equal(status(successNeeds, "full", "full success"), 0);
-  const observationNeeds = dependencies.includes("node-24-compatibility")
-    ? { ...successNeeds, "node-24-compatibility": { result: "skipped" } }
-    : successNeeds;
+  const observationNeeds = {
+    ...successNeeds,
+    impact: impactEvidence("observation"),
+    ...(dependencies.includes("node-24-compatibility")
+      ? { "node-24-compatibility": { result: "skipped" } }
+      : {}),
+  };
   assert.equal(status(observationNeeds, "observation", "observation-only success"), 0);
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...observationNeeds, [dependencies[0]]: { result } }, "observation", `reject observation ${result}`), 0);
   }
   const docsNeeds = {
     ...successNeeds,
+    impact: impactEvidence("docs"),
     "docs-protocol": { result: "success" },
     ...Object.fromEntries(dependencies.map(key => [key, { result: "skipped" }])),
   };
