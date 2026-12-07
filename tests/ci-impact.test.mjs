@@ -92,7 +92,8 @@ test("only a regular observation test file selects the observation lane", () => 
     assert.deepEqual(changedPaths(base, head, cwd), [path]);
     assert.equal(classifyChangedPaths(changedPaths(base, head, cwd)), "observation");
     git("update-index", "--chmod=+x", path);
-    const executable = commit("executable test");
+    git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid", "commit", "-q", "-m", "executable test");
+    const executable = git("rev-parse", "HEAD");
     assert.equal(changedPaths(head, executable, cwd), null, "mode changes must force full CI");
   } finally {
     rmSync(cwd, {recursive:true,force:true});
