@@ -424,6 +424,7 @@ function commandObservation(result: SpawnSyncReturns<string>): CommandObservatio
 }
 export interface ColdConstructionRow {
   readonly id: "reference" | "isolated" | "recovered";
+  readonly stage0Build: CommandObservation | null;
   readonly build: CommandObservation;
   readonly probe: CommandObservation;
   readonly observation: unknown;
@@ -438,6 +439,7 @@ export interface ColdConstructionFailure {
   readonly restoredSha256: string;
 }
 export type ProductionFixture = Awaited<ReturnType<typeof createProductionFixture>>;
+export type IsolatedProductionFixture = Awaited<ReturnType<typeof createIsolatedProductionFixture>>;
 
 /** Retain the actual compiler location, normalizing only its verified installation root for equality. */
 export function normalizedColdObservation(value: unknown, nodeModules: string): Record<string, unknown> {
@@ -452,73 +454,124 @@ export function normalizedColdObservation(value: unknown, nodeModules: string): 
   return { ...value, compiler: { ...compiler, path: path.split(sep).join("/") } };
 }
 
-/** The same two independent workspaces and exact-input recovery as the original test. */
+/** Two independent workspaces, each with physically separate stage0 and stage1 roots. */
 export async function recoverColdConstruction(
-  reference: ProductionFixture,
-  recovered: ProductionFixture,
+  reference: IsolatedProductionFixture,
+  recovered: IsolatedProductionFixture,
   retain: (record: ColdConstructionRow | ColdConstructionFailure) => Promise<void> = async () => {},
 ) {
   assert.notEqual(reference.directory, recovered.directory);
-  const stages = ["src/composition/generated", "dist", "dist-stage0", "dist-seed", "dist-test", "dist-qualification"];
-  async function assertCold(core: string): Promise<void> {
-    for (const path of stages) await assert.rejects(stat(join(core, path)), { code: "ENOENT" });
-    assert.equal((await readdir(core)).some(path => path.endsWith(".tsbuildinfo")), false);
+  assert.notEqual(reference.stage0.directory, reference.stage1.directory);
+  assert.notEqual(recovered.stage0.directory, recovered.stage1.directory);
+  const generatedPath = "packages/core/src/composition/generated/stage1.ts";
+  async function authoredInputs(stage: ProductionStageFixture): Promise<[string, Buffer][]> {
+    return (await fileBytes(stage.directory, productionFixtureInputs))
+      .filter(([path]) => path !== generatedPath);
   }
-  async function removeStages(core: string): Promise<void> {
-    for (const path of stages) await rm(join(core, path), { recursive: true, force: true });
-    await assertCold(core);
+  async function assertCold(f: IsolatedProductionFixture): Promise<void> {
+    await f.stage0.absent();
+    await f.stage1.absent();
+    for (const stage of [f.stage0, f.stage1]) {
+      assert.equal((await readdir(stage.core)).some(path => path.endsWith(".tsbuildinfo")), false,
+        "no prior incremental compiler state");
+    }
   }
-  async function observe(f: ProductionFixture, id: ColdConstructionRow["id"]): Promise<ColdConstructionRow> {
-    const build = f.build();
+  async function removeAllOutputs(f: IsolatedProductionFixture): Promise<void> {
+    await f.clearAllOutputs();
+    await assertCold(f);
+  }
+  async function assertNoPoison(f: IsolatedProductionFixture): Promise<void> {
+    assert.doesNotMatch(await readFile(join(f.stage0.core, generated), "utf8"), /invalid stale generated source/u);
+    assert.doesNotMatch(await readFile(join(f.stage0.core, "dist-stage0/self-composition/stage0-entry.js"), "utf8"), /stale stage0/u);
+    assert.doesNotMatch(await readFile(join(f.stage1.core, "dist/index.js"), "utf8"), /stale = true/u);
+    await assert.rejects(stat(join(f.stage1.core, "dist-test/stale.js")), { code: "ENOENT" });
+    await assert.rejects(stat(join(f.stage1.core, "dist-seed/stale.js")), { code: "ENOENT" });
+  }
+  async function observe(
+    f: IsolatedProductionFixture,
+    id: ColdConstructionRow["id"],
+    stage0Build: SpawnSyncReturns<string> | null,
+    build: SpawnSyncReturns<string>,
+  ): Promise<ColdConstructionRow> {
     succeeds(build);
     const probe = f.run(["--input-type=module", "-e", `await (${observeColdBuild.toString()})();`]);
     succeeds(probe);
     const observation: unknown = JSON.parse(probe.stdout);
-    const row = { id, build: commandObservation(build), probe: commandObservation(probe),
-      observation, outputs: fileObservations(await fileBytes(f.core, ["dist"])) };
+    const row = {
+      id,
+      stage0Build: stage0Build === null ? null : commandObservation(stage0Build),
+      build: commandObservation(build),
+      probe: commandObservation(probe),
+      observation,
+      outputs: fileObservations(await fileBytes(f.core, ["dist"])),
+    };
     await retain(row);
     return row;
   }
-  await assertCold(reference.core);
-  await assertCold(recovered.core);
-  const originalInputs = await fileBytes(reference.directory, productionFixtureInputs);
-  assert.deepEqual(await fileBytes(recovered.directory, productionFixtureInputs), originalInputs);
-  const first = await observe(reference, "reference");
-  const emittedBytes = await fileBytes(reference.core, ["dist"]);
-  // Neither the second build nor recovery can borrow the reference outputs.
-  await removeStages(reference.core);
+
+  // Poison both stage outputs and their private caches before proving the cold path.
+  await reference.poison();
+  await recovered.poison();
+  await reference.assertPoisoned();
+  await recovered.assertPoisoned();
   await reference.clearCaches();
-  assert.deepEqual(await fileBytes(reference.directory, productionFixtureInputs), originalInputs);
-  const second = await observe(recovered, "isolated");
-  const referenceModules = await realpath(join(reference.directory, "node_modules"));
-  const recoveredModules = await realpath(join(recovered.directory, "node_modules"));
+  await recovered.clearCaches();
+  await reference.assertCachesCleared();
+  await recovered.assertCachesCleared();
+
+  const originalInputs = await authoredInputs(reference.stage0);
+  assert.deepEqual(await authoredInputs(reference.stage1), originalInputs, "reference stage source bytes");
+  assert.deepEqual(await authoredInputs(recovered.stage0), originalInputs, "recovery stage0 source bytes");
+  assert.deepEqual(await authoredInputs(recovered.stage1), originalInputs, "recovery stage1 source bytes");
+
+  const firstBuild = await reference.build();
+  succeeds(firstBuild.stage0);
+  await assertNoPoison(reference);
+  const first = await observe(reference, "reference", firstBuild.stage0, firstBuild.stage1);
+  const emittedBytes = await fileBytes(reference.core, ["dist"]);
+
+  // The isolated workspace starts with independent installs and no prior stage output.
+  await removeAllOutputs(reference);
+  await reference.clearCaches();
+  assert.deepEqual(await authoredInputs(reference.stage0), originalInputs);
+  assert.deepEqual(await authoredInputs(reference.stage1), originalInputs);
+
+  const secondBuild = await recovered.build();
+  succeeds(secondBuild.stage0);
+  await assertNoPoison(recovered);
+  const second = await observe(recovered, "isolated", secondBuild.stage0, secondBuild.stage1);
+  const referenceModules = await realpath(join(reference.stage1.directory, "node_modules"));
+  const recoveredModules = await realpath(join(recovered.stage1.directory, "node_modules"));
   const baseline = normalizedColdObservation(first.observation, referenceModules);
   assert.deepEqual(normalizedColdObservation(second.observation, recoveredModules), baseline);
   assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
 
-  const source = join(recovered.core, "src/index.ts");
+  const source = join(recovered.stage1.core, "src/index.ts");
   const originalSource = await readFile(source);
   const brokenSource = Buffer.concat([originalSource, Buffer.from('\nexport const broken: number = "wrong";\n')]);
   await writeFile(source, brokenSource);
-  const broken = recovered.build();
-  fails(broken, /TS2322/u);
+  const broken = await recovered.buildStage1();
+  fails(broken, /build\.source-changed/u);
   await recovered.absent();
-  assert.deepEqual(await readFile(source), brokenSource, "failure must not silently restore authored input");
+  assert.deepEqual(await readFile(source), brokenSource, "failure must not silently restore substituted input");
 
-  // Restore authored bytes only. No seed, wiring or output is restored.
+  // Restore authored bytes only. Keep the verified stage0 handoff; stage1 must re-verify it.
   await writeFile(source, originalSource);
-  await removeStages(recovered.core);
-  await recovered.clearCaches();
-  assert.deepEqual(await fileBytes(recovered.directory, productionFixtureInputs), originalInputs);
-  const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-  const failure: ColdConstructionFailure = {
-    id: "broken-source", build: commandObservation(broken), path: "packages/core/src/index.ts",
-    beforeSha256: digest(originalSource), brokenSha256: digest(brokenSource),
-    restoredSha256: digest(await readFile(source)),
-  };
-  await retain(failure);
-  const third = await observe(recovered, "recovered");
+  await recovered.clearStage1Outputs();
+  await recovered.clearStage1Caches();
+  assert.deepEqual(await authoredInputs(recovered.stage1), originalInputs);
+  const recoveredBuild = await recovered.buildStage1();
+  succeeds(recoveredBuild);
+  await assertNoPoison(recovered);
+  const third = await observe(recovered, "recovered", null, recoveredBuild);
   assert.deepEqual(normalizedColdObservation(third.observation, recoveredModules), baseline);
   assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
-  return { inputs: fileObservations(originalInputs), rows: [first, second, third], failure, emittedBytes };
+  return { inputs: fileObservations(originalInputs), rows: [first, second, third], failure: {
+    id: "broken-source",
+    build: commandObservation(broken),
+    path: "packages/core/src/index.ts",
+    beforeSha256: createHash("sha256").update(originalSource).digest("hex"),
+    brokenSha256: createHash("sha256").update(brokenSource).digest("hex"),
+    restoredSha256: createHash("sha256").update(await readFile(source)).digest("hex"),
+  }, emittedBytes };
 }
