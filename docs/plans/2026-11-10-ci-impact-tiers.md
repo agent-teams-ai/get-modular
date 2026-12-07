@@ -31,7 +31,6 @@ The existing 3-OS × Node 22/24/26 rollback qualification suite cost 352 total r
 
 Complexity 4/10, risk 4/10, expected ~140–250 lines (classifier/tests/workflow), plus this plan. Stop on failed contract or missing full evidence. No direct production publishing.
 
-
 ## Follow-up: coherent delivery and measured bottlenecks (2026-12-06)
 
 The first selector already exists in
@@ -257,7 +256,6 @@ record the exact per-job command DAG. If a build is invoked only once in a
 lane, or a nested check owns a required clean build, H4 has no code change.
 Record that result and move on; do not refactor scripts merely to satisfy
 this plan.
-
 
 **Current state:** the lane script lists repeat common commands such as
 runtime preflight, governance and several package builds. This is a
@@ -503,4 +501,3 @@ cache, mutable shared `node_modules`, blanket docs path ignore, broad
 concurrency cancellation, weaker assertions, longer timeouts, changed
 required status names, changed branch protection, early merge, new release
 registry/protocol, or automatic rollout to other repositories.
-
