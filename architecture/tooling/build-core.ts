@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { lstat, realpath, readdir, readFile, rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   core, cleanProductionAfterFailure, generateCore, runTypeScript, verifyCoreInputs,
@@ -36,7 +36,15 @@ function assertHandoffShape(value: Stage0Handoff): void {
     || !Array.isArray(value.files) || value.files.length < 2 || value.files.length > 10000) {
     throw new Error("build.handoff-invalid");
   }
+  if (value.files.some(file => file === null || typeof file !== "object")) {
+    throw new Error("build.handoff-file-invalid");
+  }
   const paths = value.files.map(file => file.path);
+  if (paths.some(path => typeof path !== "string" || isAbsolute(path)
+    || /[\\\\\\0\\r\\n]/u.test(path)
+    || path.split("/").some(part => part === "" || part === "." || part === ".."))) {
+    throw new Error("build.handoff-path-unsafe");
+  }
   if (new Set(paths).size !== paths.length
     || JSON.stringify(paths) !== JSON.stringify([...paths].sort())
     || !paths.includes("packages/core/src/composition/generated/stage1.ts")
@@ -44,12 +52,15 @@ function assertHandoffShape(value: Stage0Handoff): void {
       && !path.startsWith("packages/core/dist-stage0/"))) {
     throw new Error("build.handoff-paths-invalid");
   }
+  let totalBytes = 0;
   for (const file of value.files) {
     if (!Number.isSafeInteger(file.bytes) || file.bytes < 0
       || !Number.isSafeInteger(file.mode) || file.mode < 0 || file.mode > 0o777
       || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
       throw new Error("build.handoff-file-invalid");
     }
+    totalBytes += file.bytes;
+    if (totalBytes > 128 * 1024 * 1024) throw new Error("build.handoff-output-limit");
   }
   const payload = { schemaVersion: value.schemaVersion, inputSha256: value.inputSha256, files: value.files };
   if (sha256(JSON.stringify(payload)) !== value.sha256) throw new Error("build.handoff-manifest-changed");
