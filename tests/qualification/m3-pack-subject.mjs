@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { assertM3NodePin } from './support/m3-node-policy.ts';
-import { provisionedPnpmCli } from '../../architecture/tooling/runtime/command.ts';
+import { pinnedPnpmCli } from './support/pinned-pnpm.ts';
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -188,8 +188,6 @@ export async function runPackSubject(options) {
   }
   try {
     await canonical(output);
-    pnpmCLI = provisionedPnpmCli({ PATH: join(root, 'node_modules/.bin') });
-    need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     for (const name of ['home', 'tmp', 'npm-cache', 'archive']) await mkdir(join(output, name));
     await put(join(output, 'empty-config'), '');
     await put(join(output, 'empty-global-config'), '');
@@ -220,6 +218,8 @@ export async function runPackSubject(options) {
     metadata.pnpm = { path: pnpmCLI, version: pnpmVersion, sha256: hash(await bytes(pnpmCLI)) };
     metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
     snapshot = await tracked();
+    pnpmCLI = await pinnedPnpmCli(process.cwd());
+    need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     metadata.source = snapshot;
     await put(join(output, 'source-inputs.json'), json(snapshot));
     await sourceDirectories(root);
