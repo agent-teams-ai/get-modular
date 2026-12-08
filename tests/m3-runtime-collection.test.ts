@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
-import type { Stage0Handoff } from "../architecture/tooling/generate-core.ts";
+import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
