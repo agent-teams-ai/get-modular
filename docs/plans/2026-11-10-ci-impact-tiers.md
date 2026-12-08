@@ -204,9 +204,15 @@ Expand each root script recursively through `package.json` scripts before
 classifying an input. `architecture/foundation/source-dependencies.yaml`
 supplies governed roots and ownership constraints; it is not, by itself,
 a complete CI lane dependency graph. Include generated outputs and test
-imports in the closure. The first pilot must target a truly lane-local
-test-only input whose invocation and imports are proven not to enter another
-lane, not an arbitrary leaf package source change.
+imports in the closure. The first pilot must target a bounded test-only input with a proven
+invocation and validation closure, not an arbitrary leaf package source
+change. The exact `packages/observation/tests/processes.test.mjs` pilot
+requires both `observation:check` and the Packaging lane: `foundation:check`
+executes the full live source-dependency graph, whose Observation development
+boundary explicitly includes this file. Retain both lanes on all nine native
+OS/runtime profiles (18 lane jobs rather than 54); the old Observation-only
+record must fall back to full CI. This is a scheduled-job reduction, not a
+measured wall-clock or runner-minute improvement.
 
 **Implementation sequence:**
 
@@ -242,9 +248,9 @@ aggregate; changed selector or workflow. Unknown input always means full.
 **Acceptance:** same required status-context names; every applicable
 lane executes on all required OS/runtime profiles; every omitted lane
 has a deterministic reason and positive/negative fixture; no release
-job-roster change; complete full fallback. The first pilot must be a
-lane-local test-only input, preferably a test file owned by a leaf package,
-with a small, independently understood invocation/import closure.
+job-roster change; complete full fallback. The first pilot must have a small, independently understood test-only
+invocation, import and validation closure; the owning test lane alone is
+not proof that every other lane is unaffected.
 
 ### H4 — Remove repeated work inside each lane
 
@@ -398,6 +404,14 @@ before any expensive lane can be treated as reused:
 - pending, failed, cancelled, neutral, missing, stale or unexpectedly
   skipped required evidence rejects reuse; an API error, ambiguous PR,
   unknown merge mode, direct push or release event takes the full path.
+
+While H7 is unqualified, use the existing main scoped-docs job to record
+read-only post-merge provenance after its frozen install and docs check.
+The observation has no workflow output or omission authority; its bounded
+policy inventory includes the root scripts, lockfiles, runtime pins and
+projection rules. Every main and release lane remains fresh and full. The
+observer does not certify independent review, an owner merge route, new
+main identity or Windows smoke.
 
 The main workflow still runs a fresh smoke/identity check and its
 always-running required aggregates. Those aggregates pass only after

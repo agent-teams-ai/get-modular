@@ -34,6 +34,7 @@
     "../packages/lifecycle-kernel/tests/support/compilers.ts",
     "../packages/resources/tests/support/compilers.ts",
     "native-tooling.test.ts",
+    "../architecture/tooling/ci-post-merge-proof.ts",
     "../architecture/tooling/npm-release/policy.ts",
     "../architecture/tooling/npm-release/run.ts",
     "../architecture/tooling/npm-release/source-packages.ts",
