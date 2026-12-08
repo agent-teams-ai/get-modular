@@ -62,7 +62,7 @@ function subject(bytes: Buffer) {
   assert.equal(value.status, "prepared");
   assert.equal(value.claim, "not-claimed");
   assert.equal(value.packInvocations, 1, "one generated pack");
-  const input = record(value.input), source = record(value.source), node = record(value.node);
+  const input = record(value.input), source = record(value.source), node = record(value.node), pnpm = record(value.pnpm);
   const generated = record(value.generatedWiring), archive = record(value.archive);
   const commit = text(source.commit);
   assert.match(commit, /^[a-f0-9]{40}$/u);
@@ -70,6 +70,9 @@ function subject(bytes: Buffer) {
   assert.equal(hash(source.sha256), digest(`${JSON.stringify(source.entries, null, 2)}\n`), "pack source inventory binding");
   assert.equal(generated.path, "packages/core/src/composition/generated/stage1.ts");
   fields(node, ["path", "version", "sha256"]);
+  fields(pnpm, ["path", "version", "sha256"]);
+  assert.ok(isAbsolute(text(pnpm.path)), "absolute provisioned pnpm CLI");
+  assert.equal(pnpm.version, "11.20.0");
   const sourceEntries = source.entries;
   assert.ok(Array.isArray(sourceEntries));
   const sourceFiles = fileRows(sourceEntries);
@@ -84,6 +87,7 @@ function subject(bytes: Buffer) {
     archiveIdentity: identity(archive.identity), inventory: fileRows(value.inventory, "size"),
     generated: { bytes: integer(generated.bytes), sha256: hash(generated.sha256) },
     node: { path: text(node.path), version: text(node.version), sha256: hash(node.sha256) },
+    pnpm: { path: text(pnpm.path), version: text(pnpm.version), sha256: hash(pnpm.sha256) },
   };
 }
 function command(value: unknown, success: boolean): Record<string, unknown> {
@@ -145,9 +149,8 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
   }
   assert.deepEqual(tools.node, { path: packed.node.path, sha256: packed.node.sha256 });
   const pnpm = record(tools.pnpm);
-  assert.equal(pnpm.version, "11.20.0");
-  assert.equal(pnpm.path, packed.pnpm.path);
-  assert.equal(pnpm.sha256, packed.pnpm.sha256);
+  assert.deepEqual({ path: pnpm.path, version: pnpm.version, sha256: pnpm.sha256 },
+    packed.pnpm, "same provisioned pnpm executable bytes");
   assert.equal(record(tools.unshare).path, "/usr/bin/unshare");
   assert.equal(record(tools.mount).path, "/usr/bin/mount");
   const baseline = record(closed.networkBaseline);
@@ -340,8 +343,11 @@ export function verifyRetainedConstructionJoin(
   let baseline: Record<string, unknown> | undefined, outputs: FileObservation[] | undefined;
   for (const [index, row] of rows.entries()) {
     fields(row, ["id", "stage0Build", "build", "probe", "observation", "outputs"]);
-    if (row.stage0Build === null) assert.equal(row.id, "recovered");
-    else command(row.stage0Build, true);
+    if (row.id === "recovered") assert.equal(row.stage0Build, null, "recovered stage1 reuses the retained stage0 handoff");
+    else {
+      assert.ok(row.stage0Build && typeof row.stage0Build === "object");
+      command(row.stage0Build, true);
+    }
     command(row.build, true);
     const probe = command(row.probe, true);
     assert.deepEqual(JSON.parse(text(probe.stdout)), row.observation, "retained probe output");

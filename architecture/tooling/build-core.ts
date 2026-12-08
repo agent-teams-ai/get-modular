@@ -64,7 +64,7 @@ export async function verifyStage0HandoffAt(repository: string, value: Stage0Han
 }
 
 async function clearStage1Outputs(): Promise<void> {
-  for (const directory of ["dist", "dist-test", "dist-seed"]) {
+  for (const directory of ["dist", "dist-test", "dist-seed", "dist-qualification"]) {
     await rm(join(core, directory), { recursive: true, force: true });
   }
 }
@@ -77,10 +77,10 @@ export async function buildCoreFromHandoff(
   handoff: Stage0Handoff,
   verifyInputs: () => Promise<void> = () => verifyCoreInputs(handoff.inputSha256),
 ): Promise<void> {
-  await verifyInputs();
-  await verifyStage0HandoffAt(join(core, "../.."), handoff);
-  await clearStage1Outputs();
   try {
+    await clearStage1Outputs();
+    await verifyInputs();
+    await verifyStage0HandoffAt(join(core, "../.."), handoff);
     for (const configuration of ["tsconfig.json", "tsconfig.test.json", "tsconfig.seed.json"]) {
       await verifyInputs();
       await verifyStage0HandoffAt(join(core, "../.."), handoff);
@@ -89,7 +89,11 @@ export async function buildCoreFromHandoff(
       await verifyStage0HandoffAt(join(core, "../.."), handoff);
     }
   } catch (error) {
-    await clearStage1Outputs();
+    try {
+      await clearStage1Outputs();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "build.stage1-cleanup-failed", { cause: error });
+    }
     throw error;
   }
 }

@@ -491,7 +491,7 @@ test('the real qualification variant replaces only canonicalization and retains 
 test('the controlled canonicalization migration can be reversed to the original construction owner', async t => {
   const f = await variantFixture(t);
   const migrated = await verifyConstruction(f);
-  assert.equal(migrated.tuples[0][0], variantId);
+  assert.equal(migrated.tuples[0]?.[0], variantId);
   assert.deepEqual(migrated.tuples.find(tuple => tuple[0] === admission)?.[2], [['scanner', scanner]]);
 
   // Revert the same disposable workspace to the original root, allowlist and plan.

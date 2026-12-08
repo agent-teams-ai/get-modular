@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { assertM3NodePin } from './support/m3-node-policy.ts';
+import { provisionedPnpmCli } from '../../architecture/tooling/runtime/command.ts';
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -134,6 +135,7 @@ export async function runPackSubject(options) {
   let snapshot;
   let git;
   let env;
+  let pnpmCLI;
   let sequence = 0;
   async function command(executable, args, cwd, timeout = 60000) {
     need(metadata.commands.length < 32, 'pack.command-budget');
@@ -186,6 +188,8 @@ export async function runPackSubject(options) {
   }
   try {
     await canonical(output);
+    pnpmCLI = provisionedPnpmCli({ PATH: join(root, 'node_modules/.bin') });
+    need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     for (const name of ['home', 'tmp', 'npm-cache', 'archive']) await mkdir(join(output, name));
     await put(join(output, 'empty-config'), '');
     await put(join(output, 'empty-global-config'), '');
@@ -210,6 +214,10 @@ export async function runPackSubject(options) {
     metadata.npm = { path: npmCLI, version: npmManifest.version, sha256: hash(await bytes(npmCLI)) };
     need((await command(node, [npmCLI, '--version'], join(output, 'home'))).trim()
       === npmManifest.version, 'pack.npm-version');
+    const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
+      join(output, 'home'))).trim();
+    need(pnpmVersion === '11.20.0', 'pack.pnpm-version');
+    metadata.pnpm = { path: pnpmCLI, version: pnpmVersion, sha256: hash(await bytes(pnpmCLI)) };
     metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
     snapshot = await tracked();
     metadata.source = snapshot;
@@ -261,7 +269,8 @@ export async function runPackSubject(options) {
     need(hash(await bytes(join(root, GENERATED))) === metadata.generatedWiring.sha256, 'pack.wiring-changed');
     need(hash(await bytes(archivePath)) === identity.sha256, 'pack.archive-changed');
     need(hash(await readM3NodeExecutable(node)) === metadata.node.sha256
-      && hash(await bytes(npmCLI)) === metadata.npm.sha256, 'pack.tool-changed');
+      && hash(await bytes(npmCLI)) === metadata.npm.sha256
+      && hash(await bytes(pnpmCLI)) === metadata.pnpm.sha256, 'pack.tool-changed');
     metadata.archive = metadata.partialArchive;
     delete metadata.partialArchive;
     metadata.publicManifest = manifest;

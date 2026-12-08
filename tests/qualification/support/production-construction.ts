@@ -438,7 +438,6 @@ export interface ColdConstructionFailure {
   readonly restoredSha256: string;
 }
 export type ProductionFixture = Awaited<ReturnType<typeof createProductionFixture>>;
-export type IsolatedProductionFixture = Awaited<ReturnType<typeof createIsolatedProductionFixture>>;
 
 /** Retain the actual compiler location, normalizing only its verified installation root for equality. */
 export function normalizedColdObservation(value: unknown, nodeModules: string): Record<string, unknown> {
@@ -454,7 +453,7 @@ export function normalizedColdObservation(value: unknown, nodeModules: string): 
 }
 
 /** Two independent workspaces, each with physically separate stage0 and stage1 roots. */
-export async function recoverColdConstruction(
+async function recoverIsolatedColdConstruction(
   reference: IsolatedProductionFixture,
   recovered: IsolatedProductionFixture,
   retain: (record: ColdConstructionRow | ColdConstructionFailure) => Promise<void> = async () => {},
@@ -573,4 +572,108 @@ export async function recoverColdConstruction(
     brokenSha256: createHash("sha256").update(brokenSource).digest("hex"),
     restoredSha256: createHash("sha256").update(await readFile(source)).digest("hex"),
   }, emittedBytes };
+}
+
+
+interface PortableColdConstructionRow {
+  readonly id: "reference" | "isolated" | "recovered";
+  readonly build: CommandObservation;
+  readonly probe: CommandObservation;
+  readonly observation: unknown;
+  readonly outputs: readonly FileObservation[];
+}
+
+/** Preserve the original portable two-workspace recovery contract for existing Core tests. */
+async function recoverPortableColdConstruction(
+  reference: ProductionFixture,
+  recovered: ProductionFixture,
+) {
+  assert.notEqual(reference.directory, recovered.directory);
+  const stages = ["src/composition/generated", "dist", "dist-stage0", "dist-seed", "dist-test", "dist-qualification"];
+  async function assertCold(core: string): Promise<void> {
+    for (const path of stages) await assert.rejects(stat(join(core, path)), { code: "ENOENT" });
+    assert.equal((await readdir(core)).some(path => path.endsWith(".tsbuildinfo")), false);
+  }
+  async function removeStages(core: string): Promise<void> {
+    for (const path of stages) await rm(join(core, path), { recursive: true, force: true });
+    await assertCold(core);
+  }
+  async function observe(f: ProductionFixture, id: PortableColdConstructionRow["id"]): Promise<PortableColdConstructionRow> {
+    const build = f.build();
+    succeeds(build);
+    const probe = f.run(["--input-type=module", "-e", "await (" + observeColdBuild.toString() + ")();"]);
+    succeeds(probe);
+    const observation: unknown = JSON.parse(probe.stdout);
+    return { id, build: commandObservation(build), probe: commandObservation(probe),
+      observation, outputs: fileObservations(await fileBytes(f.core, ["dist"])) };
+  }
+  await assertCold(reference.core);
+  await assertCold(recovered.core);
+  const originalInputs = await fileBytes(reference.directory, productionFixtureInputs);
+  assert.deepEqual(await fileBytes(recovered.directory, productionFixtureInputs), originalInputs);
+  const first = await observe(reference, "reference");
+  const emittedBytes = await fileBytes(reference.core, ["dist"]);
+  await removeStages(reference.core);
+  await reference.clearCaches();
+  assert.deepEqual(await fileBytes(reference.directory, productionFixtureInputs), originalInputs);
+  const second = await observe(recovered, "isolated");
+  const referenceModules = await realpath(join(reference.directory, "node_modules"));
+  const recoveredModules = await realpath(join(recovered.directory, "node_modules"));
+  const baseline = normalizedColdObservation(first.observation, referenceModules);
+  assert.deepEqual(normalizedColdObservation(second.observation, recoveredModules), baseline);
+  assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
+
+  const source = join(recovered.core, "src/index.ts");
+  const originalSource = await readFile(source);
+  const brokenSource = Buffer.concat([originalSource, Buffer.from('\nexport const broken: number = "wrong";\n')]);
+  await writeFile(source, brokenSource);
+  const broken = recovered.build();
+  fails(broken, /TS2322/u);
+  await recovered.absent();
+  assert.deepEqual(await readFile(source), brokenSource, "failure must not silently restore authored input");
+
+  await writeFile(source, originalSource);
+  await removeStages(recovered.core);
+  await recovered.clearCaches();
+  assert.deepEqual(await fileBytes(recovered.directory, productionFixtureInputs), originalInputs);
+  const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+  const failure: ColdConstructionFailure = {
+    id: "broken-source", build: commandObservation(broken), path: "packages/core/src/index.ts",
+    beforeSha256: digest(originalSource), brokenSha256: digest(brokenSource),
+    restoredSha256: digest(await readFile(source)),
+  };
+  const third = await observe(recovered, "recovered");
+  assert.deepEqual(normalizedColdObservation(third.observation, recoveredModules), baseline);
+  assert.deepEqual(await fileBytes(recovered.core, ["dist"]), emittedBytes);
+  return { inputs: fileObservations(originalInputs), rows: [first, second, third], failure, emittedBytes };
+}
+
+export function recoverColdConstruction(
+  reference: ProductionFixture,
+  recovered: ProductionFixture,
+): ReturnType<typeof recoverPortableColdConstruction>;
+export function recoverColdConstruction(
+  reference: IsolatedProductionFixture,
+  recovered: IsolatedProductionFixture,
+  retain?: (record: ColdConstructionRow | ColdConstructionFailure) => Promise<void>,
+): ReturnType<typeof recoverIsolatedColdConstruction>;
+export function recoverColdConstruction(
+  reference: ProductionFixture | IsolatedProductionFixture,
+  recovered: ProductionFixture | IsolatedProductionFixture,
+  retain?: (record: ColdConstructionRow | ColdConstructionFailure) => Promise<void>,
+): ReturnType<typeof recoverPortableColdConstruction> | ReturnType<typeof recoverIsolatedColdConstruction> {
+  const referenceIsolated = "stage0" in reference && "stage1" in reference;
+  const recoveredIsolated = "stage0" in recovered && "stage1" in recovered;
+  if (referenceIsolated !== recoveredIsolated) {
+    return Promise.reject(new Error("construction.fixture-kind-mismatch"));
+  }
+  if (referenceIsolated && recoveredIsolated) {
+    return recoverIsolatedColdConstruction(
+      reference as IsolatedProductionFixture,
+      recovered as IsolatedProductionFixture,
+      retain,
+    );
+  }
+  if (retain) return Promise.reject(new Error("construction.portable-retain-unsupported"));
+  return recoverPortableColdConstruction(reference as ProductionFixture, recovered as ProductionFixture);
 }
