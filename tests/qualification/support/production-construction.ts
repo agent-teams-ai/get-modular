@@ -661,7 +661,7 @@ export function recoverColdConstruction(
   reference: ProductionFixture | IsolatedProductionFixture,
   recovered: ProductionFixture | IsolatedProductionFixture,
   retain?: (record: ColdConstructionRow | ColdConstructionFailure) => Promise<void>,
-): ReturnType<typeof recoverPortableColdConstruction> | ReturnType<typeof recoverIsolatedColdConstruction> {
+): Promise<Awaited<ReturnType<typeof recoverPortableColdConstruction>> | Awaited<ReturnType<typeof recoverIsolatedColdConstruction>>> {
   const referenceIsolated = "stage0" in reference && "stage1" in reference;
   const recoveredIsolated = "stage0" in recovered && "stage1" in recovered;
   if (referenceIsolated !== recoveredIsolated) {
