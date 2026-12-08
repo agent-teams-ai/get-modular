@@ -234,7 +234,7 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
         command(step.result, successful);
         if (stageId === "stage0") {
           const expectedStage0Build = id === "reference" ? rows[0]!.stage0Build : rows[1]!.stage0Build;
-          assert.ok(expectedStage0Build && typeof expectedStage0Build === "object");
+          assert.ok(expectedStage0Build && typeof expectedStage0Build === "object", "actual stage0 generation equals retained row");
           assert.deepEqual(step.result, expectedStage0Build, "actual stage0 generation equals retained row");
           assert.ok(Array.isArray(step.args) && step.args.length === 5);
           assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
