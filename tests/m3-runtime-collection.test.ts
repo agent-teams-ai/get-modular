@@ -674,9 +674,17 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
     return { ...payload, sha256: createHash('sha256').update(JSON.stringify(payload)).digest('hex') };
   };
   await verifyStage0HandoffAt(root, makeHandoff(files));
-  const traversal = structuredClone(files);
-  traversal[0].path = 'packages/core/dist-stage0/../outside';
-  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(traversal)), /build.handoff-path-unsafe/u);
+  for (const unsafePath of [
+    'packages/core/dist-stage0/../outside',
+    'packages/core/dist-stage0\\outside',
+    'packages/core/dist-stage0/\u0000outside',
+    'packages/core/dist-stage0/\r',
+    'packages/core/dist-stage0/\n',
+  ]) {
+    const unsafe = structuredClone(files);
+    unsafe[0].path = unsafePath;
+    await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(unsafe)), /build.handoff-path-unsafe/u);
+  }
   const outside = structuredClone(files);
   outside[0].path = 'packages/core/dist-stage0-invalid/outside';
   await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(outside)), /build.handoff-paths-invalid/u);

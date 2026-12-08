@@ -282,8 +282,13 @@ test('M3 native applicability retains only exact Buffer and worker foreign-realm
 test('M3 stage0 handoff validates safe relative paths and the exact declared output set before copying', () => {
   assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/dist-stage0/index.js'));
   assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/src/composition/generated/stage1.ts'));
-  assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0/../outside'),
-    /stage0 handoff path is safe and relative/u);
+  for (const unsafe of [
+    'packages/core/dist-stage0/../outside',
+    'packages/core/dist-stage0\\outside',
+    'packages/core/dist-stage0/\u0000outside',
+    'packages/core/dist-stage0/\r',
+    'packages/core/dist-stage0/\n',
+  ]) assert.throws(() => assertStage0HandoffPath(unsafe), /stage0 handoff path is safe and relative/u);
   assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0-invalid/outside'),
     /stage0 handoff path stays in the declared output set/u);
 });
