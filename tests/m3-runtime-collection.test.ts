@@ -409,7 +409,7 @@ function constructionFixtures() {
   };
   const closedBuild = {
     platform: "linux", sourceSha256: subject.source.sha256, sourceFiles: entries.length, store,
-    tools: { node: { path: node.path, sha256: node.sha256 }, pnpm,
+    tools: { node: { path: node.path, sha256: node.sha256 }, pnpm: structuredClone(pnpm),
       unshare: { path: "/usr/bin/unshare", sha256: "e".repeat(64) },
       mount: { path: "/usr/bin/mount", sha256: "f".repeat(64) } },
     networkBaseline: { namespace: "net:[100]", port: 12345, outcome: "connected" },
