@@ -680,7 +680,7 @@ export async function runChromiumConsumer(rawInput) {
       runnerIdentity.push({ url: url.href, sha256: sha256(await readFile(url)) });
     }
     const metadata = {
-      input, status: 'prepared', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 unmet foreign-realm IDs); excludes all-vectors and runtime conformance',
+      input, status: 'prepared', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 explicitly non-applicable foreign-realm IDs); excludes all-vectors and runtime conformance',
       review: 'pending independent review', purpose: 'diagnostic',
       promotion: 'none; not the six-runtime matrix',
       node: process.version, os: platform(), arch: arch(), publicRoot,
@@ -692,7 +692,7 @@ export async function runChromiumConsumer(rawInput) {
       descriptorFixtureSha256: sha256(json(descriptorFixtures)),
       invocationFixtureSha256: sha256(json(invocationFixtures)),
       invocationExpectedSha256: sha256(json(invocationExpected)),
-      invocationCoverage: 'window61; worker58; explicit unmet Node Buffer and worker foreign-realm IDs',
+      invocationCoverage: 'window61; worker58; Node Buffer non-applicable in browser realms; foreign-realm non-applicable in worker',
       runnerIdentity,
       routes: [...routes].map(([path, row]) => ({ path, sha256: sha256(row.bytes) })),
     };
@@ -806,7 +806,7 @@ export async function runChromiumConsumer(rawInput) {
   const after = await archiveIdentity(input);
   assert.equal(after.sha256, archive.sha256, 'unchanged archive after teardown');
   await rm(profile, { recursive: true, force: true });
-  const result = { status: 'verified', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 unmet foreign-realm IDs); excludes all-vectors and runtime conformance',
+  const result = { status: 'verified', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 explicitly non-applicable foreign-realm IDs); excludes all-vectors and runtime conformance',
     review: 'pending independent review', promotion: 'none', exactSourceSHA: input.exactSourceSHA,
     archiveSha256: after.sha256, integrity: after.integrity, os: platform(), arch: arch(), observations };
   await writeFile(join(out, 'result.pending.json'), json(result), { flag: 'wx' });

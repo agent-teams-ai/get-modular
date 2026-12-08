@@ -465,7 +465,7 @@ export async function runElectronConsumer(rawInput) {
     descriptorFixtureSha256: sha256(json(descriptorFixtures)),
     invocationFixtureSha256: sha256(json(invocationFixtures)),
     invocationExpectedSha256: sha256(json(invocationExpected)),
-    invocationCoverage: 'main62; renderer61; explicit unmet dense-offset-buffer Node Buffer ID',
+    invocationCoverage: 'main62; renderer61; dense-offset-buffer non-applicable in renderer (Node Buffer unavailable)',
     semanticFixtureSha256: sha256(json(semanticFixtures)),
     runtimeRoot, installedRoot, closure, parent: { versions: process.versions, os: platform(), arch: arch() },
     archiveSha256: archive.sha256, integrity: archive.integrity, inventory: archive.inventory, fixtureSha256: sha256(json(fixtures)),
