@@ -12,6 +12,7 @@ const sha256 = (value: Uint8Array | string): string =>
 
 async function observedStage0HandoffFiles(repository: string): Promise<Stage0HandoffFile[]> {
   const files: Stage0HandoffFile[] = [];
+  let totalBytes = 0;
   async function visit(path: string): Promise<void> {
     const absolute = join(repository, path);
     const info = await lstat(absolute);
@@ -20,7 +21,13 @@ async function observedStage0HandoffFiles(repository: string): Promise<Stage0Han
       return;
     }
     if (!info.isFile() || info.isSymbolicLink()) throw new Error("build.handoff-unsupported-output");
+    if (!Number.isSafeInteger(info.size) || info.size < 0 || files.length >= 10000
+      || totalBytes + info.size > 128 * 1024 * 1024) {
+      throw new Error("build.handoff-output-limit");
+    }
     const bytes = await readFile(absolute);
+    if (bytes.length !== info.size) throw new Error("build.handoff-output-changed");
+    totalBytes += bytes.length;
     files.push({ path, bytes: bytes.length, mode: info.mode & 0o777, sha256: sha256(bytes) });
   }
   await visit("packages/core/dist-stage0");

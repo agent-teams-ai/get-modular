@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { chmod, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
@@ -323,4 +323,8 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
   const oversized = structuredClone(files);
   oversized[0].bytes = 128 * 1024 * 1024 + 1;
   await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(oversized)), /build.handoff-output-limit/u);
+  await truncate(join(stage0, 'index.js'), 128 * 1024 * 1024 + 1);
+  const understated = structuredClone(files);
+  understated[0].bytes = 1;
+  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(understated)), /build.handoff-output-limit/u);
 });

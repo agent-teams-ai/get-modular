@@ -56,11 +56,13 @@ async function stage0Handoff(inputSha256: string): Promise<Stage0Handoff> {
       return;
     }
     if (!info.isFile() || info.isSymbolicLink()) throw failure("build.handoff-unsupported-output");
-    const bytes = await readFile(absolute);
-    total += bytes.length;
-    if (total > 128 * 1024 * 1024 || files.length >= 10000) {
+    if (!Number.isSafeInteger(info.size) || info.size < 0 || files.length >= 10000
+      || total + info.size > 128 * 1024 * 1024) {
       throw failure("build.handoff-output-limit");
     }
+    const bytes = await readFile(absolute);
+    if (bytes.length !== info.size) throw failure("build.handoff-output-changed");
+    total += bytes.length;
     files.push({
       path,
       bytes: bytes.length,
