@@ -214,7 +214,7 @@ export async function runPackSubject(options) {
       === npmManifest.version, 'pack.npm-version');
     metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
     snapshot = await tracked();
-    pnpmCLI = await pinnedPnpmCli(root);
+    pnpmCLI = await pinnedPnpmCli(process.cwd());
     need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
       join(output, 'home'))).trim();
