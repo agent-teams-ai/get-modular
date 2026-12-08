@@ -288,7 +288,8 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
       fields(file, ["path", "bytes", "mode", "sha256"]);
       const filePath = text(file.path), bytes = integer(file.bytes), mode = integer(file.mode);
       assert.ok(!isAbsolute(filePath) && !/[\\\0\r\n]/u.test(filePath)
-        && filePath.split("/").every(part => part !== "" && part !== "." && part !== ".."));
+        && filePath.split("/").every(part => part !== "" && part !== "." && part !== ".."),
+      "handoff path is safe and relative");
       assert.ok(filePath === "packages/core/src/composition/generated/stage1.ts"
         || filePath.startsWith("packages/core/dist-stage0/"), "handoff path stays in the declared output set");
       assert.ok(Number.isSafeInteger(mode) && mode >= 0 && mode <= 0o777);
@@ -345,7 +346,8 @@ export function verifyRetainedConstructionJoin(
     fields(row, ["id", "stage0Build", "build", "probe", "observation", "outputs"]);
     if (row.id === "recovered") assert.equal(row.stage0Build, null, "recovered stage1 reuses the retained stage0 handoff");
     else {
-      assert.ok(row.stage0Build && typeof row.stage0Build === "object");
+      assert.ok(row.stage0Build && typeof row.stage0Build === "object",
+        "actual stage0 generation equals retained row");
       command(row.stage0Build, true);
     }
     command(row.build, true);
