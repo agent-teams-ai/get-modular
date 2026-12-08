@@ -416,6 +416,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/node24-pnpm" --no-save --ignore-scripts --no-audit --no-fund pnpm@11.20.0
           node "$RUNNER_TEMP/node24-pnpm/node_modules/pnpm/bin/pnpm.mjs" --pm-on-fail=ignore --version | grep -Fx 11.20.0
       - name: Verify isolated M3 pack subject on Node 24
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
         run: node --no-warnings --test packages/core/tests/package/m3-pack-subject.test.mjs
       - name: Verify disposable installed public consumer on Node 24
         env:
