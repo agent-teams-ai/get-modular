@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
-import { verifyStage0HandoffAt } from '../../../../architecture/tooling/build-core.ts';
 import {
   descriptorBrowserSource, descriptorUnmet, invocationBrowserSource, invocationUnmet,
   verifyDescriptorRecords, verifyInvocationRecords,
@@ -289,43 +288,3 @@ test('M3 stage0 handoff validates safe relative paths and the exact declared out
     /stage0 handoff path stays in the declared output set/u);
 });
 
-test('M3 production handoff rejects traversal, out-of-set paths and oversized manifests before reading outputs', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'gm-stage0-handoff-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const stage0 = join(root, 'packages/core/dist-stage0');
-  const generated = join(root, 'packages/core/src/composition/generated');
-  await mkdir(stage0, { recursive: true });
-  await mkdir(generated, { recursive: true });
-  const stage0Bytes = Buffer.from('export const stage0 = true;\\n');
-  const generatedBytes = Buffer.from('export const stage1 = true;\\n');
-  const stage0Path = join(stage0, 'index.js'), generatedPath = join(generated, 'stage1.ts');
-  await writeFile(stage0Path, stage0Bytes);
-  await writeFile(generatedPath, generatedBytes);
-  const stage0Mode = (await stat(stage0Path)).mode & 0o777;
-  const generatedMode = (await stat(generatedPath)).mode & 0o777;
-  const files = [
-    { path: 'packages/core/dist-stage0/index.js', bytes: stage0Bytes.length, mode: stage0Mode,
-      sha256: createHash('sha256').update(stage0Bytes).digest('hex') },
-    { path: 'packages/core/src/composition/generated/stage1.ts', bytes: generatedBytes.length, mode: generatedMode,
-      sha256: createHash('sha256').update(generatedBytes).digest('hex') },
-  ].sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
-  const makeHandoff = currentFiles => {
-    const payload = { schemaVersion: 1, inputSha256: 'a'.repeat(64), files: currentFiles };
-    return { ...payload, sha256: createHash('sha256').update(JSON.stringify(payload)).digest('hex') };
-  };
-  const handoff = makeHandoff(files);
-  await verifyStage0HandoffAt(root, handoff);
-  const traversal = structuredClone(files);
-  traversal[0].path = 'packages/core/dist-stage0/../outside';
-  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(traversal)), /build.handoff-path-unsafe/u);
-  const outside = structuredClone(files);
-  outside[0].path = 'packages/core/dist-stage0-invalid/outside';
-  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(outside)), /build.handoff-paths-invalid/u);
-  const oversized = structuredClone(files);
-  oversized[0].bytes = 128 * 1024 * 1024 + 1;
-  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(oversized)), /build.handoff-output-limit/u);
-  await truncate(join(stage0, 'index.js'), 128 * 1024 * 1024 + 1);
-  const understated = structuredClone(files);
-  understated[0].bytes = 1;
-  await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(understated)), /build.handoff-output-limit/u);
-});
