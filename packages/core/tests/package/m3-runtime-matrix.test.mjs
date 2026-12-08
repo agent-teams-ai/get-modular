@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
 import {
-  descriptorUnmet, invocationUnmet, verifyDescriptorRecords, verifyInvocationRecords,
+  descriptorBrowserSource, descriptorUnmet, invocationBrowserSource, invocationUnmet,
+  verifyDescriptorRecords, verifyInvocationRecords,
 } from '../qualification-support/m3-chromium-consumer.mjs';
 import { produceDescriptorRuntimeFixtures } from '../qualification-support/support/m3-descriptor-runtime-fixtures.mjs';
 import { produceInvocationRuntimeFixtures } from '../qualification-support/support/m3-invocation-runtime-fixtures.mjs';
@@ -232,6 +233,7 @@ test('M3 native applicability retains only the owner-approved non-applicable des
   const foreign = fixtures.filter(row =>
     ['foreign', 'foreign-null', 'foreign-object'].includes(row.recipe.parameters.mode));
   assert.equal(foreign.length, 3);
+  assert.match(descriptorBrowserSource, /applicability: 'non-applicable'/u);
   assert.deepEqual(descriptorUnmet(fixtures, false), []);
   const workerUnmet = descriptorUnmet(fixtures, true);
   assert.deepEqual(workerUnmet, foreign.map(row => ({
@@ -249,6 +251,7 @@ test('M3 native applicability retains only the owner-approved non-applicable des
 
 test('M3 native applicability retains only exact Buffer and worker foreign-realm invocation cells', () => {
   const fixtures = [...produceInvocationRuntimeFixtures()];
+  assert.match(invocationBrowserSource, /applicability: 'non-applicable'/u);
   assert.deepEqual(invocationUnmet(fixtures, 'main'), []);
   assert.deepEqual(invocationUnmet(fixtures, 'window'), [{
     id: 'dense-offset-buffer', capability: 'node-buffer', applicability: 'non-applicable',

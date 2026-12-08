@@ -226,7 +226,10 @@ export async function runDescriptors(namespace, worker = false) {
       if (!foreign.includes(fixture))
         records.push(await executeDescriptorRuntimeFixture(namespace, fixture));
     }
-    return { records, unmet: descriptorUnmet(fixtures, true) };
+    return { records, unmet: foreign.map(row => ({
+      id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
+      code: 'descriptor.foreign-realm-unavailable',
+    })) };
   }
   const frame = document.createElement('iframe');
   frame.hidden = true;
@@ -487,7 +490,7 @@ export async function runInvocations(namespace, fixtures, worker = false) {
     for (const fixture of fixtures) {
       const capability = worker && fixture.applicability.foreignRealm === 'required'
         ? 'foreign-realm' : fixture.id === 'dense-offset-buffer' ? 'node-buffer' : null;
-      if (capability) unmet.push({ id: fixture.id, capability,
+      if (capability) unmet.push({ id: fixture.id, capability, applicability: 'non-applicable',
         code: 'invocation.' + capability + '-unavailable' });
       else records.push(await executeInvocationRuntimeFixture(namespace, fixture,
         worker ? {} : { foreignRealmFactory }));
