@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
@@ -300,6 +300,8 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
   const generatedBytes = Buffer.from('export const stage1 = true;\\n');
   await writeFile(join(stage0, 'index.js'), stage0Bytes, { mode: 0o644 });
   await writeFile(join(generated, 'stage1.ts'), generatedBytes, { mode: 0o644 });
+  await chmod(join(stage0, 'index.js'), 0o644);
+  await chmod(join(generated, 'stage1.ts'), 0o644);
   const files = [
     { path: 'packages/core/dist-stage0/index.js', bytes: stage0Bytes.length, mode: 0o644,
       sha256: createHash('sha256').update(stage0Bytes).digest('hex') },
