@@ -147,7 +147,7 @@ test('one actual small npm pack is retained but an audit mismatch is never a sub
   const result = f.run(f.options);
   assert.equal(result.status, 'failed');
   assert.equal(result.claim, 'not-claimed');
-  assert.equal(result.packInvocations, 1, JSON.stringify({ failure: result.failure, pnpm: result.pnpm }));
+  assert.equal(result.packInvocations, 1, JSON.stringify({ failure: result.failure, pnpm: result.pnpm, commands: result.commands }));
   assert.equal(result.failure.code, 'm1.javascript-closure.invalid');
   assert.equal(result.commands.filter(row => row.args.includes('pack')).length, 1);
   assert.equal(result.archive, undefined);

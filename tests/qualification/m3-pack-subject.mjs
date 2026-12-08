@@ -216,6 +216,12 @@ export async function runPackSubject(options) {
     snapshot = await tracked();
     pnpmCLI = provisionedPnpmCli();
     need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
+    const pnpmHome = process.env.PNPM_HOME;
+    need(typeof pnpmHome === 'string' && isAbsolute(pnpmHome) && !within(pnpmHome, output),
+      'pack.pnpm-home');
+    env.PNPM_HOME = pnpmHome;
+    env.npm_execpath = pnpmCLI;
+    env.PATH = [dirname(node), dirname(pnpmCLI), join(pnpmHome, 'bin'), '/usr/bin', '/bin'].join(':');
     const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
       join(output, 'home'))).trim();
     need(pnpmVersion === '11.20.0', 'pack.pnpm-version');
