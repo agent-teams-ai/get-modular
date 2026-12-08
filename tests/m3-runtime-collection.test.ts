@@ -488,7 +488,7 @@ test("M3 rejects changed plans, wiring, witnesses, tools and equally substituted
   rejectConstruction(f => { f.result.closedBuild.roots[0]!.handoff.sha256 = "e".repeat(64); }, /stage0 handoff manifest digest/u);
   rejectConstruction(f => {
     const handoff = f.result.closedBuild.roots[0]!.handoff;
-    handoff.files[0]!.path = "../outside";
+    handoff.files[0]!.path = "packages/core/dist-stage0-invalid/outside";
     handoff.sha256 = sha256(Buffer.from(JSON.stringify({
       schemaVersion: handoff.schemaVersion, inputSha256: handoff.inputSha256, files: handoff.files,
     })));

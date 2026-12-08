@@ -127,7 +127,7 @@ test('dirty tracked source prevents the build and pack', async t => {
   if (!f) return;
   await f.file('packages/core/src/input.ts', 'export const changed = true;\n');
   const result = f.run(f.options);
-  assert.equal(result.failure.code, 'pack.dirty-source');
+  assert.equal(result.failure.code, 'pack.dirty-source', JSON.stringify({ failure: result.failure, commands: result.commands }));
   assert.equal(result.packInvocations, 0);
 });
 
