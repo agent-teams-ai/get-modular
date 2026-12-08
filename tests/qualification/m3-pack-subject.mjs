@@ -71,6 +71,22 @@ async function bytes(path, limit = MAX_FILE) {
   need(result.length <= limit, 'pack.file-budget');
   return result;
 }
+// Provisioned package-manager files may be content-store hard links. Their
+// identity is bound by stable inode metadata and bytes, not the source-file
+// single-link rule used for admitted repository/archive members.
+async function toolBytes(path, limit = MAX_FILE) {
+  await canonical(path);
+  const before = await lstat(path);
+  need(before.isFile() && !before.isSymbolicLink()
+    && before.nlink >= 1 && before.nlink <= 64 && before.size <= limit, 'pack.tool-file');
+  const result = await readFile(path);
+  const after = await lstat(path);
+  need(result.length <= limit && before.dev === after.dev && before.ino === after.ino
+    && before.nlink === after.nlink && before.size === after.size
+    && before.mode === after.mode && before.mtimeMs === after.mtimeMs
+    && before.ctimeMs === after.ctimeMs, 'pack.tool-file-changed');
+  return result;
+}
 export async function readM3NodeExecutable(path) {
   return bytes(path, MAX_NODE_EXECUTABLE);
 }
@@ -225,7 +241,7 @@ export async function runPackSubject(options) {
     const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
       join(output, 'home'))).trim();
     need(pnpmVersion === '11.20.0', 'pack.pnpm-version');
-    metadata.pnpm = { path: pnpmCLI, version: pnpmVersion, sha256: hash(await bytes(pnpmCLI)) };
+    metadata.pnpm = { path: pnpmCLI, version: pnpmVersion, sha256: hash(await toolBytes(pnpmCLI)) };
     metadata.source = snapshot;
     await put(join(output, 'source-inputs.json'), json(snapshot));
     await sourceDirectories(root);
@@ -276,7 +292,7 @@ export async function runPackSubject(options) {
     need(hash(await bytes(archivePath)) === identity.sha256, 'pack.archive-changed');
     need(hash(await readM3NodeExecutable(node)) === metadata.node.sha256
       && hash(await bytes(npmCLI)) === metadata.npm.sha256
-      && hash(await bytes(pnpmCLI)) === metadata.pnpm.sha256, 'pack.tool-changed');
+      && hash(await toolBytes(pnpmCLI)) === metadata.pnpm.sha256, 'pack.tool-changed');
     metadata.archive = metadata.partialArchive;
     delete metadata.partialArchive;
     metadata.publicManifest = manifest;
