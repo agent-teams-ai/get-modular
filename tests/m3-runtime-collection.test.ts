@@ -9,6 +9,7 @@ import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
 import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
+type MutableStage0HandoffFile = { -readonly [Key in keyof Stage0HandoffFile]: Stage0HandoffFile[Key] };
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
@@ -354,7 +355,7 @@ function constructionFixtures() {
   const probeArguments = ["--input-type=module", "-e", probeScript];
   let namespace = 101;
   const makeHandoff = () => {
-    const files: Stage0HandoffFile[] = [
+    const files: MutableStage0HandoffFile[] = [
       { path: "packages/core/dist-stage0/index.js", bytes: content.length, mode: 0o644, sha256: sha256(content) },
       { path: "packages/core/src/composition/generated/stage1.ts", bytes: Buffer.byteLength(wiring),
         mode: 0o644, sha256: sha256(Buffer.from(wiring)) },
