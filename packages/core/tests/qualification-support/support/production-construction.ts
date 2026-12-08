@@ -244,7 +244,7 @@ export async function createProductionStageFixture(
 }
 
 export function assertStage0HandoffPath(path: string): void {
-  assert.ok(typeof path === "string" && !isAbsolute(path) && !/[\\\\\\0\\r\\n]/u.test(path)
+  assert.ok(typeof path === "string" && !isAbsolute(path) && !/[\\\0\r\n]/u.test(path)
     && path.split("/").every(part => part !== "" && part !== "." && part !== ".."),
   "stage0 handoff path is safe and relative");
   assert.ok(path === "packages/core/src/composition/generated/stage1.ts"

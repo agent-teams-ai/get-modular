@@ -48,7 +48,7 @@ function assertHandoffShape(value: Stage0Handoff): void {
   }
   const paths = value.files.map(file => file.path);
   if (paths.some(path => typeof path !== "string" || isAbsolute(path)
-    || /[\\\\\\0\\r\\n]/u.test(path)
+    || /[\\\0\r\n]/u.test(path)
     || path.split("/").some(part => part === "" || part === "." || part === ".."))) {
     throw new Error("build.handoff-path-unsafe");
   }
