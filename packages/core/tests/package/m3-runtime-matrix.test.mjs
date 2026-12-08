@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { chmod, mkdtemp, mkdir, rm, truncate, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
@@ -298,14 +298,15 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
   await mkdir(generated, { recursive: true });
   const stage0Bytes = Buffer.from('export const stage0 = true;\\n');
   const generatedBytes = Buffer.from('export const stage1 = true;\\n');
-  await writeFile(join(stage0, 'index.js'), stage0Bytes, { mode: 0o644 });
-  await writeFile(join(generated, 'stage1.ts'), generatedBytes, { mode: 0o644 });
-  await chmod(join(stage0, 'index.js'), 0o644);
-  await chmod(join(generated, 'stage1.ts'), 0o644);
+  const stage0Path = join(stage0, 'index.js'), generatedPath = join(generated, 'stage1.ts');
+  await writeFile(stage0Path, stage0Bytes);
+  await writeFile(generatedPath, generatedBytes);
+  const stage0Mode = (await stat(stage0Path)).mode & 0o777;
+  const generatedMode = (await stat(generatedPath)).mode & 0o777;
   const files = [
-    { path: 'packages/core/dist-stage0/index.js', bytes: stage0Bytes.length, mode: 0o644,
+    { path: 'packages/core/dist-stage0/index.js', bytes: stage0Bytes.length, mode: stage0Mode,
       sha256: createHash('sha256').update(stage0Bytes).digest('hex') },
-    { path: 'packages/core/src/composition/generated/stage1.ts', bytes: generatedBytes.length, mode: 0o644,
+    { path: 'packages/core/src/composition/generated/stage1.ts', bytes: generatedBytes.length, mode: generatedMode,
       sha256: createHash('sha256').update(generatedBytes).digest('hex') },
   ].sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
   const makeHandoff = currentFiles => {
