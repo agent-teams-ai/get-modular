@@ -274,7 +274,7 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
     const stage0 = stages[0]!, stage1 = stages[1]!;
     assert.notEqual(stage0.dependencies, stage1.dependencies, "independent stage dependency roots");
     assert.notEqual(stage0.source, stage1.source, "independent stage source roots");
-    assert.notEqual(posix.join(stage0.root, "cache"), posix.join(stage1.root, "cache"),
+    assert.notEqual(posix.join(text(stage0.root), "cache"), posix.join(text(stage1.root), "cache"),
       "independent stage cache roots");
     const handoff = record(root.handoff);
     fields(handoff, ["schemaVersion", "inputSha256", "files", "sha256"]);
@@ -425,7 +425,7 @@ export async function verifyRetainedConstructionMembers(directory: string, value
       assert.ok(Array.isArray(stage.commands));
       for (const [index, value] of stage.commands.entries()) {
         const step = record(value);
-        const suffix = stageId === "stage1" ? id + "-" + index : id + "-stage0-" + index;
+        const suffix: string = stageId === "stage1" ? id + "-" + index : id + "-stage0-" + index;
         assert.deepEqual(await retained(join(directory, "namespace-" + suffix + ".json"), 64 * 1024),
           encode(step.control), "actual retained namespace control bytes");
         assert.deepEqual(await retained(join(directory, "command-" + suffix + ".json"), 8 * 1024 * 1024),
