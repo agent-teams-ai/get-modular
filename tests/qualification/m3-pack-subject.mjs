@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { assertM3NodePin } from './support/m3-node-policy.ts';
-import { pinnedPnpmCli } from './support/pinned-pnpm.ts';
+import { provisionedPnpmCli } from '../../architecture/tooling/runtime/command.ts';
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -214,7 +214,7 @@ export async function runPackSubject(options) {
       === npmManifest.version, 'pack.npm-version');
     metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
     snapshot = await tracked();
-    pnpmCLI = await pinnedPnpmCli(process.cwd());
+    pnpmCLI = provisionedPnpmCli();
     need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
       join(output, 'home'))).trim();
