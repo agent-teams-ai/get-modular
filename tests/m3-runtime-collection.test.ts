@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
-import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
+import type { Stage0Handoff } from "../architecture/tooling/generate-core.ts";
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
@@ -651,6 +651,7 @@ test("M3 binds every actual cold command to network denial and read-only depende
 registerBuildDependencyCases();
 
 test('M3 production handoff rejects traversal, out-of-set paths and oversized manifests before reading outputs', async t => {
+  type MutableHandoffFile = { path: string; bytes: number; mode: number; sha256: string };
   const root = await mkdtemp(join(tmpdir(), 'gm-stage0-handoff-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const stage0 = join(root, 'packages/core/dist-stage0');
@@ -664,13 +665,13 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
   await writeFile(generatedPath, generatedBytes);
   const stage0Mode = (await stat(stage0Path)).mode & 0o777;
   const generatedMode = (await stat(generatedPath)).mode & 0o777;
-  const files = [
+  const files: MutableHandoffFile[] = [
     { path: 'packages/core/dist-stage0/index.js', bytes: stage0Bytes.length, mode: stage0Mode,
       sha256: createHash('sha256').update(stage0Bytes).digest('hex') },
     { path: 'packages/core/src/composition/generated/stage1.ts', bytes: generatedBytes.length, mode: generatedMode,
       sha256: createHash('sha256').update(generatedBytes).digest('hex') },
   ].sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
-  const makeHandoff = (currentFiles: readonly Stage0HandoffFile[]): Stage0Handoff => {
+  const makeHandoff = (currentFiles: readonly MutableHandoffFile[]): Stage0Handoff => {
     const payload = { schemaVersion: 1 as const, inputSha256: 'a'.repeat(64), files: currentFiles };
     return { ...payload, sha256: createHash('sha256').update(JSON.stringify(payload)).digest('hex') };
   };
