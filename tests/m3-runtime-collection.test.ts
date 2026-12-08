@@ -486,7 +486,13 @@ test("M3 rejects changed plans, wiring, witnesses, tools and equally substituted
   rejectConstruction(f => { f.subject.pnpm.sha256 = "e".repeat(64); }, /same provisioned pnpm executable bytes/u);
   rejectConstruction(f => { f.result.closedBuild.tools.pnpm.sha256 = "e".repeat(64); }, /same provisioned pnpm executable bytes/u);
   rejectConstruction(f => { f.result.closedBuild.roots[0]!.handoff.sha256 = "e".repeat(64); }, /stage0 handoff manifest digest/u);
-  rejectConstruction(f => { f.result.closedBuild.roots[0]!.handoff.files[0]!.path = "../outside"; }, /handoff path stays in the declared output set/u);
+  rejectConstruction(f => {
+    const handoff = f.result.closedBuild.roots[0]!.handoff;
+    handoff.files[0]!.path = "../outside";
+    handoff.sha256 = sha256(Buffer.from(JSON.stringify({
+      schemaVersion: handoff.schemaVersion, inputSha256: handoff.inputSha256, files: handoff.files,
+    })));
+  }, /handoff path stays in the declared output set/u);
   rejectConstruction(f => { for (const row of f.result.rows) row.outputs.pop(); }, /archived bytes equal cold emitted bytes/u);
   rejectConstruction(f => {
     for (const row of f.result.rows) row.outputs[0]!.sha256 = "e".repeat(64);
@@ -497,7 +503,7 @@ test("M3 rejects changed plans, wiring, witnesses, tools and equally substituted
 
 test("M3 requires actual failed-source recovery and refuses custody or promotion claims", () => {
   rejectConstruction(f => { f.result.failure.build.status = 0; }, /broken source must fail/u);
-  rejectConstruction(f => { f.result.failure.build.stdout = "some other failure"; }, /build\.source-changed/u);
+  rejectConstruction(f => { f.result.failure.build.stdout = "some other failure"; }, /source-changed/u);
   rejectConstruction(f => { f.result.failure.restoredSha256 = "e".repeat(64); }, /restore exact authored source/u);
   rejectConstruction(f => { f.result.failure.brokenSha256 = f.result.failure.beforeSha256; }, /actual source failure injection/u);
   const { subject, result } = constructionFixtures();

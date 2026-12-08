@@ -212,14 +212,14 @@ export async function runPackSubject(options) {
     metadata.npm = { path: npmCLI, version: npmManifest.version, sha256: hash(await bytes(npmCLI)) };
     need((await command(node, [npmCLI, '--version'], join(output, 'home'))).trim()
       === npmManifest.version, 'pack.npm-version');
+    metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
+    snapshot = await tracked();
+    pnpmCLI = await pinnedPnpmCli(root);
+    need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     const pnpmVersion = (await command(node, [pnpmCLI, '--pm-on-fail=ignore', '--version'],
       join(output, 'home'))).trim();
     need(pnpmVersion === '11.20.0', 'pack.pnpm-version');
     metadata.pnpm = { path: pnpmCLI, version: pnpmVersion, sha256: hash(await bytes(pnpmCLI)) };
-    metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
-    snapshot = await tracked();
-    pnpmCLI = await pinnedPnpmCli(process.cwd());
-    need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     metadata.source = snapshot;
     await put(join(output, 'source-inputs.json'), json(snapshot));
     await sourceDirectories(root);
