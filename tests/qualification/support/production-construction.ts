@@ -243,21 +243,44 @@ export async function createProductionStageFixture(
   };
 }
 
+export function assertStage0HandoffPath(path: string): void {
+  assert.ok(typeof path === "string" && !isAbsolute(path) && !/[\\\\\\0\\r\\n]/u.test(path)
+    && path.split("/").every(part => part !== "" && part !== "." && part !== ".."),
+  "stage0 handoff path is safe and relative");
+  assert.ok(path === "packages/core/src/composition/generated/stage1.ts"
+    || path.startsWith("packages/core/dist-stage0/"),
+  "stage0 handoff path stays in the declared output set");
+}
+
 async function transferStage0Handoff(
   stage0: ProductionStageFixture,
   stage1: ProductionStageFixture,
   handoff: Stage0Handoff,
 ): Promise<void> {
+  assert.ok(Array.isArray(handoff.files) && handoff.files.length >= 2 && handoff.files.length <= 10000,
+    "bounded stage0 handoff file inventory");
+  const paths = handoff.files.map(file => file.path);
+  assert.equal(new Set(paths).size, paths.length, "unique stage0 handoff paths");
+  assert.ok(paths.includes("packages/core/src/composition/generated/stage1.ts")
+    && paths.some(path => path.startsWith("packages/core/dist-stage0/")), "complete stage0 handoff output set");
+  let totalBytes = 0;
+  for (const file of handoff.files) {
+    assertStage0HandoffPath(file.path);
+    assert.ok(Number.isSafeInteger(file.bytes) && file.bytes >= 0, "safe stage0 handoff file size");
+    assert.ok(Number.isSafeInteger(file.mode) && file.mode >= 0 && file.mode <= 0o777,
+      "safe stage0 handoff file mode");
+    totalBytes += file.bytes;
+    assert.ok(totalBytes <= 128 * 1024 * 1024, "bounded stage0 handoff bytes");
+  }
   const payload = { schemaVersion: handoff.schemaVersion, inputSha256: handoff.inputSha256, files: handoff.files };
   assert.equal(createHash("sha256").update(JSON.stringify(payload)).digest("hex"), handoff.sha256,
     "stage0 handoff manifest digest");
   await stage1.clearOutputs(false);
   for (const file of handoff.files) {
-    assert.ok(file.path === "packages/core/src/composition/generated/stage1.ts"
-      || file.path.startsWith("packages/core/dist-stage0/"));
     const source = join(stage0.directory, file.path), target = join(stage1.directory, file.path);
     const info = await lstat(source);
     assert.ok(info.isFile() && !info.isSymbolicLink(), "stage0 handoff source is regular");
+    assert.equal(info.size, file.bytes, "stage0 handoff source size is bounded before read");
     const bytes = await readFile(source);
     assert.equal(bytes.length, file.bytes);
     assert.equal(info.mode & 0o777, file.mode);

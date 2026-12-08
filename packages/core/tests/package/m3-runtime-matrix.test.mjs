@@ -8,6 +8,7 @@ import {
 } from '../qualification-support/m3-chromium-consumer.mjs';
 import { produceDescriptorRuntimeFixtures } from '../qualification-support/support/m3-descriptor-runtime-fixtures.mjs';
 import { produceInvocationRuntimeFixtures } from '../qualification-support/support/m3-invocation-runtime-fixtures.mjs';
+import { assertStage0HandoffPath } from '../qualification-support/support/production-construction.ts';
 import {
   admitElectronSandboxRunner, chromiumSandboxProfile, collectRows, parseArguments, ROWS,
   verifyElectronSandboxHelper,
@@ -274,4 +275,13 @@ test('M3 native applicability retains only exact Buffer and worker foreign-realm
   falsePass[0].applicability = 'applicable';
   assert.throws(() => verifyInvocationRecords({ records: [], unmet: falsePass }, fixtures, {}, 'worker'),
     /exact unmet invocation capability IDs/u);
+});
+
+test('M3 stage0 handoff validates safe relative paths and the exact declared output set before copying', () => {
+  assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/dist-stage0/index.js'));
+  assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/src/composition/generated/stage1.ts'));
+  assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0/../outside'),
+    /stage0 handoff path is safe and relative/u);
+  assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0-invalid/outside'),
+    /stage0 handoff path stays in the declared output set/u);
 });
