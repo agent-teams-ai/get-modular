@@ -226,10 +226,7 @@ export async function runDescriptors(namespace, worker = false) {
       if (!foreign.includes(fixture))
         records.push(await executeDescriptorRuntimeFixture(namespace, fixture));
     }
-    return { records, unmet: foreign.map(row => ({
-      id: row.id, capability: 'foreign-realm',
-      code: 'descriptor.foreign-realm-unavailable',
-    })) };
+    return { records, unmet: descriptorUnmet(fixtures, true) };
   }
   const frame = document.createElement('iframe');
   frame.hidden = true;
@@ -266,6 +263,16 @@ export async function runDescriptors(namespace, worker = false) {
 }
 `;
 
+export function descriptorUnmet(fixtures, worker = false) {
+  const foreign = fixtures.filter(row =>
+    ['foreign', 'foreign-null', 'foreign-object'].includes(row.recipe.parameters.mode));
+  assert.equal(foreign.length, 3, 'three foreign descriptors');
+  return worker ? foreign.map(row => ({
+    id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
+    code: 'descriptor.foreign-realm-unavailable',
+  })) : [];
+}
+
 export function verifyDescriptorRecords(evidence, fixtures, worker = false) {
   assert.ok(Array.isArray(fixtures));
   assert.equal(fixtures.length, 68, 'complete descriptor inventory');
@@ -286,10 +293,8 @@ export function verifyDescriptorRecords(evidence, fixtures, worker = false) {
     }, 'descriptor applicability');
   }
   keys(evidence, ['records', 'unmet']);
-  assert.deepEqual(evidence.unmet, worker ? foreign.map(row => ({
-    id: row.id, capability: 'foreign-realm',
-    code: 'descriptor.foreign-realm-unavailable',
-  })) : [], 'exact unmet foreign capability IDs');
+  assert.deepEqual(evidence.unmet, descriptorUnmet(fixtures, worker),
+    'exact non-applicable foreign capability IDs and reasons');
   const applicable = fixtures.filter(row => !worker || !foreign.includes(row));
   assert.ok(Array.isArray(evidence.records));
   assert.equal(evidence.records.length, worker ? 65 : 68, 'no skipped descriptor observations');
@@ -369,13 +374,16 @@ export const invocationForeignSource = `((id) => {
 const invocationForeignIds = Object.freeze([
   'foreign-null-frozen-wrapper', 'realm-array-cleared', 'realm-shared-both',
 ]);
-function invocationUnmet(fixtures, realm) {
+export function invocationUnmet(fixtures, realm) {
   assert.ok(['main', 'window', 'worker'].includes(realm), 'invocation realm');
   return fixtures.flatMap(({ id }) => {
     const capability = realm === 'worker' && invocationForeignIds.includes(id)
       ? 'foreign-realm'
       : realm !== 'main' && id === 'dense-offset-buffer' ? 'node-buffer' : null;
-    return capability ? [{ id, capability, code: `invocation.${capability}-unavailable` }] : [];
+    return capability ? [{
+      id, capability, applicability: 'non-applicable',
+      code: `invocation.${capability}-unavailable`,
+    }] : [];
   });
 }
 
