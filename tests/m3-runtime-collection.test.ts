@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-matrix.mjs";
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
+import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
 import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
@@ -353,7 +354,7 @@ function constructionFixtures() {
   const probeArguments = ["--input-type=module", "-e", probeScript];
   let namespace = 101;
   const makeHandoff = () => {
-    const files = [
+    const files: Stage0HandoffFile[] = [
       { path: "packages/core/dist-stage0/index.js", bytes: content.length, mode: 0o644, sha256: sha256(content) },
       { path: "packages/core/src/composition/generated/stage1.ts", bytes: Buffer.byteLength(wiring),
         mode: 0o644, sha256: sha256(Buffer.from(wiring)) },
@@ -669,8 +670,8 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
     { path: 'packages/core/src/composition/generated/stage1.ts', bytes: generatedBytes.length, mode: generatedMode,
       sha256: createHash('sha256').update(generatedBytes).digest('hex') },
   ].sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
-  const makeHandoff = currentFiles => {
-    const payload = { schemaVersion: 1, inputSha256: 'a'.repeat(64), files: currentFiles };
+  const makeHandoff = (currentFiles: readonly Stage0HandoffFile[]): Stage0Handoff => {
+    const payload = { schemaVersion: 1 as const, inputSha256: 'a'.repeat(64), files: currentFiles };
     return { ...payload, sha256: createHash('sha256').update(JSON.stringify(payload)).digest('hex') };
   };
   await verifyStage0HandoffAt(root, makeHandoff(files));
@@ -682,17 +683,17 @@ test('M3 production handoff rejects traversal, out-of-set paths and oversized ma
     'packages/core/dist-stage0/\n',
   ]) {
     const unsafe = structuredClone(files);
-    unsafe[0].path = unsafePath;
+    unsafe[0]!.path = unsafePath;
     await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(unsafe)), /build.handoff-path-unsafe/u);
   }
   const outside = structuredClone(files);
-  outside[0].path = 'packages/core/dist-stage0-invalid/outside';
+  outside[0]!.path = 'packages/core/dist-stage0-invalid/outside';
   await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(outside)), /build.handoff-paths-invalid/u);
   const oversized = structuredClone(files);
-  oversized[0].bytes = 128 * 1024 * 1024 + 1;
+  oversized[0]!.bytes = 128 * 1024 * 1024 + 1;
   await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(oversized)), /build.handoff-output-limit/u);
   await truncate(stage0Path, 128 * 1024 * 1024 + 1);
   const understated = structuredClone(files);
-  understated[0].bytes = 1;
+  understated[0]!.bytes = 1;
   await assert.rejects(verifyStage0HandoffAt(root, makeHandoff(understated)), /build.handoff-output-limit/u);
 });
