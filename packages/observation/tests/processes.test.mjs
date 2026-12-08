@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { test } from "node:test";
 const cwd = dirname(dirname(fileURLToPath(import.meta.url)));
 function probe(file, mode, flags = []) {
@@ -30,6 +31,9 @@ test("T55 T109 unhandled fire-and-forget echo exits after exactly one report", (
   const result = probe("process-probe", "echo-exit");
   assert.equal(result.status, 1, result.stderr);
   assert.equal(result.stdout.split("\n").filter(line => line === "REPORT observation.delivery.echo").length, 1);
+  const stderr = stripVTControlCharacters(result.stderr);
+  assert.match(stderr, /^ObservationError: echo changed a key of settings which it follows\r?$/mu);
+  assert.match(stderr, /^\s+code:\s+['"]observation\.delivery\.echo['"]\s*,?\r?$/mu);
 });
 for (const mode of ["abort-listener-unhandled", "throwing-reporter"]) test(`T42 T66 T109 ${mode} surfaces an uncaught exception`, () => {
   const result = probe("process-probe", mode);
