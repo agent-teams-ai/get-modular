@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -487,6 +487,20 @@ test('the real qualification variant replaces only canonicalization and retains 
   ];
   assert.deepEqual(await verifyConstruction(f), expectedWitness(tuples));
 });
+
+test('the controlled canonicalization migration can be reversed to the original construction owner', async t => {
+  const f = await variantFixture(t);
+  const migrated = await verifyConstruction(f);
+  assert.equal(migrated.tuples[0]?.[0], variantId);
+  assert.deepEqual(migrated.tuples.find(tuple => tuple[0] === admission)?.[2], [['scanner', scanner]]);
+
+  // Revert the same disposable workspace to the original root, allowlist and plan.
+  f.compositionPath = compositionPath;
+  f.allowlistPath = allowlistPath;
+  f.buildRoot = buildRoot;
+  f.plan = await ownPlan();
+  assert.deepEqual(await verifyConstruction(f), expectedWitness());
+});
 for (const [name, mutate, reason] of scannerRootMutations) {
   test(`variant root rejects ${name}`, async t => {
     const f = await variantFixture(t);
@@ -536,13 +550,14 @@ for (const name of ['constructor', 'async', 'get']) {
   });
 }
 
-async function compileIdentifierFixture(f: Fixture, emit = false) {
+async function compileIdentifierFixture(f: Fixture, emit = false,
+  options: { outDir?: string; files?: readonly string[] } = {}) {
   await write(f.packageRoot, 'package.json', '{"type":"module"}\n');
   await write(f.packageRoot, 'tsconfig.identifiers.json', JSON.stringify({
     extends: join(packageRoot, 'tsconfig.json'),
-    compilerOptions: { rootDir: '.', noEmit: !emit, outDir: 'built-identifiers' },
+    compilerOptions: { rootDir: '.', noEmit: !emit, outDir: options.outDir ?? 'built-identifiers' },
     files: [compositionPath, allowlistPath,
-      ...(emit ? ['self-composition/own-profile.ts'] : [])],
+      ...(emit ? ['self-composition/own-profile.ts'] : []), ...(options.files ?? [])],
     include: [],
   }));
   const require = createRequire(import.meta.url);
@@ -554,6 +569,105 @@ async function compileIdentifierFixture(f: Fixture, emit = false) {
   assert.equal(build.signal, null);
   assert.equal(build.status, 0, build.stdout + build.stderr);
 }
+
+test('literal module-directory migration updates the real construction witness and rejects a stale import path', async t => {
+  const f = await fixture(t);
+  const oldDirectory = 'src/features/canonicalization/owned-jcs';
+  const newDirectory = 'src/features/canonicalization/owned-jcs-migrated';
+  const oldModule = `${oldDirectory}/factory.js`;
+  const newModule = `${newDirectory}/factory.js`;
+  const profilePath = 'self-composition/own-profile.ts';
+  const originalComposition = await readFile(join(f.packageRoot, compositionPath), 'utf8');
+  const originalAllowlist = await readFile(join(f.packageRoot, allowlistPath), 'utf8');
+  const originalProfile = await readFile(join(f.packageRoot, profilePath), 'utf8');
+  const originalResult = await direct({ declarations: ownDeclarations, profile: ownProfile });
+  const migrationGeneratedPath = 'src/composition/generated/stage1.ts';
+
+  async function executeMigration(name: 'migrated' | 'restored', directory: string) {
+    // Distinct fresh outputs prevent imported ESM namespaces from the preceding
+    // phase from supplying the result after the directory is restored.
+    await rm(join(f.packageRoot, 'src/composition/generated'), { recursive: true, force: true });
+    const seedDirectory = `built-${name}-seed`;
+    await compileIdentifierFixture(f, true, { outDir: seedDirectory,
+      files: ['self-composition/stage0-entry.ts', 'self-composition/emit.ts'] });
+    f.buildRoot = join(f.packageRoot, seedDirectory);
+    const loadSeed = (path: string) => namespace(pathToFileURL(join(f.buildRoot, path)).href);
+    const seed = await loadSeed('self-composition/stage0-entry.js');
+    const inputs = await loadSeed('self-composition/own-profile.js');
+    const inputProfile = inputs.ownProfile; profile(inputProfile);
+    const input = { declarations: declarations(inputs.ownDeclarations), profile: inputProfile };
+    const compile = seed.compileComposition; assert.ok(typeof compile === 'function');
+    const p0: unknown = await compile(input); successfulResult(p0);
+    assert.deepEqual(p0, originalResult, 'directory migration preserves semantic identity');
+    f.plan = p0.plan;
+    assert.deepEqual(await verifyConstruction(f), expectedWitness());
+
+    const emitter = await loadSeed('self-composition/emit.js');
+    const emit = emitter.emitComposition; assert.ok(typeof emit === 'function');
+    const handles = await loadSeed('self-composition/allowlist.js');
+    const w0: unknown = emit(p0, handles.allowlist); assert.ok(typeof w0 === 'string');
+    const importPath = `../../${directory.slice('src/'.length)}/factory.js`;
+    assert.ok(w0.includes(`from "${importPath}"`), 'generated wiring imports the actual moved factory');
+    const absentDirectory = directory === newDirectory ? oldDirectory : newDirectory;
+    assert.equal(w0.includes(`../../${absentDirectory.slice('src/'.length)}/factory.js`), false);
+    await write(f.packageRoot, migrationGeneratedPath, w0);
+    const generatedDirectory = `built-${name}-generated`;
+    await compileIdentifierFixture(f, true, { outDir: generatedDirectory, files: ['src/index.ts'] });
+    const production = await namespace(pathToFileURL(join(f.packageRoot, generatedDirectory, 'src/index.js')).href);
+    const compileGenerated = production.compileComposition;
+    const compileRaw = production.compileCompositionJson;
+    assert.ok(typeof compileGenerated === 'function' && typeof compileRaw === 'function');
+    assert.notEqual(compileGenerated, compile);
+    const p1: unknown = await compileGenerated(input); successfulResult(p1);
+    assert.deepEqual(p1, originalResult, 'generated public entrypoint preserves behavior after migration');
+    const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+    assert.deepEqual(await compileRaw({ declarations: input.declarations.map(encode), profile: encode(input.profile) }),
+      originalResult, 'generated raw entrypoint preserves behavior after migration');
+    assert.equal(emit(p1, handles.allowlist), w0, 'P0/P1 regenerate identical wiring');
+    assert.deepEqual(await verifyConstruction({ ...f, buildRoot: join(f.packageRoot, generatedDirectory),
+      compositionPath: migrationGeneratedPath, plan: p1.plan }), expectedWitness());
+    return w0;
+  }
+
+  // Move the complete feature directory so declaration/factory sibling ownership stays intact.
+  await rename(join(f.packageRoot, oldDirectory), join(f.packageRoot, newDirectory));
+  await assert.rejects(readFile(join(f.packageRoot, `${oldDirectory}/factory.ts`)), { code: 'ENOENT' });
+  await rewrite(f, compositionPath, source => source.replace(
+    '../features/canonicalization/owned-jcs/factory.js',
+    '../features/canonicalization/owned-jcs-migrated/factory.js'));
+  await rewrite(f, allowlistPath, source => source
+    .replaceAll('../src/features/canonicalization/owned-jcs/', '../src/features/canonicalization/owned-jcs-migrated/')
+    .replaceAll('../../features/canonicalization/owned-jcs/', '../../features/canonicalization/owned-jcs-migrated/'));
+  await rewrite(f, profilePath, source => source.replace(
+    '../src/features/canonicalization/owned-jcs/declaration.js',
+    '../src/features/canonicalization/owned-jcs-migrated/declaration.js'));
+
+  const migratedWiring = await executeMigration('migrated', newDirectory);
+
+  // A stale importPath cannot silently keep the old provider identity.
+  await rewrite(f, allowlistPath, source => source.replace(
+    'importPath: "../../features/canonicalization/owned-jcs-migrated/factory.js"',
+    'importPath: "../../features/canonicalization/owned-jcs/factory.js"'));
+  f.buildRoot = join(f.packageRoot, 'built-identifiers');
+  await rm(f.buildRoot, { recursive: true, force: true });
+  await compileIdentifierFixture(f, true);
+  await rejected(f, correspondenceCode,
+    correspondence('importPath', oldModule, 'createOwnedJcs', newModule, 'createOwnedJcs'));
+
+  // Reverse the same directory move and all literal references in the same workspace.
+  await rename(join(f.packageRoot, newDirectory), join(f.packageRoot, oldDirectory));
+  await write(f.packageRoot, compositionPath, originalComposition);
+  await write(f.packageRoot, allowlistPath, originalAllowlist);
+  await write(f.packageRoot, profilePath, originalProfile);
+  await assert.rejects(readFile(join(f.packageRoot, `${newDirectory}/factory.ts`)), { code: 'ENOENT' });
+  for (const path of ['built-identifiers', 'built-migrated-seed', 'built-migrated-generated', 'src/composition/generated']) {
+    await rm(join(f.packageRoot, path), { recursive: true, force: true });
+    await assert.rejects(readFile(join(f.packageRoot, path)), { code: 'ENOENT' });
+  }
+  const restoredWiring = await executeMigration('restored', oldDirectory);
+  assert.equal(restoredWiring, migratedWiring.replaceAll(
+    '../../features/canonicalization/owned-jcs-migrated/', '../../features/canonicalization/owned-jcs/'));
+});
 
 for (const slot of ['eval', 'default']) {
   test(`explicit ${slot} slot compiles and yields independent construction tuples`, async t => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -54,7 +55,7 @@ async function fixture(t) {
     return result.stdout.trim();
   }
   await file('.node-version', `${process.version.slice(1)}\n`);
-  await file('.gitignore', 'packages/core/dist/\npackages/core/src/composition/generated/\n');
+  await file('.gitignore', 'node_modules/\npackages/core/dist/\npackages/core/src/composition/generated/\n');
   await file('packages/core/src/input.ts', 'export const fixture = true;\n');
   await file('packages/core/self-composition/fixture.txt', 'disposable\n');
   await file('packages/core/tests/qualification-support/support/construction-witness.ts', 'export {};\n');
@@ -77,6 +78,22 @@ async function fixture(t) {
   git(['init', '--quiet']);
   git(['add', '.']);
   git(['commit', '--quiet', '-m', 'Disposable pack fixture']);
+  const installed = await realpath(require.resolve('pnpm'));
+  const manifest = JSON.parse(await readFile(installed, 'utf8'));
+  assert.equal(manifest.name, 'pnpm');
+  assert.equal(manifest.version, '11.20.0');
+  const localPackage = join(root, 'node_modules/pnpm');
+  const pnpmHome = join(parent, 'provisioned-pnpm');
+  const globalPackage = join(pnpmHome, 'global/v11/selected/node_modules/pnpm');
+  await cp(dirname(installed), localPackage, { recursive: true, dereference: true });
+  await cp(dirname(installed), globalPackage, { recursive: true, dereference: true });
+  const pnpmPath = await realpath(join(localPackage, manifest.bin.pnpm));
+  const ambientPnpmPath = await realpath(join(globalPackage, manifest.bin.pnpm));
+  await mkdir(join(root, 'node_modules/.bin'));
+  await symlink(pnpmPath, join(root, 'node_modules/.bin/pnpm'));
+  const pnpm = { path: pnpmPath, version: manifest.version,
+    sha256: createHash('sha256').update(await readFile(pnpmPath)).digest('hex') };
+  assert.notEqual(pnpmPath, ambientPnpmPath, 'installed and provisioned packages have distinct physical paths');
   const runner = join(parent, 'run-pack.mjs');
   await writeFile(runner, [
     `import { runPackSubject } from ${JSON.stringify(new URL('../../../../tests/qualification/m3-pack-subject.mjs', import.meta.url).href)};`,
@@ -85,6 +102,7 @@ async function fixture(t) {
   ].join('\n'));
   function run(options) {
     const child = spawnSync(process.execPath, [runner, JSON.stringify(options)], {
+      env: { ...process.env, PNPM_HOME: pnpmHome },
       encoding: 'utf8', timeout: 180000, maxBuffer: 8 * 1024 * 1024,
     });
     assert.equal(child.error, undefined);
@@ -92,7 +110,7 @@ async function fixture(t) {
     return JSON.parse(child.stdout);
   }
   return {
-    root, file, run, git,
+    root, file, run, git, pnpm,
     options: {
       repositoryRoot: root, exactSourceSHA: git(['rev-parse', 'HEAD']),
       nodeExecutable: await realpath(process.execPath), npmCLI,
@@ -127,7 +145,7 @@ test('dirty tracked source prevents the build and pack', async t => {
   if (!f) return;
   await f.file('packages/core/src/input.ts', 'export const changed = true;\n');
   const result = f.run(f.options);
-  assert.equal(result.failure.code, 'pack.dirty-source');
+  assert.equal(result.failure.code, 'pack.dirty-source', JSON.stringify({ failure: result.failure, commands: result.commands }));
   assert.equal(result.packInvocations, 0);
 });
 
@@ -141,13 +159,14 @@ test('existing output remains untouched', async t => {
   assert.equal(await readFile(sentinel, 'utf8'), 'existing bytes');
 });
 
-test('one actual small npm pack is retained but an audit mismatch is never a subject', { timeout: 180000 }, async t => {
+test('one actual small npm pack keeps the installed pnpm identity and rejects audit mismatch', { timeout: 180000 }, async t => {
   const f = await fixture(t);
   if (!f) return;
   const result = f.run(f.options);
   assert.equal(result.status, 'failed');
   assert.equal(result.claim, 'not-claimed');
-  assert.equal(result.packInvocations, 1);
+  assert.deepEqual(result.pnpm, f.pnpm, 'ambient PNPM_HOME cannot select another physical CLI');
+  assert.equal(result.packInvocations, 1, JSON.stringify({ failure: result.failure, pnpm: result.pnpm, commands: result.commands }));
   assert.equal(result.failure.code, 'm1.javascript-closure.invalid');
   assert.equal(result.commands.filter(row => row.args.includes('pack')).length, 1);
   assert.equal(result.archive, undefined);

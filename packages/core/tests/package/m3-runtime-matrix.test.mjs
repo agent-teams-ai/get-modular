@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { join, resolve } from 'node:path';
+import {
+  descriptorBrowserSource, descriptorUnmet, invocationBrowserSource, invocationUnmet,
+  verifyDescriptorRecords, verifyInvocationRecords,
+} from '../qualification-support/m3-chromium-consumer.mjs';
+import { produceDescriptorRuntimeFixtures } from '../qualification-support/support/m3-descriptor-runtime-fixtures.mjs';
+import { produceInvocationRuntimeFixtures } from '../qualification-support/support/m3-invocation-runtime-fixtures.mjs';
+import { assertStage0HandoffPath } from '../qualification-support/support/production-construction.ts';
 import {
   admitElectronSandboxRunner, chromiumSandboxProfile, collectRows, parseArguments, ROWS,
   verifyElectronSandboxHelper,
@@ -220,4 +229,66 @@ test('sandbox helper verification binds physical file, bytes and root setuid met
   assert.throws(() => verifyElectronSandboxHelper(after, dist, {
     ...before, mode: 0o120777,
   }));
+});
+
+test('M3 native applicability retains only the owner-approved non-applicable descriptor cells', () => {
+  const fixtures = [...produceDescriptorRuntimeFixtures()];
+  const foreign = fixtures.filter(row =>
+    ['foreign', 'foreign-null', 'foreign-object'].includes(row.recipe.parameters.mode));
+  assert.equal(foreign.length, 3);
+  assert.match(descriptorBrowserSource, /applicability: 'non-applicable'/u);
+  assert.deepEqual(descriptorUnmet(fixtures, false), []);
+  const workerUnmet = descriptorUnmet(fixtures, true);
+  assert.deepEqual(workerUnmet, foreign.map(row => ({
+    id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
+    code: 'descriptor.foreign-realm-unavailable',
+  })));
+  // Exact non-applicable inventory is accepted; every remaining descriptor is still mandatory.
+  assert.throws(() => verifyDescriptorRecords({ records: [], unmet: workerUnmet }, fixtures, true),
+    /no skipped descriptor observations/u);
+  const falselyApplicable = structuredClone(workerUnmet);
+  falselyApplicable[0].applicability = 'applicable';
+  assert.throws(() => verifyDescriptorRecords({ records: [], unmet: falselyApplicable }, fixtures, true),
+    /exact non-applicable foreign capability IDs/u);
+});
+
+test('M3 native applicability retains only exact Buffer and worker foreign-realm invocation cells', () => {
+  const fixtures = [...produceInvocationRuntimeFixtures()];
+  assert.match(invocationBrowserSource, /applicability: 'non-applicable'/u);
+  assert.deepEqual(invocationUnmet(fixtures, 'main'), []);
+  assert.deepEqual(invocationUnmet(fixtures, 'window'), [{
+    id: 'dense-offset-buffer', capability: 'node-buffer', applicability: 'non-applicable',
+    code: 'invocation.node-buffer-unavailable',
+  }]);
+  const worker = invocationUnmet(fixtures, 'worker');
+  assert.deepEqual(worker, [{
+    id: 'dense-offset-buffer', capability: 'node-buffer', applicability: 'non-applicable',
+    code: 'invocation.node-buffer-unavailable',
+  }, ...[
+    'foreign-null-frozen-wrapper', 'realm-array-cleared', 'realm-shared-both',
+  ].map(id => ({
+    id, capability: 'foreign-realm', applicability: 'non-applicable',
+    code: 'invocation.foreign-realm-unavailable',
+  }))]);
+  // The verifier accepts the exact exclusions but still rejects missing applicable observations.
+  assert.throws(() => verifyInvocationRecords({ records: [], unmet: worker }, fixtures, {}, 'worker'),
+    /no skipped invocation observations/u);
+  const falsePass = structuredClone(worker);
+  falsePass[0].applicability = 'applicable';
+  assert.throws(() => verifyInvocationRecords({ records: [], unmet: falsePass }, fixtures, {}, 'worker'),
+    /exact unmet invocation capability IDs/u);
+});
+
+test('M3 stage0 handoff validates safe relative paths and the exact declared output set before copying', () => {
+  assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/dist-stage0/index.js'));
+  assert.doesNotThrow(() => assertStage0HandoffPath('packages/core/src/composition/generated/stage1.ts'));
+  for (const unsafe of [
+    'packages/core/dist-stage0/../outside',
+    'packages/core/dist-stage0\\outside',
+    'packages/core/dist-stage0/\u0000outside',
+    'packages/core/dist-stage0/\r',
+    'packages/core/dist-stage0/\n',
+  ]) assert.throws(() => assertStage0HandoffPath(unsafe), /stage0 handoff path is safe and relative/u);
+  assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0-invalid/outside'),
+    /stage0 handoff path stays in the declared output set/u);
 });

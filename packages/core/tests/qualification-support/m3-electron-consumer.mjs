@@ -18,6 +18,7 @@ import { produceSemanticRuntimeFixtures } from './support/m3-semantic-runtime-fi
 import { produceDescriptorRuntimeFixtures } from './support/m3-descriptor-runtime-fixtures.mjs';
 import { produceInvocationRuntimeFixtures } from './support/m3-invocation-runtime-fixtures.mjs';
 import { bounded } from './support/m3-cdp.mjs';
+import { prepareM3NativeSupplement, verifyM3NativeSupplementRecords } from './support/m3-object-runtime-fixtures.ts';
 import {
   publicArchiveRoot, routeHandler, verifyRecords, verifySemanticRecords,
   verifyDescriptorRecords, descriptorBrowserSource, descriptorHelperNames,
@@ -73,6 +74,8 @@ import { executeSemanticRuntimeFixtures } from './m3-semantic-runtime-executor.m
 import { executeP500RuntimeFixtures } from './p500-runtime.mjs';
 import { runDescriptors } from './descriptor-browser.mjs';
 import { runInvocations } from './invocation-browser.mjs';
+import { runM3NativeSupplement } from './m3-object-runtime.mjs';
+import { factories } from './m3-object-factories.mjs';
 export async function run(rootURL) {
   const identity = globalThis.electronIdentity;
   const local = {
@@ -98,13 +101,18 @@ export async function run(rootURL) {
   const invocationResponse = await fetch('/dev/invocation-fixtures.json');
   if (!invocationResponse.ok) throw new Error('invocation fixtures unavailable');
   const invocationFixtures = await invocationResponse.json();
+  const objectResponse = await fetch('/dev/m3-object-inputs.json');
+  if (!objectResponse.ok) throw new Error('object fixture authority unavailable');
+  const objectInputs = await objectResponse.json();
   const namespace = await import(root.href);
   const invocations = await runInvocations(namespace, invocationFixtures);
   const records = await executeRuntimeFixtures(namespace, fixtures);
   const semanticRecords = await executeSemanticRuntimeFixtures(namespace, semanticFixtures);
   const p500Records = await executeP500RuntimeFixtures(namespace, p500Fixtures);
   const descriptors = await runDescriptors(namespace);
-  return { ...local, records, semanticRecords, p500Records, descriptors, invocations };
+  const supplement = await runM3NativeSupplement(namespace, factories, objectInputs.authority,
+    objectInputs.orderedManyFixtures, p500Fixtures[0]);
+  return { ...local, records, semanticRecords, p500Records, descriptors, invocations, ...supplement };
 }
 `;
 
@@ -131,6 +139,8 @@ import { executeDescriptorRuntimeFixtures } from './m3-descriptor-runtime-execut
 import { runInNewContext } from 'node:vm';
 import { Buffer } from 'node:buffer';
 import { executeInvocationRuntimeFixtures } from './m3-invocation-runtime-executor.mjs';
+import { runM3NativeSupplement } from './m3-object-runtime.mjs';
+import { factories } from './m3-object-factories.mjs';
 const invocationForeignRealmFactory = runInNewContext(${JSON.stringify(invocationForeignSource)},
   Object.create(null), { contextCodeGeneration: { strings: false, wasm: false } });
 const foreignRealmFactory = runInNewContext(\`(() => ({
@@ -169,6 +179,7 @@ try {
   assert.equal(main.resolvedRoot, config.installedRoot);
   const invocationFixtures = JSON.parse(readFileSync(join(config.uniqueOutputDir, 'invocation-fixtures.json'), 'utf8'));
   const p500Fixtures = JSON.parse(readFileSync(join(config.uniqueOutputDir, 'p500-fixtures.json'), 'utf8'));
+  const objectInputs = JSON.parse(readFileSync(join(config.uniqueOutputDir, 'm3-object-inputs.json'), 'utf8'));
   const namespace = await import('@get-modular/core');
   main.invocations = { records: await executeInvocationRuntimeFixtures(namespace, invocationFixtures,
     { nodeBuffer: Buffer, foreignRealmFactory: invocationForeignRealmFactory }), unmet: [] };
@@ -181,6 +192,8 @@ try {
       { foreignRealmFactory }),
     unmet: [],
   };
+  Object.assign(main, await runM3NativeSupplement(namespace, factories, objectInputs.authority,
+    objectInputs.orderedManyFixtures, p500Fixtures[0]));
   save('main.json', main);
   window = new BrowserWindow({
     show: false,
@@ -379,6 +392,7 @@ export async function runElectronConsumer(rawInput) {
   const fixtures = produceRuntimeFixtures();
   const semanticFixtures = [...produceSemanticRuntimeFixtures()];
   const p500Evidence = await prepareP500Evidence();
+  const objectEvidence = await prepareM3NativeSupplement();
   const descriptorFixtures = [...produceDescriptorRuntimeFixtures()];
   const invocationFixtures = [...produceInvocationRuntimeFixtures()];
   const invocationExpected = await prepareInvocationEvidence(invocationFixtures);
@@ -400,6 +414,14 @@ export async function runElectronConsumer(rawInput) {
   add('/dev/semantic-fixtures.json', json(semanticFixtures), 'application/json');
   add('/dev/p500-fixtures.json', json(p500Evidence.fixtures), 'application/json');
   add('/dev/p500-runtime.mjs', p500RuntimeSource);
+  for (const [name, source] of objectEvidence.modules) {
+    add(`/dev/${name}`, source);
+    await writeFile(join(appDir, name), source, { flag: 'wx' });
+  }
+  const objectInputs = JSON.stringify({ authority: objectEvidence.authority,
+    orderedManyFixtures: objectEvidence.orderedManyFixtures }) + '\n';
+  add('/dev/m3-object-inputs.json', objectInputs, 'application/json');
+  await writeFile(join(out, 'm3-object-inputs.json'), objectInputs, { flag: 'wx' });
   add('/dev/descriptor-fixtures.json', json(descriptorFixtures), 'application/json');
   add('/dev/descriptor-browser.mjs', descriptorBrowserSource);
   add('/dev/invocation-browser.mjs', invocationBrowserSource);
@@ -429,6 +451,9 @@ export async function runElectronConsumer(rawInput) {
     ...invocationHelperNames.map(name => `./support/${name}`),
     './m2-candidate/object-descriptor-cases.mjs',
     ...descriptorHelperNames.map(name => `./support/${name}`),
+    './support/m3-object-runtime.ts', './support/m3-object-runtime-fixtures.ts',
+    './support/object-subject-cases.mjs', './support/object-resource-admission.mjs',
+    './support/object-resource-semantics.mjs', './support/object-resource-coverage-cases.mjs',
     './support/m3-cdp.mjs', './support/m3-runtime-executor.mjs', './support/m3-runtime-materializers.mjs', import.meta.resolve('tar'),
   ].map(path => new URL(path, import.meta.url));
   // TS7's parser is a modular JS API plus a native compiler, so bind both
@@ -458,13 +483,15 @@ export async function runElectronConsumer(rawInput) {
     ({ id, category, expected }) => ['object', 'raw'].map(mode =>
       ({ id, category, mode, result: expected })))), { flag: 'wx' });
   const metadata = {
-    input, status: 'prepared', claim: 'not-claimed', scope: 'ElectronDesktopSmoke/PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/object in main and renderer; excludes all-vectors and runtime conformance', promotion: 'none; not the six-runtime matrix',
+    input, status: 'prepared', claim: 'not-claimed', scope: 'ElectronDesktopSmoke/PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/object in main and renderer; M1 object56 groups + ordered-many pair + four concurrent orders; runtime conformance not claimed', promotion: 'none; not the six-runtime matrix',
     p500FixtureSha256: sha256(json(p500Evidence.fixtures)),
     p500ExpectedSha256: sha256(json(p500Evidence.expected)),
     descriptorFixtureSha256: sha256(json(descriptorFixtures)),
     invocationFixtureSha256: sha256(json(invocationFixtures)),
     invocationExpectedSha256: sha256(json(invocationExpected)),
-    invocationCoverage: 'main62; renderer61; explicit unmet dense-offset-buffer Node Buffer ID',
+    objectAuthoritySha256: objectEvidence.authoritySha256,
+    objectAuthoritySources: objectEvidence.authoritySources,
+    invocationCoverage: 'main62; renderer61; dense-offset-buffer non-applicable in renderer (Node Buffer unavailable)',
     semanticFixtureSha256: sha256(json(semanticFixtures)),
     runtimeRoot, installedRoot, closure, parent: { versions: process.versions, os: platform(), arch: arch() },
     archiveSha256: archive.sha256, integrity: archive.integrity, inventory: archive.inventory, fixtureSha256: sha256(json(fixtures)),
@@ -501,6 +528,8 @@ export async function runElectronConsumer(rawInput) {
     assert.deepEqual(exit, { code: 0, signal: null }, 'Electron execution failed; inspect retained log and failure.json');
     observations = { main: JSON.parse(await readFile(join(out, 'main.json'), 'utf8')), renderer: JSON.parse(await readFile(join(out, 'renderer.json'), 'utf8')) };
     verifyElectronResults(observations, fixtures, config, semanticFixtures, descriptorFixtures, invocationFixtures, invocationExpected, p500Evidence); assert.equal(observations.main.pid, child.pid);
+    for (const realm of [observations.main, observations.renderer])
+      await verifyM3NativeSupplementRecords(realm, objectEvidence, p500Evidence.fixtures[0]);
   } finally {
     try { await stopOwned(child, exited); }
     finally {
@@ -514,7 +543,7 @@ export async function runElectronConsumer(rawInput) {
   assert.equal(after.sha256, archive.sha256); assert.equal(sha256(await readFile(input.absoluteelectronExecutable)), executableHash);
   assert.equal(after.integrity, archive.integrity);
   const result = { status: 'verified', claim: 'not-claimed', scope: metadata.scope, promotion: metadata.promotion, review: 'pending independent review', exactSourceSHA: input.exactSourceSHA, archiveSha256: after.sha256, integrity: after.integrity, expectedElectronVersion: input.expectedElectronVersion, executableHash, teardown: { ownedProcessGroupGone: true, serverClosed: true }, observations };
-  await writeFile(join(out, 'result.pending.json'), json(result), { flag: 'wx' });
+  await writeFile(join(out, 'result.pending.json'), JSON.stringify(result) + '\n', { flag: 'wx' });
   await rename(join(out, 'result.pending.json'), join(out, 'result.json'));
   return result;
 }

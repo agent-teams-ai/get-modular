@@ -76,11 +76,34 @@ cover the build integration. The bounded retained-archive cold/recovered
 construction and independently installed, read-only Linux workspace TEST profiles
 were subsequently qualified in [#273](https://github.com/agent-teams-ai/get-modular/pull/273)
 and [#274](https://github.com/agent-teams-ai/get-modular/pull/274).
-These results preserve their original archive and environment limits: per-stage
-isolation, the complete runtime matrix and migration witness are still open.
+These results preserve their original archive and environment limits.
+[M3 integration #278](https://github.com/agent-teams-ai/get-modular/pull/278)
+implements separate stage0/stage1 source, dependency, cache and output roots,
+with independent frozen offline installs and a verified handoff. Its literal
+directory migration exercises generated wiring, public behavior, stale-path
+rejection and reversal. The collector reuses the existing parent-sealed 272-case
+M2 Node evidence, including nine TypeScript cases and four 1000-declaration
+modes. Native drivers reuse the 56 non-P500 object-subject groups, including
+their full results and ordered individual calls; existing native P500 evidence covers
+the remaining group. The exact ordered-many reversal and all four concurrent
+object/raw start orders are mandatory in every admitted realm. Private
+structural counters execute the existing archived feature functions on both
+the direct and generated subjects. Their module inventories and observations
+are bound to the retained archive and rechecked after collection; these are
+private component observations, not public-entry telemetry.
+The PR retains the current source, archive and run qualification record;
+implementation alone does not establish successful final qualification.
+
+The accepted [runtime applicability decision #281](https://github.com/agent-teams-ai/get-modular/issues/281)
+classifies `dense-offset-buffer` in Chromium Window, Chromium Dedicated Worker
+and Electron Renderer, and foreign-realm descriptor/invocation cases in
+Chromium Dedicated Worker,
+as `non-applicable`, never PASS. Node and Electron main retain both obligations;
+Window and Renderer retain foreign-realm execution. Complete applicable runtime
+evidence remains a separate gate.
 The archive remains `not-claimed`; no `self-composed-qualified`, broad
 conformance or `release-eligible` claim follows from this scoped evidence.
-Full M3 runtime and publication/packed-consumer gates remain separate.
+Full M3 runtime, publication and release-custody gates remain separate.
 
 Standalone `bun run governance:check` performs a fresh build after validating the
 accepted implementation scope against one captured Git index. After the explicit runtime, committed peer and policy gates, `bun run check`

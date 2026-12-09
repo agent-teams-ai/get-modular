@@ -26,7 +26,7 @@ export function expectedP500Plan() {
 
 // This small oracle is deliberately restricted to the ASCII/integer fixture
 // domain. It is not another general RFC8785 implementation.
-function fixtureCanonical(value) {
+export function fixtureCanonical(value) {
   if (Array.isArray(value)) return `[${value.map(fixtureCanonical).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.keys(value).sort()
     .map(key => `${JSON.stringify(key)}:${fixtureCanonical(value[key])}`).join(",")}}`;

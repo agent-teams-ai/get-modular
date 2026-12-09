@@ -17,13 +17,75 @@ export interface GenerationOptions {
   readonly snapshot?: GitIndexSnapshot | undefined;
 }
 
+export interface Stage0HandoffFile {
+  readonly path: string;
+  readonly bytes: number;
+  readonly mode: number;
+  readonly sha256: string;
+}
+
+export interface Stage0Handoff {
+  readonly schemaVersion: 1;
+  readonly inputSha256: string;
+  readonly files: readonly Stage0HandoffFile[];
+  readonly sha256: string;
+}
+
 export interface GeneratedCore {
   readonly verifyInputs: () => Promise<void>;
   readonly generatedReader: GeneratedProductionReader | undefined;
+  readonly inputSha256: string;
+  readonly handoff: Stage0Handoff;
 }
 
 function failure(code: string): Error & { readonly code: string } {
   return Object.assign(new Error(code), { code });
+}
+
+const sha256 = (value: Uint8Array | string): string =>
+  createHash("sha256").update(value).digest("hex");
+
+async function stage0Handoff(inputSha256: string): Promise<Stage0Handoff> {
+  const files: Stage0HandoffFile[] = [];
+  let total = 0;
+  async function visit(path: string): Promise<void> {
+    const absolute = join(repository, path);
+    const info = await lstat(absolute);
+    if (info.isDirectory()) {
+      for (const name of (await readdir(absolute)).sort()) await visit(`${path}/${name}`);
+      return;
+    }
+    if (!info.isFile() || info.isSymbolicLink()) throw failure("build.handoff-unsupported-output");
+    if (!Number.isSafeInteger(info.size) || info.size < 0 || files.length >= 10000
+      || total + info.size > 128 * 1024 * 1024) {
+      throw failure("build.handoff-output-limit");
+    }
+    const bytes = await readFile(absolute);
+    if (bytes.length !== info.size) throw failure("build.handoff-output-changed");
+    total += bytes.length;
+    files.push({
+      path,
+      bytes: bytes.length,
+      mode: info.mode & 0o777,
+      sha256: sha256(bytes),
+    });
+  }
+  await visit("packages/core/dist-stage0");
+  await visit("packages/core/src/composition/generated/stage1.ts");
+  files.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+  if (files.length < 2 || !files.some(file => file.path === "packages/core/src/composition/generated/stage1.ts")) {
+    throw failure("build.handoff-output-incomplete");
+  }
+  const payload = { schemaVersion: 1 as const, inputSha256, files };
+  return Object.freeze({ ...payload, sha256: sha256(JSON.stringify(payload)) });
+}
+
+/** Re-check the exact build-input closure in an independently prepared stage workspace. */
+export async function verifyCoreInputs(expectedSha256: string): Promise<void> {
+  if (!/^[a-f0-9]{64}$/u.test(expectedSha256)
+    || sha256(await inputs(undefined)) !== expectedSha256) {
+    throw failure("build.source-changed");
+  }
 }
 
 export async function cleanProduction(): Promise<void> {
@@ -209,8 +271,11 @@ export async function generateCore({ snapshot }: GenerationOptions = {}): Promis
         throw failure("build.generated-source-changed");
       }
     };
+    const inputSha256 = sha256(before);
     await verifyInputs();
-    return Object.freeze({ verifyInputs, generatedReader });
+    const handoff = await stage0Handoff(inputSha256);
+    await verifyInputs();
+    return Object.freeze({ verifyInputs, generatedReader, inputSha256, handoff });
   } catch (error) {
     return cleanProductionAfterFailure(error);
   }

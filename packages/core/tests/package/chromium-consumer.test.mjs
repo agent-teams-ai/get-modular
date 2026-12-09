@@ -197,7 +197,7 @@ test('descriptor parent rejects omissions, forged applicability and foreign work
     }, fixture));
   }
   const evidence = { records, unmet: foreign.map(row => ({
-    id: row.id, capability: 'foreign-realm',
+    id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
     code: 'descriptor.foreign-realm-unavailable',
   })) };
   verifyDescriptorRecords(evidence, fixtures, true);

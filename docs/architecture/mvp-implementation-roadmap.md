@@ -146,9 +146,11 @@ existing [emitter](../../packages/core/self-composition/emit.ts); the
 cover that integration. Subsequent retained-archive and cold/recovered
 construction diagnostics are recorded in the
 [remaining execution increments](#remaining-m3-execution-increments).
-Per-stage isolation, the precise migration witness and complete runtime proof
-remain open. This implementation authorization grants no conformance or
-promotion: neither `self-composed-qualified` nor `release-eligible` is claimed,
+The current integration implements separate stage roots and the literal
+generated migration/reversal witness; its source/archive/run qualification is
+recorded with the current integration. Complete runtime proof retains its own
+gate. This implementation authorization grants
+no conformance or promotion: neither `self-composed-qualified` nor `release-eligible` is claimed,
 and generated publication awaits its full gate.
 
 For new M2 replay, also read the accepted
@@ -348,7 +350,7 @@ agent, or permission to change a release claim.
 #### Baseline and scope
 
 Re-read the live main, existing PRs and retained evidence before starting.
-The observed main is
+The 2026-12-06 planning baseline was
 [`562088e7`](https://github.com/agent-teams-ai/get-modular/commit/562088e7cd6a743cda1ab46bb906e5ff31cba108);
 the following dated evidence records distinct subjects, not inherited gates:
 
@@ -361,9 +363,9 @@ the following dated evidence records distinct subjects, not inherited gates:
 - [#274](https://github.com/agent-teams-ai/get-modular/pull/274): two independent
   closed Linux workspaces, offline frozen install, read-only package store and
   network-denial controls. [M3 run 47649224269](https://github.com/agent-teams-ai/get-modular/actions/runs/47649224269)
-  passed six jobs, with explicit partial native-runtime coverage. Stage0 and
-  stage1 still share dependency/cache roots within each workspace. The literal
-  migration witness and complete runtime proof remain open.
+  passed six jobs, with explicit partial native-runtime coverage. In that run,
+  stage0 and stage1 shared dependency/cache roots within each workspace; it did
+  not qualify the literal migration witness or complete runtime proof.
 - [#275](https://github.com/agent-teams-ai/get-modular/pull/275): Windows
   failed-open serializer fixed without relaxing the readiness deadline.
   Actual merge main
@@ -401,6 +403,39 @@ the following dated evidence records distinct subjects, not inherited gates:
   not an unqualified local candidate; see the
   [exact consumer evidence](https://github.com/agent-teams-ai/get-modular/pull/270#issuecomment-7463955613).
   Its private TEST Host evidence is useful, not Phase 6 production adoption.
+
+Current A/B/C/E implementation is coordinated in
+[M3 integration #278](https://github.com/agent-teams-ai/get-modular/pull/278):
+
+- A separates stage0/stage1 source, dependency, cache and output roots, with
+  independent frozen offline installs, a verified handoff and recovery checks.
+- B implements the accepted [applicability decision #281](https://github.com/agent-teams-ai/get-modular/issues/281).
+  `dense-offset-buffer` is `non-applicable` only in Chromium Window,
+  Chromium Dedicated Worker and Electron Renderer; foreign-realm descriptor
+  and invocation cells are `non-applicable` only in Chromium Dedicated Worker.
+  These cells are not PASS. Node and Electron main retain Buffer/foreign-realm
+  execution; Window and Renderer retain foreign-realm execution.
+  The native supplement reuses all 56 non-P500 object-subject groups with full
+  ordered individual call results, the exact accepted ordered-many reversal, and the
+  four simultaneous object/raw start orders. Existing native P500 evidence
+  covers the remaining object-subject group. Shared recipes construct their
+  inputs inside each actual realm, preserving aliases and mutation timing.
+- C performs the real directory rename, generates and executes the moved
+  wiring, rejects stale imports, and reverses the move through a fresh build.
+- E reuses the existing parent-sealed 272-case M2 Node execution, including nine
+  TypeScript cases and four 1000-declaration modes. The collector binds its
+  expected plan, anchors and observations to the same source and archive.
+  The same retained direct/generated replay executes existing private
+  structural counter hooks from each actual installed archive. Counter and
+  archive-inventory bytes are sealed in that replay result; collection checks
+  their hashes, source, runtime, archive SHA-256/SRI and accepted counter bounds.
+  Private component observations do not replace public/native evidence.
+
+The PR is the current source/archive/run qualification record; these statements
+describe implemented code, not successful final CI, merge or native conformance.
+Complete applicable runtime evidence and the integrated retained-archive gate
+still require their executed results. D/#266 remains an independent unresolved
+diagnosis; F/G/H retain their separate authority and scope below.
 
 Keep the generated archive `not-claimed` until its respective gates are
 actually met. No second semantic resolver, service locator, lifecycle engine,
@@ -496,12 +531,12 @@ the owning strict project; do not rewrite unrelated legacy entrypoints.
 1. Derive one expected per-realm case inventory from the accepted ADR-0007,
    ADR-0021, resource and carrier rules and existing independent fixtures.
    Compare actual result rows, not just the top-level six job outcomes.
-2. Current #274 native results include 68 descriptor cases in the window,
+2. The retained #274 native results include 68 descriptor cases in the window,
    65 in the dedicated worker (three foreign-realm descriptor cases unmet),
    invocation coverage window 61/worker 58 of 62, and Electron main
-   62/renderer 61 of 62. Node Buffer and foreign-realm requirements need
-   explicit applicability decisions where the actual host lacks that
-   capability. Prove which cells can execute natively. Do not use a polyfill,
+   62/renderer 61 of 62. Decision #281 now supplies the exact non-applicable
+   cells listed in the current integration record above. Execute every
+   applicable cell natively. Do not use a polyfill,
    a mock realm, a structured clone that changes the tested semantics, or a
    skip relabeled as PASS. Where accepted authority does not resolve a
    genuinely impossible cell, record the minimal successor question and
@@ -515,7 +550,7 @@ the owning strict project; do not rewrite unrelated legacy entrypoints.
 4. Add rejecting controls for a missing/duplicate/foreign case ID, truncated
    result, false successful omission, wrong realm/runtime, substituted archive,
    and absent teardown evidence. Report observed failures and remaining
-   applicability decisions; keep the partial label until the complete
+   applicability gaps; keep the partial label until the complete
    applicable inventory is executed.
 
 Focused route: existing `packages/core/tests/package/m3-runtime-matrix.test.mjs`
@@ -524,6 +559,25 @@ existing M3 workflow for actual runtime evidence, not as synthetic Node-only
 proof. E owns the collector integration. Exit: explicit, reviewed
 applicability and real complete results for each admitted native case;
 unresolved mandatory cases stay open. Rollback only the driver patch.
+
+The current closed driver inventory requires the following actual public calls
+per realm. These counts specify completeness; they are not executed results.
+Every call also retains its complete result and applicable local observations.
+
+| Realm | Raw documents | Semantic object/raw | Descriptors | Invocations | P500 | Object supplement | Ordered pair | Concurrent | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium Window | 123 | 1636 | 68 | 61 | 10 | 201 | 4 | 8 | 2111 |
+| Chromium Dedicated Worker | 123 | 1636 | 65 | 58 | 10 | 201 | 4 | 8 | 2105 |
+| Electron main | 123 | 1636 | 68 | 62 | 10 | 201 | 4 | 8 | 2112 |
+| Electron Renderer | 123 | 1636 | 68 | 61 | 10 | 201 | 4 | 8 | 2111 |
+
+The historical 185 raw cases comprise 123 raw documents plus 62 public
+invocation cases. The 82 descriptor test outcomes comprise 68 subject cases
+and 14 fixture/checker substitution controls; those controls are not missing
+native cases. The 56 non-P500 object groups contain 201 ordered individual calls.
+The existing five P500 worlds through both entrypoints cover the remaining
+object-subject group without counting a duplicate native execution. All realm
+differences above are the exact accepted #281 cells.
 
 #### C: literal migration and one construction owner
 
@@ -625,12 +679,21 @@ release authority.
    case inventories, parity and construction records. Re-read actual
    retained output bytes and collector records. Reject swapped source,
    archive, stage, runtime or case identities and missing/failed rows.
-3. Check all seven ADR-0008 acceptance groups, the packed Node and four
+3. Reuse the existing sealed 272-case M2 Node plan and observations for packed
+   consumer evidence, with its nine TypeScript cases and four 1000-declaration
+   modes; do not create a second M1 execution for the M2 archive. Check all
+   seven ADR-0008 acceptance groups, the packed Node and four
    TypeScript/type-scale cases of ADR-0012/0018 and applicable Phase 5
    obligations against executed evidence. Preserve the distinction between
    complete finite construction and runtime conformance. Record every
    unmet mandatory case and its exact owner; do not claim promotion from
    six successful partial diagnostic rows.
+   The retained private counter inventory is 63 worlds per direct/generated
+   subject: 39 graph, nine diagnostic, eight object-resource and seven raw
+   replay worlds. Existing inert hooks in the same packed bytes supply the
+   observations under ADR-0008's qualification-artifact rule. Their complete
+   results and module identities are retained; no instrumented substitute or
+   public API is introduced.
 4. Repeat review and affected tests after each actionable finding; use the
    same PR. Merge only under the live repository rules and authorized
    route after all applicable required gates. Record exact merge SHA/tree
@@ -679,12 +742,11 @@ thresholds, not a reason to drop tests. If qualification tooling exceeds
 the accepted complexity boundary or a budget is breached, return the
 measured cause and smallest correction for the owner's decision.
 
-Start A with the first actual isolated-stage experiment, B with the
-native applicability census and C with the disposable rename witness.
-D investigates #266 independently. Integrate A/C and B once their
-owned focused tests are credible; run the complete existing M3
-qualification on the resulting exact candidate. If B needs an
-unresolved contract decision, finish A/C/E for the admitted construction
+Continue the current A/B/C/E integration through focused review, then the
+complete existing M3 qualification on its exact candidate; do not restart
+the implemented stage separation, accepted applicability decision or generated
+migration/reversal witness. D investigates #266 independently. If further
+native evidence identifies an unresolved contract decision, finish A/C/E for the admitted construction
 scope without labeling partial runtime evidence complete. F, G and H
 do not become prerequisites of that independent construction work.
 No new production API, runtime owner or release gate is authorized

@@ -23,6 +23,7 @@ import { Buffer } from 'node:buffer';
 import { produceInvocationRuntimeFixtures } from './support/m3-invocation-runtime-fixtures.mjs';
 import { executeInvocationRuntimeFixture } from './support/m3-invocation-runtime-executor.mjs';
 import { assertM3NativeController } from './support/m3-node-policy.ts';
+import { prepareM3NativeSupplement, verifyM3NativeSupplementRecords } from './support/m3-object-runtime-fixtures.ts';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = value => `${JSON.stringify(value, null, 2)}\n`;
@@ -228,7 +229,7 @@ export async function runDescriptors(namespace, worker = false) {
         records.push(await executeDescriptorRuntimeFixture(namespace, fixture));
     }
     return { records, unmet: foreign.map(row => ({
-      id: row.id, capability: 'foreign-realm',
+      id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
       code: 'descriptor.foreign-realm-unavailable',
     })) };
   }
@@ -267,6 +268,16 @@ export async function runDescriptors(namespace, worker = false) {
 }
 `;
 
+export function descriptorUnmet(fixtures, worker = false) {
+  const foreign = fixtures.filter(row =>
+    ['foreign', 'foreign-null', 'foreign-object'].includes(row.recipe.parameters.mode));
+  assert.equal(foreign.length, 3, 'three foreign descriptors');
+  return worker ? foreign.map(row => ({
+    id: row.id, capability: 'foreign-realm', applicability: 'non-applicable',
+    code: 'descriptor.foreign-realm-unavailable',
+  })) : [];
+}
+
 export function verifyDescriptorRecords(evidence, fixtures, worker = false) {
   assert.ok(Array.isArray(fixtures));
   assert.equal(fixtures.length, 68, 'complete descriptor inventory');
@@ -287,10 +298,8 @@ export function verifyDescriptorRecords(evidence, fixtures, worker = false) {
     }, 'descriptor applicability');
   }
   keys(evidence, ['records', 'unmet']);
-  assert.deepEqual(evidence.unmet, worker ? foreign.map(row => ({
-    id: row.id, capability: 'foreign-realm',
-    code: 'descriptor.foreign-realm-unavailable',
-  })) : [], 'exact unmet foreign capability IDs');
+  assert.deepEqual(evidence.unmet, descriptorUnmet(fixtures, worker),
+    'exact non-applicable foreign capability IDs and reasons');
   const applicable = fixtures.filter(row => !worker || !foreign.includes(row));
   assert.ok(Array.isArray(evidence.records));
   assert.equal(evidence.records.length, worker ? 65 : 68, 'no skipped descriptor observations');
@@ -370,13 +379,16 @@ export const invocationForeignSource = `((id) => {
 const invocationForeignIds = Object.freeze([
   'foreign-null-frozen-wrapper', 'realm-array-cleared', 'realm-shared-both',
 ]);
-function invocationUnmet(fixtures, realm) {
+export function invocationUnmet(fixtures, realm) {
   assert.ok(['main', 'window', 'worker'].includes(realm), 'invocation realm');
   return fixtures.flatMap(({ id }) => {
     const capability = realm === 'worker' && invocationForeignIds.includes(id)
       ? 'foreign-realm'
       : realm !== 'main' && id === 'dense-offset-buffer' ? 'node-buffer' : null;
-    return capability ? [{ id, capability, code: `invocation.${capability}-unavailable` }] : [];
+    return capability ? [{
+      id, capability, applicability: 'non-applicable',
+      code: `invocation.${capability}-unavailable`,
+    }] : [];
   });
 }
 
@@ -480,7 +492,7 @@ export async function runInvocations(namespace, fixtures, worker = false) {
     for (const fixture of fixtures) {
       const capability = worker && fixture.applicability.foreignRealm === 'required'
         ? 'foreign-realm' : fixture.id === 'dense-offset-buffer' ? 'node-buffer' : null;
-      if (capability) unmet.push({ id: fixture.id, capability,
+      if (capability) unmet.push({ id: fixture.id, capability, applicability: 'non-applicable',
         code: 'invocation.' + capability + '-unavailable' });
       else records.push(await executeInvocationRuntimeFixture(namespace, fixture,
         worker ? {} : { foreignRealmFactory }));
@@ -523,6 +535,8 @@ import { executeSemanticRuntimeFixtures } from './m3-semantic-runtime-executor.m
 import { executeP500RuntimeFixtures } from './p500-runtime.mjs';
 import { runDescriptors } from './descriptor-browser.mjs';
 import { runInvocations } from './invocation-browser.mjs';
+import { runM3NativeSupplement } from './m3-object-runtime.mjs';
+import { factories } from './m3-object-factories.mjs';
 export async function run(rootURL, realm) {
   if (!isSecureContext || !crossOriginIsolated ||
       typeof SharedArrayBuffer !== 'function' || !crypto.subtle) {
@@ -546,15 +560,20 @@ export async function run(rootURL, realm) {
   const invocationResponse = await fetch('/dev/invocation-fixtures.json');
   if (!invocationResponse.ok) throw new Error('invocation fixtures unavailable');
   const invocationFixtures = await invocationResponse.json();
+  const objectResponse = await fetch('/dev/m3-object-inputs.json');
+  if (!objectResponse.ok) throw new Error('object fixture authority unavailable');
+  const objectInputs = await objectResponse.json();
   const namespace = await import(root.href);
   const invocations = await runInvocations(namespace, invocationFixtures, realm === 'dedicated-module-worker');
   const records = await executeRuntimeFixtures(namespace, fixtures);
   const semanticRecords = await executeSemanticRuntimeFixtures(namespace, semanticFixtures);
   const p500Records = await executeP500RuntimeFixtures(namespace, p500Fixtures);
   const descriptors = await runDescriptors(namespace, realm === 'dedicated-module-worker');
+  const supplement = await runM3NativeSupplement(namespace, factories, objectInputs.authority,
+    objectInputs.orderedManyFixtures, p500Fixtures[0]);
   return { realm, secureContext: isSecureContext, crossOriginIsolated,
     sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
-    userAgent: navigator.userAgent, records, semanticRecords, p500Records, descriptors, invocations };
+    userAgent: navigator.userAgent, records, semanticRecords, p500Records, descriptors, invocations, ...supplement };
 }
 `;
 const workerSource = `
@@ -600,6 +619,7 @@ export async function runChromiumConsumer(rawInput) {
   const fixtures = produceRuntimeFixtures();
   const semanticFixtures = [...produceSemanticRuntimeFixtures()];
   const p500Evidence = await prepareP500Evidence();
+  const objectEvidence = await prepareM3NativeSupplement();
   const descriptorFixtures = [...produceDescriptorRuntimeFixtures()];
   const invocationFixtures = [...produceInvocationRuntimeFixtures()];
   const invocationExpected = await prepareInvocationEvidence(invocationFixtures);
@@ -620,6 +640,9 @@ export async function runChromiumConsumer(rawInput) {
     add('/dev/semantic-fixtures.json', json(semanticFixtures), 'application/json');
     add('/dev/p500-fixtures.json', json(p500Evidence.fixtures), 'application/json');
     add('/dev/p500-runtime.mjs', p500RuntimeSource);
+    for (const [name, source] of objectEvidence.modules) add(`/dev/${name}`, source);
+    add('/dev/m3-object-inputs.json', json({ authority: objectEvidence.authority,
+      orderedManyFixtures: objectEvidence.orderedManyFixtures }), 'application/json');
     add('/dev/descriptor-fixtures.json', json(descriptorFixtures), 'application/json');
     add('/dev/descriptor-browser.mjs', descriptorBrowserSource);
     add('/dev/invocation-browser.mjs', invocationBrowserSource);
@@ -633,6 +656,8 @@ export async function runChromiumConsumer(rawInput) {
     for (const name of ['m3-runtime-materializers.mjs', 'm3-runtime-executor.mjs', 'm3-semantic-runtime-executor.mjs', ...descriptorHelperNames, ...invocationHelperNames]) {
       add(`/dev/${name}`, await readFile(new URL(`./support/${name}`, import.meta.url)));
     }
+    await writeFile(join(out, 'm3-object-inputs.json'), JSON.stringify({ authority: objectEvidence.authority,
+      orderedManyFixtures: objectEvidence.orderedManyFixtures }) + '\n', { flag: 'wx' });
     await writeFile(join(out, 'invocation-fixtures.json'), json(invocationFixtures), { flag: 'wx' });
     await writeFile(join(out, 'invocation-expected.json'), json(invocationExpected), { flag: 'wx' });
     await writeFile(join(out, 'semantic-fixtures.json'), json(semanticFixtures), { flag: 'wx' });
@@ -664,13 +689,16 @@ export async function runChromiumConsumer(rawInput) {
       new URL('./support/m3-descriptor-runtime-fixtures.mjs', import.meta.url),
       new URL('./support/m3-invocation-runtime-fixtures.mjs', import.meta.url),
       new URL('./m2-candidate/object-descriptor-cases.mjs', import.meta.url),
+      ...['m3-object-runtime.ts', 'm3-object-runtime-fixtures.ts', 'object-subject-cases.mjs',
+        'object-resource-admission.mjs', 'object-resource-semantics.mjs',
+        'object-resource-coverage-cases.mjs'].map(name => new URL(`./support/${name}`, import.meta.url)),
     ];
     const runnerIdentity = [];
     for (const url of runnerFiles) {
       runnerIdentity.push({ url: url.href, sha256: sha256(await readFile(url)) });
     }
     const metadata = {
-      input, status: 'prepared', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 unmet foreign-realm IDs); excludes all-vectors and runtime conformance',
+      input, status: 'prepared', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 explicitly non-applicable foreign-realm IDs); M1 object56 groups + ordered-many pair + four concurrent orders; runtime conformance not claimed',
       review: 'pending independent review', purpose: 'diagnostic',
       promotion: 'none; not the six-runtime matrix',
       node: process.version, os: platform(), arch: arch(), publicRoot,
@@ -682,7 +710,9 @@ export async function runChromiumConsumer(rawInput) {
       descriptorFixtureSha256: sha256(json(descriptorFixtures)),
       invocationFixtureSha256: sha256(json(invocationFixtures)),
       invocationExpectedSha256: sha256(json(invocationExpected)),
-      invocationCoverage: 'window61; worker58; explicit unmet Node Buffer and worker foreign-realm IDs',
+      objectAuthoritySha256: objectEvidence.authoritySha256,
+      objectAuthoritySources: objectEvidence.authoritySources,
+      invocationCoverage: 'window61; worker58; Node Buffer non-applicable in browser realms; foreign-realm non-applicable in worker',
       runnerIdentity,
       routes: [...routes].map(([path, row]) => ({ path, sha256: sha256(row.bytes) })),
     };
@@ -752,12 +782,13 @@ export async function runChromiumConsumer(rawInput) {
     };
     const rootURL = JSON.stringify(`${origin}${publicRoot}`);
     const windowResult = await evaluate(`import('/dev/realm.mjs').then(m => m.run(${rootURL}, 'window'))`);
-    await writeFile(join(out, 'window.json'), json(windowResult), { flag: 'wx' });
+    await writeFile(join(out, 'window.json'), JSON.stringify(windowResult) + '\n', { flag: 'wx' });
     verifyRecords(windowResult.records, fixtures);
     verifySemanticRecords(windowResult.semanticRecords, semanticFixtures);
     verifyP500Records(windowResult.p500Records, p500Evidence);
     verifyDescriptorRecords(windowResult.descriptors, descriptorFixtures);
     verifyInvocationRecords(windowResult.invocations, invocationFixtures, invocationExpected, 'window');
+    await verifyM3NativeSupplementRecords(windowResult, objectEvidence, p500Evidence.fixtures[0]);
     const workerResult = await evaluate(`new Promise((resolve, reject) => {
       const worker = new Worker('/dev/worker.mjs', { type: 'module' });
       const timer = setTimeout(() => { worker.terminate(); reject(new Error('worker timeout')); }, 110000);
@@ -767,12 +798,13 @@ export async function runChromiumConsumer(rawInput) {
       worker.onmessageerror = () => { finish(); reject(new Error('worker transport')); };
       worker.postMessage({ rootURL: ${rootURL} });
     })`);
-    await writeFile(join(out, 'worker.json'), json(workerResult), { flag: 'wx' });
+    await writeFile(join(out, 'worker.json'), JSON.stringify(workerResult) + '\n', { flag: 'wx' });
     verifyRecords(workerResult.records, fixtures);
     verifySemanticRecords(workerResult.semanticRecords, semanticFixtures);
     verifyP500Records(workerResult.p500Records, p500Evidence);
     verifyDescriptorRecords(workerResult.descriptors, descriptorFixtures, true);
     verifyInvocationRecords(workerResult.invocations, invocationFixtures, invocationExpected, 'worker');
+    await verifyM3NativeSupplementRecords(workerResult, objectEvidence, p500Evidence.fixtures[0]);
     observations = { version, window: windowResult, worker: workerResult };
     for (const [name, realm] of [['window', 'window'], ['worker', 'dedicated-module-worker']]) {
       assert.equal(observations[name].realm, realm);
@@ -796,10 +828,10 @@ export async function runChromiumConsumer(rawInput) {
   const after = await archiveIdentity(input);
   assert.equal(after.sha256, archive.sha256, 'unchanged archive after teardown');
   await rm(profile, { recursive: true, force: true });
-  const result = { status: 'verified', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 unmet foreign-realm IDs); excludes all-vectors and runtime conformance',
+  const result = { status: 'verified', claim: 'not-claimed', scope: 'PARTIAL raw123 + semantic818/object+raw + P500 five/object+raw (10 calls per realm) + descriptor68/window and descriptor65/worker (3 explicitly non-applicable foreign-realm IDs); M1 object56 groups + ordered-many pair + four concurrent orders; runtime conformance not claimed',
     review: 'pending independent review', promotion: 'none', exactSourceSHA: input.exactSourceSHA,
     archiveSha256: after.sha256, integrity: after.integrity, os: platform(), arch: arch(), observations };
-  await writeFile(join(out, 'result.pending.json'), json(result), { flag: 'wx' });
+  await writeFile(join(out, 'result.pending.json'), JSON.stringify(result) + '\n', { flag: 'wx' });
   await rename(join(out, 'result.pending.json'), join(out, 'result.json'));
   return result;
 }

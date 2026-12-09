@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readBytes, readJson, readJournal, retainedLimits } from "./support/m1-retained-observations.mjs";
+import { verifyM3RuntimeObservations } from "./support/m3-runtime-observations.mjs";
 import {
   ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_GROUPS, RETAINED_M1_SCOPE,
   physicalOutputDestination, validateInput,
@@ -24,6 +26,138 @@ interface ArchiveJoinExpected {
 
 const digest = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const json = (value: unknown): string => `${JSON.stringify(value)}\n`;
+const M3_TYPE_CASE_IDS = [
+  "typescript/typescript/diagnostic-contract",
+  "typescript/typescript/jsdoc-checkjs",
+  "typescript/typescript/NodeNext/mts",
+  "typescript/typescript/Node16/mts",
+  "typescript/typescript/NodeNext/cts",
+  "typescript/typescript/Bundler/mts",
+  "typescript/typescript/Node16/cts",
+  "typescript/typescript/Node10/mts",
+  "typescript/typescript/Classic/mts",
+] as const;
+const M3_TYPE_SCALE_CASE_IDS = [
+  "typescript/typescript/NodeNext/mts",
+  "typescript/typescript/Node16/mts",
+  "typescript/typescript/NodeNext/cts",
+  "typescript/typescript/Bundler/mts",
+] as const;
+
+export function assertM3TypeConsumerCaseInventory(value: readonly unknown[]) {
+  const rows = value.map(record);
+  const typeCases = rows.filter(row => row.kind === "typescript");
+  const ids = typeCases.map(row => row.id);
+  assert.deepEqual(ids, M3_TYPE_CASE_IDS, "complete ADR-0012/0018 packed TypeScript case inventory");
+  const byId = new Map<string, Record<string, unknown>>(typeCases.map(row => [String(row.id), row] as const));
+  for (const id of ["typescript/typescript/diagnostic-contract", "typescript/typescript/jsdoc-checkjs"]) {
+    assert.deepEqual(record(byId.get(id)?.expected), { status: 0, diagnosticCodes: [] },
+      "supported TypeScript contract consumer must compile");
+  }
+  for (const id of M3_TYPE_SCALE_CASE_IDS) {
+    const row = byId.get(id);
+    assert.ok(row);
+    assert.match(String(row.title), /1000 literal declarations/u,
+      "four accepted modes include the 1000-declaration type-scale fixture");
+    assert.deepEqual(record(row.expected), { status: 0, diagnosticCodes: [] },
+      "supported TypeScript mode must compile");
+  }
+  assert.deepEqual(record(byId.get("typescript/typescript/Node16/cts")?.expected),
+    { status: "nonzero", diagnosticCodes: ["TS1479"] });
+  assert.deepEqual(record(byId.get("typescript/typescript/Node10/mts")?.expected),
+    { status: "nonzero", diagnosticCodes: ["TS5108"] });
+  assert.deepEqual(record(byId.get("typescript/typescript/Classic/mts")?.expected),
+    { status: "nonzero", diagnosticCodes: ["TS5108"] });
+  return Object.freeze({ caseIds: [...ids], typeScaleCaseIds: [...M3_TYPE_SCALE_CASE_IDS] });
+}
+
+interface RetainedNodeConsumersOptions {
+  readonly captureDirectory: string;
+  readonly executionDirectory: string;
+  readonly summarySha256: string;
+  readonly sourceCommit: string;
+  readonly runnerCommit: string;
+  readonly archiveIdentity: ArchiveIdentity;
+  readonly archiveInventory: readonly unknown[];
+  readonly toolchainEvidencePath: string;
+}
+
+/**
+ * Reinterpret the existing M2 Node row's parent-sealed observations after transport.
+ * The caller authenticates summarySha256 through the runtime row and supplies the
+ * pack-subject inventory already bound by the retained construction join. This
+ * preserves the original cooperative capture boundary; it establishes no custody.
+ */
+export async function verifyRetainedNodeConsumers(options: RetainedNodeConsumersOptions) {
+  const capture = options.captureDirectory, execution = options.executionDirectory;
+  assert.equal(options.runnerCommit, options.sourceCommit, "exact dispatch runner");
+  const summaryBytes = await readBytes(join(capture, "summary.json"), retainedLimits.jsonBytes);
+  assert.equal(digest(summaryBytes), options.summarySha256, "retained Node summary row binding");
+  const summary = record(JSON.parse(summaryBytes.toString("utf8")));
+  assert.deepEqual(summaryBytes, Buffer.from(json(summary)), "canonical retained Node summary");
+  assert.equal(summary.status, "not-claimed");
+  assert.equal(summary.scope, "partial-Node272-only");
+  assert.equal(summary.capture, "cooperative-parent-owned");
+  assert.equal(summary.runtimeCaseId, "node-24-linux");
+  assert.equal(summary.sourceCommit, options.sourceCommit, "retained Node source binding");
+  assert.equal(summary.outcome, "verified", "retained Node execution must complete");
+  const verified = record(summary.verified);
+  assert.equal(verified.status, "not-claimed");
+  assert.equal(verified.scope, "reviewed-archive-runtime-diagnostics");
+  assert.equal(verified.runtimeCaseId, summary.runtimeCaseId);
+  assert.equal(verified.sourceCommit, options.sourceCommit);
+  assert.equal(verified.trustedCommit, options.runnerCommit);
+  assert.deepEqual(verified.archiveIdentity, options.archiveIdentity, "retained Node archive binding");
+  const sealSha256 = verified.sealSha256, observationsSha256 = verified.observationsSha256;
+  assert.ok(typeof sealSha256 === "string" && typeof observationsSha256 === "string");
+  for (const hash of [sealSha256, observationsSha256]) assert.match(hash, /^[a-f0-9]{64}$/u);
+
+  const expectedBytes = await readBytes(join(capture, "expected.json"), retainedLimits.jsonBytes);
+  assert.equal(digest(expectedBytes), sealSha256, "captured expected plan matches outside seal");
+  const expected = record(JSON.parse(expectedBytes.toString("utf8")));
+  assert.deepEqual(expectedBytes, Buffer.from(json(expected)), "canonical captured expected plan");
+  assert.deepEqual(await readBytes(join(execution, "seal.json"), retainedLimits.jsonBytes), expectedBytes,
+    "execution seal matches parent-retained expected plan");
+  assert.deepEqual(await readJson(join(capture, "seal-anchor.json")), {
+    sealSha256, outputDirectory: expected.outputDirectory,
+  });
+  assert.deepEqual(await readJson(join(capture, "observations-anchor.json")), {
+    sealSha256, observationsSha256, outputDirectory: expected.outputDirectory,
+  });
+  assert.equal(expected.formatVersion, 2);
+  assert.equal(expected.javascriptProfile, "m2-generated");
+  assert.equal(expected.runtimeCaseId, summary.runtimeCaseId);
+  assert.equal(expected.sourceCommit, options.sourceCommit);
+  assert.equal(record(expected.trustedRunner).commit, options.runnerCommit);
+  assert.deepEqual(record(expected.archive).identity, options.archiveIdentity);
+  assert.deepEqual(expected.inventory, options.archiveInventory, "same source-bound packed member inventory");
+  assert.deepEqual(expected.platform, verified.platform);
+  assert.equal(record(expected.platform).platform, "linux");
+  assert.deepEqual(expected.toolchain, await readJson(options.toolchainEvidencePath),
+    "retained Node toolchain matches the selected row tools");
+
+  const plan = record(expected.plan);
+  assert.ok(Array.isArray(plan.cases));
+  const cases = plan.cases.map(record);
+  assert.equal(cases.length, 272, "complete current packed M2 inventory");
+  assert.equal(new Set(cases.map(row => row.id)).size, 272);
+  const typeInventory = assertM3TypeConsumerCaseInventory(cases);
+  const interpreted = verifyM3RuntimeObservations({
+    expectedPlan: { cases }, events: await readJournal(join(execution, "observations")),
+    anchor: sealSha256, observationsSha256, contextId: expected.contextId,
+    archive: expected.archive, inventory: expected.inventory,
+  });
+  assert.deepEqual(verified.completed, interpreted.completed);
+  return {
+    status: "verified", scope: "sealed-m3-node-and-typescript-consumers", claim: "not-claimed",
+    capture: "cooperative-parent-owned", runtimeCaseId: summary.runtimeCaseId,
+    sourceCommit: options.sourceCommit, runnerCommit: options.runnerCommit,
+    archiveIdentity: options.archiveIdentity, sealSha256, observationsSha256,
+    caseCount: cases.length, completed: interpreted.completed,
+    typeScriptCaseIds: typeInventory.caseIds, typeScaleCaseIds: typeInventory.typeScaleCaseIds,
+  };
+}
+
 function record(value: unknown): Record<string, unknown> {
   assert.ok(typeof value === "object" && value !== null && !Array.isArray(value));
   return value as Record<string, unknown>;
@@ -72,15 +206,85 @@ export function verifyRetainedArchiveJoin(
   for (const [index, subject] of result.subjects.entries()) {
     const observed = record(subject);
     assert.deepEqual(Object.keys(observed).sort(),
-      ["assembly", "sha256", "m1Groups", "m2Calls", "concurrentCalls"].sort(), "closed retained subject");
+      ["assembly", "sha256", "m1Groups", "m2Calls", "concurrentCalls", "archiveRecordSha256", "structuralCounters"].sort(), "closed retained subject");
     const admitted = input.archives[index];
     assert.equal(observed.assembly, admitted.assembly, "retained subject order");
     assert.equal(observed.sha256, admitted.sha256, "retained subject bytes");
     assert.equal(observed.m2Calls, 1903);
     assert.equal(observed.concurrentCalls, 8);
     assert.equal(observed.m1Groups, RETAINED_M1_GROUPS, "complete authored M1 group inventory");
+    assert.equal(typeof observed.archiveRecordSha256, "string");
+    assert.match(observed.archiveRecordSha256 as string, /^[a-f0-9]{64}$/u);
+    const counters = record(observed.structuralCounters);
+    assert.deepEqual(Object.keys(counters).sort(), ["path", "sha256"]);
+    assert.equal(counters.path, `${admitted.assembly}/structural-counters.json`);
+    assert.equal(typeof counters.sha256, "string");
+    assert.match(counters.sha256 as string, /^[a-f0-9]{64}$/u);
   }
   return result;
+}
+
+/** Recheck private counter observations after the caller binds the parity input/result. */
+export async function verifyRetainedStructuralCounters(
+  directory: string, inputBytes: Buffer, result: Record<string, unknown>,
+  runtime: { readonly nodeVersion: string; readonly platform: string; readonly arch: string },
+  generatedArchivePath: string,
+) {
+  const { verifyM3StructuralCounters } = await import("./m3-structural-counters.ts");
+  const input = validateInput(JSON.parse(inputBytes.toString("utf8")));
+  assert.ok(Array.isArray(result.subjects) && result.subjects.length === 2);
+  // The workflow uploads the generated archive once, separately from diagnostics.
+  const generatedBytes = await readBytes(generatedArchivePath, 16 * 1024 * 1024);
+  assert.equal(digest(generatedBytes), input.archives[1].sha256, "downloaded generated counter archive SHA256 binding");
+  assert.equal(`sha512-${createHash("sha512").update(generatedBytes).digest("base64")}`,
+    input.archives[1].integrity, "downloaded generated counter archive integrity binding");
+  const verified = [];
+  for (const [index, value] of result.subjects.entries()) {
+    const subject = record(value), admitted = input.archives[index];
+    assert.ok(admitted.assembly === "direct" || admitted.assembly === "generated");
+    assert.equal(subject.assembly, admitted.assembly);
+    const directoryForSubject = join(directory, admitted.assembly);
+    const archiveBytes = admitted.assembly === "generated" ? generatedBytes
+      : await readBytes(join(directoryForSubject, "archive.tgz"), 16 * 1024 * 1024);
+    assert.equal(digest(archiveBytes), admitted.sha256, "counter archive SHA256 binding");
+    assert.equal(`sha512-${createHash("sha512").update(archiveBytes).digest("base64")}`,
+      admitted.integrity, "counter archive integrity binding");
+    const archiveRecordBytes = await readBytes(join(directoryForSubject, "archive.json"), 1024 * 1024);
+    assert.equal(digest(archiveRecordBytes), subject.archiveRecordSha256, "counter archive inventory binding");
+    const archive = record(JSON.parse(archiveRecordBytes.toString("utf8")));
+    assert.deepEqual(archiveRecordBytes, Buffer.from(json(archive)), "canonical counter archive record");
+    for (const field of ["assembly", "sourceCommit", "sha256", "integrity"])
+      assert.equal(archive[field], admitted[field], `counter archive ${field} binding`);
+    assert.ok(Array.isArray(archive.inventory));
+    const inventory = archive.inventory.map((entry: unknown) => {
+      const row = record(entry);
+      assert.deepEqual(Object.keys(row).sort(), ["path", "size", "mode", "sha256"].sort());
+      assert.equal(typeof row.path, "string");
+      assert.equal(typeof row.size, "number");
+      assert.equal(typeof row.mode, "number");
+      assert.equal(typeof row.sha256, "string");
+      return { path: row.path as string, size: row.size as number,
+        mode: row.mode as number, sha256: row.sha256 as string };
+    });
+    const binding = record(subject.structuralCounters);
+    assert.equal(binding.path, `${admitted.assembly}/structural-counters.json`);
+    // The closed counter inventory retains full callback paths (~1.31 MiB).
+    const counterBytes = await readBytes(join(directoryForSubject, "structural-counters.json"), 2 * 1024 * 1024);
+    assert.equal(digest(counterBytes), binding.sha256, "retained structural counter binding");
+    const counters: unknown = JSON.parse(counterBytes.toString("utf8"));
+    assert.deepEqual(counterBytes, Buffer.from(json(counters)), "canonical retained structural counters");
+    await verifyM3StructuralCounters(counters, {
+      assembly: admitted.assembly,
+      archiveIdentity: { sha256: admitted.sha256, integrity: admitted.integrity },
+      archiveInventory: inventory, sourceCommit: admitted.sourceCommit,
+      runnerCommit: input.trustedRunner.sourceCommit, runtime,
+    });
+    verified.push({ assembly: admitted.assembly, status: "verified",
+      scope: "private-component-structural-counters", claim: "not-claimed",
+      archiveSha256: admitted.sha256, archiveRecordSha256: subject.archiveRecordSha256,
+      structuralCountersSha256: binding.sha256 });
+  }
+  return verified;
 }
 
 interface RetainedArchiveOptions {

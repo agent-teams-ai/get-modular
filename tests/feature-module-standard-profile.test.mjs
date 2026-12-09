@@ -200,7 +200,7 @@ function versionAdmissionInput() {
 test("runtime policy test roster retains every reviewed test entry", () => {
   const entries = ["tests/tooling-node-policy.test.ts", "tests/npm-release.test.ts",
     "tests/repository-runtime.test.ts", "tests/runtime-projection-custody.test.ts",
-    "tests/m3-runtime-collection.test.ts", "tests/release-candidate.test.ts"];
+    "tests/m3-runtime-collection.test.ts", "tests/m3-structural-counters.test.ts", "tests/release-candidate.test.ts"];
   const replay = " && node architecture/tooling/release-candidate/run.ts check-pr";
   assert.equal(packageJson.scripts["runtime:policy:test"], `node --test ${entries.join(" ")}${replay}`);
   assert.doesNotThrow(() => validate());

@@ -496,6 +496,8 @@ export async function runRetainedParity(rawInput) {
   const orderedBytes = await boundedRead(input.orderedManyPath, 1024 * 1024);
   const prepared = await prepareCases(orderedBytes);
   const { readPackageArchive } = await import('./support/package-archive.mjs');
+  const { observeM3StructuralCounters, verifyM3StructuralCounters } =
+    await import('./m3-structural-counters.ts');
   const archives = [];
   for (const subject of input.archives) {
     const bytes = await boundedRead(subject.path, 16 * 1024 * 1024);
@@ -523,7 +525,8 @@ export async function runRetainedParity(rawInput) {
       const out = join(input.outputDir, subject.assembly), consumer = join(out, 'consumer');
       await mkdir(out); await mkdir(consumer); await mkdir(join(out, 'records'));
       await exclusive(join(out, 'archive.tgz'), bytes);
-      await exclusive(join(out, 'archive.json'), { ...subject, inventory: archive.inventory, manifest });
+      const archiveRecord = encode({ ...subject, inventory: archive.inventory, manifest });
+      await exclusive(join(out, 'archive.json'), archiveRecord);
       await exclusive(join(out, 'ordered-many.json'), orderedBytes);
       for (const directory of ['home', 'tmp', 'cache']) await mkdir(join(consumer, directory));
       for (const file of ['empty.npmrc', 'empty-global.npmrc']) await exclusive(join(consumer, file), Buffer.alloc(0));
@@ -545,11 +548,28 @@ export async function runRetainedParity(rawInput) {
       assert.equal(events[0].resolved, join(installed, target), 'installed public root resolution');
       await exclusive(join(out, 'events.json'), events);
       await verifyOutcomes(join(out, 'records'), events, prepared.cases);
+      const counterSubject = {
+        assembly: subject.assembly,
+        archiveIdentity: { sha256: subject.sha256, integrity: subject.integrity },
+        archiveInventory: archive.inventory,
+        sourceCommit: subject.sourceCommit, runnerCommit: source.sourceCommit,
+      };
+      assert.equal(await realpath(process.execPath), tools.node.physicalPath,
+        'private counter execution uses the bound Node executable');
+      const counters = await observeM3StructuralCounters({ ...counterSubject,
+        archivePath: join(out, 'archive.tgz'), packageRoot: installed });
+      const counterBytes = encode(counters);
+      await exclusive(join(out, 'structural-counters.json'), counterBytes);
+      await verifyM3StructuralCounters(counters, { ...counterSubject,
+        runtime: { nodeVersion: process.version, platform: process.platform, arch: process.arch } });
       await installedIdentity(installed, archive);
       assert.deepEqual(await boundedRead(subject.path, 16 * 1024 * 1024), bytes);
       assert.deepEqual(await boundedRead(join(out, 'archive.tgz'), 16 * 1024 * 1024), bytes);
       subjects.push({ assembly: subject.assembly, sha256: subject.sha256,
-        m1Groups: prepared.m1Groups, m2Calls: prepared.m2Calls, concurrentCalls: 8 });
+        m1Groups: prepared.m1Groups, m2Calls: prepared.m2Calls, concurrentCalls: 8,
+        archiveRecordSha256: hash(archiveRecord),
+        structuralCounters: { path: `${subject.assembly}/structural-counters.json`,
+          sha256: hash(counterBytes) } });
     }
     assert.deepEqual(await toolIdentity(input.nodePath, MAX_NODE_EXECUTABLE), tools.node);
     assert.deepEqual(await npmIdentity(input.npmPath), tools.npm, 'npm implementation changed');
