@@ -10,7 +10,8 @@ import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-ma
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
 import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
 type MutableStage0HandoffFile = { -readonly [Key in keyof Stage0HandoffFile]: Stage0HandoffFile[Key] };
-import { verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
+import { assertM3TypeConsumerCaseInventory, verifyRetainedNodeConsumers,
+  verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
 import { productionFixtureInputs } from "./qualification/support/production-construction.ts";
@@ -31,6 +32,42 @@ const expected = {
     integrity: `sha512-${Buffer.alloc(64, 1).toString("base64")}`,
   },
 };
+test("M3 binds the packed Node/TypeScript consumer inventory to the four accepted 1000-declaration modes", () => {
+  const definitions: [string, string, { status: 0 | "nonzero"; diagnosticCodes: string[] }][] = [
+    ["diagnostic-contract", "diagnostic contract", { status: 0, diagnosticCodes: [] }],
+    ["jsdoc-checkjs", "JSDoc checkJs", { status: 0, diagnosticCodes: [] }],
+    ["NodeNext/mts", "NodeNext/mts preserves the packed contract and 1000 literal declarations", { status: 0, diagnosticCodes: [] }],
+    ["Node16/mts", "Node16/mts preserves the packed contract and 1000 literal declarations", { status: 0, diagnosticCodes: [] }],
+    ["NodeNext/cts", "NodeNext/cts preserves the packed contract and 1000 literal declarations", { status: 0, diagnosticCodes: [] }],
+    ["Bundler/mts", "Bundler/mts preserves the packed contract and 1000 literal declarations", { status: 0, diagnosticCodes: [] }],
+    ["Node16/cts", "Node16/cts rejects unsupported resolution", { status: "nonzero", diagnosticCodes: ["TS1479"] }],
+    ["Node10/mts", "Node10/mts rejects unsupported resolution", { status: "nonzero", diagnosticCodes: ["TS5108"] }],
+    ["Classic/mts", "Classic/mts rejects unsupported resolution", { status: "nonzero", diagnosticCodes: ["TS5108"] }],
+  ];
+  const rows = definitions.map(([id, title, expected]) => ({
+    id: "typescript/typescript/" + id, title: "TypeScript 7.0.2 " + title,
+    kind: "typescript", expected,
+  }));
+  const inventory = assertM3TypeConsumerCaseInventory(rows);
+  assert.deepEqual(inventory.caseIds, rows.map(row => row.id));
+  assert.deepEqual(inventory.typeScaleCaseIds, [
+    "typescript/typescript/NodeNext/mts", "typescript/typescript/Node16/mts",
+    "typescript/typescript/NodeNext/cts", "typescript/typescript/Bundler/mts",
+  ]);
+  assert.throws(() => assertM3TypeConsumerCaseInventory(rows.slice(0, -1)),
+    /complete ADR-0012\/0018 packed TypeScript case inventory/u);
+  const missingScale = structuredClone(rows);
+  missingScale[2]!.title = "NodeNext/mts preserves the packed contract";
+  assert.throws(() => assertM3TypeConsumerCaseInventory(missingScale),
+    /1000-declaration type-scale fixture/u);
+  for (const index of [0, 1]) {
+    const rejectedContract = structuredClone(rows);
+    rejectedContract[index]!.expected = { status: "nonzero", diagnosticCodes: ["TS9999"] };
+    assert.throws(() => assertM3TypeConsumerCaseInventory(rejectedContract),
+      /supported TypeScript contract consumer must compile/u);
+  }
+});
+
 function fixtures() {
   const platforms = ["linux", "darwin", "win32", "linux", "linux", "linux"];
   return requiredRows.map((id, index) => ({
@@ -128,6 +165,47 @@ test("M3 requires exact dispatch identity and closed driver commands", () => {
 
 const bytes = (value: unknown): Buffer => Buffer.from(`${JSON.stringify(value)}\n`);
 const sha256 = (value: Buffer): string => createHash("sha256").update(value).digest("hex");
+test("M3 retained Node consumer join rejects substituted summaries before interpreting observations", async () => {
+  // Synthetic transport records exercise refusals only; they are not runtime evidence.
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-m3-node-join-")));
+  try {
+    const summary = {
+      status: "not-claimed", scope: "partial-Node272-only", capture: "cooperative-parent-owned",
+      runtimeCaseId: "node-24-linux", sourceCommit: expected.sourceCommit, outcome: "verified",
+      verified: {
+        status: "not-claimed", scope: "reviewed-archive-runtime-diagnostics",
+        runtimeCaseId: "node-24-linux", sourceCommit: expected.sourceCommit,
+        trustedCommit: expected.runnerCommit, archiveIdentity: structuredClone(expected.archiveIdentity),
+        sealSha256: "d".repeat(64), observationsSha256: "e".repeat(64),
+      },
+    };
+    const options = {
+      captureDirectory: directory, executionDirectory: join(directory, "execution"),
+      summarySha256: sha256(bytes(summary)), sourceCommit: expected.sourceCommit,
+      runnerCommit: expected.runnerCommit, archiveIdentity: expected.archiveIdentity,
+      archiveInventory: [], toolchainEvidencePath: join(directory, "toolchain.json"),
+    };
+    await writeFile(join(directory, "summary.json"), bytes(summary));
+    await assert.rejects(verifyRetainedNodeConsumers({ ...options, summarySha256: "f".repeat(64) }),
+      /retained Node summary row binding/u);
+    const mutations: [(value: typeof summary) => void, RegExp][] = [
+      [value => { value.sourceCommit = "f".repeat(40); }, /retained Node source binding/u],
+      [value => { value.outcome = "failed"; }, /retained Node execution must complete/u],
+      [value => { value.verified.archiveIdentity.sha256 = "f".repeat(64); }, /retained Node archive binding/u],
+      [value => { value.verified.status = "runtime-conformant"; }, /not-claimed/u],
+    ];
+    for (const [mutate, reason] of mutations) {
+      const changed = structuredClone(summary);
+      mutate(changed);
+      const encoded = bytes(changed);
+      await writeFile(join(directory, "summary.json"), encoded);
+      await assert.rejects(verifyRetainedNodeConsumers({ ...options, summarySha256: sha256(encoded) }), reason);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 function parityFixtures() {
   const input = {
     trustedRunner: { path: resolve("/trusted"), sourceCommit: expected.runnerCommit, sha256: "c".repeat(64) },
@@ -261,13 +339,13 @@ test("the collector imports retained joins without installed compiler or archive
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts",
     "support/production-construction.ts", "support/closed-construction-command.ts", "support/closed-construction-network.ts",
-    "support/build-dependencies.ts", "support/m1-retained-observations.mjs"]) {
+    "support/build-dependencies.ts", "support/m1-retained-observations.mjs", "support/m3-runtime-observations.mjs"]) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));
   }
   await writeFile(join(root, "package.json"), '{"type":"module"}\n');
   const run = spawnSync(process.execPath, ["--input-type=module", "-e",
-    `const namespace = await import(${JSON.stringify(pathToFileURL(join(root, "m3-retained-archive.ts")).href)}); if (typeof namespace.verifyRetainedArchiveJoin !== "function") throw new Error("missing collector join");`],
+    `const namespace = await import(${JSON.stringify(pathToFileURL(join(root, "m3-retained-archive.ts")).href)}); for (const name of ["verifyRetainedArchiveJoin", "verifyRetainedNodeConsumers"]) if (typeof namespace[name] !== "function") throw new Error("missing collector join");`],
   { cwd: root, encoding: "utf8" });
   assert.equal(run.error, undefined, run.stderr);
   assert.equal(run.status, 0, run.stderr);

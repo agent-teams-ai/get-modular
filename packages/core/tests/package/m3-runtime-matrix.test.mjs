@@ -10,7 +10,6 @@ import {
 } from '../qualification-support/m3-chromium-consumer.mjs';
 import { produceDescriptorRuntimeFixtures } from '../qualification-support/support/m3-descriptor-runtime-fixtures.mjs';
 import { produceInvocationRuntimeFixtures } from '../qualification-support/support/m3-invocation-runtime-fixtures.mjs';
-import { assertM1TypeConsumerCaseInventory } from '../../../../tests/qualification/m3-retained-archive.ts';
 import { assertStage0HandoffPath } from '../qualification-support/support/production-construction.ts';
 import {
   admitElectronSandboxRunner, chromiumSandboxProfile, collectRows, parseArguments, ROWS,
@@ -292,34 +291,4 @@ test('M3 stage0 handoff validates safe relative paths and the exact declared out
   ]) assert.throws(() => assertStage0HandoffPath(unsafe), /stage0 handoff path is safe and relative/u);
   assert.throws(() => assertStage0HandoffPath('packages/core/dist-stage0-invalid/outside'),
     /stage0 handoff path stays in the declared output set/u);
-});
-
-
-test('M3 binds the packed Node/TypeScript consumer inventory to the four accepted 1000-declaration modes', () => {
-  const rows = [
-    ['diagnostic-contract', 'diagnostic contract', { status: 0, diagnosticCodes: [] }],
-    ['jsdoc-checkjs', 'JSDoc checkJs', { status: 0, diagnosticCodes: [] }],
-    ['NodeNext/mts', 'NodeNext/mts preserves the packed contract and 1000 literal declarations', { status: 0, diagnosticCodes: [] }],
-    ['Node16/mts', 'Node16/mts preserves the packed contract and 1000 literal declarations', { status: 0, diagnosticCodes: [] }],
-    ['NodeNext/cts', 'NodeNext/cts preserves the packed contract and 1000 literal declarations', { status: 0, diagnosticCodes: [] }],
-    ['Bundler/mts', 'Bundler/mts preserves the packed contract and 1000 literal declarations', { status: 0, diagnosticCodes: [] }],
-    ['Node16/cts', 'Node16/cts rejects unsupported resolution', { status: 'nonzero', diagnosticCodes: ['TS1479'] }],
-    ['Node10/mts', 'Node10/mts rejects unsupported resolution', { status: 'nonzero', diagnosticCodes: ['TS5108'] }],
-    ['Classic/mts', 'Classic/mts rejects unsupported resolution', { status: 'nonzero', diagnosticCodes: ['TS5108'] }],
-  ].map(([id, title, expected]) => ({
-    id: 'typescript/typescript/' + id, title: 'TypeScript 7.0.2 ' + title,
-    kind: 'typescript', expected,
-  }));
-  const inventory = assertM1TypeConsumerCaseInventory(rows);
-  assert.deepEqual(inventory.caseIds, rows.map(row => row.id));
-  assert.deepEqual(inventory.typeScaleCaseIds, [
-    'typescript/typescript/NodeNext/mts', 'typescript/typescript/Node16/mts',
-    'typescript/typescript/NodeNext/cts', 'typescript/typescript/Bundler/mts',
-  ]);
-  assert.throws(() => assertM1TypeConsumerCaseInventory(rows.slice(0, -1)),
-    /complete ADR-0012\/0018 packed TypeScript case inventory/u);
-  const missingScale = structuredClone(rows);
-  missingScale[2].title = 'NodeNext/mts preserves the packed contract';
-  assert.throws(() => assertM1TypeConsumerCaseInventory(missingScale),
-    /1000-declaration type-scale fixture/u);
 });

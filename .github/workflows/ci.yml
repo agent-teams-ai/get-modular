@@ -1,4 +1,8 @@
 name: CI
+# Server-evaluated provenance for future read-only same-tree proof. This is
+# not reuse authorization: the workflow/selector must match the trusted base,
+# and the exact successful attempt and every required gate must be verified.
+run-name: ${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || 'CI' }}
 
 on:
   pull_request:
@@ -20,6 +24,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.select.outputs.tier }}
+      lanes: ${{ steps.select.outputs.lanes || '["core","assembly","packaging","governance","static","observation"]' }}
+      lane_decisions: ${{ steps.select.outputs.lane_decisions }}
     steps:
       - name: Check out reviewed merge source
         if: github.event_name == 'pull_request'
@@ -36,11 +42,60 @@ jobs:
         id: select
         env:
           PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
         shell: bash
         run: |
           set -euo pipefail
+          write_full_fallback() {
+            local reason="$1"
+            local lanes='["core","assembly","packaging","governance","static","observation"]'
+            local decisions
+            decisions="$(jq -cn --arg reason "$reason" '["core","assembly","packaging","governance","static","observation"] | map({lane: ., decision: "selected", reason: $reason})')"
+            printf 'tier=full\nlanes=%s\nlane_decisions=%s\n' "$lanes" "$decisions" >> "$GITHUB_OUTPUT"
+            if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+              printf 'Impact **full**: %s\n\n| Lane | Decision | Reason |\n| --- | --- | --- |\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+              jq -r '.[] | "| \(.lane) | \(.decision) | \(.reason) |"' <<< "$decisions" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          validate_selector_output() {
+            # The reviewed base may predate the lane protocol. Admit exactly
+            # one complete, consistent record before constructing the matrix.
+            jq -eRs '
+              split("\n") as $rows |
+              ["core","assembly","packaging","governance","static","observation"] as $all |
+              if ($rows | length != 4) or $rows[3] != "" or
+                 ($rows[0] | startswith("tier=") | not) or
+                 ($rows[1] | startswith("lanes=") | not) or
+                 ($rows[2] | startswith("lane_decisions=") | not)
+              then false
+              else
+                ($rows[0] | ltrimstr("tier=")) as $tier |
+                ($rows[1] | ltrimstr("lanes=") | fromjson) as $lanes |
+                ($rows[2] | ltrimstr("lane_decisions=") | fromjson) as $decisions |
+                ($decisions | type == "array" and length == 6) and
+                ($decisions | map(.lane) == $all) and
+                ($decisions | all(.[]; type == "object" and keys == ["decision","lane","reason"] and (.reason | type == "string" and length > 0))) and
+                (if $tier == "full" then $lanes == $all and ($decisions | all(.[]; .decision == "selected"))
+                 elif $tier == "docs" then $lanes == $all and ($decisions | all(.[]; .decision == "not-selected"))
+                 elif $tier == "observation" then $lanes == ["packaging","observation"] and ($decisions | all(.[]; if .lane == "packaging" or .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+                 else false end)
+              end
+            ' "$1" >/dev/null 2>&1
+          }
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            echo "tier=full" >> "$GITHUB_OUTPUT"
+            write_full_fallback "main/merge queue/manual full CI"
+            exit 0
+          fi
+          if [[ -z "$PR_HEAD_REPOSITORY" || "$PR_HEAD_REPOSITORY" != "$PR_BASE_REPOSITORY" ||
+                "$PR_HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            write_full_fallback "fork or untrusted PR head; full native CI"
+            exit 0
+          fi
+          # The governance lane owns the exact release-candidate check-pr gate.
+          # Never let a path-only tier omit it on the release branch.
+          if [[ -z "${GITHUB_HEAD_REF:-}" || "$GITHUB_HEAD_REF" == "changeset-release/main" ]]; then
+            write_full_fallback "release candidate or unavailable PR head ref; full native CI"
             exit 0
           fi
           # GitHub's event base.sha may lag changes on stacked PR base branches.
@@ -54,10 +109,22 @@ jobs:
              git merge-base --is-ancestor "$CI_BASE_SHA" "$GITHUB_SHA" &&
              git cat-file -e "${CI_BASE_SHA}:architecture/tooling/ci-impact.mjs"; then
             git show "${CI_BASE_SHA}:architecture/tooling/ci-impact.mjs" > "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
-            CI_BASE_SHA="$CI_BASE_SHA" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"
+            selector_output="$RUNNER_TEMP/gm-ci-impact-output"
+            selector_summary="$RUNNER_TEMP/gm-ci-impact-summary"
+            : > "$selector_output"
+            : > "$selector_summary"
+            if CI_BASE_SHA="$CI_BASE_SHA" GITHUB_OUTPUT="$selector_output" GITHUB_STEP_SUMMARY="$selector_summary" node "$RUNNER_TEMP/gm-ci-impact-trusted.mjs"; then
+              if validate_selector_output "$selector_output" && [[ -s "$selector_summary" ]]; then
+                cat "$selector_output" >> "$GITHUB_OUTPUT"
+                cat "$selector_summary" >> "$GITHUB_STEP_SUMMARY"
+              else
+                write_full_fallback "trusted selector output is incomplete or predates lane evidence; full native CI"
+              fi
+            else
+              write_full_fallback "trusted selector failed; full native CI"
+            fi
           else
-            echo "Trusted current base not part of reviewed merge; full native CI"
-            echo "tier=full" >> "$GITHUB_OUTPUT"
+            write_full_fallback "trusted current base unavailable; full native CI"
           fi
 
   ci-impact-tests:
@@ -79,6 +146,11 @@ jobs:
     if: needs.impact.result == 'success' && needs.ci-impact-tests.result == 'success' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -101,30 +173,25 @@ jobs:
           node architecture/tooling/runtime/dev.ts peers
       - name: Qualify maintained docs protocol and quality
         run: bun run docs:protocol:check
+      # Shadow evidence only: do not change the selected tier, release roster,
+      # required status contexts or fresh native lanes on main.
+      - name: Observe exact post-merge CI evidence
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node architecture/tooling/ci-post-merge-proof.ts
       - name: Verify tracked workspace integrity
         run: node architecture/tooling/runtime/dev.ts verify
   lanes-ubuntu:
     name: check lane (ubuntu-24.04, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix: &check-lane-matrix
-        include:
-          - lane: core
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build core:typecheck:prepared core:test
-          - lane: assembly
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build assembly:typecheck assembly:test
-          - lane: packaging
-            scripts: runtime:preflight governance:check assembly:build lifecycle:check resources:check conformance:check observation:build effect:check foundation:check sdk-growth:check lint:typed
-          - lane: governance
-            scripts: ownership:checkpoint:test runtime:preflight runtime:policy:typecheck runtime:policy:test governance:check release-owned-files:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build governance:test
-          - lane: static
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build docs:protocol:check architecture:feature-module-profile architecture:feature-module-profile:test contracts:check contracts:test qualification:resource-profile qualification:v1-diagnostics-protocol qualification:v1-graph-semantics qualification:self-composition-templates
-          - lane: observation
-            scripts: runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:check effect:build
+        lane: ${{ fromJSON(needs.impact.outputs.lanes) }}
     steps: &check-lane-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,7 +220,7 @@ jobs:
         run: node architecture/tooling/runtime/dev.ts peers
       - name: Run check lane with its build prerequisites
         env:
-          LANE_SCRIPTS: ${{ matrix.scripts }}
+          LANE_SCRIPTS: ${{ matrix.lane == 'core' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build core:typecheck:prepared core:test' || matrix.lane == 'assembly' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build assembly:typecheck assembly:test' || matrix.lane == 'packaging' && 'runtime:preflight governance:check assembly:build lifecycle:check resources:check conformance:check observation:build effect:check foundation:check sdk-growth:check lint:typed' || matrix.lane == 'governance' && 'ownership:checkpoint:test runtime:preflight runtime:policy:typecheck runtime:policy:test governance:check release-owned-files:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build governance:test' || matrix.lane == 'static' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:build effect:build docs:protocol:check architecture:feature-module-profile architecture:feature-module-profile:test contracts:check contracts:test qualification:resource-profile qualification:v1-diagnostics-protocol qualification:v1-graph-semantics qualification:self-composition-templates' || matrix.lane == 'observation' && 'runtime:preflight governance:check assembly:build lifecycle:build resources:build conformance:build observation:check effect:build' }}
           FOUNDATION_PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
           SDK_GROWTH_FAILURE_ARTIFACT: ${{ runner.temp }}/sdk-growth-failure.json
           SDK_GROWTH_CHECKOUT_SHA: ${{ github.sha }}
@@ -184,7 +251,7 @@ jobs:
   lanes-macos:
     name: check lane (macos-15, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     strategy:
@@ -195,7 +262,7 @@ jobs:
   lanes-windows:
     name: check lane (windows-2025, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     timeout-minutes: ${{ matrix.lane == 'governance' && 20 || 15 }}
     strategy:
@@ -209,7 +276,7 @@ jobs:
     needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]
     if: always()
     steps: &check-aggregate-steps
-      - name: Enforce exact docs/full CI evidence
+      - name: Enforce exact CI impact evidence
         shell: bash
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
@@ -219,14 +286,28 @@ jobs:
           set -euo pipefail
           jq -e --arg tier "$IMPACT_TIER" --arg event "$CI_EVENT_NAME" '
             (.impact.result == "success") and
-            (.["ci-impact-tests"].result == "success") and
+            (.[ "ci-impact-tests" ].result == "success") and
+            (
+              (.[ "impact" ].outputs.lane_decisions | fromjson) as $decisions |
+              (.[ "impact" ].outputs.lanes | fromjson) as $lanes |
+              ($decisions | length == 6) and
+              ($decisions | map(.lane) == ["core", "assembly", "packaging", "governance", "static", "observation"]) and
+              ($decisions | all(.[]; (.decision == "selected" or .decision == "not-affected" or .decision == "not-selected") and (.reason | type == "string") and (.reason | length > 0))) and
+              (if $tier == "full"
+                then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "selected"))
+               elif $tier == "docs"
+                then $lanes == ["core", "assembly", "packaging", "governance", "static", "observation"] and ($decisions | all(.[]; .decision == "not-selected"))
+               elif $tier == "observation"
+                then $lanes == ["packaging","observation"] and ($decisions | all(.[]; if .lane == "packaging" or .lane == "observation" then .decision == "selected" else .decision == "not-affected" end))
+               else false end)
+            ) and
             (if $tier == "docs" or ($tier == "full" and $event != "pull_request")
               then .["docs-protocol"].result == "success"
-             elif $tier == "full" and $event == "pull_request"
+             elif ($tier == "full" or $tier == "observation") and $event == "pull_request"
               then .["docs-protocol"].result == "skipped"
              else false end) and
             (to_entries | map(select(.key != "impact" and .key != "ci-impact-tests" and .key != "docs-protocol"))
-             | length > 0 and all(.value.result == (if $tier == "full" then "success" else "skipped" end)))
+             | length > 0 and all(if .key == "node-24-compatibility" then .value.result == (if $tier == "full" then "success" else "skipped" end) else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end) end))
           ' <<< "$NEEDS_JSON"
 
   check-macos:
@@ -247,7 +328,7 @@ jobs:
   lanes-node24-ubuntu:
     name: check lane (ubuntu-24.04, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env: &node24-root-runtime
@@ -261,7 +342,7 @@ jobs:
   lanes-node24-macos:
     name: check lane (macos-15, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     env: *node24-root-runtime
@@ -273,7 +354,7 @@ jobs:
   lanes-node24-windows:
     name: check lane (windows-2025, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
     env: *node24-root-runtime
@@ -307,7 +388,7 @@ jobs:
   lanes-node26-ubuntu:
     name: check lane (ubuntu-24.04, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -328,7 +409,7 @@ jobs:
   lanes-node26-macos:
     name: check lane (macos-15, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: macos-15
     timeout-minutes: 15
     env:
@@ -349,7 +430,7 @@ jobs:
   lanes-node26-windows:
     name: check lane (windows-2025, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
     runs-on: windows-2025
     # Static qualification repeatedly exhausted the 15-minute runner budget.
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}

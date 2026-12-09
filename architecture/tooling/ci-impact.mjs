@@ -9,6 +9,12 @@ function isOrdinaryGuide(path) {
   return /^docs\/guides\/[a-z0-9][a-z0-9-]*\.md$/u.test(path);
 }
 
+const OBSERVATION_TEST_ONLY_PATH = "packages/observation/tests/processes.test.mjs";
+const ALL_LANES = ["core", "assembly", "packaging", "governance", "static", "observation"];
+// The test itself is Observation-owned, but the live Foundation source graph
+// also reads it in the packaging lane. Both obligations must remain selected.
+const OBSERVATION_LANES = ["packaging", "observation"];
+
 /** Unknown files and noncanonical paths always require the native matrix. */
 export function classifyChangedPaths(paths) {
   if (!Array.isArray(paths) || paths.length === 0) return "full";
@@ -19,11 +25,48 @@ export function classifyChangedPaths(paths) {
       path.startsWith("/") ||
       path.includes("\\") ||
       path.includes("\uFFFD") ||
-      path.split("/").some((segment) => !segment || segment === "." || segment === "..") ||
-      !isOrdinaryGuide(path)
+      path.split("/").some((segment) => !segment || segment === "." || segment === "..")
     ) return "full";
   }
-  return "docs";
+  // The first lane pilot is deliberately one test-only leaf input. Any
+  // companion path, rename, support-fixture change or production input falls
+  // back to the complete native matrix.
+  if (paths.length === 1 && paths[0] === OBSERVATION_TEST_ONLY_PATH) return "observation";
+  return paths.every(isOrdinaryGuide) ? "docs" : "full";
+}
+
+/** Return the exact matrix subset; docs still use a nonempty inert matrix because the job is skipped. */
+export function lanesForTier(tier) {
+  return tier === "observation" ? [...OBSERVATION_LANES] : [...ALL_LANES];
+}
+
+/** Retain an auditable decision and positive reason for every lane. */
+export function laneDecisions(tier, fullReason = "Shared, unknown or untrusted inputs require the complete lane matrix.") {
+  if (tier === "docs") {
+    return ALL_LANES.map(lane => ({
+      lane,
+      decision: "not-selected",
+      reason: "Only maintained guide paths changed; docs-protocol is the required gate and lane jobs remain skipped.",
+    }));
+  }
+  if (tier === "observation") {
+    const reasons = {
+      core: "No Core command or import edge invokes the observation package test.",
+      assembly: "No Assembly command or import edge invokes the observation package test.",
+      governance: "Governance commands and tests do not invoke the observation package test.",
+      static: "Static docs, profile, contract and qualification commands do not invoke the observation package test.",
+    };
+    return ALL_LANES.map(lane => OBSERVATION_LANES.includes(lane)
+      ? {
+          lane,
+          decision: "selected",
+          reason: lane === "packaging"
+            ? "foundation:check runs the full live source-dependency graph, including the observation-development entrypoint."
+            : "The exact changed file is an observation package test; observation:check invokes observation:test.",
+        }
+      : { lane, decision: "not-affected", reason: reasons[lane] });
+  }
+  return ALL_LANES.map(lane => ({ lane, decision: "selected", reason: fullReason }));
 }
 
 function git(args, cwd) {
@@ -37,7 +80,7 @@ function git(args, cwd) {
 function regularAt(ref, path, cwd) {
   const entry = git(["ls-tree", "-z", ref, "--", path], cwd);
   if (entry === null) return false;
-  if (entry.length === 0) return true;
+  if (entry.length === 0) return false;
   const rows = entry.toString("utf8").split("\0");
   return rows.length === 2 && rows[1] === "" &&
     /^100644 blob [a-f0-9]{40}\t/u.test(rows[0]) &&
@@ -57,8 +100,8 @@ export function changedPaths(base, head, cwd = process.cwd()) {
   const paths = output.split("\0");
   if (paths.at(-1) === "") paths.pop();
   if (paths.length > 100) return null;
-  // Never grant docs-only status for symlink/gitlink/executable mode changes.
-  if (classifyChangedPaths(paths) === "docs" &&
+  // Never grant a lightweight tier for symlink/gitlink/executable mode changes.
+  if (["docs", "observation"].includes(classifyChangedPaths(paths)) &&
       paths.some((path) => !regularAt(base, path, cwd) || !regularAt(head, path, cwd)))
     return null;
   return paths;
@@ -74,10 +117,23 @@ function main() {
     : "full";
   const reason = event !== "pull_request"
     ? "main/merge queue/manual full CI"
-    : paths === null ? "invalid or unavailable trusted diff" : "reviewed merge diff";
-  process.stdout.write(`CI impact: ${tier} (${reason})\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `tier=${tier}\n`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Impact **${tier}**: ${reason}\n`);
+    : paths === null ? "invalid or unavailable trusted diff; fail closed"
+      : tier === "docs" ? "only maintained guide paths changed"
+        : tier === "observation" ? "exact observation test input and its live source-graph gate"
+          : "shared, mixed, unknown or unsupported input; fail closed";
+  const lanes = lanesForTier(tier);
+  const decisions = laneDecisions(tier, reason);
+  process.stdout.write(`CI impact: ${tier} (${reason}); lanes=${lanes.join(",")}; decisions=${JSON.stringify(decisions)}\n`);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT,
+      `tier=${tier}\nlanes=${JSON.stringify(lanes)}\nlane_decisions=${JSON.stringify(decisions)}\n`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const rows = decisions.map(({ lane, decision, reason: detail }) =>
+      `| ${lane} | ${decision} | ${detail} |`).join("\n");
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+      `Impact **${tier}**: ${reason}\n\n| Lane | Decision | Reason |\n| --- | --- | --- |\n${rows}\n`);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

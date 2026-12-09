@@ -388,20 +388,9 @@ async function node(ctx, id) {
   assert.equal(result.verified.trustedCommit, expected.runnerCommit);
   assert.equal(result.verified.sourceCommit, expected.sourceCommit);
   assert.deepEqual(result.verified.archiveIdentity, expected.archiveIdentity);
-  let diagnosticPath = `${id}-capture/summary.json`;
-  if (id === 'node-24-linux') {
-    const { runRetainedTypeConsumers } = await import('./m3-retained-archive.ts');
-    const packedTypeConsumers = await runRetainedTypeConsumers({
-      repositoryRoot: repository, sourceCommit: expected.sourceCommit, trustedRunner: trusted,
-      archivePath: subject.path, archiveIdentity: subject.identity, toolchain: tools,
-      outputDirectory: join(ctx.diagnostics, 'packed-consumers'),
-    });
-    diagnosticPath = `${id}-capture/combined-summary.json`;
-    await json(join(ctx.diagnostics, diagnosticPath), { m3Node: result.verified, packedTypeConsumers });
-  }
   await archive(ctx, expected);
   assert.deepEqual(await trustedRunner(ctx), trusted);
-  await row(ctx, expected, id, diagnosticPath);
+  await row(ctx, expected, id, `${id}-capture/summary.json`);
 }
 
 function installEnvironment(ctx) {
@@ -697,22 +686,30 @@ async function collect(ctx) {
   const constructionRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'construction');
   const { verifyRetainedConstructionJoin, verifyRetainedConstructionMembers } =
     await import('./m3-retained-construction.ts');
+  const subjectBytes = await readBytes(
+    join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'pack/subject.json'), 2 * 1024 * 1024);
   const retainedConstruction = verifyRetainedConstructionJoin(
-    await readBytes(join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'pack/subject.json'), 2 * 1024 * 1024),
+    subjectBytes,
     await readBytes(join(constructionRoot, 'result.json'), 2 * 1024 * 1024),
     { ...expected, subjectSha256: process.env.M3_CONSTRUCTION_SUBJECT_SHA256 ?? '',
       resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
   );
   await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
-  const generatedArchive = await archive(ctx, expected);
-  const trusted = await trustedRunner(ctx);
-  const { verifyRetainedTypeConsumers } = await import('./m3-retained-archive.ts');
-  const packedTypeConsumers = await verifyRetainedTypeConsumers({
-    repositoryRoot: repository, sourceCommit: expected.sourceCommit, trustedRunner: trusted,
-    archivePath: generatedArchive.path, expectedArchiveIdentity: generatedArchive.identity,
-    evidenceDirectory: join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux', 'packed-consumers'),
-    toolchainEvidencePath: join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux', 'toolchain.json'),
+  await archive(ctx, expected);
+  const nodeRow = records.find(({ record }) => record.runtimeCaseId === 'node-24-linux');
+  assert.ok(nodeRow, 'required packed-consumer Node row');
+  const nodeEvidence = join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux');
+  const { verifyRetainedNodeConsumers } = await import('./m3-retained-archive.ts');
+  const packedTypeConsumers = await verifyRetainedNodeConsumers({
+    captureDirectory: join(nodeEvidence, 'node-24-linux-capture'),
+    executionDirectory: join(nodeEvidence, 'node-24-linux-execution'),
+    summarySha256: nodeRow.record.diagnostic.sha256,
+    sourceCommit: expected.sourceCommit, runnerCommit: trusted.commit,
+    archiveIdentity: expected.archiveIdentity,
+    archiveInventory: JSON.parse(subjectBytes.toString('utf8')).inventory,
+    toolchainEvidencePath: join(nodeEvidence, 'toolchain.json'),
   });
+  assert.deepEqual(await trustedRunner(ctx), trusted);
   await json(join(ctx.diagnostics, 'collection.json'), {
     ...summary, retainedParity, retainedConstruction, packedTypeConsumers,
   });

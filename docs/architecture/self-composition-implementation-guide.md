@@ -52,9 +52,21 @@ existing [finite emitter](../../packages/core/self-composition/emit.ts) and
 to the production build. The
 [construction tests](../../packages/core/tests/qualification/construction-witness.test.ts)
 and [production generation tests](../../packages/core/tests/qualification/production-generation.test.ts)
-cover the verification seams and generated build integration. Full M3 cold
-recovery, retained-archive qualification and runtime proof remain pending;
-neither `self-composed-qualified` nor `release-eligible` is claimed.
+cover the verification seams and generated build integration. The retained
+cold/recovery results in [#273](https://github.com/agent-teams-ai/get-modular/pull/273)
+and [#274](https://github.com/agent-teams-ai/get-modular/pull/274) keep their
+original archive and environment limits.
+[M3 integration #278](https://github.com/agent-teams-ai/get-modular/pull/278)
+implements separate construction stages and a literal directory migration that
+emits, executes and reverses the generated wiring. It joins the existing sealed
+272-case M2 Node evidence, including nine TypeScript cases and the four
+1000-declaration modes, to the same retained generated archive. Follow that PR
+for the current source, archive and run qualification record; no final CI or
+native-runtime success is implied here. The
+[accepted native applicability decision](https://github.com/agent-teams-ai/get-modular/issues/281)
+retains explicit `non-applicable` cells without treating them as executed.
+Neither `self-composed-qualified` nor `release-eligible` is claimed; complete
+runtime conformance and release custody remain separate gates.
 
 The current graph has six nodes and six bindings, constructed in dependency
 order: canonicalizer, semantics, output, scanner, admission, facade. Admission
