@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import * as namespace from '../../dist/index.js';
 import { prepareP500Evidence } from '../qualification-support/m3-chromium-consumer.mjs';
 import {
   prepareM3NativeSupplement, verifyM3NativeSupplementRecords,
@@ -12,6 +11,11 @@ import {
 } from '../qualification-support/support/m3-object-runtime.ts';
 
 test('native supplement executes the original lazy 56 M1 groups, ordered pair and four concurrent orders', async () => {
+  const loaded: unknown = await import(new URL('../../dist/index.js', import.meta.url).href);
+  assert.ok(loaded !== null && typeof loaded === 'object'
+    && 'compileComposition' in loaded && typeof loaded.compileComposition === 'function'
+    && 'compileCompositionJson' in loaded && typeof loaded.compileCompositionJson === 'function');
+  const namespace = loaded as Parameters<typeof runM3NativeSupplement>[0];
   const prepared = await prepareM3NativeSupplement();
   const source = prepared.modules.get('m3-object-factories.mjs');
   assert.ok(source);
