@@ -47,7 +47,7 @@ export function assertM1TypeConsumerCaseInventory(value: readonly unknown[]) {
   const typeCases = rows.filter(row => row.kind === "typescript");
   const ids = typeCases.map(row => row.id);
   assert.deepEqual(ids, M1_TYPE_CASE_IDS, "complete ADR-0012/0018 packed TypeScript case inventory");
-  const byId = new Map(typeCases.map(row => [String(row.id), row]));
+  const byId = new Map<string, Record<string, unknown>>(typeCases.map(row => [String(row.id), row] as const));
   for (const id of M1_TYPE_SCALE_CASE_IDS) {
     const row = byId.get(id);
     assert.ok(row);
@@ -138,7 +138,7 @@ export async function runRetainedTypeConsumers(options: {
     const prepared = await prepare(workspace);
     const typeInventory = assertM1TypeConsumerCaseInventory(prepared.cases);
     const caseIds = prepared.cases.map((row: { id: string }) => row.id);
-    const byId = new Map(prepared.cases.map((row: { id: string }) => [row.id, row]));
+    const byId = new Map<string, { id: string }>(prepared.cases.map((row: { id: string }) => [row.id, row] as const));
     const anchor = digest(Buffer.from(json({
       sourceCommit: options.sourceCommit, runnerSha256: options.trustedRunner.sha256,
       archiveIdentity: identity, contextId, caseIds,
