@@ -1094,6 +1094,7 @@ boundaries:
       - tests/m2-lock-witness.test.mjs
       - tests/m2-start.test.mjs
       - tests/m3-runtime-collection.test.ts
+      - tests/m3-structural-counters.test.ts
       - tests/m3-start.test.mjs
       - tests/native-public-api-migration.test.ts
       - tests/native-tooling.test.ts
@@ -1125,6 +1126,7 @@ boundaries:
       - tests/qualification/m3-runtime-matrix.mjs
       - tests/qualification/m3-runtime-node.mjs
       - tests/qualification/m3-stage-direct.mjs
+      - tests/qualification/m3-structural-counters.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/sdk-growth-admission.mjs
       - tests/qualification/sdk-growth-failure-retention.test.ts
@@ -1159,6 +1161,8 @@ boundaries:
       - tests/qualification/support/m3-invocation-runtime-fixtures.mjs
       - tests/qualification/support/m3-invocation-runtime-materializers.mjs
       - tests/qualification/support/m3-node-policy.ts
+      - tests/qualification/support/m3-object-runtime.ts
+      - tests/qualification/support/m3-object-runtime-fixtures.ts
       - tests/qualification/support/m3-p500-runtime-fixtures.mjs
       - tests/qualification/support/m3-runtime-executor.mjs
       - tests/qualification/support/m3-runtime-fixture-producer.mjs

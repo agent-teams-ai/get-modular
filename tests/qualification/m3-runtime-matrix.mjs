@@ -670,21 +670,35 @@ async function collect(ctx) {
   }
   const expected = expectedIdentity();
   const summary = collectRows(records, expected);
+  const { verifyM3NativeSupplementInventory } = await import('./support/m3-object-runtime.ts');
   for (const { group, record } of records) {
     const evidenceRoot = join(ctx.root, 'driver-evidence',
       group.replace('m3-rows-', 'm3-diagnostics-'));
     const diagnostic = await readBytes(join(evidenceRoot, record.diagnostic.path));
     assert.equal(digest(diagnostic), record.diagnostic.sha256,
       'downloaded driver evidence differs from row binding');
+    if (!record.runtimeCaseId.startsWith('node-')) {
+      const native = JSON.parse(diagnostic.toString('utf8'));
+      assert.equal(native.exactSourceSHA, expected.sourceCommit);
+      assert.equal(native.archiveSha256, expected.archiveIdentity.sha256);
+      assert.equal(native.integrity, expected.archiveIdentity.integrity);
+      const realms = record.runtimeCaseId === 'chromium-window' ? ['window']
+        : record.runtimeCaseId === 'chromium-dedicated-worker' ? ['worker'] : ['main', 'renderer'];
+      for (const realm of realms) verifyM3NativeSupplementInventory(native.observations[realm]);
+    }
   }
   const parityRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'retained', 'replay');
-  const { verifyRetainedArchiveJoin } = await import('./m3-retained-archive.ts');
+  const { verifyRetainedArchiveJoin, verifyRetainedStructuralCounters } = await import('./m3-retained-archive.ts');
+  const parityInput = await readBytes(join(parityRoot, 'input.json'), 1024 * 1024);
   const retainedParity = verifyRetainedArchiveJoin(
-    await readBytes(join(parityRoot, 'input.json'), 1024 * 1024),
+    parityInput,
     await readBytes(join(parityRoot, 'result.json'), 1024 * 1024),
     { ...expected, inputSha256: process.env.M3_PARITY_INPUT_SHA256 ?? '',
       resultSha256: process.env.M3_PARITY_RESULT_SHA256 ?? '' },
   );
+  const generatedArchive = await archive(ctx, expected);
+  const structuralCounters = await verifyRetainedStructuralCounters(parityRoot, parityInput, retainedParity,
+    { nodeVersion: process.version, platform: process.platform, arch: process.arch }, generatedArchive.path);
   const constructionRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'construction');
   const { verifyRetainedConstructionJoin, verifyRetainedConstructionMembers } =
     await import('./m3-retained-construction.ts');
@@ -697,7 +711,6 @@ async function collect(ctx) {
       resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
   );
   await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
-  await archive(ctx, expected);
   const nodeRow = records.find(({ record }) => record.runtimeCaseId === 'node-24-linux');
   assert.ok(nodeRow, 'required packed-consumer Node row');
   const nodeEvidence = join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux');
@@ -713,7 +726,7 @@ async function collect(ctx) {
   });
   assert.deepEqual(await trustedRunner(ctx), trusted);
   await json(join(ctx.diagnostics, 'collection.json'), {
-    ...summary, retainedParity, retainedConstruction, packedTypeConsumers,
+    ...summary, retainedParity, retainedConstruction, packedTypeConsumers, structuralCounters,
   });
 }
 

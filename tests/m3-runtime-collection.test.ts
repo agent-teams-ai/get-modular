@@ -10,7 +10,7 @@ import { collectRows, parseArguments, ROWS } from "./qualification/m3-runtime-ma
 import { verifyStage0HandoffAt } from "../architecture/tooling/build-core.ts";
 import type { Stage0Handoff, Stage0HandoffFile } from "../architecture/tooling/generate-core.ts";
 type MutableStage0HandoffFile = { -readonly [Key in keyof Stage0HandoffFile]: Stage0HandoffFile[Key] };
-import { assertM3TypeConsumerCaseInventory, verifyRetainedNodeConsumers,
+import { assertM3TypeConsumerCaseInventory, verifyRetainedNodeConsumers, verifyRetainedStructuralCounters,
   verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
@@ -224,7 +224,10 @@ function parityFixtures() {
     orderedManySha256: ORDERED_SHA, orderedManyAuthority: ORDERED_MANY_AUTHORITY,
     m2CallsPerSubject: 1903, m2CallsPair: 3806, concurrentCallsPerSubject: 8, concurrentOrdersPerSubject: 4,
     m1: RETAINED_M1_SCOPE,
-    subjects: input.archives.map(({ assembly, sha256 }) => ({ assembly, sha256, m1Groups: 57, m2Calls: 1903, concurrentCalls: 8 })),
+    subjects: input.archives.map(({ assembly, sha256 }) => ({ assembly, sha256, m1Groups: 57, m2Calls: 1903, concurrentCalls: 8,
+      archiveRecordSha256: "d".repeat(64), structuralCounters: {
+        path: `${assembly}/structural-counters.json`, sha256: "f".repeat(64),
+      } })),
   };
   return { input, result };
 }
@@ -277,6 +280,44 @@ test("M3 rejects changed parity bytes, incomplete subjects and broader claims", 
   const extraSubjectField = structuredClone(result);
   Object.assign(extraSubjectField.subjects[0]!, { releaseEligible: true });
   assert.throws(() => joinParity(input, extraSubjectField), /closed retained subject/u);
+  for (const patch of [{ structuralCounters: undefined }, { archiveRecordSha256: "" },
+    { structuralCounters: { path: "../other.json", sha256: "f".repeat(64) } },
+    { structuralCounters: { path: "direct/structural-counters.json", sha256: "" } }]) {
+    const changed = structuredClone(result);
+    Object.assign(changed.subjects[0]!, patch);
+    assert.throws(() => joinParity(input, changed));
+  }
+});
+
+test("M3 rejects counter transport drift before interpreting private observations", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "gm-m3-counters-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const { input, result } = parityFixtures();
+  const subjectDirectory = join(directory, "direct");
+  await mkdir(subjectDirectory);
+  const archive = Buffer.from("opaque transport fixture; not an executed archive");
+  await writeFile(join(subjectDirectory, "archive.tgz"), archive);
+  const generated = Buffer.from("separately downloaded generated transport fixture");
+  const generatedPath = join(directory, "incoming-core.tgz");
+  await writeFile(generatedPath, generated);
+  input.archives[1]!.sha256 = sha256(generated);
+  input.archives[1]!.integrity = `sha512-${createHash("sha512").update(generated).digest("base64")}`;
+  const runtime = { nodeVersion: process.version, platform: process.platform, arch: process.arch };
+  const verify = () => verifyRetainedStructuralCounters(directory, bytes(input), result, runtime, generatedPath);
+  await writeFile(generatedPath, Buffer.from("changed download"));
+  await assert.rejects(verify, /downloaded generated counter archive SHA256 binding/u);
+  await writeFile(generatedPath, generated);
+  await assert.rejects(verify, /counter archive SHA256 binding/u);
+  input.archives[0]!.sha256 = sha256(archive);
+  await assert.rejects(verify, /counter archive integrity binding/u);
+  input.archives[0]!.integrity = `sha512-${createHash("sha512").update(archive).digest("base64")}`;
+  const metadata = bytes({ ...input.archives[0], inventory: [], manifest: {} });
+  await writeFile(join(subjectDirectory, "archive.json"), metadata);
+  await assert.rejects(verify, /counter archive inventory binding/u);
+  result.subjects[0]!.archiveRecordSha256 = sha256(metadata);
+  const observations = bytes({});
+  await writeFile(join(subjectDirectory, "structural-counters.json"), observations);
+  await assert.rejects(verify, /retained structural counter binding/u);
 });
 
 test("retained replay admits development metadata only from the exact generated source manifest", async () => {
@@ -337,9 +378,11 @@ test("retained ordered-many fixture preserves the existing independently authore
 test("the collector imports retained joins without installed compiler or archive tooling", async t => {
   const root = await mkdtemp(join(tmpdir(), "gm-m3-collector-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts",
+  for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts", "m3-structural-counters.ts",
     "support/production-construction.ts", "support/closed-construction-command.ts", "support/closed-construction-network.ts",
-    "support/build-dependencies.ts", "support/m1-retained-observations.mjs", "support/m3-runtime-observations.mjs"]) {
+    "support/build-dependencies.ts", "support/m1-retained-observations.mjs", "support/m3-runtime-observations.mjs",
+    "support/load-repo-json.mjs", "support/m3-object-runtime.ts", "support/m3-runtime-executor.mjs",
+    "support/m3-runtime-materializers.mjs", "support/m3-semantic-runtime-executor.mjs", "support/object-resource-coverage-cases.mjs"]) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));
   }
@@ -354,6 +397,11 @@ test("the collector imports retained joins without installed compiler or archive
   { cwd: root, encoding: "utf8" });
   assert.equal(construction.error, undefined, construction.stderr);
   assert.equal(construction.status, 0, construction.stderr);
+  const supplemental = spawnSync(process.execPath, ["--input-type=module", "-e",
+    `const counters = await import(${JSON.stringify(pathToFileURL(join(root, "m3-structural-counters.ts")).href)}); const native = await import(${JSON.stringify(pathToFileURL(join(root, "support/m3-object-runtime.ts")).href)}); if (typeof counters.verifyM3StructuralCounters !== "function" || typeof native.verifyM3NativeSupplementInventory !== "function") throw new Error("missing supplemental verifier");`],
+  { cwd: root, encoding: "utf8" });
+  assert.equal(supplemental.error, undefined, supplemental.stderr);
+  assert.equal(supplemental.status, 0, supplemental.stderr);
 });
 
 // Synthetic transport records exercise the join, never stand in for an executed

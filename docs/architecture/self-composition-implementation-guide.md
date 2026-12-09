@@ -60,7 +60,16 @@ original archive and environment limits.
 implements separate construction stages and a literal directory migration that
 emits, executes and reverses the generated wiring. It joins the existing sealed
 272-case M2 Node evidence, including nine TypeScript cases and the four
-1000-declaration modes, to the same retained generated archive. Follow that PR
+1000-declaration modes, to the same retained generated archive. Native
+supplements reuse the existing object-subject recipes with realm-local inputs
+and full individual call results, and add the exact ordered-many reversal and all four
+concurrent start orders. Existing P500 results remain the independent oracle
+for that complete native group. The private
+[structural counter runner](../../tests/qualification/m3-structural-counters.ts)
+uses the unchanged private functions in each installed direct/generated archive;
+its retained module hashes, accepted bounds and actual observations are checked
+by the same collector. No public API or instrumented substitute is introduced.
+Follow that PR
 for the current source, archive and run qualification record; no final CI or
 native-runtime success is implied here. The
 [accepted native applicability decision](https://github.com/agent-teams-ai/get-modular/issues/281)

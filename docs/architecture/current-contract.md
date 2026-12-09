@@ -83,7 +83,15 @@ with independent frozen offline installs and a verified handoff. Its literal
 directory migration exercises generated wiring, public behavior, stale-path
 rejection and reversal. The collector reuses the existing parent-sealed 272-case
 M2 Node evidence, including nine TypeScript cases and four 1000-declaration
-modes. The PR retains the current source, archive and run qualification record;
+modes. Native drivers reuse the 56 non-P500 object-subject groups, including
+their full results and ordered individual calls; existing native P500 evidence covers
+the remaining group. The exact ordered-many reversal and all four concurrent
+object/raw start orders are mandatory in every admitted realm. Private
+structural counters execute the existing archived feature functions on both
+the direct and generated subjects. Their module inventories and observations
+are bound to the retained archive and rechecked after collection; these are
+private component observations, not public-entry telemetry.
+The PR retains the current source, archive and run qualification record;
 implementation alone does not establish successful final qualification.
 
 The accepted [runtime applicability decision #281](https://github.com/agent-teams-ai/get-modular/issues/281)

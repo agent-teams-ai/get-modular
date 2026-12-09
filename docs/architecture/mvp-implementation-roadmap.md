@@ -415,11 +415,21 @@ Current A/B/C/E implementation is coordinated in
   and invocation cells are `non-applicable` only in Chromium Dedicated Worker.
   These cells are not PASS. Node and Electron main retain Buffer/foreign-realm
   execution; Window and Renderer retain foreign-realm execution.
+  The native supplement reuses all 56 non-P500 object-subject groups with full
+  ordered individual call results, the exact accepted ordered-many reversal, and the
+  four simultaneous object/raw start orders. Existing native P500 evidence
+  covers the remaining object-subject group. Shared recipes construct their
+  inputs inside each actual realm, preserving aliases and mutation timing.
 - C performs the real directory rename, generates and executes the moved
   wiring, rejects stale imports, and reverses the move through a fresh build.
 - E reuses the existing parent-sealed 272-case M2 Node execution, including nine
   TypeScript cases and four 1000-declaration modes. The collector binds its
   expected plan, anchors and observations to the same source and archive.
+  The same retained direct/generated replay executes existing private
+  structural counter hooks from each actual installed archive. Counter and
+  archive-inventory bytes are sealed in that replay result; collection checks
+  their hashes, source, runtime, archive SHA-256/SRI and accepted counter bounds.
+  Private component observations do not replace public/native evidence.
 
 The PR is the current source/archive/run qualification record; these statements
 describe implemented code, not successful final CI, merge or native conformance.
@@ -550,6 +560,25 @@ proof. E owns the collector integration. Exit: explicit, reviewed
 applicability and real complete results for each admitted native case;
 unresolved mandatory cases stay open. Rollback only the driver patch.
 
+The current closed driver inventory requires the following actual public calls
+per realm. These counts specify completeness; they are not executed results.
+Every call also retains its complete result and applicable local observations.
+
+| Realm | Raw documents | Semantic object/raw | Descriptors | Invocations | P500 | Object supplement | Ordered pair | Concurrent | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium Window | 123 | 1636 | 68 | 61 | 10 | 201 | 4 | 8 | 2111 |
+| Chromium Dedicated Worker | 123 | 1636 | 65 | 58 | 10 | 201 | 4 | 8 | 2105 |
+| Electron main | 123 | 1636 | 68 | 62 | 10 | 201 | 4 | 8 | 2112 |
+| Electron Renderer | 123 | 1636 | 68 | 61 | 10 | 201 | 4 | 8 | 2111 |
+
+The historical 185 raw cases comprise 123 raw documents plus 62 public
+invocation cases. The 82 descriptor test outcomes comprise 68 subject cases
+and 14 fixture/checker substitution controls; those controls are not missing
+native cases. The 56 non-P500 object groups contain 201 ordered individual calls.
+The existing five P500 worlds through both entrypoints cover the remaining
+object-subject group without counting a duplicate native execution. All realm
+differences above are the exact accepted #281 cells.
+
 #### C: literal migration and one construction owner
 
 **Owner:** independent witness/test writer. Primary edit scope:
@@ -659,6 +688,12 @@ release authority.
    complete finite construction and runtime conformance. Record every
    unmet mandatory case and its exact owner; do not claim promotion from
    six successful partial diagnostic rows.
+   The retained private counter inventory is 63 worlds per direct/generated
+   subject: 39 graph, nine diagnostic, eight object-resource and seven raw
+   replay worlds. Existing inert hooks in the same packed bytes supply the
+   observations under ADR-0008's qualification-artifact rule. Their complete
+   results and module identities are retained; no instrumented substitute or
+   public API is introduced.
 4. Repeat review and affected tests after each actionable finding; use the
    same PR. Merge only under the live repository rules and authorized
    route after all applicable required gates. Record exact merge SHA/tree

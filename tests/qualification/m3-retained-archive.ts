@@ -206,15 +206,85 @@ export function verifyRetainedArchiveJoin(
   for (const [index, subject] of result.subjects.entries()) {
     const observed = record(subject);
     assert.deepEqual(Object.keys(observed).sort(),
-      ["assembly", "sha256", "m1Groups", "m2Calls", "concurrentCalls"].sort(), "closed retained subject");
+      ["assembly", "sha256", "m1Groups", "m2Calls", "concurrentCalls", "archiveRecordSha256", "structuralCounters"].sort(), "closed retained subject");
     const admitted = input.archives[index];
     assert.equal(observed.assembly, admitted.assembly, "retained subject order");
     assert.equal(observed.sha256, admitted.sha256, "retained subject bytes");
     assert.equal(observed.m2Calls, 1903);
     assert.equal(observed.concurrentCalls, 8);
     assert.equal(observed.m1Groups, RETAINED_M1_GROUPS, "complete authored M1 group inventory");
+    assert.equal(typeof observed.archiveRecordSha256, "string");
+    assert.match(observed.archiveRecordSha256 as string, /^[a-f0-9]{64}$/u);
+    const counters = record(observed.structuralCounters);
+    assert.deepEqual(Object.keys(counters).sort(), ["path", "sha256"]);
+    assert.equal(counters.path, `${admitted.assembly}/structural-counters.json`);
+    assert.equal(typeof counters.sha256, "string");
+    assert.match(counters.sha256 as string, /^[a-f0-9]{64}$/u);
   }
   return result;
+}
+
+/** Recheck private counter observations after the caller binds the parity input/result. */
+export async function verifyRetainedStructuralCounters(
+  directory: string, inputBytes: Buffer, result: Record<string, unknown>,
+  runtime: { readonly nodeVersion: string; readonly platform: string; readonly arch: string },
+  generatedArchivePath: string,
+) {
+  const { verifyM3StructuralCounters } = await import("./m3-structural-counters.ts");
+  const input = validateInput(JSON.parse(inputBytes.toString("utf8")));
+  assert.ok(Array.isArray(result.subjects) && result.subjects.length === 2);
+  // The workflow uploads the generated archive once, separately from diagnostics.
+  const generatedBytes = await readBytes(generatedArchivePath, 16 * 1024 * 1024);
+  assert.equal(digest(generatedBytes), input.archives[1].sha256, "downloaded generated counter archive SHA256 binding");
+  assert.equal(`sha512-${createHash("sha512").update(generatedBytes).digest("base64")}`,
+    input.archives[1].integrity, "downloaded generated counter archive integrity binding");
+  const verified = [];
+  for (const [index, value] of result.subjects.entries()) {
+    const subject = record(value), admitted = input.archives[index];
+    assert.ok(admitted.assembly === "direct" || admitted.assembly === "generated");
+    assert.equal(subject.assembly, admitted.assembly);
+    const directoryForSubject = join(directory, admitted.assembly);
+    const archiveBytes = admitted.assembly === "generated" ? generatedBytes
+      : await readBytes(join(directoryForSubject, "archive.tgz"), 16 * 1024 * 1024);
+    assert.equal(digest(archiveBytes), admitted.sha256, "counter archive SHA256 binding");
+    assert.equal(`sha512-${createHash("sha512").update(archiveBytes).digest("base64")}`,
+      admitted.integrity, "counter archive integrity binding");
+    const archiveRecordBytes = await readBytes(join(directoryForSubject, "archive.json"), 1024 * 1024);
+    assert.equal(digest(archiveRecordBytes), subject.archiveRecordSha256, "counter archive inventory binding");
+    const archive = record(JSON.parse(archiveRecordBytes.toString("utf8")));
+    assert.deepEqual(archiveRecordBytes, Buffer.from(json(archive)), "canonical counter archive record");
+    for (const field of ["assembly", "sourceCommit", "sha256", "integrity"])
+      assert.equal(archive[field], admitted[field], `counter archive ${field} binding`);
+    assert.ok(Array.isArray(archive.inventory));
+    const inventory = archive.inventory.map((entry: unknown) => {
+      const row = record(entry);
+      assert.deepEqual(Object.keys(row).sort(), ["path", "size", "mode", "sha256"].sort());
+      assert.equal(typeof row.path, "string");
+      assert.equal(typeof row.size, "number");
+      assert.equal(typeof row.mode, "number");
+      assert.equal(typeof row.sha256, "string");
+      return { path: row.path as string, size: row.size as number,
+        mode: row.mode as number, sha256: row.sha256 as string };
+    });
+    const binding = record(subject.structuralCounters);
+    assert.equal(binding.path, `${admitted.assembly}/structural-counters.json`);
+    // The closed counter inventory retains full callback paths (~1.31 MiB).
+    const counterBytes = await readBytes(join(directoryForSubject, "structural-counters.json"), 2 * 1024 * 1024);
+    assert.equal(digest(counterBytes), binding.sha256, "retained structural counter binding");
+    const counters: unknown = JSON.parse(counterBytes.toString("utf8"));
+    assert.deepEqual(counterBytes, Buffer.from(json(counters)), "canonical retained structural counters");
+    await verifyM3StructuralCounters(counters, {
+      assembly: admitted.assembly,
+      archiveIdentity: { sha256: admitted.sha256, integrity: admitted.integrity },
+      archiveInventory: inventory, sourceCommit: admitted.sourceCommit,
+      runnerCommit: input.trustedRunner.sourceCommit, runtime,
+    });
+    verified.push({ assembly: admitted.assembly, status: "verified",
+      scope: "private-component-structural-counters", claim: "not-claimed",
+      archiveSha256: admitted.sha256, archiveRecordSha256: subject.archiveRecordSha256,
+      structuralCountersSha256: binding.sha256 });
+  }
+  return verified;
 }
 
 interface RetainedArchiveOptions {
