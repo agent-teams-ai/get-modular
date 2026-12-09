@@ -290,7 +290,7 @@ test("M3 rejects changed parity bytes, incomplete subjects and broader claims", 
 });
 
 test("M3 rejects counter transport drift before interpreting private observations", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "gm-m3-counters-"));
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "gm-m3-counters-")));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const { input, result } = parityFixtures();
   const subjectDirectory = join(directory, "direct");
