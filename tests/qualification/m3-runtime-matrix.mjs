@@ -388,9 +388,20 @@ async function node(ctx, id) {
   assert.equal(result.verified.trustedCommit, expected.runnerCommit);
   assert.equal(result.verified.sourceCommit, expected.sourceCommit);
   assert.deepEqual(result.verified.archiveIdentity, expected.archiveIdentity);
+  let diagnosticPath = `${id}-capture/summary.json`;
+  if (id === 'node-24-linux') {
+    const { runRetainedTypeConsumers } = await import('./m3-retained-archive.ts');
+    const packedTypeConsumers = await runRetainedTypeConsumers({
+      repositoryRoot: repository, sourceCommit: expected.sourceCommit, trustedRunner: trusted,
+      archivePath: subject.path, archiveIdentity: subject.identity, toolchain: tools,
+      outputDirectory: join(ctx.diagnostics, 'packed-consumers'),
+    });
+    diagnosticPath = `${id}-capture/combined-summary.json`;
+    await json(join(ctx.diagnostics, diagnosticPath), { m3Node: result.verified, packedTypeConsumers });
+  }
   await archive(ctx, expected);
   assert.deepEqual(await trustedRunner(ctx), trusted);
-  await row(ctx, expected, id, `${id}-capture/summary.json`);
+  await row(ctx, expected, id, diagnosticPath);
 }
 
 function installEnvironment(ctx) {
@@ -693,7 +704,18 @@ async function collect(ctx) {
       resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
   );
   await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
-  await json(join(ctx.diagnostics, 'collection.json'), { ...summary, retainedParity, retainedConstruction });
+  const generatedArchive = await archive(ctx, expected);
+  const trusted = await trustedRunner(ctx);
+  const { verifyRetainedTypeConsumers } = await import('./m3-retained-archive.ts');
+  const packedTypeConsumers = await verifyRetainedTypeConsumers({
+    repositoryRoot: repository, sourceCommit: expected.sourceCommit, trustedRunner: trusted,
+    archivePath: generatedArchive.path, expectedArchiveIdentity: generatedArchive.identity,
+    evidenceDirectory: join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux', 'packed-consumers'),
+    toolchainEvidencePath: join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux', 'toolchain.json'),
+  });
+  await json(join(ctx.diagnostics, 'collection.json'), {
+    ...summary, retainedParity, retainedConstruction, packedTypeConsumers,
+  });
 }
 
 async function main() {
