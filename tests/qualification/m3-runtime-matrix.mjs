@@ -300,8 +300,10 @@ async function pack(ctx) {
   const trusted = await trustedRunner(ctx);
   await json(join(ctx.diagnostics, 'trusted-runner.json'), trusted);
   const tools = await nodeAndNpm();
-  const pnpmPath = await realpath(command('/usr/bin/which', ['pnpm'], repository).trim());
-  const pnpm = { path: pnpmPath, version: command(pnpmPath, ['--pm-on-fail=ignore', '--version'], repository).trim(),
+  const { provisionedPnpmCli } = await import('../../architecture/tooling/runtime/command.ts');
+  const pnpmPath = provisionedPnpmCli({ PATH: join(repository, 'node_modules/.bin') });
+  const pnpm = { path: pnpmPath,
+    version: command(tools.node.path, [pnpmPath, '--pm-on-fail=ignore', '--version'], repository).trim(),
     sha256: digest(await readBytes(pnpmPath)) };
   assert.equal(pnpm.version, '11.20.0');
   const dependenciesRoot = await realpath(join(repository, 'node_modules/.pnpm'));

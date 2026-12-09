@@ -230,7 +230,8 @@ export async function runPackSubject(options) {
       === npmManifest.version, 'pack.npm-version');
     metadata.git.version = (await command(git, ['--version'], join(output, 'home'))).trim();
     snapshot = await tracked();
-    pnpmCLI = provisionedPnpmCli();
+    // Use the same pinned installed CLI as the isolated construction replay.
+    pnpmCLI = provisionedPnpmCli({ PATH: join(root, 'node_modules/.bin') });
     need(!within(pnpmCLI, output), 'pack.tool-output-overlap');
     const pnpmHome = process.env.PNPM_HOME;
     need(typeof pnpmHome === 'string' && isAbsolute(pnpmHome) && !within(pnpmHome, output),
