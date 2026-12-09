@@ -176,13 +176,15 @@ export async function createProductionStageFixture(
   };
   const generate = async () => {
     if (id !== "stage0") throw new Error("construction.stage0-only");
+    // Eval has no module entrypoint. Keep the fixed handoff relative to the
+    // bound source cwd so imported tools cannot mistake it for process.argv[1].
     const script = [
       'import { writeFile } from "node:fs/promises";',
       'import { generateCore } from "./architecture/tooling/generate-core.ts";',
       "const result = await generateCore();",
-      'await writeFile(process.argv[1], JSON.stringify(result.handoff) + "\\n", { flag: "wx" });',
+      'await writeFile(".m3-stage0-handoff.json", JSON.stringify(result.handoff) + "\\n", { flag: "wx" });',
     ].join("\n");
-    const result = run(["--input-type=module", "-e", script, "--", handoffPath]);
+    const result = run(["--input-type=module", "-e", script]);
     succeeds(result);
     const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as Stage0Handoff;
     return { result, handoff };
@@ -197,7 +199,7 @@ export async function createProductionStageFixture(
       const script = [
         'import { readFile } from "node:fs/promises";',
         'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
-        "const handoff = JSON.parse(await readFile(process.argv[1], \"utf8\"));",
+        'const handoff = JSON.parse(await readFile(".m3-stage0-handoff.json", "utf8"));',
         "await buildCoreFromHandoff(handoff);",
       ].join("\n");
       const existing = await readFile(handoffPath, "utf8").catch(error => {
@@ -207,7 +209,7 @@ export async function createProductionStageFixture(
       const encoded = JSON.stringify(handoff) + "\n";
       if (existing !== undefined) assert.equal(existing, encoded, "stage1 retains the same verified handoff");
       else await writeFile(handoffPath, encoded, { flag: "wx" });
-      return run(["--input-type=module", "-e", script, "--", handoffPath]);
+      return run(["--input-type=module", "-e", script]);
     },
     clearCaches: execution.clearCaches,
     clearOutputs,

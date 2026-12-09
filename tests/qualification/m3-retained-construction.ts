@@ -169,8 +169,18 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
   assert.deepEqual(roots.map(root => root.id), ["reference", "recovery"]);
   const parent = posix.dirname(text(roots[0]!.root));
   assert.ok(isAbsolute(parent));
-  let stage0Script: string | undefined;
-  let stage1Script: string | undefined;
+  const stage0Script = [
+    'import { writeFile } from "node:fs/promises";',
+    'import { generateCore } from "./architecture/tooling/generate-core.ts";',
+    "const result = await generateCore();",
+    'await writeFile(".m3-stage0-handoff.json", JSON.stringify(result.handoff) + "\\n", { flag: "wx" });',
+  ].join("\n");
+  const stage1Script = [
+    'import { readFile } from "node:fs/promises";',
+    'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
+    'const handoff = JSON.parse(await readFile(".m3-stage0-handoff.json", "utf8"));',
+    "await buildCoreFromHandoff(handoff);",
+  ].join("\n");
   let probeArguments: unknown;
   for (const root of roots) {
     fields(root, ["id", "root", "stages", "handoff"]);
@@ -236,14 +246,10 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
           const expectedStage0Build = id === "reference" ? rows[0]!.stage0Build : rows[1]!.stage0Build;
           assert.ok(expectedStage0Build && typeof expectedStage0Build === "object", "actual stage0 generation equals retained row");
           assert.deepEqual(step.result, expectedStage0Build, "actual stage0 generation equals retained row");
-          assert.ok(Array.isArray(step.args) && step.args.length === 5);
+          assert.ok(Array.isArray(step.args) && step.args.length === 3);
           assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
-          assert.equal(step.args[3], "--");
-          assert.equal(step.args[4], posix.join(source, ".m3-stage0-handoff.json"));
           const script = text(step.args[2]);
-          assert.match(script, /generateCore/u);
-          stage0Script ??= script;
-          assert.equal(script, stage0Script, "same stage0 generation command");
+          assert.equal(script, stage0Script, "fixed stage0 generation and handoff command");
         } else {
           const expected = id === "reference"
             ? [rows[0]!.build, rows[0]!.probe]
@@ -259,14 +265,10 @@ function closedBuild(value: unknown, packed: ReturnType<typeof subject>,
             probeArguments ??= step.args;
             assert.deepEqual(step.args, probeArguments, "same existing cold observation");
           } else {
-            assert.equal(step.args.length, 5);
+            assert.equal(step.args.length, 3);
             assert.deepEqual(step.args.slice(0, 2), ["--input-type=module", "-e"]);
-            assert.equal(step.args[3], "--");
-            assert.equal(step.args[4], posix.join(source, ".m3-stage0-handoff.json"));
             const script = text(step.args[2]);
-            assert.match(script, /buildCoreFromHandoff/u);
-            stage1Script ??= script;
-            assert.equal(script, stage1Script, "same stage1 build command");
+            assert.equal(script, stage1Script, "fixed stage1 build and handoff command");
           }
         }
       }

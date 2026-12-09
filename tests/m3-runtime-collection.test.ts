@@ -14,8 +14,8 @@ import { assertM3TypeConsumerCaseInventory, verifyRetainedNodeConsumers,
   verifyRetainedArchiveJoin } from "./qualification/m3-retained-archive.ts";
 import { COLD_CONSTRUCTION_LIMITATION, verifyRetainedConstructionJoin,
   verifyRetainedConstructionMembers } from "./qualification/m3-retained-construction.ts";
-import { productionFixtureInputs } from "./qualification/support/production-construction.ts";
-import { closedEnvironment, installArguments } from "./qualification/support/closed-construction-command.ts";
+import { createProductionStageFixture, productionFixtureInputs } from "./qualification/support/production-construction.ts";
+import { clearConstructionCaches, closedEnvironment, installArguments } from "./qualification/support/closed-construction-command.ts";
 import { registerBuildDependencyCases } from "./qualification/support/build-dependencies-cases.ts";
 import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, admitManifest, prepareCases } from "./qualification/m3-retained-parity.mjs";
 
@@ -423,13 +423,21 @@ function constructionFixtures() {
   const dependencyEntries = [{ path: "typescript/package.json", kind: "file", bytes: 1, mode: 420, sha256: "d".repeat(64) }];
   const store = posix.resolve("/store");
   const dependencySha256 = sha256(bytes(dependencyEntries));
-  const stage0Script = "await generateCore();";
-  const stage1Script = "await buildCoreFromHandoff();";
+  const stage0Script = [
+    'import { writeFile } from "node:fs/promises";',
+    'import { generateCore } from "./architecture/tooling/generate-core.ts";',
+    "const result = await generateCore();",
+    'await writeFile(".m3-stage0-handoff.json", JSON.stringify(result.handoff) + "\\n", { flag: "wx" });',
+  ].join("\n");
+  const stage1Script = [
+    'import { readFile } from "node:fs/promises";',
+    'import { buildCoreFromHandoff } from "./architecture/tooling/build-core.ts";',
+    'const handoff = JSON.parse(await readFile(".m3-stage0-handoff.json", "utf8"));',
+    "await buildCoreFromHandoff(handoff);",
+  ].join("\n");
   const probeScript = "await observeColdBuild();";
-  const stage0Arguments = (source: string) =>
-    ["--input-type=module", "-e", stage0Script, "--", posix.join(source, ".m3-stage0-handoff.json")];
-  const stage1Arguments = (source: string) =>
-    ["--input-type=module", "-e", stage1Script, "--", posix.join(source, ".m3-stage0-handoff.json")];
+  const stage0Arguments = () => ["--input-type=module", "-e", stage0Script];
+  const stage1Arguments = () => ["--input-type=module", "-e", stage1Script];
   const probeArguments = ["--input-type=module", "-e", probeScript];
   let namespace = 101;
   const makeHandoff = () => {
@@ -459,7 +467,7 @@ function constructionFixtures() {
       const install = index === 0;
       const probe = stageId === "stage1" && (id === "reference" ? index === 2 : index === 2 || index === 5);
       const args = install ? [] : probe ? probeArguments
-        : stageId === "stage0" ? stage0Arguments(source) : stage1Arguments(source);
+        : stageId === "stage0" ? stage0Arguments() : stage1Arguments();
       return {
         operation: install ? "install" : "node",
         cwd: install ? dependencies : source,
@@ -684,6 +692,29 @@ test("M3 rejects shared roots, ambient child environments and incomplete closed 
   }, /compiler belongs to its installed dependency root/u);
 });
 
+test("M3 rejects handoff path or working-directory substitutions in either stage command", () => {
+  for (const stageIndex of [0, 1]) {
+    rejectConstruction(f => {
+      for (const root of f.result.closedBuild.roots) {
+        for (const step of root.stages[stageIndex]!.commands) {
+          const script = step.args[2];
+          if (script?.includes(".m3-stage0-handoff.json")) {
+            step.args[2] = script.replaceAll(".m3-stage0-handoff.json", "../foreign-handoff.json");
+          }
+        }
+      }
+    }, /fixed stage[01] .*handoff command/u);
+    rejectConstruction(f => {
+      const stage = f.result.closedBuild.roots[0]!.stages[stageIndex]!;
+      stage.commands[1]!.cwd = stage.dependencies;
+    });
+    rejectConstruction(f => {
+      const stage = f.result.closedBuild.roots[0]!.stages[stageIndex]!;
+      stage.commands[1]!.args.push("--", posix.join(stage.source, ".m3-stage0-handoff.json"));
+    });
+  }
+});
+
 test("M3 binds every actual cold command to network denial and read-only dependency observations", () => {
   const mutations = [
     { outcome: "connected" }, { networkNamespace: "net:[100]" }, { pid: 2 },
@@ -728,6 +759,35 @@ test("M3 binds every actual cold command to network denial and read-only depende
 });
 
 registerBuildDependencyCases();
+
+test("M3 stage0 imports the real generator before creating its absent handoff under the closed environment", {
+  skip: process.platform !== "linux" && "Native closed construction host is Linux.",
+}, async t => {
+  const repository = await realpath(new URL("../", import.meta.url));
+  const temporary = await mkdtemp(join(tmpdir(), "gm-cold-stage0-"));
+  t.after(() => rm(temporary, { recursive: true, force: true }));
+  const stageRoot = join(temporary, "stage0");
+  const source = join(stageRoot, "source");
+  await mkdir(source, { recursive: true });
+  await clearConstructionCaches(stageRoot);
+  const node = await realpath(process.execPath);
+  const pnpm = await realpath(join(repository, "node_modules/pnpm/bin/pnpm.mjs"));
+  const environment = closedEnvironment(stageRoot, node, pnpm, join(temporary, "store"));
+  const stage = await createProductionStageFixture(repository, source, {
+    dependencyRoot: repository,
+    cacheRoot: join(stageRoot, "cache"),
+    clearCaches: () => clearConstructionCaches(stageRoot),
+    run: (directory, args) => spawnSync(node, args, {
+      cwd: directory, env: environment, encoding: "utf8", timeout: 120_000, maxBuffer: 4_000_000,
+    }),
+  }, "stage0");
+  const handoffPath = join(source, ".m3-stage0-handoff.json");
+  await assert.rejects(readFile(handoffPath), { code: "ENOENT" });
+  const generated = await stage.generate();
+  assert.equal(generated.result.status, 0, generated.result.stdout + generated.result.stderr);
+  assert.deepEqual(JSON.parse(await readFile(handoffPath, "utf8")), generated.handoff);
+  await verifyStage0HandoffAt(source, generated.handoff);
+});
 
 test('M3 production handoff rejects traversal, out-of-set paths and oversized manifests before reading outputs', async t => {
   type MutableHandoffFile = { path: string; bytes: number; mode: number; sha256: string };
