@@ -404,7 +404,7 @@ the following dated evidence records distinct subjects, not inherited gates:
   [exact consumer evidence](https://github.com/agent-teams-ai/get-modular/pull/270#issuecomment-7463955613).
   Its private TEST Host evidence is useful, not Phase 6 production adoption.
 
-Current A/B/C/E implementation is coordinated in
+Completed A/B/C/E implementation and qualification are retained in
 [M3 integration #278](https://github.com/agent-teams-ai/get-modular/pull/278):
 
 - A separates stage0/stage1 source, dependency, cache and output roots, with
@@ -431,17 +431,100 @@ Current A/B/C/E implementation is coordinated in
   their hashes, source, runtime, archive SHA-256/SRI and accepted counter bounds.
   Private component observations do not replace public/native evidence.
 
-The PR is the current source/archive/run qualification record; these statements
-describe implemented code, not successful final CI, merge or native conformance.
-Complete applicable runtime evidence and the integrated retained-archive gate
-still require their executed results. D/#266 remains an independent unresolved
-diagnosis; F/G/H retain their separate authority and scope below.
+The [final PR record](https://github.com/agent-teams-ai/get-modular/pull/278#issuecomment-7568619575)
+binds source `a31e3e8e8f29c957d7283989cd9ab0e4cf72a0a9` to successful
+[source CI](https://github.com/agent-teams-ai/get-modular/actions/runs/48386018443),
+the successful six-job [M3 run](https://github.com/agent-teams-ai/get-modular/actions/runs/48405964389),
+and generated archive SHA-256
+`c08e1cb5526647bfc78de7ab7758517af22481d2957d7e7ad60c50db820c6d63`.
+Squash main `57e4ca6f83616492221eaa7e46ddde213d641994` has the same Git tree
+and passed [post-merge CI](https://github.com/agent-teams-ai/get-modular/actions/runs/48410885781)
+with all 67 jobs successful. The preserved first-attempt unassigned macOS
+cancellation is not relabeled a successful execution; the failed-only retry
+completed that lane and its aggregate. D/#266 remains unresolved. The
+[H closeout](https://github.com/agent-teams-ai/get-modular/pull/279#issuecomment-7506709086)
+already completes its scoped adopted/no-op/disabled dispositions. Neither work
+should be restarted merely because the older per-increment descriptions below
+retain their original planning language.
 
 Keep the generated archive `not-claimed` until its respective gates are
 actually met. No second semantic resolver, service locator, lifecycle engine,
 new public generator, runtime dependency on tooling, or product migration.
 Reuse the current builder, witness, private collector, package manifests and
 runtime drivers. EF, LMU, product Host, Runtime and FMS have separate owners.
+
+#### Completion checkpoint 2026-12-10
+
+Owner direction: detail and complete the remaining Get Modular work end to end.
+The current integration base is main `57e4ca6f83616492221eaa7e46ddde213d641994`.
+Use this checkpoint for next actions; the A-H specifications below continue to
+define the distinct obligations and owners. Completion of A/B/C/E and H is not
+an estimate that all later claims or consumers are complete.
+
+| Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
+| --- | --- | --- | --- |
+| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The installed EF 3.0.0 maps several marker/launch failures to the same result. Extend finite producer-owned diagnostics where current EF still conflates marker-read, invalid marker, wrapper exit and deadline. Qualify any compatible tool cohort before GM adoption. A process-start result still fails the expected semantic-refusal assertion. | Identified causal failure, focused regression, actual Windows packaging execution, qualified consumer pin if needed, and actual-main checks. A green retry or better diagnostics alone cannot close #266. |
+| Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Recompute exact size/census; compare both actual archives in fixed balanced fresh processes on identical fixtures and runtime, retaining every sample. Investigate a repeatable excess before changing code. Define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Actual Core 0.8.0 publisher bytes and the #278 M3 tarball share all 51 non-manifest members and modes; their package manifests differ in seven resolved catalog devDependencies. Qualify the publisher's actual package carrier, preserving the real pack transformation and source/manifest checks. Then join the retained qualification to the existing release record. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. A reviewed narrow custody decision must precede a stronger claim. No duplicate publisher or artificial version bump. |
+| G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Reconcile the current Agent Runtime profile and package hashes against its exact main revision. Keep its scoped active composition separate from pending contained-turn, SDK authority and production/stable-API qualification. | Source-bound informational record and links to consumer-owned authority. No automatic consumer pin migration or stable-1.0 claim. |
+
+The integration owner writes shared GM workflow/configuration, lockfiles,
+roadmap and current-contract changes. D uses a separate Engineering Foundation
+change only because process execution belongs there. Budget work reuses existing
+fixtures; F stays in the existing package and qualification tooling. No new
+production package, runtime resolver, lifecycle authority, test framework,
+release service or catalog of proof receipts is required.
+
+Execution order and review checkpoints:
+
+1. Publish this reconciled plan and factual source status on one GM integration
+   PR. Preserve completed #278 and H evidence rather than editing historical
+   receipts or replaying unaffected expensive checks.
+2. In parallel, isolate D at its producer; measure the unchanged direct/generated
+   bytes; reconcile the consumer reference; and specify the smallest F handoff.
+   Retain failed experiments as failed. Keep one writer per shared file.
+3. Apply only causal fixes and the actual archive-carrier correction. For F,
+   compare ordinary admitted 0.x, the narrow existing-publisher successor and
+   the broader proposed ADR-0011 protocol. Prepare the exact successor and
+   rejecting/recovery cases before treating a substantive choice as accepted.
+4. Run the affected strict TypeScript projects and focused positive/rejecting
+   cases. Use `check:changed` during edits, `check:fast` at handoff, and the
+   complete required CI gate at the final source. Runtime evidence must name
+   the actual executable, package archive and source, including local/hosted
+   differences. Successful type stripping is not a compiler check.
+5. Independently review the complete integrated diff, retain review fixes in
+   the same PR, and qualify the exact final source. Merge through the existing
+   owner/protection route; verify the actual main and publisher result. Skipped
+   publication because versions already exist is no new publish event.
+6. Close each remaining row only with its own exit evidence. State an unresolved
+   causal diagnosis or unaccepted stronger claim explicitly; neither an overall
+   percentage nor a passing unrelated job substitutes for that result.
+
+Current budget baseline: maintained self-composition P=1,210 and dedicated
+T=12,937 (T/P about 10.69); predecessor P=1,042/T=10,476. This is a scoped census,
+not all changed lines. The exact direct tarball is 51,499 bytes and the generated
+tarball is 51,793 bytes (+294, about 0.571%). Earlier local runtime measurements
+executed the same tarball bytes, but keep their original source/runtime identity.
+The disclosed bounded A/B/C/E owner disposition is not a measured budget PASS.
+Comparable complete daily/promotion denominators remain unestablished.
+
+Remaining estimates are incremental, exclude already completed A/B/C/E/H,
+generated data and documentation, and do not sum alternative F routes. P is
+handwritten integration code; T is tests/qualification. C/N/U are ordinal
+complexity/reliability-in-scope/confidence judgments, not measured guarantees.
+
+| Work | P LOC | T LOC | Engineer days | C/N/U | Estimate limit |
+| --- | ---: | ---: | ---: | --- | --- |
+| D producer observation and causal follow-up | 50-180 | 100-300 | 1-3 | 7/8/5 | Observation is feasible; underlying intermittent cause is not yet known. |
+| Budget measurement and disposition | 0-80 | 100-250 | 0.5-2 | 5/8/7 | Temporary measurement code is not a new maintained framework; no invented full-gate baseline. |
+| Minimal F carrier/handoff and rejecting cases | 150-350 | 200-500 | 2-4 | 7/8/6 | Provisional until the exact existing-publisher handoff and decision are reviewed. |
+| Consumer traceability reconciliation | 0-15 | 5-25 | 0.25-0.5 | 2/9/9 | Informational status only; no product migration. |
+
+Stable 1.0 remains governed by GM-REQ-016: two independently authored production
+adapters, cross-consumer conformance, packed checks and an accepted promotion
+referencing immutable consumer evidence. This checkpoint does not reinterpret
+two TEST Hosts as production adapters. Ordinary authorized 0.x releases and
+completion of the present shared library remain distinct from that later claim.
 
 #### Increment map and delivery order
 

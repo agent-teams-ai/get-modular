@@ -2154,7 +2154,7 @@ test("the files allowlist must not name the package root", async () => {
   }
 });
 
-test("known external consumers are pending references, not accepted evidence", async () => {
+test("known external consumers are observations, not accepted evidence", async () => {
   const catalog = parse(await readFile(new URL("../docs/traceability/module-system-v1.yaml", import.meta.url), "utf8"));
   const records = catalog.knownExternalConsumers;
   const validate = knownExternalConsumers => validateTraceability({
@@ -2167,6 +2167,11 @@ test("known external consumers are pending references, not accepted evidence", a
   });
   // External ADR-0015 must not need admission as a Get Modular authority.
   assert.doesNotThrow(() => validate(records));
+  for (const status of ["pending-delivery", "observed-scoped-adoption"]) {
+    const observed = structuredClone(records);
+    observed[0].status = status;
+    assert.doesNotThrow(() => validate(observed));
+  }
   assert.doesNotThrow(() => validate(undefined));
   assert.doesNotThrow(() => validate([]));
   for (const mutate of [
@@ -2192,7 +2197,7 @@ test("known external consumers are pending references, not accepted evidence", a
   ]) {
     const mutated = structuredClone(records);
     mutate(mutated);
-    assert.throws(() => validate(mutated), /invalid pending known external consumer record/u);
+    assert.throws(() => validate(mutated), /invalid known external consumer record/u);
   }
-  assert.throws(() => validate({}), /invalid pending known external consumer record/u);
+  assert.throws(() => validate({}), /invalid known external consumer record/u);
 });
