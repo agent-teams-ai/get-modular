@@ -461,12 +461,20 @@ Use this checkpoint for next actions; the A-H specifications below continue to
 define the distinct obligations and owners. Completion of A/B/C/E and H is not
 an estimate that all later claims or consumers are complete.
 
+A/B/C/E and H are complete for their recorded scopes. Later tool-cohort and
+canonical-archive qualification binds its own final source; it does not reopen
+those implementations or inherit their historical runtime results. At candidate
+`f56f396cf66950b184ac776e2fcbb45fb63f0da8`,
+[source CI](https://github.com/agent-teams-ai/get-modular/actions/runs/48441940076)
+completed with 66 successful jobs and one scoped `Scoped docs protocol` skip.
+The final integrated-source matrix and selected-archive M3 remain separate gates.
+
 | Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
 | --- | --- | --- | --- |
-| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The installed EF 3.0.0 maps several marker/launch failures to the same result. Extend finite producer-owned diagnostics where current EF still conflates marker-read, invalid marker, wrapper exit and deadline. Qualify any compatible tool cohort before GM adoption. A process-start result still fails the expected semantic-refusal assertion. | Identified causal failure, focused regression, actual Windows packaging execution, qualified consumer pin if needed, and actual-main checks. A green retry or better diagnostics alone cannot close #266. |
+| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The finite producer diagnostics are merged in EF #534. Qualify and adopt their actual published cohort, then execute the reviewed installed Windows failure-retention control. Preserve the original legacy refusal assertion: a process-start result still fails it. | The controlled producer-to-retention chain requires actual Windows execution. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
 | Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Recompute exact size/census; compare both actual archives in fixed balanced fresh processes on identical fixtures and runtime, retaining every sample. Investigate a repeatable excess before changing code. Define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
-| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Actual Core 0.8.0 publisher bytes and the #278 M3 tarball share all 51 non-manifest members and modes; their package manifests differ in seven resolved catalog devDependencies. Qualify the publisher's actual package carrier, preserving the real pack transformation and source/manifest checks. Then join the retained qualification to the existing release record. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. A reviewed narrow custody decision must precede a stronger claim. No duplicate publisher or artificial version bump. |
-| G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Reconcile the current Agent Runtime profile and package hashes against its exact main revision. Keep its scoped active composition separate from pending contained-turn, SDK authority and production/stable-API qualification. | Source-bound informational record and links to consumer-owned authority. No automatic consumer pin migration or stable-1.0 claim. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Canonical carrier correction and current-source pack proof are complete. Qualify the exact selected archive. The reviewed minimum custody proposal still needs the owner's bounded scope, retention and budget-continuation decision before its implementation. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. Ordinary 0.x and stronger custody claims retain separate gates. No duplicate publisher or artificial version bump. |
+| G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
 
 The integration owner writes shared GM workflow/configuration, lockfiles,
 roadmap and current-contract changes. D uses a separate Engineering Foundation
@@ -513,6 +521,14 @@ allowance. This is a retained-runtime-payload carrier observation, not a new
 current-source build or a replacement for final exact-archive M3 execution.
 The original M3 pair remains 51,499/51,793 bytes (+294, about 0.571%).
 
+A subsequent fresh build and single pnpm pack used actual source
+`f56f396cf66950b184ac776e2fcbb45fb63f0da8`, tree
+`206b6c7bc7ea654f02cf4bc836156897a819812b`, Node 26.11.1 and pnpm 11.20.0.
+Its 52-member, 52,202-byte archive has the same canonical SHA-256 above;
+full payload verification selected identical original registry bytes
+(`containerBytesEqual: true`). This current-source pack proof does not borrow
+the historical M3 native evidence for the changed archive identity.
+
 The bounded Node 26.11.1 runtime experiment used those original M3 bytes and
 retained all samples: 344 of 400 fresh processes, 43 of 50 complete workloads,
 1,376 measured batches and 41,696 correct measured outputs. The remaining
@@ -523,22 +539,39 @@ have severe timing variance. Runtime compliance is therefore inconclusive;
 neither the external kill nor the variance establishes a generated-code defect.
 Comparable complete daily/promotion denominators remain unestablished.
 
-The main census is maintained self-composition P=1,210 and dedicated T=12,937
-(T/P about 10.69); predecessor P=1,042/T=10,476. These are scoped physical lines,
-not all changed lines. At candidate `b5c5e8a650e090e74a3b6dcfe7f1e6dd2539dce7`,
-the same census plus the new authored manifest helper gives P=1,210/T=13,106.
-Explicitly including the existing pack-subject test in both comparison scopes
-gives main T=13,135 and candidate T=13,309; projected copies count once.
+The latest measured expanded census at `f56f396c` is maintained self-composition
+P=1,210 and dedicated T=13,312 (T/P about 11.002). The equivalent main comparison
+is P=1,210/T=13,135; the expanded predecessor is P=1,042/T=10,655. These are
+scoped physical lines, not all changed lines; projected copies count once.
+They are measurements of the named subjects, not a future integrated head.
 The disclosed bounded A/B/C/E owner disposition is not a measured budget PASS
 or a waiver for later increments. Retain this inherited excess for the existing
 owner checkpoint; deleting required proof or inflating P is not a disposition.
 
-Windows diagnostics are prepared in
+Windows diagnostics are merged through
 [Engineering Foundation #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534).
-That producer change distinguishes finite launch observations without changing
-outcomes or deadlines. Its source review, native qualification, publication and
-compatible GM adoption are separate required steps. Even their completion
-cannot close #266 without a causal observation and focused regression.
+Actual main `3e322c8473a69262101824bf8aba35e4b0bf8f5c` passed all 35 jobs in
+[its source CI](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/48449978625).
+The change distinguishes finite launch observations without changing outcomes
+or deadlines. The generated
+[release PR #535](https://github.com/agent-teams-ai/engineering-foundation/pull/535)
+prepares EF 4.2.5/FMS 0.4.12; an open release PR is not publication evidence.
+The separately qualified GM preparation uses actual EF 4.2.4/FMS 0.4.11 and
+retains its successful focused checks and failed full gate with the confirmed
+temporary-directory correction in the
+[tooling evidence](../qualification/native-typescript-tooling.md#local-preparation-evidence).
+
+The installed Windows control's third revision has independent source approval.
+It passes the original native CLI failure to the existing retention owner,
+checks the exact producer against the current profile and preserves prior SDK
+report bytes. Actual published-cohort adoption and native execution are still
+required. Even successful completion cannot close #266 without a causal
+observation and focused correction.
+
+The [minimum F custody proposal](../plans/2026-12-10-release-custody-options.md)
+records the reviewed three exits, exact rejecting/recovery cases and one
+substantive owner choice. It remains proposed. No new custody authority or
+retention operation follows from publishing that plan.
 
 Remaining estimates are incremental, exclude already completed A/B/C/E/H,
 generated data and documentation, and do not sum alternative F routes. P is
@@ -549,8 +582,12 @@ complexity/reliability-in-scope/confidence judgments, not measured guarantees.
 | --- | ---: | ---: | ---: | --- | --- |
 | D producer observation and causal follow-up | 50-180 | 100-300 | 1-3 | 7/8/5 | Observation is feasible; underlying intermittent cause is not yet known. |
 | Budget measurement and disposition | 0-80 | 100-250 | 0.5-2 | 5/8/7 | Temporary measurement code is not a new maintained framework; no invented full-gate baseline. |
-| Minimal F carrier/handoff and rejecting cases | 150-350 | 200-500 | 2-4 | 7/8/6 | Provisional until the exact existing-publisher handoff and decision are reviewed. |
-| Consumer traceability reconciliation | 0-15 | 5-25 | 0.25-0.5 | 2/9/9 | Informational status only; no product migration. |
+| Proposed minimum F custody after the completed carrier correction | 410-710 | 600-1000 | 4-7 | 7/8/6 | Exit B of the reviewed proposal; excludes completed carrier work and alternatives A/C. Private planning P does not inflate the ADR-0008 production denominator. |
+
+The original D range includes the now-completed producer observation work;
+do not treat it as wholly remaining effort. Its unresolved historical diagnosis
+cannot be bounded from the currently available evidence. G's scoped informational
+reconciliation is complete and is excluded from remaining implementation effort.
 
 Stable 1.0 remains governed by GM-REQ-016: two independently authored production
 adapters, cross-consumer conformance, packed checks and an accepted promotion

@@ -100,6 +100,20 @@ both installed payload comparisons. These local elapsed times establish this
 preparation's finite quality invocation result; they do not establish an
 ADR-0008 performance comparison or a hosted platform result.
 
+The later complete `check:fast` attempt on clean
+`94878c15d97a64c9ac978ea7c51258ed46c77a6c`, tree
+`488b3e03eac964d6ca33a710d98ee7f33f279e29`, failed after 1115.775 s.
+Core reported 3133 passed, 28 failed and four Windows-only cases skipped.
+The retained failures came from the temporary destination's enclosing Git
+worktree: the unchanged output guard rejected it before creating a directory.
+With only the temporary environment corrected, both complete affected files
+passed 73/73 without skips in 2.266 s. The previously unreached Assembly strict
+check passed in 2.788 s and its complete test gate passed 133/133 without skips
+in 127.021 s. Independent review confirmed the physical ancestry, unchanged
+guard and actual receipts. These targeted results do not relabel the original
+full gate as successful. The separate retained evidence archive has SHA-256
+`8d5b87d7a40e155ba71e286256447936e694297795f609438b87df3f79035cee`.
+
 The complete exact-head hosted matrix, integration and diagnostic successor
 qualification remain pending. After #534's ordinary publication, read back and
 review the real successor pair, update all current pins/SRI together, and
