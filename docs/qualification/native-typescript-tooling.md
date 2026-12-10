@@ -29,7 +29,7 @@ matched the exact names and versions below.
 The packed FMS peer includes Foundation 4 and its canonical development pin is
 Foundation 4.2.4. Stack Toolchain 0.1.1, Docs Protocol 0.6.6, the current compiler
 and lint pins, runtime profiles and required gate inventory remain unchanged.
-These readbacks establish the preparation inputs, not final consumer adoption
+These checks establish the preparation inputs, not final consumer adoption
 or qualification of an unpublished diagnostic successor.
 
 The [Foundation 4 migration guide](https://github.com/agent-teams-ai/engineering-foundation/blob/e46207f7aaa2587b15304994e36a32a40f6c7ea3/docs/development/quality-v5-migration.md)
@@ -95,7 +95,7 @@ only the three admitted runtime projections and keeps the same source commit.
 
 The retained `gm-ef4-preparation-qualification.json` manifest has SHA-256
 `0ed96ae860cf761ea536c0f8e99205cc739387f6e8f596b09ad20406c4db53ea`.
-It binds 37 command receipts, original ordinary reports, archive readbacks and
+It binds 37 command receipts, original ordinary reports, archive verification and
 both installed payload comparisons. These local elapsed times establish this
 preparation's finite quality invocation result; they do not establish an
 ADR-0008 performance comparison or a hosted platform result.
