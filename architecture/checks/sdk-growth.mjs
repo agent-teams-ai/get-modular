@@ -308,8 +308,8 @@ const OBSOLETE_ACTIVE_RECORDS = Object.freeze([
 ]);
 const FOUNDATION = Object.freeze({
   package: "@agent-teams/engineering-foundation",
-  version: "4.2.4",
-  integrity: "sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA==",
+  version: "4.2.5",
+  integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
 });
 const RETAINED_FOUNDATION = Object.freeze({
   package: "@agent-teams/engineering-foundation",

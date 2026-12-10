@@ -263,7 +263,7 @@ function ruleIds(report) {
 }
 
 test("activates exact published Foundation quality pins", () => {
-  assert.equal(foundationPackage.version, "4.2.4");
+  assert.equal(foundationPackage.version, "4.2.5");
   assert.equal(toolchainPackage.name, "stack-toolchain");
   assert.match(consumerPackage.devDependencies["stack-toolchain"], /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$(?![\s\S])/u);
   assert.equal(consumerPackage.devDependencies["stack-toolchain"], toolchainPackage.version);

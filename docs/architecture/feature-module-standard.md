@@ -122,15 +122,15 @@ production. The first production package must atomically:
 - change the admission state to `source-admitted`;
 - enable Engineering Foundation's `architecture.source-dependencies`
   capability at `architecture/foundation/source-dependencies.yaml`; and
-- execute the pinned `@agent-teams/engineering-foundation` `4.2.4` command
+- execute the pinned `@agent-teams/engineering-foundation` `4.2.5` command
   through `node architecture/tooling/runtime/command.ts tool agent-teams-foundation check`
   in both the complete and fast gates.
 
-The prepared tooling cohort pins Foundation `4.2.4`, Feature Module Standard `0.4.11`,
+The current tooling candidate pins Foundation `4.2.5`, Feature Module Standard `0.4.12`,
 Stack Toolchain `0.1.1` and Docs Protocol `0.6.6` as exact registry development
-dependencies. The published EF/FMS pair is the preparation baseline; the
-diagnostic successor and final consumer qualification remain pending in the
-[Foundation 4 preparation record](../qualification/native-typescript-tooling.md#foundation-4-preparation-2026-12-10).
+dependencies. The published EF/FMS pair includes the reviewed diagnostic change;
+its archive evidence and remaining consumer qualification are recorded in the
+[published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10).
 The FMS
 package update does not change this repository's adopted FMS v1 authority.
 SDK growth admission remains
@@ -147,15 +147,15 @@ workflow without a managed adapter or cohort binding.
 
 The earlier native Foundation 1.10.0 binding followed the retained 1.7.4 and
 1.7.2 records. Those archive, compiler and CLI observations remain historical
-evidence under their original identities. The prepared Foundation 4.2.4 binding
+evidence under their original identities. The current Foundation 4.2.5 binding
 keeps the immutable Feature Module Standard authority and the separately reviewed
 Consumer Module Standard chain. Neither publication nor a tooling pin confers
 SDK authority or completes composition qualification.
 SDK status stays pending, activation stays on hold and release eligibility stays
 false.
 
-The forward tooling preparation selects the published Foundation 4.2.4 and FMS
-0.4.11 archives while retaining Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
+The current tooling candidate selects the published Foundation 4.2.5 and FMS
+0.4.12 archives while retaining Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
 FMS declares its optional `^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0` Foundation peer;
 the immutable FMS v1 adoption and selected v1.1 identities remain unchanged.
 Stack Toolchain owns the generic stack
@@ -180,9 +180,12 @@ quality rejects stale input bindings independently. Regenerate explicitly with
 input. Generation does not replace the FMS architecture gate or create another
 source classifier. The single 900000 ms invocation budget stays within the
 existing 15-minute CI lane ceiling; each tool retains EF's 120000 ms child cap.
-The complete invocation passed locally for both isolated manager profiles;
-the [preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence)
-binds its actual durations, all seven projects and remaining hosted qualification.
+The preceding 4.2.4 preparation's complete invocation passed locally for both
+isolated manager profiles; the
+[preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence)
+binds those durations and all seven projects. The
+[published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10)
+records the current archive identities and its separate consumer qualification.
 
 The current `check:changed` script calls the published Foundation
 `agent-workflow check-changed` successor with repository-agent-workflow policy

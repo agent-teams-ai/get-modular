@@ -5,12 +5,12 @@ import { isSupportedToolingNodeVersion } from "../../architecture/checks/node-ve
 const capabilityId = "package.public-api-compatibility";
 const limit = 32 * 1024;
 const producer = {
-  package: "@agent-teams/engineering-foundation", version: "4.2.4",
-  integrity: "sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA==",
+  package: "@agent-teams/engineering-foundation", version: "4.2.5",
+  integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
 };
 // Whole-message privacy admission for passive evidence, never a parsed API or
 // a success condition. The seven status spellings are reviewed in EF #534;
-// their real producer emission still needs that change's published cohort.
+// the installed Windows admission control separately verifies real emission.
 const launchCodes = ["unknown", "EACCES", "EBUSY", "E2BIG", "EINVAL", "EMFILE", "ENFILE",
   "ENOENT", "ENOTDIR", "EISDIR", "ENOEXEC", "EPERM", "EIO", "UNKNOWN"];
 const launchPhases = ["unreported", "helper-source-read", "helper-compile", "helper-load",

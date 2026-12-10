@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { retainSdkGrowthFailure } from "./sdk-growth-failure-retention.ts";
-import { assertLegacyProvenanceRefusal, extractNativeSyntheticPredecessor } from "./sdk-growth-synthetic-predecessor.ts";
+import { assertLegacyProvenanceRefusal, assertWindowsInstalledLaunchRetention, extractNativeSyntheticPredecessor } from "./sdk-growth-synthetic-predecessor.ts";
 
 const execute = promisify(execFile);
 const workspace = resolve(import.meta.dirname, "../..");
@@ -270,7 +270,9 @@ acceptedBaselinePath: architecture/decisions/accepted-decisions.json
     "packages/sdk/package.json", "packages/sdk/dist/index.d.ts", "packages/sdk/dist/index.js",
   ]);
 
-  await runGrowth(temporary);
+  const nativeAdmission = await runGrowth(temporary);
+  const windowsLaunchRetention = await assertWindowsInstalledLaunchRetention(temporary, foundationCli, foundationManifest.version,
+    nativeAdmission.candidate.value.sourceCommit);
   const first = await observeTypedSurface(temporary);
   const stableItems = interfaceItems("Stable", "value", "string");
   assertTypedSymbols(first, stableItems, "baseline");
@@ -318,7 +320,7 @@ acceptedBaselinePath: architecture/decisions/accepted-decisions.json
 
   process.stdout.write(`${JSON.stringify({ status: "passed", subject: `Foundation ${foundationManifest.version} v2 admission`,
     authority: "unverified", activation: "hold", observedTypedSurfaces: 5, observedTransitions: 4,
-    legacyProvenanceRefusals: 1, nativeSyntheticPredecessor: {
+    legacyProvenanceRefusals: 1, windowsLaunchRetention, nativeSyntheticPredecessor: {
       packageVersion: nativePredecessor.packageVersion, extractorVersion: nativePredecessor.extractorVersion,
       sha256: createHash("sha256").update(nativePredecessorBytes).digest("hex"),
       snapshot: nativePredecessor,

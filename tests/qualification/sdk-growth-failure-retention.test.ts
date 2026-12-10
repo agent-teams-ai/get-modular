@@ -15,7 +15,7 @@ const report = { reportSchemaVersion: 1, capabilities: [{ capabilityId: "package
   outcome: "failed", problem: { code: "UNEXPECTED_PROCESS_FAILURE", retryable: false, message: secret },
   evidence: { grant: secret }, diagnostics: [secret] }], env: secret };
 function launchReport(message: string) {
-  return { ...report, foundationVersion: "4.2.4", coverage: "selected", outcome: "failed", capabilities: [{
+  return { ...report, foundationVersion: "4.2.5", coverage: "selected", outcome: "failed", capabilities: [{
     ...report.capabilities[0], capabilityId: "package.public-api-compatibility", capabilityConfigSchemaVersion: 2,
     outcome: "failed", problem: { code: "UNEXPECTED_PROCESS_FAILURE", retryable: false,
       phase: "public-api-compatibility-execution", message },
@@ -99,7 +99,7 @@ async function fixture(run: (directory: string) => Promise<void>, parent = tmpdi
   } finally { await rm(directory, { recursive: true, force: true }); }
 }
 const destination = (directory: string) => ({ directory, artifact: join(directory, "sdk-growth-failure.json"),
-  checkoutSha: sha, producerVersion: "4.2.4" });
+  checkoutSha: sha, producerVersion: "4.2.5" });
 const bytes = (directory: string) => readFile(destination(directory).artifact, "utf8");
 async function materializeDriver(directory: string, name: "alias-rejection.ts" | "retention.ts"): Promise<string> {
   const support = [
@@ -136,8 +136,8 @@ test("historical 1.7.2 and 1.7.4 reports retain exact selected bytes under the c
       const retained = await bytes(directory);
       assert.equal(retained, JSON.stringify({ checkoutSha: sha, nodeVersion: process.version,
         capabilityId: "package.public-api-compatibility", producer: {
-          package: "@agent-teams/engineering-foundation", version: "4.2.4",
-          integrity: "sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA==",
+          package: "@agent-teams/engineering-foundation", version: "4.2.5",
+          integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
         }, exit: 3, transportStatus: "exit", messageOmission: "producer-safety-not-admitted",
         reportStatus: "selected", publicCapability: { outcome: "failed", code: "UNEXPECTED_PROCESS_FAILURE", retryable: false },
       }) + "\n");
@@ -146,8 +146,8 @@ test("historical 1.7.2 and 1.7.4 reports retain exact selected bytes under the c
   }
 });
 
-// Synthetic privacy cases, not evidence that published EF 4.2.4 emits #534's
-// statuses. The final published diagnostic producer needs its own real replay.
+// Synthetic privacy cases, not evidence that published EF 4.2.5 emits #534's
+// statuses. The separate Windows control exercises actual producer emission.
 test("only whole finite launch messages survive as passive evidence and keep the failure outcome", async () => {
   const messages = [
     "An unexpected process failure occurred.",
@@ -178,7 +178,7 @@ test("finite launch retention rejects unknown spelling extra text and mismatched
     ...[secret, `${secret}${safe}`, `${safe}${secret}`, `${safe}\n`,
       safe.replace("ENOENT", "FOREIGN"), safe.replace("managed-command", "foreign-phase"),
       safe.replace("command-rejected", "foreign-status"), safe.replace("ENOENT", "enoent")].map(launchReport),
-    ...[undefined, "1.7.4", "3.0.0", "9.0.0"].map(foundationVersion => ({ ...launchReport(safe), foundationVersion })),
+    ...[undefined, "1.7.4", "3.0.0", "4.2.4", "9.0.0"].map(foundationVersion => ({ ...launchReport(safe), foundationVersion })),
     { ...launchReport(safe), coverage: "full" },
     { ...launchReport(safe), outcome: "passed" },
   ];
@@ -408,7 +408,7 @@ test("legacy refusal assertion failure is retained before the original assertion
     const cli = join(root, "unexpected-report.mjs");
     const expectedReport = {
       reportSchemaVersion: 1,
-      foundationVersion: "4.2.4",
+      foundationVersion: "4.2.5",
       coverage: "selected",
       outcome: "failed",
       summary: { errors: 0, warnings: 0, infos: 0 },
@@ -438,7 +438,7 @@ test("legacy refusal assertion failure is retained before the original assertion
     process.env.RUNNER_TEMP = directory;
     try {
       await assert.rejects(
-        assertLegacyProvenanceRefusal(root, cli, "4.2.4", checkoutRoot),
+        assertLegacyProvenanceRefusal(root, cli, "4.2.5", checkoutRoot),
         /deepStrictEqual|Expected values to be strictly deep-equal/u,
       );
       const retained = JSON.parse(await readFile(artifact, "utf8"));

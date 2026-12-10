@@ -471,7 +471,7 @@ The final integrated-source matrix and selected-archive M3 remain separate gates
 
 | Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
 | --- | --- | --- | --- |
-| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The finite producer diagnostics are merged in EF #534. Qualify and adopt their actual published cohort, then execute the reviewed installed Windows failure-retention control. Preserve the original legacy refusal assertion: a process-start result still fails it. | The controlled producer-to-retention chain requires actual Windows execution. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
+| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The finite producer diagnostics are merged in EF #534 and published as EF 4.2.5/FMS 0.4.12 by the existing release owner. Qualify the exact installed cohort and execute the reviewed Windows failure-retention control. Preserve the original legacy refusal assertion: a process-start result still fails it. | The controlled producer-to-retention chain requires actual Windows execution. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
 | Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Recompute exact size/census; compare both actual archives in fixed balanced fresh processes on identical fixtures and runtime, retaining every sample. Investigate a repeatable excess before changing code. Define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
 | F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Canonical carrier correction and current-source pack proof are complete. Qualify the exact selected archive. The reviewed minimum custody proposal still needs the owner's bounded scope, retention and budget-continuation decision before its implementation. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. Ordinary 0.x and stronger custody claims retain separate gates. No duplicate publisher or artificial version bump. |
 | G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
@@ -555,8 +555,18 @@ Actual main `3e322c8473a69262101824bf8aba35e4b0bf8f5c` passed all 35 jobs in
 The change distinguishes finite launch observations without changing outcomes
 or deadlines. The generated
 [release PR #535](https://github.com/agent-teams-ai/engineering-foundation/pull/535)
-prepares EF 4.2.5/FMS 0.4.12; an open release PR is not publication evidence.
-The separately qualified GM preparation uses actual EF 4.2.4/FMS 0.4.11 and
+merged as `63f171c76fceca4b74b78a3807db840a6a7cc087`. Its actual-main
+[CI](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/48458590385)
+passed all 35 jobs and its
+[CodeQL](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/48458590318)
+passed. The existing
+[publisher](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/48458590399)
+completed successfully on attempt 1: EF 4.2.5 and FMS 0.4.12 were published,
+visible, signature-verified and reconciled with all ten ordered release packages.
+Original archive checks and independent bounded provenance verification bind both
+packages to that exact source and run. The current GM candidate selects this
+pair; its consumer, Windows and exact-archive evidence still need their own gates.
+The separately qualified GM preparation used actual EF 4.2.4/FMS 0.4.11 and
 retains its successful focused checks and failed full gate with the confirmed
 temporary-directory correction in the
 [tooling evidence](../qualification/native-typescript-tooling.md#local-preparation-evidence).
@@ -564,8 +574,8 @@ temporary-directory correction in the
 The installed Windows control's third revision has independent source approval.
 It passes the original native CLI failure to the existing retention owner,
 checks the exact producer against the current profile and preserves prior SDK
-report bytes. Actual published-cohort adoption and native execution are still
-required. Even successful completion cannot close #266 without a causal
+report bytes. It is integrated with the actual published cohort; final consumer
+qualification and native execution are still required. Even successful completion cannot close #266 without a causal
 observation and focused correction.
 
 The [minimum F custody proposal](../plans/2026-12-10-release-custody-options.md)
@@ -796,15 +806,17 @@ into GM.
 
 Foundation #518 supplies bounded launch code/phase observations.
 [EF #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534)
-adds seven finite launch-status observations; source review at
-`e46207f7aaa2587b15304994e36a32a40f6c7ea3` does not publish them. They are absent
-from the selected 4.2.4 archive. After ordinary upstream release, read back the
-actual qualified successor cohort, update the current exact versions/SRI and
-qualify its installed Windows SDK invocation. The passive failure-retention
-allowlist is preparation only until that real emission path is exercised.
-Neither diagnostic change establishes the spawn root cause. If no compatible
-qualified successor is available, retain the current evidence or coordinate a
-bounded compatible backport with the existing Foundation owner.
+adds seven finite launch-status observations. The 4.2.4 preparation archive
+predates that formatter. The current integration selects the actual published
+EF 4.2.5/FMS 0.4.12 pair from source
+`63f171c76fceca4b74b78a3807db840a6a7cc087`; the
+[published cohort record](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10)
+binds its original archive identities, provenance and the current exact pins.
+Both actual manager locks and the installed consumer must be qualified together.
+The integrated Windows control must still demonstrate the real producer-to-retention
+path in its native lane. A synthetic allowlist test or source approval alone
+cannot supply that result. Neither diagnostic change establishes the historical
+spawn root cause.
 
 Use the pinned Windows Node 26 rollback environment; identify the exact child
 invocation, working directory, executable identity, bounded sanitized

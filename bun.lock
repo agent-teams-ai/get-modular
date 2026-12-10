@@ -6,8 +6,8 @@
       "name": "@get-modular/repository",
       "devDependencies": {
         "@agent-teams/docs-protocol": "0.6.6",
-        "@agent-teams/engineering-foundation": "4.2.4",
-        "@agent-teams/feature-module-standard": "0.4.11",
+        "@agent-teams/engineering-foundation": "4.2.5",
+        "@agent-teams/feature-module-standard": "0.4.12",
         "@agent-teams/release-checks": "catalog:",
         "@changesets/cli": "catalog:",
         "@get-modular/assembly": "workspace:*",
@@ -113,9 +113,9 @@
 
     "@agent-teams/document-authoring": ["@agent-teams/document-authoring@0.3.6", "", { "dependencies": { "@agent-teams/repository-mutation": "0.4.2", "ajv": "8.20.0", "yaml": "2.9.0" } }, "sha512-9oy6ojzGSq2KWcot3QBBkNItzXQ3S8kZjcCTZ163dtJ966vGWKRbfpSuwTasnXz/3jpQjbStILMhorvaLX4xsA=="],
 
-    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@4.2.4", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.10", "@agent-teams/repository-mutation": "0.5.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "@types/node": "24.13.3", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.5", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA=="],
+    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@4.2.5", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.10", "@agent-teams/repository-mutation": "0.5.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "@types/node": "24.13.3", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.5", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw=="],
 
-    "@agent-teams/feature-module-standard": ["@agent-teams/feature-module-standard@0.4.11", "", { "peerDependencies": { "@agent-teams/engineering-foundation": "^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0" }, "optionalPeers": ["@agent-teams/engineering-foundation"] }, "sha512-EjLXP7vnJrgxuWN4lKLSrazZW1CmSrHnyxovfAR6lCzNO6a0wY+VuAwtkUHIftWza0Cjj7ZvYYsejZH8/GwFOg=="],
+    "@agent-teams/feature-module-standard": ["@agent-teams/feature-module-standard@0.4.12", "", { "peerDependencies": { "@agent-teams/engineering-foundation": "^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0" }, "optionalPeers": ["@agent-teams/engineering-foundation"] }, "sha512-fXc+qyR2aVtCI8vtFvU2qsANIZUsFEHS6FMpnuAgaZq0LhWJdPT+TWSoGbDZDjPK89VstsFKw3lkT83FqL9thA=="],
 
     "@agent-teams/release-checks": ["@agent-teams/release-checks@0.1.0", "", {}, "sha512-bspWdQYc85GCvmR6fFn1wffHk6ZNRlY7ox288X7zN6yfzXbEE+a4WVPa3FU3TCaiZ6e2dqsiutgR3V0gZTPXjw=="],
 
