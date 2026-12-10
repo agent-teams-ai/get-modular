@@ -249,12 +249,15 @@ execution. This host matrix is not Core runtime-conformance evidence.
 The Node 24.21.0 and Node 26.10.0 root routes, with the exact Docs Protocol
 0.6.2 `portable-v1` closure and installed mandatory runner, were qualified by
 genuine CI on all three operating systems in PR #149 (merge `557b713`). These
-are historical observations. Current pins are Foundation 2.0.1, FMS 0.2.1 and
-Docs 0.6.3. Their [published cohort and real lock admission](../qualification/native-typescript-tooling.md#published-tooling-checkpoint-2026-10-21)
-are verified separately; clean Get Modular installations, full CI/M3 and packed
-qualification remain pending. None is inferred from the earlier PR or from
-configuration. Exact-head gates must pass before merge; this document records
-no successful current Get Modular matrix or release-eligibility claim.
+are historical observations. The
+[2026-10-21 published cohort and real lock admission](../qualification/native-typescript-tooling.md#published-tooling-checkpoint-2026-10-21)
+records Foundation 2.0.1, FMS 0.2.1 and Docs 0.6.3. Clean Get Modular
+installations, full CI/M3 and packed qualification remained pending at that
+checkpoint. For current pins and source-bound status, use the
+[owning profile](feature-module-standard.md) and the
+[completion checkpoint](#completion-checkpoint-2026-12-10). Historical upstream
+and lock-admission evidence does not qualify a later checkout. Exact-head gates
+must pass before merge; these observations grant no release-eligibility claim.
 
 A phase's implementation is complete only when its scoped behavior and focused
 checks pass. A milestone is complete only when its actual subject passes the
