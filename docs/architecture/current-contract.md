@@ -121,8 +121,19 @@ promote that M3 subject. The canonical carrier correction in
 pinned pnpm packer, verifies the exact authored-to-published manifest transform,
 and selects original registry bytes through the existing complete payload
 comparison before qualification. Historical c08 archive evidence does not
-qualify that newly selected archive. The [remaining execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
-owns the exact-archive handoff, budget and final custody work.
+qualify that newly selected archive. The later
+[M3 run 48556741131](https://github.com/agent-teams-ai/get-modular/actions/runs/48556741131)
+completed all six jobs at exact source
+`9aed01eecab9ed4e5eacbabb4004ed5f7f290571`, using the canonical 52,202-byte Core
+archive `sha256:39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419`.
+The [independent original-artifact readback](https://github.com/agent-teams-ai/get-modular/pull/282#issuecomment-7588219129)
+reproduced the collector and retained the existing partial diagnostic scope,
+`claim: not-claimed` and `custody: not-established`. The
+[execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
+keeps actual-main/publication results and proposed custody separate from that
+exact-source qualification. The [budget and census record](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559)
+retains the completed canonical-archive observations and their inconclusive
+runtime-budget result without changing the bounded owner disposition.
 
 Standalone `bun run governance:check` performs a fresh build after validating the
 accepted implementation scope against one captured Git index. After the explicit runtime, committed peer and policy gates, `bun run check`

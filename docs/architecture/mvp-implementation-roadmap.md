@@ -456,24 +456,41 @@ runtime drivers. EF, LMU, product Host, Runtime and FMS have separate owners.
 #### Completion checkpoint 2026-12-10
 
 Owner direction: detail and complete the remaining Get Modular work end to end.
-The current integration base is main `57e4ca6f83616492221eaa7e46ddde213d641994`.
+This integration started from main `57e4ca6f83616492221eaa7e46ddde213d641994`.
 Use this checkpoint for next actions; the A-H specifications below continue to
 define the distinct obligations and owners. Completion of A/B/C/E and H is not
 an estimate that all later claims or consumers are complete.
 
 A/B/C/E and H are complete for their recorded scopes. Later tool-cohort and
 canonical-archive qualification binds its own final source; it does not reopen
-those implementations or inherit their historical runtime results. At candidate
-`f56f396cf66950b184ac776e2fcbb45fb63f0da8`,
+those implementations or inherit their historical runtime results. At earlier
+candidate `f56f396cf66950b184ac776e2fcbb45fb63f0da8`,
 [source CI](https://github.com/agent-teams-ai/get-modular/actions/runs/48441940076)
 completed with 66 successful jobs and one scoped `Scoped docs protocol` skip.
-The final integrated-source matrix and selected-archive M3 remain separate gates.
+
+The final #282 candidate `9aed01eecab9ed4e5eacbabb4004ed5f7f290571`, tree
+`bca7b41e84614e2942aba8b91cb5c95f4618cb9b`, passed
+[source CI 48465829515](https://github.com/agent-teams-ai/get-modular/actions/runs/48465829515)
+with 66 successful jobs, one expected scoped docs-only skip and all nine
+OS/profile aggregates successful. Its separate
+[M3 run 48556741131](https://github.com/agent-teams-ai/get-modular/actions/runs/48556741131)
+completed all six jobs on the canonical archive below. The
+[original artifact readback](https://github.com/agent-teams-ai/get-modular/pull/282#issuecomment-7588219129)
+retains each source, archive and runtime identity.
+
+Squash main `6703a1eddb837fdafce4c94712aa0a9c31a1fde8` has that same tree.
+Its [original main CI](https://github.com/agent-teams-ai/get-modular/actions/runs/48561110932)
+exposed a separate Windows Node 26 rollback Core lock-fixture failure. The
+[#283 correction](https://github.com/agent-teams-ai/get-modular/pull/283) preserves
+all deadlines and owns the revised-source review, actual-main verification and
+ordinary publisher follow-up. Candidate CI/M3 and the successful packaging
+results do not relabel that failed main run.
 
 | Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
 | --- | --- | --- | --- |
-| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The finite producer diagnostics are merged in EF #534 and published as EF 4.2.5/FMS 0.4.12 by the existing release owner. Qualify the exact installed cohort and execute the reviewed Windows failure-retention control. Preserve the original legacy refusal assertion: a process-start result still fails it. | The controlled producer-to-retention chain requires actual Windows execution. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
-| Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Recompute exact size/census; compare both actual archives in fixed balanced fresh processes on identical fixtures and runtime, retaining every sample. Investigate a repeatable excess before changing code. Define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
-| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Canonical carrier correction and current-source pack proof are complete. Qualify the exact selected archive. The reviewed minimum custody proposal still needs the owner's bounded scope, retention and budget-continuation decision before its implementation. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. Ordinary 0.x and stronger custody claims retain separate gates. No duplicate publisher or artificial version bump. |
+| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The published EF 4.2.5/FMS 0.4.12 cohort and installed Windows failure-retention control are qualified at the named #282 source. Preserve the original legacy refusal assertion and investigate actual causal evidence through #266; leave the issue open when the cause cannot be attributed. | The controlled producer-to-retention chain passed all three Windows profiles, including the retained actual-main packaging executions. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
+| Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Exact archive size, the unchanged scoped census and all 50 fixed canonical-archive workloads are recorded below, with every sample retained. Runtime compliance remains inconclusive. Investigate a repeatable excess before changing code; define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Canonical carrier correction, current-source pack proof and exact selected-archive M3 qualification are complete for the named #282 source. Follow the existing actual-main and ordinary publisher gates. The reviewed minimum custody proposal still needs the owner's bounded scope, retention and budget-continuation decision before its implementation. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. Ordinary 0.x and stronger custody claims retain separate gates. No duplicate publisher or artificial version bump. |
 | G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
 
 The integration owner writes shared GM workflow/configuration, lockfiles,
@@ -508,7 +525,7 @@ Execution order and review checkpoints:
    causal diagnosis or unaccepted stronger claim explicitly; neither an overall
    percentage nor a passing unrelated job substitutes for that result.
 
-The [current integration #282](https://github.com/agent-teams-ai/get-modular/pull/282)
+The [integration #282](https://github.com/agent-teams-ai/get-modular/pull/282)
 corrects the actual packer and selects original registry bytes through the
 existing full-payload verifier before construction and runtime qualification.
 The canonical Core 0.8.0 archive is 52,202 bytes with SHA-256
@@ -529,7 +546,7 @@ full payload verification selected identical original registry bytes
 (`containerBytesEqual: true`). This current-source pack proof does not borrow
 the historical M3 native evidence for the changed archive identity.
 
-The bounded Node 26.11.1 runtime experiment used those original M3 bytes and
+The earlier bounded Node 26.11.1 runtime experiment used the original M3 bytes and
 retained all samples: 344 of 400 fresh processes, 43 of 50 complete workloads,
 1,376 measured batches and 41,696 correct measured outputs. The remaining
 seven workloads are incomplete after an interrupted environment and an external
@@ -539,14 +556,41 @@ have severe timing variance. Runtime compliance is therefore inconclusive;
 neither the external kill nor the variance establishes a generated-code defect.
 Comparable complete daily/promotion denominators remain unestablished.
 
-The latest measured expanded census at `f56f396c` is maintained self-composition
-P=1,210 and dedicated T=13,312 (T/P about 11.002). The equivalent main comparison
-is P=1,210/T=13,135; the expanded predecessor is P=1,042/T=10,655. These are
-scoped physical lines, not all changed lines; projected copies count once.
-They are measurements of the named subjects, not a future integrated head.
-The disclosed bounded A/B/C/E owner disposition is not a measured budget PASS
-or a waiver for later increments. Retain this inherited excess for the existing
-owner checkpoint; deleting required proof or inflating P is not a disposition.
+A separate canonical-archive campaign used the 51,869/52,202-byte pair above on
+local Linux x64, Intel Xeon Platinum 8573C and Node 26.11.1. It completed all
+400 prescribed fresh processes and 50 workloads: 1,600 measured batches,
+41,920 correct measured outputs and 62,880 including warmups. All original
+reports matched their retained raw observations. The whole fixed-inventory
+paired estimate is +1.198% wall time (descriptive 95% interval -8.990% to
++12.526%) and +1.170% CPU (-9.003% to +12.479%). These intervals use four
+counterbalanced pairs and remain descriptive, with low replication.
+Runtime compliance with the 5% bound is inconclusive; complete execution and
+correctness do not establish a budget PASS, and no repeatable excess was
+established. No samples were removed or workloads replayed. The earlier partial
+AMD-host experiment and its SIGKILL remain separate retained evidence. The
+[current budget record](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559)
+binds summary SHA-256
+`0c58792da675c0286e5726c4cacfe6d94e6d9b59035c51ca4730c3a8f6d8b559`
+and the unchanged canonical archives. This is local archive execution, not a
+new source build or hosted runtime qualification.
+
+The expanded census at `f56f396c` is maintained self-composition P=1,210 and
+dedicated T=13,312 (T/P about 11.002). Recounting the same 23 production and 52
+qualification paths at maintenance candidate
+`7491b9948e28c20bb3777e92f54554df4fb47352` gives P=1,210/T=13,319 (about 11.007).
+Its only counted change is seven added physical lines in the existing private
+Windows lock fixture; no production path changed. The equivalent earlier main
+comparison is P=1,210/T=13,135; the expanded predecessor is P=1,042/T=10,655.
+These are scoped physical lines, not all changed lines; projected copies count
+once. They measure the named subjects, not a future integrated head.
+The [disclosed bounded A/B/C/E owner disposition](https://github.com/agent-teams-ai/get-modular/pull/278)
+retains the existing increment with these limitations and the unchanged
+`not-claimed` status. Ordinary carrier and causal maintenance remain within
+that authorized scope; the seven-line fixture correction adds no production
+mechanism. This is not a measured budget PASS or a waiver for later increments.
+The qualification-size excess and unmeasured daily/promotion ratios remain
+explicit. A new F custody protocol still requires its separate bounded decision;
+required proof is not deleted and the production denominator is unchanged.
 
 Windows diagnostics are merged through
 [Engineering Foundation #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534).
@@ -564,8 +608,10 @@ passed. The existing
 completed successfully on attempt 1: EF 4.2.5 and FMS 0.4.12 were published,
 visible, signature-verified and reconciled with all ten ordered release packages.
 Original archive checks and independent bounded provenance verification bind both
-packages to that exact source and run. The current GM candidate selects this
-pair; its consumer, Windows and exact-archive evidence still need their own gates.
+packages to that exact source and run. GM source
+`9aed01eecab9ed4e5eacbabb4004ed5f7f290571` subsequently qualified this installed
+pair, its Windows control and the exact canonical archive through the separate
+source CI and M3 gates above.
 The separately qualified GM preparation used actual EF 4.2.4/FMS 0.4.11 and
 retains its successful focused checks and failed full gate with the confirmed
 temporary-directory correction in the
@@ -574,9 +620,13 @@ temporary-directory correction in the
 The installed Windows control's third revision has independent source approval.
 It passes the original native CLI failure to the existing retention owner,
 checks the exact producer against the current profile and preserves prior SDK
-report bytes. It is integrated with the actual published cohort; final consumer
-qualification and native execution are still required. Even successful completion cannot close #266 without a causal
-observation and focused correction.
+report bytes. It executed successfully in all three Windows packaging profiles
+on the #282 candidate. The
+[actual-main adoption record](https://github.com/agent-teams-ai/get-modular/issues/266#issuecomment-7589187009)
+separately binds successful default, Node 24 and Node 26 rollback packaging
+executions to source `6703a1eddb837fdafce4c94712aa0a9c31a1fde8`. Each retains
+`legacyProvenanceRefusals: 1` and `windowsLaunchRetention: passed`. These results
+do not close #266 without a causal observation and focused correction.
 
 The [minimum F custody proposal](../plans/2026-12-10-release-custody-options.md)
 records the reviewed three exits, exact rejecting/recovery cases and one
