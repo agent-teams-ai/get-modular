@@ -180,7 +180,9 @@ quality rejects stale input bindings independently. Regenerate explicitly with
 input. Generation does not replace the FMS architecture gate or create another
 source classifier. The single 900000 ms invocation budget stays within the
 existing 15-minute CI lane ceiling; each tool retains EF's 120000 ms child cap.
-The complete invocation must be measured during consumer qualification.
+The complete invocation passed locally for both isolated manager profiles;
+the [preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence)
+binds its actual durations, all seven projects and remaining hosted qualification.
 
 The current `check:changed` script calls the published Foundation
 `agent-workflow check-changed` successor with repository-agent-workflow policy
@@ -374,10 +376,12 @@ For that preceding cohort, both real locks existed. Pinned pnpm 11.20.0 generate
 passed frozen strict lock-only admission; Bun 1.4.3 generated `bun.lock` and
 passed a frozen dry run. The root workspaces/catalog projection was preserved.
 Those are historical lock-admission observations only. The Foundation 4
-preparation requires freshly generated locks and frozen isolated installs.
-Clean Get Modular installations,
-manager/compiler-hook regressions, the six-role OS/profile matrix, M3 and packed
-qualification, and the complete gates remain pending on the candidate head.
+preparation now has freshly generated locks and successful frozen isolated
+Linux installs, with complete quality and ordinary Foundation consumer results
+in the [current preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence).
+The complete manager/compiler-hook regressions, six-role OS/profile matrix,
+M3 and packed qualification, and complete repository gates remain pending on the
+integrated candidate head.
 Earlier Foundation 1.10.0 observations do not prove this cutover.
 
 Retained Node tooling qualification used Node 26.11.1 by default, with Node
