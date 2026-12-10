@@ -11,6 +11,7 @@ import { runInNewContext } from 'node:vm';
 import { lstat, mkdir, readFile, readdir, readlink, realpath, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readM3PackageCatalog, verifyM3PublishedManifest } from './support/m3-published-manifest.ts';
 import { findRepoRoot, repoFileUrl } from './support/load-repo-json.mjs';
 
 const ROOT = fileURLToPath(pathToFileURL(findRepoRoot() + '/'));
@@ -193,7 +194,7 @@ async function toolIdentity(path, maximum = MAX_RECORD) {
   const bytes = await boundedRead(physicalPath, maximum);
   return { path, physicalPath, bytes: bytes.length, sha256: hash(bytes) };
 }
-export function admitManifest(files, assembly, sourceManifest) {
+export function admitManifest(files, assembly, sourceManifest, sourceCatalog) {
   assert.ok(['direct', 'generated'].includes(assembly));
   const manifestBytes = files.get('package.json');
   const manifest = JSON.parse(manifestBytes?.toString('utf8'));
@@ -208,11 +209,13 @@ export function admitManifest(files, assembly, sourceManifest) {
   assert.deepEqual(manifest.exports, {
     '.': { import: { types: `${stem}.d.ts`, default: `${stem}.js` }, default: `${stem}.js` },
   });
-  // The generated npm archive retains Core's development metadata. It is
-  // admitted only as exact authored bytes already bound to the runner inventory.
+  // The real publisher's pinned pnpm resolves the authenticated default catalog.
+  // This read-only oracle admits only that exact transform, not a handwritten
+  // replacement carrier or a relaxed comparison of development metadata.
   if (assembly === 'generated' && sourceManifest !== undefined) {
     assert.ok(Buffer.isBuffer(sourceManifest), 'authenticated source manifest bytes required');
-    assert.deepEqual(manifestBytes, sourceManifest, 'generated manifest differs from authored source bytes');
+    assert.ok(sourceCatalog !== undefined, 'authenticated source catalog required');
+    verifyM3PublishedManifest(manifestBytes, sourceManifest, sourceCatalog);
   } else {
     assert.ok(!Object.hasOwn(manifest, 'devDependencies'),
       'dependency lookup or alternate carrier: devDependencies');
@@ -493,6 +496,11 @@ export async function runRetainedParity(rawInput) {
   assert.equal(hash(sourceManifest),
     source.inventory.find(row => row.path === 'packages/core/package.json')?.sha256,
     'Core manifest must match the authenticated runner inventory');
+  const workspaceManifest = await boundedRead(join(ROOT, 'pnpm-workspace.yaml'), 1024 * 1024);
+  assert.equal(hash(workspaceManifest),
+    source.inventory.find(row => row.path === 'pnpm-workspace.yaml')?.sha256,
+    'workspace catalog must match the authenticated runner inventory');
+  const sourceCatalog = await readM3PackageCatalog(workspaceManifest);
   const tools = { node: await toolIdentity(input.nodePath, MAX_NODE_EXECUTABLE), npm: await npmIdentity(input.npmPath) };
   const orderedBytes = await boundedRead(input.orderedManyPath, 1024 * 1024);
   const prepared = await prepareCases(orderedBytes);
@@ -503,7 +511,7 @@ export async function runRetainedParity(rawInput) {
   for (const subject of input.archives) {
     const bytes = await boundedRead(subject.path, 16 * 1024 * 1024);
     const archive = readPackageArchive(bytes, { sha256: subject.sha256, integrity: subject.integrity });
-    const manifest = admitManifest(archive.files, subject.assembly, sourceManifest);
+    const manifest = admitManifest(archive.files, subject.assembly, sourceManifest, sourceCatalog);
     archives.push({ subject, bytes, archive, manifest });
   }
   await mkdir(input.outputDir, { mode: 0o700 });

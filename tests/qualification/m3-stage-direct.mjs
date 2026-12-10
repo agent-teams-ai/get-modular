@@ -229,7 +229,9 @@ export async function stageDirectSubject({
     exports: { ".": { import: { types: `./${DTS}`, default: `./${JS}` }, default: `./${JS}` } },
     files: [...files.keys()].sort(),
   };
-  retain("package.json", Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+  // Match the real pinned pnpm carrier before packing, so every staged member
+  // still has an exact byte identity in the qualification archive.
+  retain("package.json", Buffer.from(JSON.stringify(manifest, null, 2)));
   need(JSON.stringify(sourceIdentity(sourceCheckout, expectedSha)) === JSON.stringify(source), "source-changed");
   const inventory = [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([path, bytes]) => ({ path, size: bytes.length, sha256: hash(bytes) }));
