@@ -744,18 +744,30 @@ Compare this with the retained #266 history and #269 evidence; do not assume
 it has the same root cause until the child process, executable, arguments,
 working directory, environment and transport are reconciled.
 
-Before relying on Foundation #518, verify the exact dependency graph used by
-the Windows rollback job. GM main currently pins
-`@agent-teams/engineering-foundation@3.0.0` and
-`@agent-teams/feature-module-standard@0.3.0`; the #518 implementation is in
-the upstream EF 4.2.3 line, while upstream FMS 0.4.10 is the current manifest
-whose peer range includes EF 4.x. Confirm the actual registry artifacts and
-frozen lock compatibility. If the compatible pair is not admitted/published,
-coordinate a narrow compatible diagnostic backport with the Foundation owner
-or continue from the currently pinned evidence. Do not bump only one package,
-copy the process host into GM, or widen this into a tooling migration. The
-diagnostic change exposes bounded launch code/phase observations; it still
-does not establish the spawn root cause.
+The owner selected bounded forward-adoption preparation from GM source
+`f56f396cf66950b184ac776e2fcbb45fb63f0da8`, whose installed predecessor was
+Foundation 3.0.0 / FMS 0.3.0. Actual registry readback selects the published
+Foundation 4.2.4 / FMS 0.4.11 pair as the preparation baseline; FMS's peer includes
+EF 4. The [tooling preparation record](../qualification/native-typescript-tooling.md#foundation-4-preparation-2026-12-10)
+binds original archive identities and remaining qualification. The exact current
+admission pins, consumer lockfiles and report configuration versions move
+together. Foundation 4 requires quality v5, so this scope includes its neutral
+FMS topology projection, input-byte freshness, the unchanged seven compiler
+projects and existing rejecting controls. Other toolchain pins, adopted standards,
+historical assets and required gates remain unchanged. No process Host is copied
+into GM.
+
+Foundation #518 supplies bounded launch code/phase observations.
+[EF #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534)
+adds seven finite launch-status observations; source review at
+`e46207f7aaa2587b15304994e36a32a40f6c7ea3` does not publish them. They are absent
+from the selected 4.2.4 archive. After ordinary upstream release, read back the
+actual qualified successor cohort, update the current exact versions/SRI and
+qualify its installed Windows SDK invocation. The passive failure-retention
+allowlist is preparation only until that real emission path is exercised.
+Neither diagnostic change establishes the spawn root cause. If no compatible
+qualified successor is available, retain the current evidence or coordinate a
+bounded compatible backport with the existing Foundation owner.
 
 Use the pinned Windows Node 26 rollback environment; identify the exact child
 invocation, working directory, executable identity, bounded sanitized

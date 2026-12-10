@@ -15,6 +15,7 @@ import {
   productionArtifactsOutsidePackages,
 } from "./production-artifacts.mjs";
 import { safeRepositoryPath } from "./tracked-file-custody.ts";
+import { checkQualityTopology } from "../tooling/quality-topology.ts";
 
 export const PROFILE_PATH = "architecture/feature-module-standard-profile.json";
 export const PROFILE_DOCUMENT_PATH = "docs/architecture/feature-module-standard.md";
@@ -28,7 +29,7 @@ export const TRACEABILITY_PATH = "docs/traceability/module-system-v1.yaml";
 
 const FOUNDATION_ADMISSION = Object.freeze({
   package: "@agent-teams/engineering-foundation",
-  version: "3.0.0",
+  version: "4.2.4",
   command: "node architecture/tooling/runtime/command.ts tool agent-teams-foundation check",
   capability: "architecture.source-dependencies",
   policy: SOURCE_DEPENDENCY_POLICY_PATH,
@@ -644,6 +645,7 @@ export async function checkFeatureModuleStandardProfile(repositoryRoot = process
     )),
   });
   await Promise.all(authorities.map(authority => access(resolve(repositoryRoot, authority))));
+  await checkQualityTopology(repositoryRoot);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

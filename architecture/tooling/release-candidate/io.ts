@@ -16,7 +16,7 @@ export interface EngineIdentity {
   readonly digest: string;
   readonly version: "3.0.2";
 }
-export type FoundationIdentity = Omit<EngineIdentity, "version"> & { readonly version: "3.0.0" };
+export type FoundationIdentity = Omit<EngineIdentity, "version"> & { readonly version: "4.2.4" };
 export interface DirectoryIdentity { readonly device: string; readonly inode: string }
 export interface ExecutionCustody {
   readonly root: string;
@@ -251,7 +251,7 @@ function observedEngine(root: string, observation: ToolObservation): EngineIdent
   return { ...installedToolAt(root, "@changesets/cli", "3.0.2", "changeset", observation), version: "3.0.2" };
 }
 function observedFoundation(root: string, observation: ToolObservation): FoundationIdentity {
-  return { ...installedToolAt(root, "@agent-teams/engineering-foundation", "3.0.0", "agent-teams-foundation", observation), version: "3.0.0" };
+  return { ...installedToolAt(root, "@agent-teams/engineering-foundation", "4.2.4", "agent-teams-foundation", observation), version: "4.2.4" };
 }
 /** Version generation uses the unchanged-source pnpm installation route, never a manager projection. */
 export function assertNodeQualification(root: string): void {

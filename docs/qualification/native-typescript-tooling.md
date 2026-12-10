@@ -12,9 +12,69 @@ related:
 
 # Current TypeScript tooling qualification
 
+## Foundation 4 preparation, 2026-12-10
+
+The forward-adoption preparation starts at Get Modular
+`f56f396cf66950b184ac776e2fcbb45fb63f0da8`. It selects the actual published
+Foundation 4.2.4 and Feature Module Standard 0.4.11 pair. Registry metadata and
+the original downloaded archives were read back on 2026-12-10; each archive's
+SHA-512 SRI and SHA-1 matched its registry metadata, and the packed manifests
+matched the exact names and versions below.
+
+| Published package | Original archive SHA-256 | Registry SRI |
+| --- | --- | --- |
+| [Foundation 4.2.4](https://registry.npmjs.org/@agent-teams%2fengineering-foundation/4.2.4) | `853dd3c78b4868037a67099e25cf85cc5e083c342bb69c2dabfbafb1caab9b16` | `sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA==` |
+| [Feature Module Standard 0.4.11](https://registry.npmjs.org/@agent-teams%2ffeature-module-standard/0.4.11) | `8bdf27e72b1e54829b8aebda8e775972461fb5f89fc72c12b751712706e6cf10` | `sha512-EjLXP7vnJrgxuWN4lKLSrazZW1CmSrHnyxovfAR6lCzNO6a0wY+VuAwtkUHIftWza0Cjj7ZvYYsejZH8/GwFOg==` |
+
+The packed FMS peer includes Foundation 4 and its canonical development pin is
+Foundation 4.2.4. Stack Toolchain 0.1.1, Docs Protocol 0.6.6, the current compiler
+and lint pins, runtime profiles and required gate inventory remain unchanged.
+These readbacks establish the preparation inputs, not final consumer adoption
+or qualification of an unpublished diagnostic successor.
+
+The [Foundation 4 migration guide](https://github.com/agent-teams-ai/engineering-foundation/blob/e46207f7aaa2587b15304994e36a32a40f6c7ea3/docs/development/quality-v5-migration.md)
+requires quality source coverage v5. Its neutral topology is projected through
+FMS's public mapper and bound to both consumer input byte strings. The existing
+required profile check verifies freshness. All seven production compiler
+projects remain in the existing Stack configuration; source ownership,
+suppression, native carriers, protected rules and the required failure/correction
+tests remain active. The eight-capability admission retains its closed inventory
+and expects selected quality configuration 5 and workspace configuration 2.
+Historical public schemas and native API migration inputs retain their bytes.
+
+The initial quality invocation budget is 900000 ms, the existing 15-minute
+required CI lane ceiling. EF retains each child tool's 120000 ms ceiling.
+The disposable activation fixtures retain their existing 90000 ms bound.
+These are finite preparation limits; actual complete quality duration still
+needs measurement after installation. They change no ADR-0008 budget, SDK
+qualification timeout or CI timeout.
+
+[EF #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534)
+adds seven finite Windows launch observations at their existing owner. The
+downloaded 4.2.4 archive does not contain that status formatter. Consumer
+retention prepares a whole-string privacy allowlist for those reviewed spellings
+and preserves the original failure outcome. Its synthetic privacy tests do not
+prove real emission by 4.2.4. Unknown wording and mismatched producer envelopes
+remain omitted; raw errors, environment, output, paths and causes are not retained.
+Human wording supplies passive evidence, never a stable machine API or success
+condition. Legacy semantic refusal still requires its original exact result.
+
+New projection code and regression cases are TypeScript in the existing strict
+native-tooling project and required test route. Existing JavaScript checks receive
+only bounded pin, fixture-shape and projection-call maintenance; their complete
+test inventories remain. This does not create another Host or production API.
+
+Canonical lock regeneration, frozen Bun/Node installs, focused checks, complete
+quality measurement and exact-head platform gates remain pending at this source
+preparation checkpoint. After #534's ordinary publication, read back and review
+the real successor pair, update all current pins/SRI together, and qualify the
+installed producer through the Windows Node 26 SDK lane. No future version or SRI
+is assigned here. Keep #266 open unless its cause and corrective behavior are
+established; a diagnostic improvement or green rerun alone does not resolve it.
+
 ## Published Foundation 3 checkpoint, 2026-10-25
 
-Current exact development dependencies are Foundation 3.0.0, Feature Module
+At that historical checkpoint, exact development dependencies were Foundation 3.0.0, Feature Module
 Standard 0.3.0, Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
 [OIDC release 40187728694, attempt 1](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/40187728694/attempts/1)
 published them from source `23b5a885ba46a2b43b5715ce82db28fcf04f2175`.

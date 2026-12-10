@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { CodemodProject, typeOnly } from "../architecture/tooling/codemods/project.ts";
+import { checkQualityTopology, qualityTopologyProjection } from "../architecture/tooling/quality-topology.ts";
 
 const repository = resolve(import.meta.dirname, "..");
 const compilerAdapters = [
@@ -109,4 +111,74 @@ test("the native codemod adapter distinguishes type imports from runtime imports
     assert.deepEqual(file.exports.map(typeOnly), [true, false]);
     assert.equal(file.text, source);
   } finally { await project.close(); }
+});
+
+const qualityInputs = [
+  "architecture/feature-module-standard-profile.json",
+  "architecture/foundation/quality-source-coverage.yaml",
+] as const;
+const qualityTopology = "architecture/foundation/quality-source-topology.json";
+
+test("quality projection preserves every production module and binds both actual input byte strings", async () => {
+  const packages = ["assembly", "conformance", "core", "effect", "lifecycle-kernel", "observation", "resources"];
+  const roots = packages.map(name => `packages/${name}`);
+  const derivedFrom = await Promise.all(qualityInputs.map(async path => ({
+    path, sha256: createHash("sha256").update(await readFile(join(repository, path))).digest("hex"),
+  })));
+  assert.deepEqual(JSON.parse(await qualityTopologyProjection(repository)), {
+    schemaVersion: 1, censusRoots: ["packages"], packageRoots: [".", ...roots],
+    sourceRoots: roots.map(root => `${root}/src`), testRoots: roots.map(root => `${root}/tests`),
+    excludedRoots: ["architecture", "docs", "tests"], toolingFiles: [], derivedFrom,
+  });
+  await checkQualityTopology(repository);
+});
+
+async function withQualityInputs(run: (root: string) => Promise<void>): Promise<void> {
+  const root = await mkdtemp(join(tmpdir(), "get-modular-quality-topology-"));
+  try {
+    for (const path of qualityInputs) {
+      await mkdir(dirname(join(root, path)), { recursive: true });
+      await copyFile(join(repository, path), join(root, path));
+    }
+    await run(root);
+  } finally { await rm(root, { recursive: true, force: true }); }
+}
+
+test("quality projection rejects missing output and stale bytes from either input without rewriting them", async () => {
+  await withQualityInputs(async root => {
+    await assert.rejects(checkQualityTopology(root), { code: "ENOENT" });
+    const original = await qualityTopologyProjection(root);
+    await writeFile(join(root, qualityTopology), original);
+    await checkQualityTopology(root);
+    for (const path of qualityInputs) {
+      const bytes = await readFile(join(root, path));
+      await writeFile(join(root, path), Buffer.concat([bytes, Buffer.from("\n")]));
+      await assert.rejects(checkQualityTopology(root), /Quality topology is stale/u);
+      assert.equal(await readFile(join(root, qualityTopology), "utf8"), original);
+      await writeFile(join(root, qualityTopology), await qualityTopologyProjection(root));
+      await checkQualityTopology(root);
+      await writeFile(join(root, path), bytes);
+      await writeFile(join(root, qualityTopology), original);
+    }
+  });
+});
+
+test("quality projection rejects obsolete policies and mismatched FMS layout instead of inventing roots", async () => {
+  await withQualityInputs(async root => {
+    const profilePath = join(root, qualityInputs[1]);
+    const profile = await readFile(profilePath, "utf8");
+    for (const changed of [profile.replace("schemaVersion: 5", "schemaVersion: 4"),
+      profile.replace("source-dependencies.yaml", "other-policy.yaml"),
+      profile.replace("quality-source-topology.json", "other-topology.json")]) {
+      await writeFile(profilePath, changed);
+      await assert.rejects(qualityTopologyProjection(root), /requires the current v5 profile and owned paths/u);
+    }
+    await writeFile(profilePath, profile);
+    const fmsPath = join(root, qualityInputs[0]);
+    const fms = JSON.parse(await readFile(fmsPath, "utf8"));
+    fms.adoption.abstractLayout.modules[0].sourceRoot = "packages/core/unowned";
+    await writeFile(fmsPath, JSON.stringify(fms));
+    await assert.rejects(qualityTopologyProjection(root), /abstract layout must map an existing production module/u);
+    await assert.rejects(readFile(join(root, qualityTopology)), { code: "ENOENT" });
+  });
 });

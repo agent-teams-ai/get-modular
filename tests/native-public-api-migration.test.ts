@@ -34,7 +34,10 @@ function ordinary(passed = false) {
     summary: passed ? empty : { ...empty, errors: 2 },
     capabilities: names.map(capabilityId => {
       const mismatch = !passed && capabilityId === "package.public-api-compatibility";
-      return { capabilityId, capabilityConfigSchemaVersion: capabilityId === "architecture.source-dependencies" ? 3 : capabilityId === "repository.agent-workflow" ? 2 : 1,
+      const capabilityConfigSchemaVersion = capabilityId === "quality.source-coverage" ? 5
+        : capabilityId === "architecture.source-dependencies" ? 3
+        : ["repository.agent-workflow", "workspace.dependency-declarations"].includes(capabilityId) ? 2 : 1;
+      return { capabilityId, capabilityConfigSchemaVersion,
         outcome: mismatch ? "violations" : "passed", summary: mismatch ? { ...empty, errors: 2 } : empty, diagnostics: mismatch ? diagnostics : [] };
     }),
   };
@@ -83,9 +86,13 @@ await test("unrelated errors, inventory changes and malformed mismatch fields ne
     ["unrelated diagnostic", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 0).diagnostics.push({ ...diagnostic(r), ruleId: "unrelated" }); }],
     ["missing capability", (r: ReturnType<typeof ordinary>["report"]) => { r.capabilities.pop(); }],
     ["duplicate capability", (r: ReturnType<typeof ordinary>["report"]) => { r.capabilities.push(capability(r, 0)); }],
-    ["quality input schema cannot replace the report schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 4; }],
+    ["obsolete quality configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 4; }],
+    ["legacy quality report value", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 1; }],
+    ["unknown quality configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 6; }],
     ["legacy workflow schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 6).capabilityConfigSchemaVersion = 1; }],
     ["unknown workflow schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 6).capabilityConfigSchemaVersion = 3; }],
+    ["legacy workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 7).capabilityConfigSchemaVersion = 1; }],
+    ["unknown workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 7).capabilityConfigSchemaVersion = 3; }],
     ["selected coverage", (r: ReturnType<typeof ordinary>["report"]) => { r.coverage = "selected"; }],
     ["wrong anchor", (r: ReturnType<typeof ordinary>["report"]) => { diagnostic(r).location.path = "other.json"; }],
   ] as const) {await t.test(name, async () => {
