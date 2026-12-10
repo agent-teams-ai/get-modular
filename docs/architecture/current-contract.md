@@ -91,8 +91,18 @@ structural counters execute the existing archived feature functions on both
 the direct and generated subjects. Their module inventories and observations
 are bound to the retained archive and rechecked after collection; these are
 private component observations, not public-entry telemetry.
-The PR retains the current source, archive and run qualification record;
-implementation alone does not establish successful final qualification.
+The [final #278 record](https://github.com/agent-teams-ai/get-modular/pull/278#issuecomment-7568619575)
+qualifies this bounded A/B/C/E implementation at source
+`a31e3e8e8f29c957d7283989cd9ab0e4cf72a0a9`: source CI
+[48386018443](https://github.com/agent-teams-ai/get-modular/actions/runs/48386018443)
+and native M3 [48405964389](https://github.com/agent-teams-ai/get-modular/actions/runs/48405964389)
+passed. Squash main `57e4ca6f83616492221eaa7e46ddde213d641994`
+has the same source tree; its [post-merge CI 48410885781](https://github.com/agent-teams-ai/get-modular/actions/runs/48410885781)
+finished with 67 successful jobs and no failed, cancelled or skipped jobs.
+The completed six-job M3 run qualifies the retained generated Core archive
+`sha256:c08e1cb5526647bfc78de7ab7758517af22481d2957d7e7ad60c50db820c6d63`.
+These results do not close the independent Windows #266 diagnosis, unmeasured
+build-cost budgets, or the publisher-to-M3 archive handoff below.
 
 The accepted [runtime applicability decision #281](https://github.com/agent-teams-ai/get-modular/issues/281)
 classifies `dense-offset-buffer` in Chromium Window, Chromium Dedicated Worker
@@ -100,10 +110,19 @@ and Electron Renderer, and foreign-realm descriptor/invocation cases in
 Chromium Dedicated Worker,
 as `non-applicable`, never PASS. Node and Electron main retain both obligations;
 Window and Renderer retain foreign-realm execution. Complete applicable runtime
-evidence remains a separate gate.
+evidence is retained by the successful #278 M3 run under those exact dispositions.
 The archive remains `not-claimed`; no `self-composed-qualified`, broad
 conformance or `release-eligible` claim follows from this scoped evidence.
-Full M3 runtime, publication and release-custody gates remain separate.
+Ordinary pre-1.0 publication already operates under ADR-0044/0045. Its actual
+publisher archive differs from the #278 M3 archive in the package manifest's
+resolved development catalog references, so successful publication does not
+promote that M3 subject. The canonical carrier correction in
+[#282](https://github.com/agent-teams-ai/get-modular/pull/282) uses the actual
+pinned pnpm packer, verifies the exact authored-to-published manifest transform,
+and selects original registry bytes through the existing complete payload
+comparison before qualification. Historical c08 archive evidence does not
+qualify that newly selected archive. The [remaining execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
+owns the exact-archive handoff, budget and final custody work.
 
 Standalone `bun run governance:check` performs a fresh build after validating the
 accepted implementation scope against one captured Git index. After the explicit runtime, committed peer and policy gates, `bun run check`

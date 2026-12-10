@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { retainSdkGrowthFailure } from "./sdk-growth-failure-retention.ts";
@@ -11,6 +12,18 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+// Keep the existing admission transport and its original ExecFileException.
+// This private native-carrier test boundary retains its 120 s / 8 MB bounds.
+async function runPublicApiCheck(root: string, cli: string, environment?: NodeJS.ProcessEnv): Promise<Record<string, unknown>> {
+  let result: unknown;
+  try {
+    result = { ...await execute(process.execPath, [cli, "check", "package.public-api-compatibility", "--consumer", root, "--format", "json"],
+      { cwd: root, timeout: 120_000, maxBuffer: 8_000_000,
+        ...(environment === undefined ? {} : { env: environment }) }), code: 0 };
+  } catch (error) { result = error; }
+  return record(result);
+}
+
 /** The legacy synthetic input is an active refusal, never a native predecessor. */
 export async function assertLegacyProvenanceRefusal(
   root: string,
@@ -18,12 +31,7 @@ export async function assertLegacyProvenanceRefusal(
   foundationVersion: string,
   checkoutRoot: string,
 ): Promise<void> {
-  let result: unknown;
-  try {
-    result = { ...await execute(process.execPath, [cli, "check", "package.public-api-compatibility", "--consumer", root, "--format", "json"],
-      { cwd: root, timeout: 120_000, maxBuffer: 8_000_000 }), code: 0 };
-  } catch (error) { result = error; }
-  const failure = record(result);
+  const failure = await runPublicApiCheck(root, cli);
   try {
     assert.equal(failure.code, 3, String(failure.stdout) + String.fromCharCode(10) + String(failure.stderr));
     assert.equal(failure.signal, null);
@@ -56,6 +64,72 @@ export async function assertLegacyProvenanceRefusal(
       producerVersion: foundationVersion,
     });
     throw error;
+  }
+}
+
+/** Exercise the installed Windows producer and the real retained carrier.
+ * A different failure or a timeout is a failed control, never a legacy refusal. */
+export async function assertWindowsInstalledLaunchRetention(
+  root: string,
+  cli: string,
+  foundationVersion: string,
+  consumerCheckoutSha: string,
+): Promise<"passed" | "not-applicable"> {
+  if (process.platform !== "win32") return "not-applicable";
+  assert.match(consumerCheckoutSha, /^[a-f0-9]{40}$/u);
+  // Compare the retained producer with the checked cohort, never with itself.
+  // Deferred loading preserves the entrypoint's earlier compiler-floor refusal.
+  const { parse } = await import("yaml");
+  const profile = record(parse(await readFile(new URL("../../architecture/sdk-growth/profile.yaml", import.meta.url), "utf8")));
+  const expectedProducer = record(profile.foundation);
+  assert.deepEqual(Object.keys(expectedProducer).toSorted(), ["integrity", "package", "version"]);
+  assert.equal(expectedProducer.package, "@agent-teams/engineering-foundation");
+  assert.equal(expectedProducer.version, foundationVersion);
+  assert.equal(typeof expectedProducer.integrity, "string");
+  assert.match(expectedProducer.integrity as string, /^sha512-[A-Za-z0-9+/]{86}==$/u);
+  const originalSdkReport = await readFile(join(root, "reports/sdk.json"));
+  const temporary = await mkdtemp(join(tmpdir(), "gm-sdk-growth-installed-launch-"));
+  try {
+    const directory = await realpath(temporary);
+    const emptyPath = join(directory, "empty-path");
+    await mkdir(emptyPath);
+    // Windows aliases are case insensitive; retain exactly one PATH entry.
+    // Absolute Node and PowerShell paths and SystemRoot keep their real values.
+    const environment: NodeJS.ProcessEnv = {
+      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "path")),
+      PATH: emptyPath,
+    };
+    const failure = await runPublicApiCheck(root, cli, environment);
+    const message = "The process could not be started. [windows-launch=ENOENT;wrapper-phase=managed-command;launch-status=command-rejected]";
+    assert.equal(failure.code, 3, String(failure.stdout) + String.fromCharCode(10) + String(failure.stderr));
+    assert.equal(failure.signal, null);
+    assert.equal(failure.killed, false);
+    assert.equal(typeof failure.stdout, "string");
+    assert.deepEqual(JSON.parse(failure.stdout as string), {
+      reportSchemaVersion: 1, foundationVersion, coverage: "selected", outcome: "failed",
+      summary: { errors: 0, warnings: 0, infos: 0 }, capabilities: [{
+        capabilityId: "package.public-api-compatibility", capabilityConfigSchemaVersion: 2, diagnostics: [], outcome: "failed",
+        problem: { code: "UNEXPECTED_PROCESS_FAILURE", message,
+          phase: "public-api-compatibility-execution", retryable: false },
+        summary: { errors: 0, warnings: 0, infos: 0 },
+      }],
+    });
+    const artifact = join(directory, "sdk-growth-failure.json");
+    await retainSdkGrowthFailure(failure, {
+      artifact, directory, checkoutSha: consumerCheckoutSha, producerVersion: foundationVersion,
+    });
+    const retained = record(JSON.parse(await readFile(artifact, "utf8")));
+    assert.deepEqual(retained, {
+      checkoutSha: consumerCheckoutSha, nodeVersion: process.version, capabilityId: "package.public-api-compatibility",
+      producer: expectedProducer,
+      exit: 3, transportStatus: "exit", reportStatus: "selected",
+      publicCapability: { outcome: "failed", code: "UNEXPECTED_PROCESS_FAILURE", retryable: false, message },
+    });
+    assert.deepEqual(await readFile(join(root, "reports/sdk.json")), originalSdkReport,
+      "the controlled launch failure must preserve the earlier SDK report bytes");
+    return "passed";
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
   }
 }
 

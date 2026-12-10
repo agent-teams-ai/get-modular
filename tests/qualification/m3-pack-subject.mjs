@@ -9,6 +9,9 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { readPackageArchive } from './support/package-archive.mjs';
 import { auditM1JavaScriptClosure } from './support/m1-javascript-closure.ts';
 import { auditM1DeclarationClosure } from './support/m1-declarations-closure.ts';
+import { readM3PackageCatalog, verifyM3PublishedManifest } from './support/m3-published-manifest.ts';
+import { qualifyRegistryArchive } from '../../architecture/tooling/npm-release/current-archives.ts';
+import { registryArchive, registryIdentity, registryMetadata } from '../../architecture/tooling/npm-release/registry.ts';
 
 // Cooperative local preparation, not custody, conformance, or publication.
 // There is deliberately no consumer callback, command override, or pack handle.
@@ -250,28 +253,37 @@ export async function runPackSubject(options) {
     need(same(await tracked(), snapshot), 'pack.source-changed');
     const generatedBytes = await bytes(join(root, GENERATED));
     metadata.generatedWiring = { path: GENERATED, bytes: generatedBytes.length, sha256: hash(generatedBytes) };
+    const sourceManifest = await bytes(join(root, 'packages/core/package.json'));
+    const authoredManifest = JSON.parse(sourceManifest.toString('utf8'));
+    need(authoredManifest.name === '@get-modular/core'
+      && typeof authoredManifest.version === 'string' && /^0\.\d+\.\d+$/u.test(authoredManifest.version),
+    'pack.source-manifest');
     const destination = join(output, 'archive');
     need((await readdir(destination)).length === 0, 'pack.nonempty-destination');
     metadata.packInvocations += 1;
-    const report = JSON.parse(await command(node, [npmCLI, 'pack', '--json', '--ignore-scripts',
+    const report = JSON.parse(await command(node, [pnpmCLI, '--pm-on-fail=ignore', 'pack', '--json',
       '--pack-destination', destination], join(root, 'packages/core'), 120000));
-    await put(join(output, 'npm-pack.json'), json(report));
-    need(Array.isArray(report) && report.length === 1, 'pack.report');
-    const packed = report[0];
-    need(typeof packed.filename === 'string'
-      && /^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/u.test(packed.filename), 'pack.filename');
-    need(same(await readdir(destination), [packed.filename]), 'pack.archive-count');
-    const archivePath = join(destination, packed.filename);
+    await put(join(output, 'pnpm-pack.json'), json(report));
+    need(report !== null && typeof report === 'object' && !Array.isArray(report)
+      && same(Object.keys(report).sort(), ['filename', 'files', 'name', 'version']), 'pack.report');
+    const packed = report;
+    const filename = `get-modular-core-${authoredManifest.version}.tgz`;
+    const archivePath = join(destination, filename);
+    need(packed.filename === archivePath, 'pack.filename');
+    need(same(await readdir(destination), [filename]), 'pack.archive-count');
     const content = await bytes(archivePath);
-    const identity = { sha256: hash(content), integrity: `sha512-${hash(content, 'sha512', 'base64')}` };
+    let identity = { sha256: hash(content), integrity: `sha512-${hash(content, 'sha512', 'base64')}` };
     metadata.partialArchive = { path: archivePath, bytes: content.length, identity };
-    need(packed.integrity === identity.integrity && packed.size === content.length
-      && packed.shasum === hash(content, 'sha1'), 'pack.audit-identity-mismatch');
+    metadata.producerArchive = metadata.partialArchive;
     const audited = readPackageArchive(content, identity);
     const javascript = (await auditM1JavaScriptClosure(audited.files, 'm2-generated'));
     const declarations = (await auditM1DeclarationClosure(audited.files, 2, 'm2'));
     const manifest = JSON.parse(audited.files.get('package.json').toString('utf8'));
     need(manifest.name === '@get-modular/core' && manifest.type === 'module', 'pack.manifest');
+    need(packed.name === manifest.name && packed.version === manifest.version, 'pack.report-identity');
+    const workspaceManifest = await bytes(join(root, 'pnpm-workspace.yaml'));
+    metadata.packageManifest = { ...verifyM3PublishedManifest(audited.files.get('package.json'),
+      sourceManifest, await readM3PackageCatalog(workspaceManifest)), workspaceSha256: hash(workspaceManifest) };
     need(same(manifest.exports, {
       '.': { import: { types: './dist/index.d.ts', default: './dist/index.js' }, default: './dist/index.js' },
     }), 'pack.exports');
@@ -285,9 +297,29 @@ export async function runPackSubject(options) {
       [...manifest.files, 'LICENSE', 'README.md', 'package.json'].sort());
     need(audited.inventory.every(row => row.mode === 0o644), 'pack.member-mode');
     need(Array.isArray(packed.files), 'pack.report-files');
-    assert.deepEqual(packed.files.map(({ path, size, mode }) => ({ path, size, mode }))
-      .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
-    audited.inventory.map(({ path, size, mode }) => ({ path, size, mode })));
+    for (const entry of packed.files) need(same(Object.keys(entry), ['path']), 'pack.report-file-fields');
+    assert.deepEqual(packed.files.map(({ path }) => path).sort(), audited.inventory.map(({ path }) => path));
+    // Selection precedes every construction/runtime consumer. The existing
+    // publication owner requires complete member bytes and modes to match before
+    // choosing immutable registry bytes for an already published coordinate.
+    const published = await registryMetadata(manifest.name, manifest.version);
+    if (published !== undefined) {
+      const original = registryIdentity(manifest.name, manifest.version, published);
+      const selection = qualifyRegistryArchive(manifest.name, manifest.version, original.integrity,
+        content, await registryArchive(original.url));
+      if (!content.equals(selection.bytes)) {
+        const producerPath = join(output, 'producer-archive.tgz');
+        await put(producerPath, content);
+        metadata.producerArchive = { ...metadata.producerArchive, path: producerPath };
+      }
+      metadata.registrySelection = { sourceCommit: input.exactSourceSHA, ...selection.proof,
+        producer: metadata.producerArchive, selectedBytes: selection.bytes.length,
+        containerBytesEqual: content.equals(selection.bytes) };
+      await put(join(output, 'registry-selection.json'), json(metadata.registrySelection));
+      await writeFile(archivePath, selection.bytes);
+      identity = selection.proof.original;
+      metadata.partialArchive = { path: archivePath, bytes: selection.bytes.length, identity };
+    }
     need(same(await tracked(), snapshot), 'pack.source-changed');
     need(hash(await bytes(join(root, GENERATED))) === metadata.generatedWiring.sha256, 'pack.wiring-changed');
     need(hash(await bytes(archivePath)) === identity.sha256, 'pack.archive-changed');

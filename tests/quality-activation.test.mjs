@@ -92,10 +92,11 @@ async function createFixture(mutator = () => {}) {
       },
     })],
     ["architecture/foundation/quality-source-coverage.yaml", stringify({
-      schemaVersion: 4,
+      schemaVersion: 5,
+      budgetMs: 90_000,
       sourcePolicyPath: "architecture/foundation/source-dependencies.yaml",
       suppressionPolicyPath: "architecture/foundation/suppression-governance.yaml",
-      featureProfilePath: "architecture/feature-module-standard-profile.json",
+      topologyPath: "architecture/foundation/quality-source-topology.json",
       lintConfigPath: ".oxlintrc.json",
       toolchainConfigPath: "toolchain.config.json",
       scripts: {
@@ -132,27 +133,14 @@ async function createFixture(mutator = () => {}) {
         },
       ],
     })],
-    ["architecture/feature-module-standard-profile.json", JSON.stringify({
+    ["architecture/foundation/quality-source-topology.json", JSON.stringify({
       schemaVersion: 1,
-      authority: { id: "agent-teams.feature-module-standard", version: "v1" },
-      scope: {
-        workspaceContainers: ["packages"],
-        productionRoots: ["packages/core/src", "packages/assembly/src"],
-        productionModules: [
-          { moduleRoot: "packages/core", sourceRoot: "packages/core/src" },
-          { moduleRoot: "packages/assembly", sourceRoot: "packages/assembly/src" },
-        ],
-      },
-      adoption: {
-        applicationRoots: [],
-        excludedRoots: ["architecture", "docs", "tests"],
-        abstractLayout: {
-          modules: [
-            { moduleRoot: "packages/core", sourceRoot: "packages/core/src", testRoot: "packages/core/tests" },
-            { moduleRoot: "packages/assembly", sourceRoot: "packages/assembly/src", testRoot: "packages/assembly/tests" },
-          ],
-        },
-      },
+      censusRoots: ["packages"],
+      packageRoots: [".", "packages/assembly", "packages/core"],
+      sourceRoots: ["packages/assembly/src", "packages/core/src"],
+      testRoots: ["packages/assembly/tests", "packages/core/tests"],
+      excludedRoots: ["architecture", "docs", "tests"],
+      toolingFiles: [],
     }, null, 2)],
     ["toolchain.config.json", JSON.stringify({
       schemaVersion: 1,
@@ -275,7 +263,7 @@ function ruleIds(report) {
 }
 
 test("activates exact published Foundation quality pins", () => {
-  assert.equal(foundationPackage.version, "3.0.0");
+  assert.equal(foundationPackage.version, "4.2.5");
   assert.equal(toolchainPackage.name, "stack-toolchain");
   assert.match(consumerPackage.devDependencies["stack-toolchain"], /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$(?![\s\S])/u);
   assert.equal(consumerPackage.devDependencies["stack-toolchain"], toolchainPackage.version);
@@ -482,7 +470,7 @@ test("Foundation rejects invalid Stack declarations graph pins and installed ide
   }
 });
 
-test("v4 quality projects come only from the declared Stack configuration", async () => {
+test("v5 quality projects come only from the declared Stack configuration", async () => {
   const root = await createFixture(files => {
     const config = JSON.parse(files.get("toolchain.config.json"));
     config.typecheck.projects = ["packages/core/tsconfig.json"];
@@ -499,16 +487,19 @@ test("v4 quality projects come only from the declared Stack configuration", asyn
     const corrected = await fullQualityCheck(root);
     assert.equal(corrected.outcome, "passed", JSON.stringify(corrected));
     assert.equal(corrected.reportSchemaVersion, 1);
-    assert.equal(corrected.capabilities[0].capabilityConfigSchemaVersion, 1);
+    assert.equal(corrected.capabilities[0].capabilityConfigSchemaVersion, 5);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-test("repository v4 quality policy retains all seven production compiler projects", async () => {
+test("repository v5 quality policy retains all seven production compiler projects", async () => {
   const policy = parse(await readFile("architecture/foundation/quality-source-coverage.yaml", "utf8"));
   const config = JSON.parse(await readFile(policy.toolchainConfigPath, "utf8"));
-  assert.equal(policy.schemaVersion, 4);
+  assert.equal(policy.schemaVersion, 5);
+  assert.equal(policy.featureProfilePath, undefined);
+  assert.equal(policy.topologyPath, "architecture/foundation/quality-source-topology.json");
+  assert.equal(policy.budgetMs, 900_000);
   assert.equal(policy.compilerProjects, undefined);
   assert.deepEqual(config.typecheck.projects, [
     "packages/core/tsconfig.typecheck.json", "packages/assembly/tsconfig.json",

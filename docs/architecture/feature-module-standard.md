@@ -122,13 +122,16 @@ production. The first production package must atomically:
 - change the admission state to `source-admitted`;
 - enable Engineering Foundation's `architecture.source-dependencies`
   capability at `architecture/foundation/source-dependencies.yaml`; and
-- execute the pinned `@agent-teams/engineering-foundation` `3.0.0` command
+- execute the pinned `@agent-teams/engineering-foundation` `4.2.5` command
   through `node architecture/tooling/runtime/command.ts tool agent-teams-foundation check`
   in both the complete and fast gates.
 
-The current tooling pins Foundation `3.0.0`, Feature Module Standard `0.3.0`,
+The current tooling candidate pins Foundation `4.2.5`, Feature Module Standard `0.4.12`,
 Stack Toolchain `0.1.1` and Docs Protocol `0.6.6` as exact registry development
-dependencies. The FMS
+dependencies. The published EF/FMS pair includes the reviewed diagnostic change;
+its archive evidence and remaining consumer qualification are recorded in the
+[published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10).
+The FMS
 package update does not change this repository's adopted FMS v1 authority.
 SDK growth admission remains
 explicitly pending: the active public-API capability retains schema v1 until a
@@ -136,7 +139,7 @@ trusted external authority binds the PR base and candidate to authenticated
 released Core and Assembly artifacts. Local qualification records cannot
 activate that route. The published
 `quality.source-coverage` route uses the existing production profile and source
-policy: `quality:coverage:scope` runs in the fast gate and `lint:typed` runs in
+policy through quality v5's neutral topology: `quality:coverage:scope` runs in the fast gate and `lint:typed` runs in
 the complete gate. Suppression governance covers Core, Assembly, lifecycle kernel, resources, conformance and observation source with
 no waivers. Activation does not claim that existing source passes typed lint
 or establish structural or runtime conformance. Docs retains its portable
@@ -144,17 +147,18 @@ workflow without a managed adapter or cohort binding.
 
 The earlier native Foundation 1.10.0 binding followed the retained 1.7.4 and
 1.7.2 records. Those archive, compiler and CLI observations remain historical
-evidence under their original identities. The current Foundation 3.0.0 binding
+evidence under their original identities. The current Foundation 4.2.5 binding
 keeps the immutable Feature Module Standard authority and the separately reviewed
 Consumer Module Standard chain. Neither publication nor a tooling pin confers
 SDK authority or completes composition qualification.
 SDK status stays pending, activation stays on hold and release eligibility stays
 false.
 
-The current tooling migration selects the published Foundation 3.0.0, FMS
-0.3.0, Stack Toolchain 0.1.1 and Docs Protocol 0.6.6 archives. FMS retains its
-optional `^1.8.0 || ^2.0.0 || ^3.0.0` Foundation peer and the immutable FMS v1
-adoption and selected v1.1 identities. Stack Toolchain owns the generic stack
+The current tooling candidate selects the published Foundation 4.2.5 and FMS
+0.4.12 archives while retaining Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
+FMS declares its optional `^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0` Foundation peer;
+the immutable FMS v1 adoption and selected v1.1 identities remain unchanged.
+Stack Toolchain owns the generic stack
 command and preset surface; Foundation retains source policy, quality and
 workflow semantics. Consumer profiles own applicability and exact command roles.
 The source-graph correction keeps ordinary import/export declarations with
@@ -165,6 +169,23 @@ qualifies its original published package pair and source subjects. It does not
 qualify this Bun runtime migration or the current repository head. The selected
 successors are published; current Get Modular consumer qualification and the
 required CI matrix remain pending until actually executed on the candidate.
+
+Quality v5 keeps all seven production compiler projects in
+`toolchain.config.json`. The public FMS `quality-topology` mapper produces
+`architecture/foundation/quality-source-topology.json`; its `derivedFrom`
+entries bind the actual FMS profile and quality profile bytes. The existing
+required profile checker verifies the projection, and standalone Foundation
+quality rejects stale input bindings independently. Regenerate explicitly with
+`node architecture/tooling/quality-topology.ts --write` after reviewing either
+input. Generation does not replace the FMS architecture gate or create another
+source classifier. The single 900000 ms invocation budget stays within the
+existing 15-minute CI lane ceiling; each tool retains EF's 120000 ms child cap.
+The preceding 4.2.4 preparation's complete invocation passed locally for both
+isolated manager profiles; the
+[preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence)
+binds those durations and all seven projects. The
+[published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10)
+records the current archive identities and its separate consumer qualification.
 
 The current `check:changed` script calls the published Foundation
 `agent-workflow check-changed` successor with repository-agent-workflow policy
@@ -342,24 +363,28 @@ retained deltas are bound by
 `architecture/sdk-growth/evidence/consumer-module-standard.json` and its
 rejecting tests; no production adoption or SDK authority is inferred.
 
-The current tool cohort is published and reconciled. Foundation 3.0.0, FMS
+The preceding Foundation 3 tool cohort was published and reconciled. Foundation 3.0.0, FMS
 0.3.0, Stack Toolchain 0.1.1 and Docs Protocol 0.6.6 were published by successful
 [release run 40187728694, attempt 1](https://github.com/agent-teams-ai/engineering-foundation/actions/runs/40187728694/attempts/1)
 from exact source `23b5a885ba46a2b43b5715ce82db28fcf04f2175`.
-Their archive identities and consumer observations are recorded in the
-[current tooling checkpoint](../qualification/native-typescript-tooling.md).
+Its archive identities and consumer observations remain in the
+[historical Foundation 3 checkpoint](../qualification/native-typescript-tooling.md#published-foundation-3-checkpoint-2026-10-25).
 The earlier Foundation 2.0.1/FMS 0.2.1 release run 39511720000 from source
 `1218dbb53369d3beb3ee5b1b7544c261bf93136c`, and Docs 0.6.3 from
 `4ca4ad30b1efc5e3b43a2c012348ea8afea21864`, remain dated history in the
 [published tooling checkpoint](../qualification/native-typescript-tooling.md#published-tooling-checkpoint-2026-10-21).
 Those upstream receipts do not qualify the current Get Modular checkout.
 
-Both real locks now exist. Pinned pnpm 11.20.0 generated its strict lock and
+For that preceding cohort, both real locks existed. Pinned pnpm 11.20.0 generated its strict lock and
 passed frozen strict lock-only admission; Bun 1.4.3 generated `bun.lock` and
 passed a frozen dry run. The root workspaces/catalog projection was preserved.
-These are lock-admission observations only. Clean Get Modular installations,
-manager/compiler-hook regressions, the six-role OS/profile matrix, M3 and packed
-qualification, and the complete gates remain pending on the candidate head.
+Those are historical lock-admission observations only. The Foundation 4
+preparation now has freshly generated locks and successful frozen isolated
+Linux installs, with complete quality and ordinary Foundation consumer results
+in the [current preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence).
+The complete manager/compiler-hook regressions, six-role OS/profile matrix,
+M3 and packed qualification, and complete repository gates remain pending on the
+integrated candidate head.
 Earlier Foundation 1.10.0 observations do not prove this cutover.
 
 Retained Node tooling qualification used Node 26.11.1 by default, with Node
@@ -420,7 +445,7 @@ fixture exception on POSIX.
 | Source dependencies v3 | Root development tooling, Core, Assembly, lifecycle kernel, resources, conformance and observation; preserve declared roots, generated output and dependency budgets | `bun run foundation:check` |
 | Source coverage and typed quality | All declared compiler projects; missing inputs fail; the default unknown assertion bridge gate remains active with no admissions | `bun run quality:coverage:scope`, `bun run lint:typed` |
 | Suppression governance | All six production source roots, no waivers | `bun run foundation:check` |
-| Required Node execution | Eleven critical identities in three existing files; complete selected file list is bound | `bun run quality:critical:test` |
+| Required Node execution | Fourteen critical identities in three existing files; complete selected file list is bound | `bun run quality:critical:test` |
 | Documentation, decisions, workflow and dependency declarations | Existing installed profiles and repository routes remain active | `bun run foundation:check`, `bun run docs:protocol:check` |
 | Public API compatibility | Existing v1 profiles and released baselines; baseline mutation guard retained | `bun run foundation:check`, `bun run release-owned-files:check` |
 | SDK growth authority | Current installed verifier and disposable qualification; activation remains pending without external authority | `bun run sdk-growth:check` |

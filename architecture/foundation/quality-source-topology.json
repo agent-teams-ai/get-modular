@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "censusRoots": [
+    "packages"
+  ],
+  "packageRoots": [
+    ".",
+    "packages/assembly",
+    "packages/conformance",
+    "packages/core",
+    "packages/effect",
+    "packages/lifecycle-kernel",
+    "packages/observation",
+    "packages/resources"
+  ],
+  "sourceRoots": [
+    "packages/assembly/src",
+    "packages/conformance/src",
+    "packages/core/src",
+    "packages/effect/src",
+    "packages/lifecycle-kernel/src",
+    "packages/observation/src",
+    "packages/resources/src"
+  ],
+  "testRoots": [
+    "packages/assembly/tests",
+    "packages/conformance/tests",
+    "packages/core/tests",
+    "packages/effect/tests",
+    "packages/lifecycle-kernel/tests",
+    "packages/observation/tests",
+    "packages/resources/tests"
+  ],
+  "excludedRoots": [
+    "architecture",
+    "docs",
+    "tests"
+  ],
+  "toolingFiles": [],
+  "derivedFrom": [
+    {
+      "path": "architecture/feature-module-standard-profile.json",
+      "sha256": "d46b35c91271300191a272cf1d5516022781c2cacd84dffd7ff41f149abaaf10"
+    },
+    {
+      "path": "architecture/foundation/quality-source-coverage.yaml",
+      "sha256": "573ce6dd20cdf585e7fd0464420e8973c7de85b7740287ea4eede9bd41c7bdc3"
+    }
+  ]
+}

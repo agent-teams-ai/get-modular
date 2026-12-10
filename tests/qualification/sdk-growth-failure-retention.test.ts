@@ -14,6 +14,13 @@ const secret = "SYNTHETIC-SECRET-never-retain";
 const report = { reportSchemaVersion: 1, capabilities: [{ capabilityId: "package.public-api-compatibility",
   outcome: "failed", problem: { code: "UNEXPECTED_PROCESS_FAILURE", retryable: false, message: secret },
   evidence: { grant: secret }, diagnostics: [secret] }], env: secret };
+function launchReport(message: string) {
+  return { ...report, foundationVersion: "4.2.5", coverage: "selected", outcome: "failed", capabilities: [{
+    ...report.capabilities[0], capabilityId: "package.public-api-compatibility", capabilityConfigSchemaVersion: 2,
+    outcome: "failed", problem: { code: "UNEXPECTED_PROCESS_FAILURE", retryable: false,
+      phase: "public-api-compatibility-execution", message },
+  }] };
+}
 // HISTORICAL parser-compatibility input only: exact captured Foundation 1.7.2 bytes,
 // kept immutable. It is neither the current producer's CLI output nor evidence of the
 // old Windows failure; the retained producer metadata below is the current pin.
@@ -92,7 +99,7 @@ async function fixture(run: (directory: string) => Promise<void>, parent = tmpdi
   } finally { await rm(directory, { recursive: true, force: true }); }
 }
 const destination = (directory: string) => ({ directory, artifact: join(directory, "sdk-growth-failure.json"),
-  checkoutSha: sha, producerVersion: "3.0.0" });
+  checkoutSha: sha, producerVersion: "4.2.5" });
 const bytes = (directory: string) => readFile(destination(directory).artifact, "utf8");
 async function materializeDriver(directory: string, name: "alias-rejection.ts" | "retention.ts"): Promise<string> {
   const support = [
@@ -129,14 +136,76 @@ test("historical 1.7.2 and 1.7.4 reports retain exact selected bytes under the c
       const retained = await bytes(directory);
       assert.equal(retained, JSON.stringify({ checkoutSha: sha, nodeVersion: process.version,
         capabilityId: "package.public-api-compatibility", producer: {
-          package: "@agent-teams/engineering-foundation", version: "3.0.0",
-          integrity: "sha512-FQYZjlU15ZasKWw0HpNJwh+GUuGgV9PfynP+I9kIPbSx0ydmtAWOzjOnJV57jcQ5PMVspah4zu7XhqgpFJiZXA==",
+          package: "@agent-teams/engineering-foundation", version: "4.2.5",
+          integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
         }, exit: 3, transportStatus: "exit", messageOmission: "producer-safety-not-admitted",
         reportStatus: "selected", publicCapability: { outcome: "failed", code: "UNEXPECTED_PROCESS_FAILURE", retryable: false },
       }) + "\n");
       assert(!retained.includes(message));
     });
   }
+});
+
+// Synthetic privacy cases, not evidence that published EF 4.2.5 emits #534's
+// statuses. The separate Windows control exercises actual producer emission.
+test("only whole finite launch messages survive as passive evidence and keep the failure outcome", async () => {
+  const messages = [
+    "An unexpected process failure occurred.",
+    "The process could not be started.",
+    "The process could not be started. [windows-launch=ENOENT;wrapper-phase=managed-command]",
+    ...["invalid-input", "native-acquisition-failed", "command-rejected", "marker-invalid",
+      "marker-read-failed", "wrapper-exited-unconfirmed", "confirmation-timed-out"].map(status =>
+      `The process could not be started. [windows-launch=unknown;wrapper-phase=unreported;launch-status=${status}]`),
+  ];
+  for (const message of messages) {
+    await fixture(async directory => {
+      await retainSdkGrowthFailure({ code: 3, stdout: JSON.stringify(launchReport(message)) }, destination(directory));
+      const retained = JSON.parse(await bytes(directory));
+      assert.equal(retained.exit, 3);
+      assert.deepEqual(retained.publicCapability, {
+        outcome: "failed", code: "UNEXPECTED_PROCESS_FAILURE", retryable: false, message,
+      });
+      assert.equal(retained.messageOmission, undefined);
+      assert.equal(retained.publicCapability.launchStatus, undefined);
+      assert(!(await bytes(directory)).includes(secret));
+    });
+  }
+});
+
+test("finite launch retention rejects unknown spelling extra text and mismatched producer envelopes", async () => {
+  const safe = "The process could not be started. [windows-launch=ENOENT;wrapper-phase=managed-command;launch-status=command-rejected]";
+  const sources = [
+    ...[secret, `${secret}${safe}`, `${safe}${secret}`, `${safe}\n`,
+      safe.replace("ENOENT", "FOREIGN"), safe.replace("managed-command", "foreign-phase"),
+      safe.replace("command-rejected", "foreign-status"), safe.replace("ENOENT", "enoent")].map(launchReport),
+    ...[undefined, "1.7.4", "3.0.0", "4.2.4", "9.0.0"].map(foundationVersion => ({ ...launchReport(safe), foundationVersion })),
+    { ...launchReport(safe), coverage: "full" },
+    { ...launchReport(safe), outcome: "passed" },
+  ];
+  for (const field of ["phase", "code", "retryable", "capabilityConfigSchemaVersion", "outcome"]) {
+    const source = launchReport(safe), row = source.capabilities[0]!;
+    if (field === "phase") row.problem.phase = "foreign-phase";
+    if (field === "code") row.problem.code = "UNEXPECTED_FAILURE";
+    if (field === "retryable") row.problem.retryable = true;
+    if (field === "capabilityConfigSchemaVersion") row.capabilityConfigSchemaVersion = 1;
+    if (field === "outcome") row.outcome = "passed";
+    sources.push(source);
+  }
+  for (const source of sources) {
+    await fixture(async directory => {
+      await retainSdkGrowthFailure({ code: 3, stdout: JSON.stringify(source) }, destination(directory));
+      const retained = JSON.parse(await bytes(directory));
+      assert.equal(retained.publicCapability?.message, undefined);
+      assert.equal(retained.messageOmission, "producer-safety-not-admitted");
+      assert(!(await bytes(directory)).includes(secret));
+    });
+  }
+  await fixture(async directory => {
+    let calls = 0;
+    await retainSdkGrowthFailure({ code: 3, get stdout() { calls++; throw new Error(secret); } }, destination(directory));
+    assert.equal(calls, 0);
+    assert.equal(JSON.parse(await bytes(directory)).reportStatus, "missing");
+  });
 });
 // Regression: retaining every captured report would create artifacts for expected exit 2.
 test("expected invocation and disabled destination leave no artifact", async () => {
@@ -339,7 +408,7 @@ test("legacy refusal assertion failure is retained before the original assertion
     const cli = join(root, "unexpected-report.mjs");
     const expectedReport = {
       reportSchemaVersion: 1,
-      foundationVersion: "3.0.0",
+      foundationVersion: "4.2.5",
       coverage: "selected",
       outcome: "failed",
       summary: { errors: 0, warnings: 0, infos: 0 },
@@ -369,7 +438,7 @@ test("legacy refusal assertion failure is retained before the original assertion
     process.env.RUNNER_TEMP = directory;
     try {
       await assert.rejects(
-        assertLegacyProvenanceRefusal(root, cli, "3.0.0", checkoutRoot),
+        assertLegacyProvenanceRefusal(root, cli, "4.2.5", checkoutRoot),
         /deepStrictEqual|Expected values to be strictly deep-equal/u,
       );
       const retained = JSON.parse(await readFile(artifact, "utf8"));
@@ -377,11 +446,12 @@ test("legacy refusal assertion failure is retained before the original assertion
         outcome: "failed",
         code: "UNEXPECTED_PROCESS_FAILURE",
         retryable: false,
+        message: "The process could not be started.",
       });
       assert.equal(retained.checkoutSha, checkoutSha.trim());
       assert.equal(retained.exit, 3);
-      assert.equal(retained.messageOmission, "producer-safety-not-admitted");
-      assert.equal(JSON.stringify(retained).includes("The process could not be started."), false);
+      assert.equal(retained.messageOmission, undefined);
+      assert.equal(JSON.stringify(retained).includes("The process could not be started."), true);
     } finally {
       for (const key of keys) {
         const value = previous[key];

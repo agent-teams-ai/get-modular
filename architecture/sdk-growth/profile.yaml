@@ -9,8 +9,8 @@ qualificationPolicyPath: architecture/sdk-growth/qualification-policy.yaml
 standardReviewPath: architecture/sdk-growth/evidence/consumer-module-standard.json
 foundation:
   package: "@agent-teams/engineering-foundation"
-  version: 3.0.0
-  integrity: "sha512-FQYZjlU15ZasKWw0HpNJwh+GUuGgV9PfynP+I9kIPbSx0ydmtAWOzjOnJV57jcQ5PMVspah4zu7XhqgpFJiZXA=="
+  version: 4.2.5
+  integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw=="
 # Historical source/archive witness; never relabel it as current installation evidence.
 retainedFoundation:
   package: "@agent-teams/engineering-foundation"

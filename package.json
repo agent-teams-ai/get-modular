@@ -103,8 +103,8 @@
   },
   "devDependencies": {
     "@agent-teams/docs-protocol": "0.6.6",
-    "@agent-teams/engineering-foundation": "3.0.0",
-    "@agent-teams/feature-module-standard": "0.3.0",
+    "@agent-teams/engineering-foundation": "4.2.5",
+    "@agent-teams/feature-module-standard": "0.4.12",
     "@agent-teams/release-checks": "catalog:",
     "@changesets/cli": "catalog:",
     "@get-modular/assembly": "workspace:*",

@@ -170,7 +170,7 @@
       "productionRoot": "packages",
       "foundation": {
         "package": "@agent-teams/engineering-foundation",
-        "version": "3.0.0",
+        "version": "4.2.5",
         "command": "node architecture/tooling/runtime/command.ts tool agent-teams-foundation check",
         "capability": "architecture.source-dependencies",
         "policy": "architecture/foundation/source-dependencies.yaml"

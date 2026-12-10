@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
@@ -18,6 +19,7 @@ import { createProductionStageFixture, productionFixtureInputs } from "./qualifi
 import { clearConstructionCaches, closedEnvironment, installArguments } from "./qualification/support/closed-construction-command.ts";
 import { registerBuildDependencyCases } from "./qualification/support/build-dependencies-cases.ts";
 import { ORDERED_SHA, ORDERED_MANY_AUTHORITY, RETAINED_M1_SCOPE, admitManifest, prepareCases } from "./qualification/m3-retained-parity.mjs";
+import { readM3PackageCatalog, verifyM3PublishedManifest } from "./qualification/support/m3-published-manifest.ts";
 
 // Transport completeness is separate from driver execution and release authority.
 const requiredRows = [
@@ -320,31 +322,83 @@ test("M3 rejects counter transport drift before interpreting private observation
   await assert.rejects(verify, /retained structural counter binding/u);
 });
 
-test("retained replay admits development metadata only from the exact generated source manifest", async () => {
+test("retained replay admits only the actual pinned pnpm catalog transformation", async t => {
   const source = await readFile(new URL("../packages/core/package.json", import.meta.url));
+  const workspace = await readFile(new URL("../pnpm-workspace.yaml", import.meta.url));
+  const catalog = await readM3PackageCatalog(workspace);
   const authored = JSON.parse(source.toString("utf8")) as Record<string, unknown>;
   assert.ok(Object.hasOwn(authored, "devDependencies"), "exercise the actual authored development metadata");
+  const root = await realpath(await mkdtemp(join(tmpdir(), "gm-m3-pnpm-manifest-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const packageRoot = join(root, "packages/core"), output = join(root, "packed");
+  await mkdir(packageRoot, { recursive: true });
+  await mkdir(output);
+  await writeFile(join(root, "pnpm-workspace.yaml"), workspace);
+  await writeFile(join(root, "package.json"), JSON.stringify({ private: true, packageManager: "pnpm@11.20.0" }));
+  await writeFile(join(packageRoot, "package.json"), source);
+  const installed = await realpath(createRequire(import.meta.url).resolve("pnpm"));
+  const manager = JSON.parse(await readFile(installed, "utf8")) as { name: string; version: string; bin: { pnpm: string } };
+  assert.equal(manager.name, "pnpm");
+  assert.equal(manager.version, "11.20.0");
+  const packed = spawnSync(process.execPath, [join(dirname(installed), manager.bin.pnpm), "--pm-on-fail=ignore",
+    "pack", "--json", "--pack-destination", output], {
+    cwd: packageRoot, encoding: "utf8", timeout: 60000, maxBuffer: 1024 * 1024,
+    env: { ...process.env, npm_config_ignore_scripts: "true", npm_config_offline: "true" },
+  });
+  assert.equal(packed.error, undefined, packed.stderr);
+  assert.equal(packed.status, 0, packed.stderr);
+  const report = JSON.parse(packed.stdout) as { filename: string };
+  assert.equal(report.filename, join(output, `get-modular-core-${String(authored.version)}.tgz`));
+  const archive = await readFile(report.filename);
+  const { readPackageArchive } = await import("./qualification/support/package-archive.mjs");
+  const payload = readPackageArchive(archive, { sha256: sha256(archive),
+    integrity: "sha512-" + createHash("sha512").update(archive).digest("base64") });
+  assert.ok(payload, "the real publisher archive has a complete admitted inventory");
+  const published = payload.files.get("package.json") as Buffer;
+  assert.ok(Buffer.isBuffer(published));
+  const transformed = JSON.parse(published.toString("utf8")) as Record<string, unknown>;
+  assert.notDeepEqual(published, source, "the real publisher resolves authored catalog metadata");
+  assert.deepEqual(await readFile(join(packageRoot, "package.json")), source, "packing never rewrites authored source");
   const files = new Map<string, Buffer>([
-    ["package.json", source],
+    ["package.json", published],
     ["dist/index.js", Buffer.from("export {};")],
     ["dist/index.d.ts", Buffer.from("export {};")],
   ]);
-  assert.deepEqual(admitManifest(files, "generated", source), authored);
+  assert.deepEqual(admitManifest(files, "generated", source, catalog), transformed);
+  assert.deepEqual(verifyM3PublishedManifest(published, source, catalog), {
+    sourceSha256: sha256(source), publishedSha256: sha256(published),
+  });
   assert.throws(() => admitManifest(files, "generated"), /devDependencies/u);
-  assert.throws(() => admitManifest(files, "generated", Buffer.concat([source, Buffer.from(" ")])),
-    /authored source bytes/u);
+  assert.throws(() => admitManifest(files, "generated", source), /authenticated source catalog/u);
+  assert.throws(() => verifyM3PublishedManifest(source, source, catalog), /exact pinned pnpm catalog transformation/u,
+    "the historical npm carrier cannot stand in for the publisher carrier");
+  assert.throws(() => verifyM3PublishedManifest(Buffer.concat([published, Buffer.from(" ")]), source, catalog),
+    /exact pinned pnpm catalog transformation/u);
+  assert.throws(() => verifyM3PublishedManifest(published, bytes({ ...authored, version: "9.9.9" }), catalog),
+    /exact pinned pnpm catalog transformation/u);
+  assert.throws(() => verifyM3PublishedManifest(published, source, { ...catalog, typescript: "7.0.3" }),
+    /exact pinned pnpm catalog transformation/u);
+  const missingCatalog = { ...catalog }; delete missingCatalog.typescript;
+  assert.throws(() => verifyM3PublishedManifest(published, source, missingCatalog), /catalog entry must exist/u);
+  await assert.rejects(readM3PackageCatalog(Buffer.from("catalog:\n  typescript: 7.0.2\n  typescript: 7.0.3\n")),
+    /valid authenticated workspace/u);
   const changed = new Map(files);
-  for (const development of [{ "fixture-tool": "catalog:" }, undefined]) {
-    const substituted = { ...authored };
+  for (const development of [{ "fixture-tool": "catalog:" }, undefined, { ...(transformed.devDependencies as object), injected: "1.0.0" }]) {
+    const substituted = { ...transformed };
     if (development === undefined) delete substituted.devDependencies;
     else substituted.devDependencies = development;
     changed.set("package.json", bytes(substituted));
-    assert.throws(() => admitManifest(changed, "generated", source), /authored source bytes/u);
+    assert.throws(() => admitManifest(changed, "generated", source, catalog), /exact pinned pnpm catalog transformation/u);
+  }
+  for (const field of ["description", "sideEffects", "engines", "publishConfig", "repository", "files"]) {
+    changed.set("package.json", Buffer.from(JSON.stringify({ ...transformed, [field]: "substituted" }, null, 2)));
+    assert.throws(() => admitManifest(changed, "generated", source, catalog), /exact pinned pnpm catalog transformation/u,
+      `all non-development metadata remains protected: ${field}`);
   }
   for (const key of ["dependencies", "optionalDependencies", "peerDependencies", "scripts", "overrides"]) {
     const prohibited = bytes({ ...authored, [key]: {} });
-    changed.set("package.json", prohibited);
-    assert.throws(() => admitManifest(changed, "generated", prohibited),
+    changed.set("package.json", Buffer.from(JSON.stringify({ ...transformed, [key]: {} }, null, 2)));
+    assert.throws(() => admitManifest(changed, "generated", prohibited, catalog),
       /dependency lookup or alternate carrier/u);
   }
   const stem = "./dist-stage0/self-composition/stage0-entry";
@@ -356,7 +410,7 @@ test("retained replay admits development metadata only from the exact generated 
     [`${stem.slice(2)}.js`, Buffer.from("export {};")],
     [`${stem.slice(2)}.d.ts`, Buffer.from("export {};")],
   ]);
-  assert.throws(() => admitManifest(directFiles, "direct", bytes(direct)), /devDependencies/u);
+  assert.throws(() => admitManifest(directFiles, "direct", bytes(direct), catalog), /devDependencies/u);
 });
 
 test("retained ordered-many fixture preserves the existing independently authored member results", async () => {
@@ -381,7 +435,7 @@ test("the collector imports retained joins without installed compiler or archive
   for (const name of ["m3-retained-archive.ts", "m3-retained-parity.mjs", "m3-retained-construction.ts", "m3-structural-counters.ts",
     "support/production-construction.ts", "support/closed-construction-command.ts", "support/closed-construction-network.ts",
     "support/build-dependencies.ts", "support/m1-retained-observations.mjs", "support/m3-runtime-observations.mjs",
-    "support/load-repo-json.mjs", "support/m3-object-runtime.ts", "support/m3-runtime-executor.mjs",
+    "support/load-repo-json.mjs", "support/m3-object-runtime.ts", "support/m3-runtime-executor.mjs", "support/m3-published-manifest.ts",
     "support/m3-runtime-materializers.mjs", "support/m3-semantic-runtime-executor.mjs", "support/object-resource-coverage-cases.mjs"]) {
     await mkdir(dirname(join(root, name)), { recursive: true });
     await copyFile(new URL(`./qualification/${name}`, import.meta.url), join(root, name));

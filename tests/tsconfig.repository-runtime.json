@@ -44,6 +44,8 @@
     "qualification/support/closed-construction-command.ts",
     "qualification/support/closed-construction-network.ts",
     "qualification/support/m3-node-policy.ts",
+    "qualification/support/m3-published-manifest.ts",
+    "../packages/core/tests/qualification-support/support/m3-published-manifest.ts",
     "../packages/observation/tests/support/pnpm-probe.ts",
     "../packages/lifecycle-kernel/tests/support/pnpm-probe.ts",
     "../packages/resources/tests/support/pnpm-probe.ts",

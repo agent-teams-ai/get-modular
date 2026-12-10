@@ -59,6 +59,7 @@
     "../architecture/tooling/build-leaf-package.ts",
     "../architecture/tooling/typescript-build.ts",
     "../architecture/tooling/construction-witness-projection.ts",
+    "../architecture/tooling/quality-topology.ts",
     "qualification/support/construction-witness.ts",
     "qualification/support/production-construction.ts",
     "../packages/core/tests/qualification-support/support/production-construction.ts",

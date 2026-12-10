@@ -5,9 +5,25 @@ import { isSupportedToolingNodeVersion } from "../../architecture/checks/node-ve
 const capabilityId = "package.public-api-compatibility";
 const limit = 32 * 1024;
 const producer = {
-  package: "@agent-teams/engineering-foundation", version: "3.0.0",
-  integrity: "sha512-FQYZjlU15ZasKWw0HpNJwh+GUuGgV9PfynP+I9kIPbSx0ydmtAWOzjOnJV57jcQ5PMVspah4zu7XhqgpFJiZXA==",
+  package: "@agent-teams/engineering-foundation", version: "4.2.5",
+  integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
 };
+// Whole-message privacy admission for passive evidence, never a parsed API or
+// a success condition. The seven status spellings are reviewed in EF #534;
+// the installed Windows admission control separately verifies real emission.
+const launchCodes = ["unknown", "EACCES", "EBUSY", "E2BIG", "EINVAL", "EMFILE", "ENFILE",
+  "ENOENT", "ENOTDIR", "EISDIR", "ENOEXEC", "EPERM", "EIO", "UNKNOWN"];
+const launchPhases = ["unreported", "helper-source-read", "helper-compile", "helper-load",
+  "bootstrap-request", "managed-run", "managed-command"];
+const launchStatuses = ["", "invalid-input", "native-acquisition-failed", "command-rejected",
+  "marker-invalid", "marker-read-failed", "wrapper-exited-unconfirmed", "confirmation-timed-out"];
+const safeLaunchMessages = new Set([
+  "An unexpected process failure occurred.",
+  "The process could not be started.",
+  ...launchCodes.flatMap(code => launchPhases.flatMap(phase => launchStatuses.map(status =>
+    `The process could not be started. [windows-launch=${code};wrapper-phase=${phase}`
+    + (status === "" ? "" : `;launch-status=${status}`) + "]"))),
+]);
 interface Destination {
   readonly artifact: string | undefined;
   readonly directory: string | undefined;
@@ -29,7 +45,17 @@ interface PublicSelection {
     readonly outcome?: "passed" | "violations" | "invalid-input" | "failed";
     readonly code?: "UNEXPECTED_PROCESS_FAILURE" | "SDK_GROWTH_EVIDENCE_INCOMPLETE";
     readonly retryable: boolean;
+    readonly message?: string;
   };
+}
+function admittedLaunchMessage(report: unknown, row: unknown, problem: unknown): string | undefined {
+  const message = own(problem, "message");
+  if (own(report, "foundationVersion") !== producer.version || own(report, "coverage") !== "selected"
+    || own(report, "outcome") !== "failed" || own(row, "capabilityConfigSchemaVersion") !== 2
+    || own(row, "outcome") !== "failed" || own(problem, "code") !== "UNEXPECTED_PROCESS_FAILURE"
+    || own(problem, "phase") !== "public-api-compatibility-execution" || own(problem, "retryable") !== false
+    || typeof message !== "string" || !safeLaunchMessages.has(message)) return undefined;
+  return message;
 }
 function publicSelection(stdout: unknown): PublicSelection {
   if (typeof stdout !== "string" || stdout.length === 0) return { reportStatus: "missing" };
@@ -47,12 +73,14 @@ function publicSelection(stdout: unknown): PublicSelection {
       || (outcome !== undefined && typeof outcome !== "string")) {
       return { reportStatus: "malformed" };
     }
+    const message = admittedLaunchMessage(report, rows[0], problem);
     return {
       reportStatus: "selected",
       publicCapability: {
         ...(outcome === "passed" || outcome === "violations" || outcome === "invalid-input" || outcome === "failed" ? { outcome } : {}),
         ...(code === "UNEXPECTED_PROCESS_FAILURE" || code === "SDK_GROWTH_EVIDENCE_INCOMPLETE" ? { code } : {}),
         retryable,
+        ...(message === undefined ? {} : { message }),
       },
     };
   } catch { return { reportStatus: "malformed" }; }
@@ -79,11 +107,12 @@ export async function retainSdkGrowthFailure(result: unknown, destination: Desti
       : typeof signal === "string" && signal.length > 0 ? "signal"
       : numericExit(exit) ? "exit"
       : own(result, "killed") === true ? "killed" : "unavailable";
+    const selected = transportStatus === "exit" ? publicSelection(own(result, "stdout")) : undefined;
     const bytes = JSON.stringify({
       checkoutSha, nodeVersion: process.version, capabilityId, producer,
       ...(numericExit(exit) ? { exit } : {}), transportStatus,
-      messageOmission: "producer-safety-not-admitted",
-      ...(transportStatus === "exit" ? publicSelection(own(result, "stdout")) : { reportStatus: "unavailable" }),
+      ...(selected?.publicCapability?.message === undefined ? { messageOmission: "producer-safety-not-admitted" } : {}),
+      ...(selected ?? { reportStatus: "unavailable" }),
     }) + "\n";
     if (Buffer.byteLength(bytes, "utf8") > limit) throw new Error();
     const file = await open(resolve(artifact), "wx", 0o600);

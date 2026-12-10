@@ -307,6 +307,7 @@ export async function joinRetainedArchive(options: RetainedArchiveOptions) {
   const { sourceIdentity, runRetainedParity } = await import("./m3-retained-parity.mjs");
   const { readPackageArchive } = await import("./support/package-archive.mjs");
   const { m1NodeEnvironment } = await import("./support/m1-packed-consumers.mjs");
+  const { provisionedPnpmCli } = await import("../../architecture/tooling/runtime/command.ts");
   const { repositoryRoot: root, sourceCommit, nodePath, npmPath, generatedArchive } = options;
   assert.equal(await realpath(process.execPath), nodePath, "selected controller Node");
   const output = await physicalOutputDestination(root, options.outputDirectory);
@@ -328,33 +329,49 @@ export async function joinRetainedArchive(options: RetainedArchiveOptions) {
     const env = m1NodeEnvironment({ node: nodePath, temporary: join(output, "tmp"),
       cache: join(output, "cache"), userconfig: join(output, "user.npmrc"),
       globalconfig: join(output, "global.npmrc") });
-    const args = [npmPath, "pack", "--json", "--ignore-scripts", "--pack-destination", join(output, "archive")];
+    const pnpmPath = provisionedPnpmCli({ PATH: join(root, "node_modules/.bin") });
+    const pnpmBytes = await readFile(pnpmPath);
+    const version = spawnSync(nodePath, [pnpmPath, "--pm-on-fail=ignore", "--version"], {
+      cwd: staged.stagingDir, env, shell: false, encoding: "utf8", timeout: 30_000, maxBuffer: 1024 * 1024,
+    });
+    assert.ok(!version.error && version.status === 0 && version.signal === null, "direct packer must execute");
+    assert.equal(version.stdout.trim(), "11.20.0", "same pinned publisher packer for both subjects");
+    assert.equal(env.npm_config_ignore_scripts, "true", "direct pack lifecycle scripts are disabled");
+    const args = [pnpmPath, "--pm-on-fail=ignore", "pack", "--json", "--pack-destination", join(output, "archive")];
     const packed = spawnSync(nodePath, args, { cwd: staged.stagingDir, env, shell: false,
       encoding: "utf8", timeout: 120_000, killSignal: "SIGKILL", maxBuffer: 8 * 1024 * 1024 });
     await put("direct-pack-command.json", { executable: nodePath, args, cwd: staged.stagingDir, env,
       status: packed.status, signal: packed.signal, error: packed.error?.message ?? null,
-      stdout: packed.stdout, stderr: packed.stderr, packInvocations: 1 });
+      stdout: packed.stdout, stderr: packed.stderr, packInvocations: 1,
+      pnpm: { path: pnpmPath, version: version.stdout.trim(), sha256: digest(pnpmBytes) } });
     assert.ok(!packed.error && packed.status === 0 && packed.signal === null, "direct pack failed");
-    const reports: unknown = JSON.parse(packed.stdout);
-    assert.ok(Array.isArray(reports) && reports.length === 1);
-    const report = record(reports[0]);
-    assert.equal(typeof report.filename, "string");
-    const filename = report.filename as string;
-    assert.match(filename, /^[A-Za-z0-9][A-Za-z0-9._-]*\.tgz$/u);
+    const report = record(JSON.parse(packed.stdout) as unknown);
+    assert.deepEqual(Object.keys(report).sort(), ["filename", "files", "name", "version"]);
+    const stagedManifest = record(JSON.parse(await readFile(join(staged.stagingDir, "package.json"), "utf8")) as unknown);
+    assert.equal(report.name, "@get-modular/core");
+    assert.equal(report.version, stagedManifest["version"]);
+    assert.ok(typeof report.version === "string" && /^0\.\d+\.\d+$/u.test(report.version));
+    const filename = `get-modular-core-${report.version}.tgz`;
     assert.deepEqual(await readdir(join(output, "archive")), [filename], "one direct archive");
     const directPath = join(output, "archive", filename);
+    assert.equal(report.filename, directPath, "exact pnpm pack destination");
     const stat = await lstat(directPath);
     assert.ok(stat.isFile() && !stat.isSymbolicLink() && stat.nlink === 1 && stat.size <= 16 * 1024 * 1024);
     const bytes = await readFile(directPath);
     const directIdentity = { sha256: digest(bytes), integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}` };
-    assert.equal(report.integrity, directIdentity.integrity);
-    assert.equal(report.shasum, createHash("sha1").update(bytes).digest("hex"));
-    assert.equal(report.size, bytes.length);
     const audited = readPackageArchive(bytes, directIdentity);
     assert.ok(audited);
+    assert.ok(Array.isArray(report.files));
+    const paths = report.files.map((value: unknown) => {
+      const entry = record(value); assert.deepEqual(Object.keys(entry), ["path"]);
+      assert.equal(typeof entry.path, "string"); return entry.path as string;
+    }).sort();
+    assert.deepEqual(paths, audited.inventory.map(({ path }) => path), "exact pnpm direct member inventory");
+    assert.ok(audited.inventory.every(({ mode }) => mode === 0o644), "direct member modes");
     assert.deepEqual(audited.inventory.map(({ path, size, sha256 }) =>
       ({ path, size, sha256 })), staged.inventory, "direct archive preserves staged closure");
-    await put("direct-pack.json", reports);
+    assert.deepEqual(await readFile(pnpmPath), pnpmBytes, "direct packer bytes stay unchanged");
+    await put("direct-pack.json", report);
 
     const runner = await sourceIdentity(root);
     assert.equal(runner.sourceCommit, sourceCommit, "same source for runner and both archives");

@@ -445,11 +445,11 @@ export function validateQualificationProfileConsistency({ profile, documents }) 
   }
 }
 
-// Pending references are separate from accepted authority and requirement provenance.
+// Consumer observations are separate from accepted authority and requirement provenance.
 // This deliberately supports no adoption/qualification promotion workflow.
 function validateKnownExternalConsumers(records) {
   if (records === undefined) return;
-  const invalid = () => fail("invalid pending known external consumer record");
+  const invalid = () => fail("invalid known external consumer record");
   const shape = (value, keys) => {
     if (!value || typeof value !== "object" || Array.isArray(value)
       || !sameStrings(Object.keys(value), new Set(keys.split(" ")))) invalid();
@@ -463,7 +463,7 @@ function validateKnownExternalConsumers(records) {
       || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(record.repository)
       || !Number.isSafeInteger(record.pullRequest) || record.pullRequest < 1
       || typeof record.reviewedSource !== "string" || !REVISION.test(record.reviewedSource)
-      || record.status !== "pending-delivery"
+      || !["pending-delivery", "observed-scoped-adoption"].includes(record.status)
       || ![record.scope, record.owner, record.reviewTrigger, record.limitations].every(nonempty)
       || !safeRepositoryPath(record.consumerProfile)) invalid();
     const identity = `${record.repository}#${record.pullRequest}`;

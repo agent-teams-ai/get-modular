@@ -1,7 +1,11 @@
-schemaVersion: 4
+schemaVersion: 5
+# One invocation stays inside the existing 15-minute required CI lane budget.
+# EF retains each child tool's 120-second ceiling; measure the complete consumer
+# invocation before accepting this migration. No source or project is omitted.
+budgetMs: 900000
 sourcePolicyPath: architecture/foundation/source-dependencies.yaml
 suppressionPolicyPath: architecture/foundation/suppression-governance.yaml
-featureProfilePath: architecture/feature-module-standard-profile.json
+topologyPath: architecture/foundation/quality-source-topology.json
 lintConfigPath: .oxlintrc.json
 toolchainConfigPath: toolchain.config.json
 scripts:

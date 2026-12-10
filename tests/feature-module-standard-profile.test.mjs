@@ -173,10 +173,10 @@ test("rejects wildcard and mismatched module, source, and test roots", () => {
 // Accepted source pins; the profile gate verifies the final published archive binding.
 test("pins the accepted Foundation, FMS and Docs versions without age exclusions", async () => {
   const workspace = parse(await readFile("pnpm-workspace.yaml", "utf8"));
-  assert.equal(packageJson.devDependencies["@agent-teams/engineering-foundation"], "3.0.0");
+  assert.equal(packageJson.devDependencies["@agent-teams/engineering-foundation"], "4.2.5");
   assert.equal(packageJson.devDependencies["@agent-teams/docs-protocol"], "0.6.6");
-  assert.equal(packageJson.devDependencies["@agent-teams/feature-module-standard"], "0.3.0");
-  assert.equal(profile.adoption.admission.foundation.version, "3.0.0");
+  assert.equal(packageJson.devDependencies["@agent-teams/feature-module-standard"], "0.4.12");
+  assert.equal(profile.adoption.admission.foundation.version, "4.2.5");
   assert.equal(workspace.minimumReleaseAge, 0);
   assert.equal(workspace.minimumReleaseAgeStrict, undefined);
   assert.equal(workspace.minimumReleaseAgeExclude, undefined);
@@ -223,13 +223,14 @@ const rejectedFoundationPins = [
   "1.7.2", "1.7.3", "1.7.4", "1.8.0", "1.9.0", "2.0.0", "2.0.1", "1.10.1", "1.10.2", "2.1.0",
   "^1.7.1", "~1.7.1", "^1.7.2", "~1.7.2", "^1.7.4", "~1.7.4", "^1.10.0", "~1.10.0", "^2.0.0", "~2.0.0", "^2.0.1", "~2.0.1",
   "2.1.1", "2.1.2", "^3.0.0", "~3.0.0", "^2.1.0", "~2.1.0", "^2.1.1", "~2.1.1",
+  "3.0.0", "3.0.1", "3.1.0", "4.0.0", "4.2.3", "4.2.4", "^4.2.5", "~4.2.5",
   "*", undefined,
 ];
 
-test("accepts exactly Foundation 3.0.0 for source and empty pre-production guard inputs", () => {
+test("accepts exactly Foundation 4.2.5 for source and empty pre-production guard inputs", () => {
   const input = versionAdmissionInput();
-  input.packageJson.devDependencies["@agent-teams/engineering-foundation"] = "3.0.0";
-  input.admission.foundation.version = "3.0.0";
+  input.packageJson.devDependencies["@agent-teams/engineering-foundation"] = "4.2.5";
+  input.admission.foundation.version = "4.2.5";
   assert.equal(validateFirstProductionPackageAdmission(input), SOURCE_DEPENDENCY_POLICY_PATH);
   input.productionArtifacts = [];
   input.admission.status = "pre-production";
@@ -246,7 +247,7 @@ test("rejects stale, mismatched, ranged and missing Foundation manifest pins bef
         input.admission.status = "pre-production";
       }
       assert.throws(() => validateFirstProductionPackageAdmission(input),
-        /@agent-teams\/engineering-foundation must remain pinned to 3\.0\.0/u,
+        /@agent-teams\/engineering-foundation must remain pinned to 4\.2\.5/u,
         `manifest ${String(version)}, empty inventory ${empty}`);
     }
   }
@@ -270,7 +271,7 @@ test("matching manifest and profile versions cannot replace the exact Foundation
     input.packageJson.devDependencies["@agent-teams/engineering-foundation"] = version;
     input.admission.foundation.version = version;
     assert.throws(() => validateFirstProductionPackageAdmission(input),
-      /@agent-teams\/engineering-foundation must remain pinned to 3\.0\.0/u);
+      /@agent-teams\/engineering-foundation must remain pinned to 4\.2\.5/u);
     const changed = clone(profile);
     changed.adoption.admission = input.admission;
     assert.throws(() => validate({ profile: changed, packageJson: input.packageJson }),
@@ -278,7 +279,7 @@ test("matching manifest and profile versions cannot replace the exact Foundation
   }
 });
 
-test("admits current Core and Assembly only with the exact Foundation 3.0.0 binding", async () => {
+test("admits current Core and Assembly only with the exact Foundation 4.2.5 binding", async () => {
   const manifests = new Map(await Promise.all([
     "packages/core/package.json", "packages/assembly/package.json",
   ].map(async path => [path, JSON.parse(await readFile(path, "utf8"))])));
@@ -307,7 +308,7 @@ test("admits current Core and Assembly only with the exact Foundation 3.0.0 bind
       if (binding !== "manifest") changed.admission.foundation.version = version;
       assert.throws(() => validateFirstProductionPackageAdmission(changed),
         binding === "profile" ? /Foundation admission binding does not match/u
-          : /@agent-teams\/engineering-foundation must remain pinned to 3\.0\.0/u,
+          : /@agent-teams\/engineering-foundation must remain pinned to 4\.2\.5/u,
         `Core+Assembly ${binding} ${String(version)}`);
     }
   }

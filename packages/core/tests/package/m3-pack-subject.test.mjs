@@ -9,8 +9,10 @@ import test from 'node:test';
 import { runPackSubject } from '../qualification-support/m3-pack-subject.mjs';
 
 const require = createRequire(import.meta.url);
-const supported = process.platform !== 'win32' && /^v24\./u.test(process.version)
-  && Number(process.version.split('.')[1]) >= 18
+// Fixture applicability only; the exercised producer authenticates its exact source pin.
+const [major, minor] = process.versions.node.split('.').map(Number);
+const supported = process.platform !== 'win32'
+  && ((major === 24 && minor >= 21) || (major === 26 && minor >= 10))
   && !process.env.NODE_OPTIONS && !process.env.NODE_PATH;
 
 async function npmPath() {
@@ -28,7 +30,7 @@ async function npmPath() {
 }
 
 async function fixture(t) {
-  if (!supported) { t.skip('Requires an unflagged Node 24.18+ controller and Unix Git'); return; }
+  if (!supported) { t.skip('Requires an unflagged supported tooling Node controller and Unix Git'); return; }
   const npmCLI = await npmPath();
   if (!npmCLI) { t.skip('No installed npm CLI available'); return; }
   const parent = await realpath(await mkdtemp(join(tmpdir(), 'gm-m3-pack-subject-')));
@@ -55,6 +57,8 @@ async function fixture(t) {
     return result.stdout.trim();
   }
   await file('.node-version', `${process.version.slice(1)}\n`);
+  await file('package.json', JSON.stringify({ private: true, packageManager: 'pnpm@11.20.0' }));
+  await file('pnpm-workspace.yaml', 'packages:\n  - packages/*\ncatalog:\n  yaml: 2.9.0\n');
   await file('.gitignore', 'node_modules/\npackages/core/dist/\npackages/core/src/composition/generated/\n');
   await file('packages/core/src/input.ts', 'export const fixture = true;\n');
   await file('packages/core/self-composition/fixture.txt', 'disposable\n');
@@ -65,6 +69,7 @@ async function fixture(t) {
   await file('packages/core/package.json', JSON.stringify({
     name: '@get-modular/core', version: '0.0.0', private: true, type: 'module',
     files: ['dist/index.js'],
+    devDependencies: { yaml: 'catalog:' },
   }));
   // Only this disposable repository runs this fixture build. It intentionally
   // cannot pass the real generated closure audit and cannot produce a subject.
@@ -159,7 +164,7 @@ test('existing output remains untouched', async t => {
   assert.equal(await readFile(sentinel, 'utf8'), 'existing bytes');
 });
 
-test('one actual small npm pack keeps the installed pnpm identity and rejects audit mismatch', { timeout: 180000 }, async t => {
+test('one actual small publisher pnpm pack keeps its identity and rejects audit mismatch', { timeout: 180000 }, async t => {
   const f = await fixture(t);
   if (!f) return;
   const result = f.run(f.options);
@@ -169,6 +174,8 @@ test('one actual small npm pack keeps the installed pnpm identity and rejects au
   assert.equal(result.packInvocations, 1, JSON.stringify({ failure: result.failure, pnpm: result.pnpm, commands: result.commands }));
   assert.equal(result.failure.code, 'm1.javascript-closure.invalid');
   assert.equal(result.commands.filter(row => row.args.includes('pack')).length, 1);
+  const pack = result.commands.find(row => row.args.includes('pack'));
+  assert.equal(pack.args[0], f.pnpm.path, 'the actual installed publisher CLI packs the archive');
   assert.equal(result.archive, undefined);
   assert.equal(result.sourceUnchangedAfterFailure, true);
   assert.ok((await readFile(result.partialArchive.path)).length > 0);
