@@ -1164,6 +1164,7 @@ boundaries:
       - tests/qualification/support/m3-object-runtime.ts
       - tests/qualification/support/m3-object-runtime-fixtures.ts
       - tests/qualification/support/m3-p500-runtime-fixtures.mjs
+      - tests/qualification/support/m3-published-manifest.ts
       - tests/qualification/support/m3-runtime-executor.mjs
       - tests/qualification/support/m3-runtime-fixture-producer.mjs
       - tests/qualification/support/m3-runtime-materializers.mjs

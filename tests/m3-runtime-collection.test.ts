@@ -353,6 +353,7 @@ test("retained replay admits only the actual pinned pnpm catalog transformation"
   const { readPackageArchive } = await import("./qualification/support/package-archive.mjs");
   const payload = readPackageArchive(archive, { sha256: sha256(archive),
     integrity: "sha512-" + createHash("sha512").update(archive).digest("base64") });
+  assert.ok(payload, "the real publisher archive has a complete admitted inventory");
   const published = payload.files.get("package.json") as Buffer;
   assert.ok(Buffer.isBuffer(published));
   const transformed = JSON.parse(published.toString("utf8")) as Record<string, unknown>;

@@ -500,13 +500,45 @@ Execution order and review checkpoints:
    causal diagnosis or unaccepted stronger claim explicitly; neither an overall
    percentage nor a passing unrelated job substitutes for that result.
 
-Current budget baseline: maintained self-composition P=1,210 and dedicated
-T=12,937 (T/P about 10.69); predecessor P=1,042/T=10,476. This is a scoped census,
-not all changed lines. The exact direct tarball is 51,499 bytes and the generated
-tarball is 51,793 bytes (+294, about 0.571%). Earlier local runtime measurements
-executed the same tarball bytes, but keep their original source/runtime identity.
-The disclosed bounded A/B/C/E owner disposition is not a measured budget PASS.
+The [current integration #282](https://github.com/agent-teams-ai/get-modular/pull/282)
+corrects the actual packer and selects original registry bytes through the
+existing full-payload verifier before construction and runtime qualification.
+The canonical Core 0.8.0 archive is 52,202 bytes with SHA-256
+`39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419`.
+An actual Node 26.11.1 / pnpm 11.20.0 carrier experiment reproduced those exact
+bytes; the comparable direct archive is 51,869 bytes with SHA-256
+`eb2873c9f469e09c73ca63d0cb58094ab0829c6043e09e91278a354d03baca6a`.
+Their increase is 333 bytes (about 0.642%), within the unchanged 10,240-byte
+allowance. This is a retained-runtime-payload carrier observation, not a new
+current-source build or a replacement for final exact-archive M3 execution.
+The original M3 pair remains 51,499/51,793 bytes (+294, about 0.571%).
+
+The bounded Node 26.11.1 runtime experiment used those original M3 bytes and
+retained all samples: 344 of 400 fresh processes, 43 of 50 complete workloads,
+1,376 measured batches and 41,696 correct measured outputs. The remaining
+seven workloads are incomplete after an interrupted environment and an external
+SIGKILL during the first resumed process. No completed cells were replayed.
+Several descriptive intervals cross the 5% allowance and retained P500 samples
+have severe timing variance. Runtime compliance is therefore inconclusive;
+neither the external kill nor the variance establishes a generated-code defect.
 Comparable complete daily/promotion denominators remain unestablished.
+
+The main census is maintained self-composition P=1,210 and dedicated T=12,937
+(T/P about 10.69); predecessor P=1,042/T=10,476. These are scoped physical lines,
+not all changed lines. At candidate `b5c5e8a650e090e74a3b6dcfe7f1e6dd2539dce7`,
+the same census plus the new authored manifest helper gives P=1,210/T=13,106.
+Explicitly including the existing pack-subject test in both comparison scopes
+gives main T=13,135 and candidate T=13,309; projected copies count once.
+The disclosed bounded A/B/C/E owner disposition is not a measured budget PASS
+or a waiver for later increments. Retain this inherited excess for the existing
+owner checkpoint; deleting required proof or inflating P is not a disposition.
+
+Windows diagnostics are prepared in
+[Engineering Foundation #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534).
+That producer change distinguishes finite launch observations without changing
+outcomes or deadlines. Its source review, native qualification, publication and
+compatible GM adoption are separate required steps. Even their completion
+cannot close #266 without a causal observation and focused regression.
 
 Remaining estimates are incremental, exclude already completed A/B/C/E/H,
 generated data and documentation, and do not sum alternative F routes. P is

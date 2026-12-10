@@ -116,7 +116,12 @@ conformance or `release-eligible` claim follows from this scoped evidence.
 Ordinary pre-1.0 publication already operates under ADR-0044/0045. Its actual
 publisher archive differs from the #278 M3 archive in the package manifest's
 resolved development catalog references, so successful publication does not
-promote that M3 subject. The [remaining execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
+promote that M3 subject. The canonical carrier correction in
+[#282](https://github.com/agent-teams-ai/get-modular/pull/282) uses the actual
+pinned pnpm packer, verifies the exact authored-to-published manifest transform,
+and selects original registry bytes through the existing complete payload
+comparison before qualification. Historical c08 archive evidence does not
+qualify that newly selected archive. The [remaining execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
 owns the exact-archive handoff, budget and final custody work.
 
 Standalone `bun run governance:check` performs a fresh build after validating the

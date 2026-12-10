@@ -7,10 +7,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { runPackSubject } from '../qualification-support/m3-pack-subject.mjs';
-import { isSupportedToolingNodeVersion } from '../../../../architecture/checks/node-version.mjs';
 
 const require = createRequire(import.meta.url);
-const supported = process.platform !== 'win32' && isSupportedToolingNodeVersion(process.version)
+// Fixture applicability only; the exercised producer authenticates its exact source pin.
+const [major, minor] = process.versions.node.split('.').map(Number);
+const supported = process.platform !== 'win32'
+  && ((major === 24 && minor >= 21) || (major === 26 && minor >= 10))
   && !process.env.NODE_OPTIONS && !process.env.NODE_PATH;
 
 async function npmPath() {
