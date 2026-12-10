@@ -103,9 +103,14 @@ function parseLockFailure(line: string): LockFailure {
 // strictly before any LOCK_READY.
 const windowsLockScript = `
     $ErrorActionPreference = 'Stop'
-    # Refs #148: distinguish shell startup from an exclusive-open stall.
-    [Console]::Error.WriteLine('LOCK_OPENING')
-    [Console]::Error.Flush()
+    $diagnosticClock = [System.Diagnostics.Stopwatch]::StartNew()
+    # Refs #148: correlate script phases with the parent's first stderr receipt.
+    # These diagnostics never acknowledge readiness or alter a deadline.
+    function Write-LockDiagnostic([string]$phase) {
+      [Console]::Error.WriteLine("$phase unixMs=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) elapsedMs=$($diagnosticClock.ElapsedMilliseconds)")
+      [Console]::Error.Flush()
+    }
+    Write-LockDiagnostic "LOCK_OPENING powershellVersion=$($PSVersionTable.PSVersion) edition=$($PSVersionTable.PSEdition) host=$PSHOME clr=$([System.Environment]::Version)"
     try {
       $stream = [System.IO.File]::Open(
         $env:GM_CLEANUP_LOCK_PATH,
@@ -114,8 +119,7 @@ const windowsLockScript = `
         [System.IO.FileShare]::None
       )
     } catch {
-      [Console]::Error.WriteLine('LOCK_OPEN_FAILED')
-      [Console]::Error.Flush()
+      Write-LockDiagnostic 'LOCK_OPEN_FAILED'
       $failure = $_.Exception
       if ($null -ne $failure.InnerException) { $failure = $failure.InnerException }
       # This failure-path protocol must not cold-import PowerShell.Utility:
@@ -139,13 +143,11 @@ const windowsLockScript = `
         }
         return $builder.ToString()
       }
-      [Console]::Error.WriteLine('LOCK_FAILURE_SERIALIZING')
-      [Console]::Error.Flush()
+      Write-LockDiagnostic 'LOCK_FAILURE_SERIALIZING'
       $detail = '{"type":"' + (Escape-JsonString ($failure.GetType().FullName)) +
         '","hresult":' + ([int]$failure.HResult) +
         ',"message":"' + (Escape-JsonString ($failure.Message)) + '"}'
-      [Console]::Error.WriteLine('LOCK_FAILURE_SERIALIZED')
-      [Console]::Error.Flush()
+      Write-LockDiagnostic 'LOCK_FAILURE_SERIALIZED'
       [Console]::Out.WriteLine("${LOCK_FAILED_PREFIX}$detail")
       [Console]::Out.Flush()
       exit ${LOCK_ACQUISITION_FAILED_EXIT}
@@ -162,16 +164,17 @@ const windowsLockScript = `
       }
     } finally {
       $stream.Dispose()
-      [Console]::Error.WriteLine('LOCK_RELEASED')
-      [Console]::Error.Flush()
+      Write-LockDiagnostic 'LOCK_RELEASED'
     }
   `;
 
-const spawnPowerShellLock = (env: NodeJS.ProcessEnv) => spawn("powershell.exe", [
+// Windows qualification requires PowerShell 7 (pwsh.exe on PATH), the same
+// interpreter already used by the Windows CI steps.
+const spawnPowerShellLock = (env: NodeJS.ProcessEnv) => spawn("pwsh.exe", [
   "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", windowsLockScript,
 ], {
-  // A Node intermediary can carry PowerShell 7 module paths into Windows
-  // PowerShell 5.1. Let this child rebuild its own module search path.
+  // Let this child rebuild its own module search path instead of inheriting
+  // paths from an outer shell through the Node intermediary.
   env: Object.fromEntries(Object.entries(env).filter(([key]) => key.toUpperCase() !== "PSMODULEPATH")),
   stdio: ["ignore", "pipe", "pipe"],
   windowsHide: true,
@@ -186,6 +189,7 @@ async function withWindowsFileLock(
   path: string, action: () => Promise<void>, spawnLock = spawnPowerShellLock,
 ): Promise<void> {
   const started = performance.now();
+  const startedUnixMs = Date.now();
   const releasePath = `${path}.${randomUUID()}.release`;
   const child = spawnLock({
     ...process.env, GM_CLEANUP_LOCK_PATH: path, GM_CLEANUP_RELEASE_PATH: releasePath,
@@ -194,6 +198,7 @@ async function withWindowsFileLock(
   let diagnostics = "";
   let childError: Error | undefined;
   let spawnedAt: number | undefined;
+  let firstStderrAt: number | undefined;
   let exitedAt: number | undefined;
   let closedAt: number | undefined;
   let didClose = false;
@@ -204,7 +209,8 @@ async function withWindowsFileLock(
   // file lock. Only the existing stdout acknowledgment authorizes the action.
   child.once("spawn", () => { spawnedAt = elapsed(); });
   child.once("exit", () => { exitedAt = elapsed(); });
-  const status = () => `elapsedMs=${elapsed()}, spawnedAtMs=${spawnedAt ?? "absent"}, ` +
+  const status = () => `startedUnixMs=${startedUnixMs}, elapsedMs=${elapsed()}, ` +
+    `spawnedAtMs=${spawnedAt ?? "absent"}, firstStderrAtMs=${firstStderrAt ?? "absent"}, ` +
     `exitedAtMs=${exitedAt ?? "absent"}, closedAtMs=${closedAt ?? "absent"}; ` +
     `exitCode=${child.exitCode}, signalCode=${child.signalCode}; ` +
     `stdoutEnded=${child.stdout.readableEnded}, stderrEnded=${child.stderr.readableEnded}; ` +
@@ -223,6 +229,7 @@ async function withWindowsFileLock(
   };
   child.stderr.setEncoding("utf8");
   child.stderr.on("data", (chunk: string) => {
+    firstStderrAt ??= elapsed();
     diagnostics = (diagnostics + chunk).slice(-8_192);
   });
   const closed = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(resolve => {

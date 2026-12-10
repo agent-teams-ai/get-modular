@@ -126,10 +126,10 @@ production. The first production package must atomically:
   through `node architecture/tooling/runtime/command.ts tool agent-teams-foundation check`
   in both the complete and fast gates.
 
-The current tooling candidate pins Foundation `4.2.5`, Feature Module Standard `0.4.12`,
+The current tooling pins Foundation `4.2.5`, Feature Module Standard `0.4.12`,
 Stack Toolchain `0.1.1` and Docs Protocol `0.6.6` as exact registry development
 dependencies. The published EF/FMS pair includes the reviewed diagnostic change;
-its archive evidence and remaining consumer qualification are recorded in the
+its archive identity and source-bound consumer qualification are recorded in the
 [published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10).
 The FMS
 package update does not change this repository's adopted FMS v1 authority.
@@ -154,7 +154,7 @@ SDK authority or completes composition qualification.
 SDK status stays pending, activation stays on hold and release eligibility stays
 false.
 
-The current tooling candidate selects the published Foundation 4.2.5 and FMS
+The current tooling selects the published Foundation 4.2.5 and FMS
 0.4.12 archives while retaining Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
 FMS declares its optional `^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0` Foundation peer;
 the immutable FMS v1 adoption and selected v1.1 identities remain unchanged.
@@ -166,9 +166,12 @@ inline `type` specifiers in runtime mode; declaration-level `import type` and
 `export type` remain type-only. The
 [retained selected-flat source receipt](../../tests/qualification/consumer-fixtures/growth/source-evidence/2026-10-21/observations.json)
 qualifies its original published package pair and source subjects. It does not
-qualify this Bun runtime migration or the current repository head. The selected
-successors are published; current Get Modular consumer qualification and the
-required CI matrix remain pending until actually executed on the candidate.
+qualify the later Bun runtime migration or the current repository head. The
+selected successors and both current manager profiles were qualified at
+`9aed01eecab9ed4e5eacbabb4004ed5f7f290571` in
+[#282](https://github.com/agent-teams-ai/get-modular/pull/282). The published
+cohort record separates that source evidence from each later actual-main and
+publisher result.
 
 Quality v5 keeps all seven production compiler projects in
 `toolchain.config.json`. The public FMS `quality-topology` mapper produces
@@ -383,8 +386,9 @@ preparation now has freshly generated locks and successful frozen isolated
 Linux installs, with complete quality and ordinary Foundation consumer results
 in the [current preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence).
 The complete manager/compiler-hook regressions, six-role OS/profile matrix,
-M3 and packed qualification, and complete repository gates remain pending on the
-integrated candidate head.
+M3 and packed qualification subsequently executed on the exact #282 candidate,
+as recorded in the
+[published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10).
 Earlier Foundation 1.10.0 observations do not prove this cutover.
 
 Retained Node tooling qualification used Node 26.11.1 by default, with Node
@@ -426,8 +430,11 @@ mandatory gates, were qualified by genuine CI on all three operating systems in
 PR #149 (merge `557b713`). That historical Docs 0.6.2 closure is not evidence for
 the current cohort. Default Bun lanes on the Node 26.11.1 controller, projected
 Node 24.21.0 compatibility and projected Node 26.11.1 rollback must all pass
-exact-head CI before merge. Current Get Modular qualification is pending. This mapping
-and repository gate declare no managed cohort binding, installer authorization,
+exact-head CI before merge. Source `9aed01eecab9ed4e5eacbabb4004ed5f7f290571`
+passed all nine OS/profile aggregates. The private lock-fixture correction and
+its actual-main follow-up are recorded in
+[#283](https://github.com/agent-teams-ai/get-modular/pull/283). This mapping and
+repository gate declare no managed cohort binding, installer authorization,
 production qualification of a product or release eligibility.
 
 `bun run quality:critical:test` runs the existing source dependency and quality
