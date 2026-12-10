@@ -6,8 +6,8 @@
       "name": "@get-modular/repository",
       "devDependencies": {
         "@agent-teams/docs-protocol": "0.6.6",
-        "@agent-teams/engineering-foundation": "3.0.0",
-        "@agent-teams/feature-module-standard": "0.3.0",
+        "@agent-teams/engineering-foundation": "4.2.4",
+        "@agent-teams/feature-module-standard": "0.4.11",
         "@agent-teams/release-checks": "catalog:",
         "@changesets/cli": "catalog:",
         "@get-modular/assembly": "workspace:*",
@@ -44,7 +44,7 @@
     },
     "packages/conformance": {
       "name": "@get-modular/conformance",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "peerDependencies": {
         "@get-modular/assembly": "workspace:^",
         "@get-modular/core": "workspace:^",
@@ -66,7 +66,7 @@
     },
     "packages/effect": {
       "name": "@get-modular/effect",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "peerDependencies": {
         "@get-modular/assembly": "workspace:^",
         "@get-modular/core": "workspace:^",
@@ -79,14 +79,14 @@
     },
     "packages/observation": {
       "name": "@get-modular/observation",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "peerDependencies": {
         "@get-modular/resources": "workspace:^",
       },
     },
     "packages/resources": {
       "name": "@get-modular/resources",
-      "version": "0.2.2",
+      "version": "0.2.3",
     },
   },
   "catalog": {
@@ -113,9 +113,9 @@
 
     "@agent-teams/document-authoring": ["@agent-teams/document-authoring@0.3.6", "", { "dependencies": { "@agent-teams/repository-mutation": "0.4.2", "ajv": "8.20.0", "yaml": "2.9.0" } }, "sha512-9oy6ojzGSq2KWcot3QBBkNItzXQ3S8kZjcCTZ163dtJ966vGWKRbfpSuwTasnXz/3jpQjbStILMhorvaLX4xsA=="],
 
-    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@3.0.0", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.6", "@agent-teams/repository-mutation": "0.4.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.2", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-FQYZjlU15ZasKWw0HpNJwh+GUuGgV9PfynP+I9kIPbSx0ydmtAWOzjOnJV57jcQ5PMVspah4zu7XhqgpFJiZXA=="],
+    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@4.2.4", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.10", "@agent-teams/repository-mutation": "0.5.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "@types/node": "24.13.3", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.5", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-gMx5D50yvU/mWukLi7C8RZrB+Ewo6lLI7tE0P00rlfOSqLgjblRn2faIy4L55yErnnPnuFfiyIE2n5KW4agcEA=="],
 
-    "@agent-teams/feature-module-standard": ["@agent-teams/feature-module-standard@0.3.0", "", { "peerDependencies": { "@agent-teams/engineering-foundation": "^1.8.0 || ^2.0.0 || ^3.0.0" }, "optionalPeers": ["@agent-teams/engineering-foundation"] }, "sha512-F4EhgxiLEfHzMs31EaE0Bq1/f5FLi2NgqRHEFMPD++30TO3S3ZeQ0XQitjka9uZ1028DwHBBJSUEWyJ6NyyjYQ=="],
+    "@agent-teams/feature-module-standard": ["@agent-teams/feature-module-standard@0.4.11", "", { "peerDependencies": { "@agent-teams/engineering-foundation": "^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0" }, "optionalPeers": ["@agent-teams/engineering-foundation"] }, "sha512-EjLXP7vnJrgxuWN4lKLSrazZW1CmSrHnyxovfAR6lCzNO6a0wY+VuAwtkUHIftWza0Cjj7ZvYYsejZH8/GwFOg=="],
 
     "@agent-teams/release-checks": ["@agent-teams/release-checks@0.1.0", "", {}, "sha512-bspWdQYc85GCvmR6fFn1wffHk6ZNRlY7ox288X7zN6yfzXbEE+a4WVPa3FU3TCaiZ6e2dqsiutgR3V0gZTPXjw=="],
 
@@ -803,7 +803,7 @@
 
     "ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
 
-    "node-or-bun": ["node-or-bun@0.2.2", "", {}, "sha512-G9hgcgyv9eaD988TQ3DJ8p/LIvLKSFVtZQYQGLrNeDrPGinJ2QWAbfwa2G/QVvRHLx3jjRfAvUQ3z5rURUI8pg=="],
+    "node-or-bun": ["node-or-bun@0.2.5", "", {}, "sha512-oPk7oyOqj+5TUPVsmq9cpCBNobD/DEFiKHdhXyt9n0Ncr0cFcrQEO56dro8yK+DREog7mk4FULojIi8joTWp7w=="],
 
     "oxc-parser": ["oxc-parser@0.142.0", "", { "dependencies": { "@oxc-project/types": "0.142.0" }, "optionalDependencies": { "@oxc-parser/binding-android-arm-eabi": "0.142.0", "@oxc-parser/binding-android-arm64": "0.142.0", "@oxc-parser/binding-darwin-arm64": "0.142.0", "@oxc-parser/binding-darwin-x64": "0.142.0", "@oxc-parser/binding-freebsd-x64": "0.142.0", "@oxc-parser/binding-linux-arm-gnueabihf": "0.142.0", "@oxc-parser/binding-linux-arm-musleabihf": "0.142.0", "@oxc-parser/binding-linux-arm64-gnu": "0.142.0", "@oxc-parser/binding-linux-arm64-musl": "0.142.0", "@oxc-parser/binding-linux-ppc64-gnu": "0.142.0", "@oxc-parser/binding-linux-riscv64-gnu": "0.142.0", "@oxc-parser/binding-linux-riscv64-musl": "0.142.0", "@oxc-parser/binding-linux-s390x-gnu": "0.142.0", "@oxc-parser/binding-linux-x64-gnu": "0.142.0", "@oxc-parser/binding-linux-x64-musl": "0.142.0", "@oxc-parser/binding-openharmony-arm64": "0.142.0", "@oxc-parser/binding-wasm32-wasi": "0.142.0", "@oxc-parser/binding-win32-arm64-msvc": "0.142.0", "@oxc-parser/binding-win32-ia32-msvc": "0.142.0", "@oxc-parser/binding-win32-x64-msvc": "0.142.0" } }, "sha512-kKR+jPiRJYJDexVoziIg/FVGvr1fT1FZSSJOk6tVoMKKSlsf1Cso+cgGCJkOEDWOP174vRntCPFKg+AS7InWvw=="],
 
@@ -901,6 +901,12 @@
 
     "yaml": ["yaml@2.9.0", "", { "bin": { "yaml": "bin.mjs" } }, "sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA=="],
 
+    "@agent-teams/engineering-foundation/@agent-teams/document-authoring": ["@agent-teams/document-authoring@0.3.10", "", { "dependencies": { "@agent-teams/repository-mutation": "0.5.2", "ajv": "8.20.0", "yaml": "2.9.0" } }, "sha512-GwwoWOwBD61qi0mnyCNGUxSmx+iaH8iA9C0UirnoUm8M2XoIWbJL6MoLQ8ZRXnFcN46gI64bandjLLGnDDTuqg=="],
+
+    "@agent-teams/engineering-foundation/@agent-teams/repository-mutation": ["@agent-teams/repository-mutation@0.5.2", "", {}, "sha512-eK/HsE/1qt+TXzrrbggXykZJXloFZfZD0ZlwdGbm2Jc9O6lAlhu7+w9BdSeryX/vCyMYWeRLv38S/7V717RPMg=="],
+
+    "@agent-teams/engineering-foundation/@types/node": ["@types/node@24.13.3", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q=="],
+
     "@microsoft/tsdoc-config/ajv": ["ajv@8.18.0", "", { "dependencies": { "fast-deep-equal": "3.1.3", "fast-uri": "3.1.6", "json-schema-traverse": "1.0.0", "require-from-string": "2.0.2" } }, "sha512-PlXPeEWMXMZ7sPYOHqmDyCJzcfNrUr3fGNKtezX14ykXOEIvyK81d+qydx89KY5O71FKMPaQ2vBfBFI5NHR63A=="],
 
     "@rushstack/node-core-library/semver": ["semver@7.7.4", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA=="],
@@ -942,5 +948,9 @@
     "micromark-util-subtokenize/micromark-util-types": ["micromark-util-types@2.0.2", "", {}, "sha512-Yw0ECSpJoViF1qTU4DC6NwtC4aWGt1EkzaQB8KPPyCRR8z9TWeV0HbEFGTO+ZY1wB22zmxnJqhPyTpOVCpeHTA=="],
 
     "micromatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
+
+    "stack-toolchain/node-or-bun": ["node-or-bun@0.2.2", "", {}, "sha512-G9hgcgyv9eaD988TQ3DJ8p/LIvLKSFVtZQYQGLrNeDrPGinJ2QWAbfwa2G/QVvRHLx3jjRfAvUQ3z5rURUI8pg=="],
+
+    "@agent-teams/engineering-foundation/@types/node/undici-types": ["undici-types@7.18.2", "", {}, "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w=="],
   }
 }
