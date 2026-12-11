@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, mkdtemp, readFile, readlink, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -16,7 +16,7 @@ const directory = (path: string, mode = 0o755): Member => ({ path, type: "direct
 const regular = (path: string, contents: Buffer, mode = 0o644): Member =>
   ({ path, type: "file", mode, bytes: contents.length, sha256: digest(contents), target: null });
 async function temporary(t: TestContext): Promise<string> {
-  const path = await mkdtemp(join(tmpdir(), "gm-custody-transport-TEST-"));
+  const path = await realpath(await mkdtemp(join(tmpdir(), "gm-custody-transport-TEST-")));
   t.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }
