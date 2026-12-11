@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { nativeIdentity } from "./m3-custody-context.ts";
 import { digest, readBytes } from "./support/m1-retained-observations.mjs";
 import { produceRuntimeFixtures } from "./support/m3-runtime-fixture-producer.mjs";
 import { produceSemanticRuntimeFixtures } from "./support/m3-semantic-runtime-fixtures.mjs";
@@ -146,6 +147,8 @@ export async function createRetainedNativeVerifier() {
       assert.equal(result.exactSourceSHA, options.sourceCommit, "retained native exact source");
       assert.equal(result.archiveSha256, options.archiveIdentity.sha256, "retained native selected archive");
       assert.equal(result.integrity, options.archiveIdentity.integrity, "retained native selected integrity");
+      assert.deepEqual(await retainedJson(join(options.directory, `${options.kind}-runtime-identity.json`)), nativeIdentity(options.kind, result),
+        "retained small native runtime identity matches actual realm observations");
       const metadata = await retainedJson(join(directory, "metadata.json"), true);
       const input = await retainedJson(join(options.directory, `${options.kind}-input.json`));
       (options.kind === "chromium" ? validateChromiumInput : validateElectronInput)(input);

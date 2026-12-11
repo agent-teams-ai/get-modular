@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { chmod, lstat, mkdir, readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { constants, createReadStream } from "node:fs";
+import { chmod, lstat, mkdir, open, readdir, realpath, writeFile } from "node:fs/promises";
 import { join, posix, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { create, extract, Parser } from "tar";
@@ -67,11 +67,29 @@ export async function fileRef(root: string, path: string): Promise<Ref> {
 export async function readRef(root: string, expected: Ref, maximum = limits.report): Promise<Buffer> {
   ref(expected);
   assert.ok(expected.bytes <= maximum, "custody.reference-bound");
-  const bytes = await readFile(join(root, expected.path));
-  assert.deepEqual(await fileRef(root, expected.path), expected, "custody.reference-identity");
-  assert.equal(bytes.length, expected.bytes);
-  assert.equal(sha256(bytes), expected.sha256, "custody.read-race");
-  return bytes;
+  const path = join(await realpath(root), expected.path), info = await lstat(path);
+  assert.ok(info.isFile() && !info.isSymbolicLink(), "custody.regular-reference");
+  assert.equal(await realpath(path), path, "custody.reference-no-link-ancestor");
+  assert.ok(info.size <= maximum, "custody.reference-bound");
+  assert.equal(info.size, expected.bytes, "custody.reference-identity");
+  const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const opened = await handle.stat();
+    assert.ok(opened.isFile()); assert.equal(opened.size, expected.bytes, "custody.reference-identity");
+    // Read one bounded extra byte so growth cannot allocate an unbounded buffer.
+    const buffer = Buffer.alloc(expected.bytes + 1);
+    let size = 0;
+    while (size < buffer.length) {
+      const read = await handle.read(buffer, size, buffer.length - size, size);
+      if (read.bytesRead === 0) break;
+      size += read.bytesRead;
+    }
+    assert.equal(size, expected.bytes, "custody.reference-identity");
+    const bytes = buffer.subarray(0, size);
+    assert.deepEqual({ path: expected.path, sha256: sha256(bytes), bytes: size }, expected, "custody.reference-identity");
+    assert.equal((await handle.stat()).size, size, "custody.read-race");
+    return bytes;
+  } finally { await handle.close(); }
 }
 export async function writeJson(root: string, path: string, value: unknown): Promise<Ref> {
   safePath(path);
@@ -168,6 +186,31 @@ export async function packContainer(root: string, paths: string[], destination: 
   await assert.rejects(lstat(destination), { code: "ENOENT" });
   await create({ file: destination, cwd: root, gzip: { portable: true }, noMtime: true, strict: true }, paths);
   return containerInventory(destination, allowToolLinks);
+}
+/** Read a named bounded regular member after the complete container inventory is admitted. */
+export async function containerFile(path: string, name: string, expected: Ref, maximum = limits.report): Promise<Buffer> {
+  safePath(name); ref(expected); assert.ok(expected.bytes <= maximum, "custody.reference-bound");
+  let found = 0, size = 0;
+  const chunks: Buffer[] = [];
+  const parser = new Parser({ strict: true, onReadEntry(entry) {
+    try {
+      if (entry.path === name) {
+        assert.equal(++found, 1, "custody.one-container-member");
+        assert.equal(entry.type, "File"); assert.equal(entry.size, expected.bytes, "custody.container-member-size");
+        entry.on("data", (part: Buffer) => {
+          size += part.length;
+          if (size > maximum) parser.abort(new Error("custody.reference-bound"));
+          else chunks.push(part);
+        });
+      }
+      entry.resume();
+    } catch (error) { parser.abort(error as Error); }
+  } });
+  await pipeline(createReadStream(path), parser);
+  assert.equal(found, 1, "custody.one-container-member");
+  const bytes = Buffer.concat(chunks); assert.equal(size, expected.bytes);
+  assert.equal(sha256(bytes), expected.sha256, "custody.container-member-digest");
+  return bytes;
 }
 export async function restoreContainer(path: string, destination: string, expected: readonly Member[], allowToolLinks = false): Promise<void> {
   assert.deepEqual(await containerInventory(path, allowToolLinks), expected, "custody.container-inventory");

@@ -33,12 +33,13 @@ async function temporary(run: (directory: string) => Promise<void>): Promise<voi
   try { await run(directory); } finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("retained semantic verifier loads with no installed package dependencies", () => {
+test("retained semantic verifier loads without candidate runtime packages or native executables", () => {
   const source = `
     import { registerHooks } from 'node:module';
     registerHooks({ resolve(specifier, context, next) {
-      if (!specifier.startsWith('node:') && !specifier.startsWith('file:') && !specifier.startsWith('.'))
-        throw new Error('unexpected retained-verifier dependency: ' + specifier);
+      if (/^(?:@get-modular\\/|playwright(?:\\/|$)|electron(?:\\/|$))/.test(specifier)
+          || /packages\\/core\\/dist\\//.test(specifier))
+        throw new Error('unexpected candidate dependency: ' + specifier);
       return next(specifier, context);
     }});
     const { createRetainedNativeVerifier } = await import(${JSON.stringify(new URL("./qualification/m3-custody-semantics.ts", import.meta.url).href)});
@@ -182,7 +183,7 @@ test("native transport rejects changed expectations and semantic results after a
       return verifier.verify({ directory, kind: "electron", resultSha256: sha256(encoded), sourceCommit, archiveIdentity });
     };
     // Existing Electron wording is admitted, then the missing actual evidence rejects this fixture.
-    await assert.rejects(checkElectronHeader(), /ENOENT.*metadata\.json/u);
+    await assert.rejects(checkElectronHeader(), /ENOENT.*electron-runtime-identity\.json/u);
     electronHeader.promotion = "runtime-conformant";
     await assert.rejects(checkElectronHeader(), /existing native diagnostic promotion boundary/u);
     const root = join(directory, "chromium");
@@ -215,6 +216,7 @@ test("native transport rejects changed expectations and semantic results after a
     await writeFile(join(root, "launch.json"), bytes({ executable: input.chromiumExecutable }, true));
     const version = { product: input.expectedBrowserVersion, revision: "synthetic-rejection-fixture" };
     await writeFile(join(root, "browser-version.json"), bytes(version, true));
+    await writeFile(join(directory, "chromium-runtime-identity.json"), bytes(version));
     const records = raw.map((fixture: { id: string; expected: unknown }) => ({ id: fixture.id,
       result: fixture.expected, observations: { containers: 1, mutationRejections: 3, mutatedBuffers: 0,
         mutatedBytes: 0, callerWrapperMutated: true } }));

@@ -1102,6 +1102,14 @@ boundaries:
       - tests/npm-release-consumer.ts
       - tests/npm-release.test.ts
       - tests/npm-retained-core.test.ts
+      - tests/npm-custody-transport.test.ts
+      - tests/npm-custody-github.test.ts
+      - tests/npm-custody-zip.test.ts
+      - tests/npm-custody-report.test.ts
+      - tests/npm-release-custody-mode.test.ts
+      - tests/npm-release-custody.test.ts
+      - tests/m3-custody-recovery.test.ts
+      - tests/m3-custody-context.test.ts
       - tests/m3-custody-semantics.test.ts
       - tests/observation
       - tests/ownership-checkpoint.test.mjs
@@ -1120,6 +1128,7 @@ boundaries:
       - tests/qualification/m2-raw-invocation-fixtures.test.mjs
       - tests/qualification/m3-chromium-consumer.mjs
       - tests/qualification/m3-custody-context.ts
+      - tests/qualification/m3-custody-recovery.ts
       - tests/qualification/m3-custody-parity.ts
       - tests/qualification/m3-custody-semantics.ts
       - tests/qualification/m3-electron-consumer.mjs

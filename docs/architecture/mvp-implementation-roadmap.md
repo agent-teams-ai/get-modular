@@ -23,6 +23,7 @@ related:
   - ADR-0017
   - ADR-0018
   - ADR-0020
+  - ADR-0046
   - ARCH-FEATURE-MODULE-STANDARD
   - ARCH-SELF-COMPOSITION-GUIDE
   - ARCH-SYSTEM-BOUNDARY
@@ -38,6 +39,8 @@ This document is the implementation roadmap, not a replacement for an
 accepted ADR. It deliberately describes the order and evidence required to
 build the first reusable Core. It does not accept new public API, change an
 accepted decision, or claim that a qualification fixture is production code.
+ADR0046 separately admits ordinary 0.x minimum F custody; it does not accept
+the full proposed ADR0011 protocol or Phase8 eligibility.
 ADR-0010, ADR-0011, ADR-0013 and ADR-0014 are proposed decisions on the
 selected base unless their accepted successors are present; ADR-0009,
 ADR-0012, ADR-0015, ADR-0016, ADR-0017 and ADR-0018 are accepted. The proposed decisions
@@ -489,11 +492,49 @@ all deadlines and owns the revised-source review, actual-main verification and
 ordinary publisher follow-up. Candidate CI/M3 and the successful packaging
 results do not relabel that failed main run.
 
+#### Custody implementation checkpoint 2026-12-11
+
+[ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md)
+now accepts Exit B of the
+[minimum F plan](../plans/2026-12-10-release-custody-options.md), with the
+disclosed qualification-size excess and inconclusive/unmeasured budgets.
+This is ordinary generated 0.x with `claim: not-claimed` and `promotion: none`.
+The accepted decision is immutable; implementing it does not itself establish
+custody or complete a registry transaction.
+
+The implementation continues from main `9ead0ae8`; commit `1d41039` adds
+retained semantic verification across all three Node rows and four native
+realms. Current private source adds closed report/capsule/attestation readers,
+exact retained-Core preparation, original Actions ZIP/API verification,
+durable Release read-back, and source/tool/store capture and independent
+restoration. Restored proof rejoins the original full dependency closure,
+existing construction/parity owners and actual bootstrap positive/negative
+controls. The collector uses its normal pinned dependency installation;
+hash-pinned authority source remains unchanged.
+
+The M3 contract now retains **12 artifacts**, including fixed `m3-recovery`
+carrying `recovery.tar.gz`. The other eleven are generated archive, pack
+diagnostics, three Node rows and their diagnostics, native rows and diagnostics,
+and collector diagnostics. Original ZIP bytes remain frozen. Recovery read-back
+maps the separately retained archive into a disposable verification workspace
+and re-runs the finite existing owners; a repaired hash or passing summary
+cannot replace actual source/tool closure and semantic outcomes.
+
+**Full hosted M3 with this recovery contract, no-credential custody rehearsal,
+durable six-asset read-back and actual registry/installed-consumer/promotion/
+final-receipt closeout remain pending.** Focused tests and the presence of code
+are not those execution results. New CI/M3 and release receipts must name the
+actual integrated source/run/attempt; the historical successful runs above
+cannot qualify changed inputs. Private integration and qualification LOC are
+disclosed separately in the plan's current census and must be recounted at
+that final source. Plugins, LMU, Runtime and other product owners remain outside
+this increment.
+
 | Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
 | --- | --- | --- | --- |
-| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The published EF 4.2.5/FMS 0.4.12 cohort and installed Windows failure-retention control are qualified at the named #282 source. Preserve the original legacy refusal assertion and investigate actual causal evidence through #266; leave the issue open when the cause cannot be attributed. | The controlled producer-to-retention chain passed all three Windows profiles, including the retained actual-main packaging executions. Closing #266 additionally requires its identified causal failure, focused correction and actual-main evidence. Better diagnostics or a green retry alone cannot close it. |
+| D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The published EF 4.2.5/FMS 0.4.12 cohort and installed Windows failure-retention control are qualified at the named #282 source. Issue #266 is administratively closed; its historical intermittent cause remains unresolved. Preserve the original legacy refusal assertion and causal uncertainty. | The controlled producer-to-retention chain passed all three Windows profiles, including retained actual-main packaging executions. Technical resolution still requires an identified cause, focused correction and actual-main evidence. Administrative closure, diagnostics and a green retry do not supply that evidence. |
 | Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Exact archive size, the unchanged scoped census and all 50 fixed canonical-archive workloads are recorded below, with every sample retained. Runtime compliance remains inconclusive. Investigate a repeatable excess before changing code; define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
-| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection | Canonical carrier correction, current-source pack proof and exact selected-archive M3 qualification are complete for the named #282 source. Follow the existing actual-main and ordinary publisher gates. The reviewed minimum custody proposal still needs the owner's bounded scope, retention and budget-continuation decision before its implementation. | One exact chosen archive receives all required runtime evidence; source/archive/runner/evidence mismatches reject; recovery reuses the retained bytes. Ordinary 0.x and stronger custody claims retain separate gates. No duplicate publisher or artificial version bump. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection; accepted ADR0046 | Canonical carrier qualification remains complete for its named #282 source. Minimum F scope and bounded continuation are accepted; private source implementation and focused checks are present. Finish existing workflow/receipt integration, then qualify the actual final source and retained archive through the hosted/release gates above. | Exact archive, all applicable evidence, real source/tool recovery, durable read-back and actual registry/consumer/promotion/final-retention receipts. Until these execute, the transaction is pending. No duplicate publisher or artificial version bump. |
 | G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
 
 The integration owner writes shared GM workflow/configuration, lockfiles,
@@ -511,10 +552,10 @@ Execution order and review checkpoints:
 2. In parallel, isolate D at its producer; measure the unchanged direct/generated
    bytes; reconcile the consumer reference; and specify the smallest F handoff.
    Retain failed experiments as failed. Keep one writer per shared file.
-3. Apply only causal fixes and the actual archive-carrier correction. For F,
-   compare ordinary admitted 0.x, the narrow existing-publisher successor and
-   the broader proposed ADR-0011 protocol. Prepare the exact successor and
-   rejecting/recovery cases before treating a substantive choice as accepted.
+3. Apply only causal fixes and the admitted minimum F increment. ADR0046 now
+   selects the narrow existing-publisher successor with explicit rejecting and
+   recovery obligations. Preserve broader proposed ADR0011/Phase8 boundaries;
+   do not reopen this accepted scope choice for routine authorized edits.
 4. Run the affected strict TypeScript projects and focused positive/rejecting
    cases. Use `check:changed` during edits, `check:fast` at handoff, and the
    complete required CI gate at the final source. Runtime evidence must name
@@ -592,8 +633,11 @@ retains the existing increment with these limitations and the unchanged
 that authorized scope; the seven-line fixture correction adds no production
 mechanism. This is not a measured budget PASS or a waiver for later increments.
 The qualification-size excess and unmeasured daily/promotion ratios remain
-explicit. A new F custody protocol still requires its separate bounded decision;
+explicit. ADR0046 now supplies the separate bounded F continuation decision;
 required proof is not deleted and the production denominator is unchanged.
+The private release helpers and all additional qualification/test files are
+disclosed separately in the minimum F plan and recounted at the integrated
+source; they cannot silently increase that historical production denominator.
 
 Windows diagnostics are merged through
 [Engineering Foundation #534](https://github.com/agent-teams-ai/engineering-foundation/pull/534).
@@ -629,12 +673,13 @@ on the #282 candidate. The
 separately binds successful default, Node 24 and Node 26 rollback packaging
 executions to source `6703a1eddb837fdafce4c94712aa0a9c31a1fde8`. Each retains
 `legacyProvenanceRefusals: 1` and `windowsLaunchRetention: passed`. These results
-do not close #266 without a causal observation and focused correction.
+do not establish a causal correction. Issue #266 is administratively closed;
+its underlying historical diagnosis remains unresolved.
 
-The [minimum F custody proposal](../plans/2026-12-10-release-custody-options.md)
-records the reviewed three exits, exact rejecting/recovery cases and one
-substantive owner choice. It remains proposed. No new custody authority or
-retention operation follows from publishing that plan.
+The [active minimum F plan](../plans/2026-12-10-release-custody-options.md)
+records the three exits, accepted ADR0046 selection, implemented private source,
+exact rejecting/recovery cases and pending execution barriers. Authority comes
+from ADR0046; a complete transaction still requires actual retained results.
 
 Remaining estimates are incremental, exclude already completed A/B/C/E/H,
 generated data and documentation, and do not sum alternative F routes. P is
@@ -643,14 +688,17 @@ complexity/reliability-in-scope/confidence judgments, not measured guarantees.
 
 | Work | P LOC | T LOC | Engineer days | C/N/U | Estimate limit |
 | --- | ---: | ---: | ---: | --- | --- |
-| D producer observation and causal follow-up | 50-180 | 100-300 | 1-3 | 7/8/5 | Observation is feasible; underlying intermittent cause is not yet known. |
-| Budget measurement and disposition | 0-80 | 100-250 | 0.5-2 | 5/8/7 | Temporary measurement code is not a new maintained framework; no invented full-gate baseline. |
-| Proposed minimum F custody after the completed carrier correction | 410-710 | 600-1000 | 4-7 | 7/8/6 | Exit B of the reviewed proposal; excludes completed carrier work and alternatives A/C. Private planning P does not inflate the ADR-0008 production denominator. |
+| D historical causal follow-up | Unknown | Unknown | Unknown | 7/8/4 | Producer diagnostics are delivered; administrative closure does not identify the intermittent cause or bound a corrective patch. |
+| Retain completed 50/50 campaign and existing disposition | 0 | 0 | Execution/review only | 5/8/8 | Historical results are preserved with an inconclusive 5% verdict. Full daily/promotion denominators remain unmeasured and require a separate concrete experiment before estimating code. |
+| Minimum F remaining integration/review buffer | 0-200 | 0-300 | Hosted time unknown | 7/8/5 | Most source is implemented; plan section 10 discloses its actual private/qualification size. This buffer excludes already written code and cannot estimate fixes for an unseen hosted failure. |
+| Conditional Phase8 record integration | 80-180 | 120-250 | 1-3 after prerequisites | 7/8/4 | Only if actual qualification, budget/blocker and accepted promotion prerequisites exist; not a full Phase8 estimate or part of ordinary 0.x minimum F. |
 
-The original D range includes the now-completed producer observation work;
-do not treat it as wholly remaining effort. Its unresolved historical diagnosis
-cannot be bounded from the currently available evidence. G's scoped informational
-reconciliation is complete and is excluded from remaining implementation effort.
+The historical D estimate included now-completed producer observation work;
+the historical 410-710 P / 600-1000 T F estimate preceded implementation and
+underestimated its actual qualification work. Neither is a current remaining
+code count. G's scoped informational reconciliation is complete and excluded.
+Hosted M3/restoration, durable read-back, registry/consumer/promotion and final
+receipt retention are still required even when remaining code is zero.
 
 Stable 1.0 remains governed by GM-REQ-016: two independently authored production
 adapters, cross-consumer conformance, packed checks and an accepted promotion
@@ -667,7 +715,7 @@ completion of the present shared library remain distinct from that later claim.
 | C | Literal path-rename and partial-migration witness | Current construction seam; coordinate with A | M3 integration PR |
 | D | Diagnose intermittent SDK Windows process start | Existing issue #266 and #269 evidence retention | Independent SDK owner; one corrective PR if reproduced |
 | E | Join A-C to one retained archive; run the accepted complete gate | Integrated A-C, current required checks | M3 integration PR |
-| F | Release custody and promotion decision, then rehearsal | Existing Phase 4/8 authority and E as applicable | Decision and implementation only when explicitly admitted |
+| F | Ordinary 0.x custody and actual rehearsal/transaction | Accepted ADR0046 and E for the exact source/archive | Private implementation present; hosted/release evidence pending. Full Phase8 remains separate. |
 | G | Optional real consumer adoption and stable-API evidence | Consumer-owned admission and qualified cohort | Consumer-owned PR; not an M3 blocker |
 | H | Improve delivery and CI throughput across eight bounded mechanisms | Existing GitHub Actions selector, artifacts, concurrency and owner routes | Separate CI owner; implementation only for measured benefit |
 
@@ -834,6 +882,11 @@ failure evidence retention. Scope:
 existing regression tests in that directory, plus the actual subprocess
 owner only if the evidence identifies it.
 
+**2026-12-11 status:** issue #266 is administratively closed, while the
+historical causal diagnosis remains unresolved. The following causal exit
+criteria still describe the evidence needed for a technical resolution; they
+do not assert that the issue is open or authorize work in another owner's repo.
+
 Start with the concrete #270 main failure:
 [job 146262924057](https://github.com/agent-teams-ai/get-modular/actions/runs/47706681608/job/146262924057)
 reported `UNEXPECTED_PROCESS_FAILURE` at `public-api-compatibility-execution`
@@ -881,7 +934,7 @@ existing isolated Node rollback preparation/install route for Node 26.
 Use a bounded, declared in advance reproduction experiment with discriminating
 observations, not blind green reruns or wider timeouts. If the failure cannot
 be reproduced or attributed, retain
-the observed uncertainty in #266 and leave it open; a green CI alone does
+the observed uncertainty regardless of #266's administrative state; a green CI alone does
 not establish a fix. An external producer defect goes to that owner, not a
 parallel SDK implementation in GM. This is not the already fixed #275.
 
@@ -1383,9 +1436,10 @@ or product adoption:
 ADR-0008 does not permit it to replace self-composition for
 `self-composed-qualified` or `release-eligible`; accepted ADR-0017 lets a
 `not-claimed` pre-1.0 archive publish before that. `release-eligible` means that the exact retained archive may enter the
-publication checkpoint; it is not a synonym for published or conformant. While
-required custody authority remains proposed, release eligibility remains
-`CONDITIONAL` even when the two earlier outcomes pass.
+publication checkpoint; it is not a synonym for published or conformant.
+ADR0046 accepts only ordinary 0.x minimum F custody. Full Phase8 eligibility
+remains `CONDITIONAL` until its own authority and actual qualification/promotion
+prerequisites exist, even when the two earlier outcomes pass.
 
 ## Common phase protocol
 

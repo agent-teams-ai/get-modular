@@ -1,29 +1,36 @@
 ---
 id: ARCH-RELEASE-CUSTODY-20261210
 type: architecture
-status: proposed
+status: active
 owner: architecture
 summary: Concrete minimum release custody options, existing-owner handoff and recovery for generated Core 0.x.
 related:
   - ADR-0008
   - ADR-0011
   - ADR-0044
+  - ADR-0046
   - ARCH-MVP-IMPLEMENTATION-ROADMAP
 ---
 
-# Get Modular — concrete minimum F custody proposal
+# Get Modular — ordinary 0.x minimum F custody
 
-Prepared 2026-12-10 (Europe/Kiev). **Review proposal, not an accepted decision.**
-Inspected repository revision: `f56f396cf66950b184ac776e2fcbb45fb63f0da8`,
-PR [#282](https://github.com/agent-teams-ai/get-modular/pull/282).
-This proposed plan changes no executable source, workflow, accepted ADR,
-publication authority or current claim. ADR0011 remains proposed. It records
-reviewed revision 3; the [completion checkpoint](../architecture/mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
-tracks subsequent implementation and qualification results.
+Prepared 2026-12-10; reconciled 2026-12-11 (Europe/Kiev).
+[Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md)
+selects Exit B and its bounded continuation. This active plan records that
+decision's implementation and remaining execution evidence; it does not amend
+the accepted ADR or accept proposed ADR0011. The original review inspected
+`f56f396cf66950b184ac776e2fcbb45fb63f0da8` in
+[#282](https://github.com/agent-teams-ai/get-modular/pull/282); those historical
+observations remain identified below. The current implementation continues
+from main `9ead0ae8`, including retained-verifier commit `1d41039`.
+**Full hosted M3 with recovery and the release-custody transaction remain
+pending until their actual source-bound evidence is retained.** The
+[completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
+separates source implementation from those execution results.
 
-## 1. Recommended decision and three different exits
+## 1. Accepted scope and three different exits
 
-**Recommend the second exit below: a private, byte-bound custody handoff for
+**ADR0046 selects the second exit below: a private, byte-bound custody handoff for
 ordinary generated Core 0.x, retaining the public `not-claimed` state.** Reuse
 Changesets, existing package preparation, M3 verifiers and the shared npm
 publisher. Add one closed qualification report, one immutable attestation, a
@@ -33,7 +40,7 @@ cross-run case reuse disabled in this first protocol.
 | Exit | What completion means | Claim boundary |
 | --- | --- | --- |
 | A. Current technical baseline and ordinary 0.x | Canonical pnpm carrier, exact selected-archive M3 evidence, current source CI, ordinary release gates and applicable budget/defect dispositions are complete. Existing publication/reconciliation remains available. | `claim: not-claimed`, `custody: not-established`. No acceptance of ADR0011; custody remains unfinished. |
-| B. Proposed minimum F — recommended | Exit A plus the exact protocol below: byte-consuming verification, complete retained evidence and source/tool recovery inputs, executed restoration, no-credential rehearsal, existing publisher read-back/consumer/promotion and retained final receipt. | Private `custody: established` for the named archive and transaction. Public/conformance `claim: not-claimed`; `promotion: none` means no conformance promotion. This is not Phase8 `release-eligible`. |
+| B. Accepted ordinary 0.x minimum F | Exit A plus the exact protocol below: byte-consuming verification, complete retained evidence and source/tool recovery inputs, executed restoration, no-credential rehearsal, existing publisher read-back/consumer/promotion and retained final receipt. | Private `custody: established` for the exact prepared inputs only after restoration and durable read-back. Completed transaction additionally requires its registry/consumer/promotion/final-retention receipts. Public/conformance `claim: not-claimed`; `promotion: none` means no conformance promotion. This is not Phase8 `release-eligible`. |
 | C. Full Phase8 release eligibility | Exit B plus all applicable accepted blockers resolved, same-subject structural/runtime qualification and reciprocal accepted promotion records, exact qualification-document anchors, full support representation, explicit owner approval and actual registry closure. | Only this exit can support `release-eligible`; stable1.0 and production-adoption claims remain separately governed. |
 
 Exit B does not grant Exit C under a new label. The attestation's custody
@@ -46,31 +53,22 @@ used that archive. It does not certify hostile-toolchain resistance,
 an immutable hosted OS image, a public conformance API or production adoption.
 The trust boundary stays the existing cooperative build/qualification system.
 
-### The one substantive owner choice
+### Accepted owner decision and its limits
 
-The proposed owner decision is:
+ADR0046 records the owner's 2026-12-11 instruction to finish the modules end to
+end and admits this exact ordinary 0.x scope: indefinite retention of the six
+named assets, no overwrite/deletion, unchanged Changesets/shared publisher
+ownership and a bounded F continuation with the disclosed ADR0008 excess.
+The historical complete 50-workload campaign remains inconclusive at the 5%
+runtime threshold; daily/promotion cost ratios remain unmeasured. Acceptance
+of the increment supplies neither a numeric budget PASS nor a blanket waiver.
 
-> Adopt Exit B and the closed protocol below as the minimum F scope for
-> generated Core 0.x. Keep public, structural/runtime and release-eligibility
-> claims at their existing governed states. Authorize indefinite retention of
-> the named evidence assets in this existing repository, with no overwrite or
-> deletion, and retain Changesets and the organization npm publisher as their
-> sole existing owners. Full Phase8 promotion is a separate, explicit decision
-> using the existing QUAL/governance route.
+This decision does not require fresh permission for each authorized technical
+edit or ordinary release. Existing publication authority and protection remain.
+Exit C still requires its actual QUAL/governance records. Accepted ADR history,
+public API, plugins, LMU and product consumer ownership remain unchanged.
 
-The same scope choice must explicitly address the disclosed ADR0008 budget
-trigger in section 10: allow this one bounded F increment to proceed with the
-inherited qualification-size excess and unfinished measurements recorded, or
-defer it. This is not a numeric budget PASS or a blanket waiver. Keep the
-existing thresholds and require actual evidence before claiming compliance.
-
-This is a concrete scope/retention decision, not permission for each technical
-edit or each already-authorized ordinary 0.x publication. Exit B adds no
-per-release human approval ritual beyond the existing publication authority.
-Choosing Exit C requires its actual governed promotion records; neither this
-draft nor the instruction to finish minimum F silently supplies those records.
-
-## 2. What exists and what is actually missing
+## 2. Implemented source and pending execution evidence
 
 The accepted architecture already requires one generated assembly, pack-once
 archive identity, independent qualification and source/toolchain recovery.
@@ -95,32 +93,29 @@ registry byte read-back, installed public consumers and tag promotion. It must
 not be replaced. Its package manifest remains `release.json` schemaVersion1.
 [S5–S7]
 
-The concrete missing work for Exit B is:
+The 2026-12-11 source implementation now includes these finite owners:
 
-- One report/attestation joining those owners without promoting old diagnostic
-  records or accepting their status strings as proof.
-- Transport of already-selected M3 Core bytes into preparation/publication,
-  with no subsequent Core build or pack replacing them.
-- Complete native OS version/build observations and explicit run/attempt
-  context. Existing Node captures have OS type/release/version; current native
-  result records mainly have platform/architecture and runtime identities.
-  Missing native OS build identity must be collected, not inferred.
-- Retained verification of every applicable row. The current collector checks
-  sealed Node272/types for Linux; its native supplement check verifies inventory.
-  The exported native semantic verifiers must run in the custody join, and the
-  sealed Node check must cover all three OS rows.
-- Durable bytes. npm release, registry and promotion artifacts expire after
-  30 days. Upload-intent artifacts use 90 days and are eventually retired by
-  the existing publisher. M3 run48405964389 artifacts explicitly expire on
-  2027-03-09. None is a permanent recovery store. [S5–S8]
-- Actual recovery inputs. Existing evidence records hashes and observed offline
-  installs; it does not durably preserve the complete Node distribution and
-  pnpm store. Capture and independent restoration are new work.
+| Part | Implemented mechanism | Evidence still required |
+| --- | --- | --- |
+| Closed report, key, capsule and attestation | Private `custody.ts`, `custody-report.ts` and `custody-transport.ts`; closed fields, bounded byte reads and complete container inventories | Integrated strict/focused checks and actual complete report read-back for the final source |
+| Retained Core preparation | `retained-core.ts` and the existing release preparation stage verified Core dist and call the Assembly owner without rebuilding/repacking Core | Hosted rehearsal and actual publisher/consumer join using that same retained archive |
+| Source/run/native identity | `m3-custody-context.ts` records producing job, exact run/attempt and observed host/OS/build identities | Fresh complete observations from all actual producing jobs |
+| Retained semantic verification | `m3-custody-semantics.ts` and `m3-custody-parity.ts` reuse existing owners across all three sealed Node rows and four native realms | Final source's seven cell results; old diagnostic status strings cannot substitute |
+| Source/tool recovery | `m3-custody-recovery.ts` captures source bundle, full Node/npm, pinned pnpm bootstrap and actual store; restores independently and joins original/restored dependency closure, construction and parity | Real hosted capture/restoration with actual positive and negative controls; focused fixtures alone are insufficient |
+| Remote retention and read-back | `custody-github.ts`, `custody-zip.ts` and `custody-run.ts` bind exact API bytes, twelve original M3 ZIPs and the six-asset Release barrier | Hosted workflow integration, completed durable read-back and final registry/consumer/promotion receipt retention |
+
+The current M3 source requires **twelve** artifacts: generated archive,
+recovery, pack diagnostics, three Node row artifacts and their three diagnostic
+artifacts, native rows and diagnostics, and collector diagnostics. The fixed
+`m3-recovery` artifact carries `recovery.tar.gz`; it is not reconstructed from
+a status string or a different run. Local tests establish their exercised
+contracts, not a completed hosted run or publication transaction.
 
 Small historical release tarballs are retained in `research/releases/`. The
-Releases API returned an empty list during this review. The Release-assets
-mechanism below is a proposed retention operation, not an existing deployment.
-The eleven historical M3 artifacts total approximately 69 MB compressed; some
+Releases API was empty at the original 2026-12-10 inspection; that observation
+does not establish the later Release state. Historical Actions artifacts have
+finite retention and do not provide this durable barrier. [S5–S8]
+The eleven historical M3 artifacts totaled approximately 69 MB compressed; some
 raw native JSON files exceed 100 MB. Putting them into the source tree would
 conflict with the verifier's 16 MiB single-source-file limit and pressure its
 128 MiB tracked-source budget. [S8–S10]
@@ -293,18 +288,22 @@ cooperative system, not ADR0011's hostile-candidate trust boundary.
 | Source CI | `npm-release/policy.ts::expectedCiJobNames/assertQualifiedCi`, `run.ts::selectQualifiedCi` | Retain actual API response bytes and exact run/attempt, not a job count. |
 | Archive selection | `current-archives.ts::qualifyRegistryArchive`, `support/package-archive.mjs`, `m3-pack-subject.mjs` | Join the release manifest Core entry to exact selected M3 bytes/size/SRI/members/modes. |
 | Construction/recovery | `m3-retained-construction.ts::verifyRetainedConstructionJoin/verifyRetainedConstructionMembers`, `support/closed-construction.ts` | Reuse P/W/witness, failure/restoration and cold offline controls; add actual retained source/tool capsule restoration. |
-| Direct/generated vectors | `m3-retained-parity.mjs`, `m3-retained-archive.ts` | Reuse prepared independent cases and outcome validation on retained records, not merely aggregate status; expose an existing owning validator if needed without copying its oracle. |
-| Node observations/types | `m3-runtime-node.mjs`, `support/m3-runtime-observations.mjs`, `m3-retained-archive.ts::verifyRetainedNodeConsumers` | Parameterize the retained checker over the three fixed Node IDs/platforms; preserve outside seal/observation anchors and complete inventories. |
-| Native outcomes | `m3-chromium-consumer.mjs::verifyRecords/verifySemanticRecords/verifyP500Records/verifyDescriptorRecords/verifyInvocationRecords`, `m3-electron-consumer.mjs::verifyElectronResults`, `support/m3-object-runtime-fixtures.ts::verifyM3NativeSupplementRecords` | Invoke existing verifiers on retained bytes for four realms; check complete native host identity/applicability. Inventory-only success is insufficient. |
-| Transport | `m3-runtime-matrix.mjs::collectRows/collect`, `m3-runtime-matrix.yml` | Bind repository/workflow/source/run/attempt/artifact IDs; add actual producing-job run context. Historical records remain unchanged. |
+| Direct/generated vectors | `m3-retained-parity.mjs`, `m3-retained-archive.ts`, `m3-custody-parity.ts` | Reuse prepared independent cases and outcome validation on retained records, not merely aggregate status; no copied semantic oracle. |
+| Node observations/types | `m3-runtime-node.mjs`, `support/m3-runtime-observations.mjs`, `m3-retained-archive.ts::verifyRetainedNodeConsumers` | The retained checker now covers the three fixed Node IDs/platforms and preserves outside seal/observation anchors and complete inventories. |
+| Native outcomes | `m3-chromium-consumer.mjs::verifyRecords/verifySemanticRecords/verifyP500Records/verifyDescriptorRecords/verifyInvocationRecords`, `m3-electron-consumer.mjs::verifyElectronResults`, `support/m3-object-runtime-fixtures.ts::verifyM3NativeSupplementRecords` | `m3-custody-semantics.ts` invokes the existing verifiers on retained bytes for four realms; `m3-custody-context.ts` checks observed native host identity/applicability. Inventory-only success is insufficient. |
+| Transport | `m3-runtime-matrix.mjs::collectRows/collect`, `m3-runtime-matrix.yml`, `custody-github.ts`, `custody-zip.ts` | Bind repository/workflow/source/run/attempt/job/artifact IDs and all twelve original ZIPs. The collector uses normal pinned dependencies. Historical records remain unchanged. |
+| Restored source/tool proof | `m3-custody-recovery.ts::captureAndRestore/verifyRetainedRecovery` and existing construction/dependency/parity owners | Join the original full dependency closure to the restored closure; require exact subject relocation, actual bootstrap positive/negative controls and all retained semantic outcomes. |
 | Budgets/blockers | ADR0008 measurements and actual owner disposition | Bind exact measurements and explicit review of any breach. Interrupted/incomplete measurement is not PASS; no waiver is supplied here. |
 | Registry/consumer | `npm-release/run.ts::verify`, shared publisher | Reuse downloaded-byte runtime/types; retain a small structured receipt of actual completed commands and their logs. |
 
-New glue belongs in proposed private `architecture/tooling/npm-release/custody.ts`
-and `tests/npm-release-custody.test.ts`; these files were not created by this
-review. Existing qualification owners keep their validators. New maintained TS
-uses the owning strict project and architecture classification. No public/
-runtime package, new conformance API or third test framework is introduced.
+The private glue is implemented under `architecture/tooling/npm-release/`:
+`custody.ts`, `custody-transport.ts`, `custody-github.ts`, `custody-zip.ts`,
+`custody-report.ts`, `custody-run.ts` and `retained-core.ts`. Existing
+qualification owners keep their validators. Maintained helpers and focused
+tests are registered in the owning strict project and source boundary; tests
+join the existing runtime-policy gate. These private integration and
+qualification lines are counted separately in section 10. No public/runtime
+package, conformance API or third test framework is introduced.
 
 ## 6. Durable storage and retained contents
 
@@ -341,8 +340,8 @@ of every copy, nor permanent availability of hosted OS images.
 
 | Asset | Exact contents / exclusions |
 | --- | --- |
-| `evidence.tar.gz` | Eleven original M3 artifact ZIPs, unmodified; actual CI/M3 run/attempt/job/artifact API responses; actual run/host identities; restoration result; budget evidence and its real disposition. Verify outer ZIP hashes and every referenced inner file. No credentials/private user data. |
-| `recovery.tar.gz` | Self-contained Git bundle for exact committed source, with no prerequisite objects; exact canonical Linux Node distribution including npm; complete integrity-checked read-only pnpm store actually used for canonical construction; complete inventories/tool identities. Store includes real pnpm/TS7 closure. No generated wiring, stage output or `.tsbuildinfo` is recovery authority. |
+| `evidence.tar.gz` | Twelve original M3 artifact ZIPs, unmodified, including `m3-recovery`; actual CI/M3 run/attempt/job/artifact API responses; actual run/host identities; restoration result; budget evidence and its real disposition. Verify outer ZIP hashes and every referenced inner file. No credentials/private user data. |
+| `recovery.tar.gz` | Exact fixed archive retained by `m3-recovery`: self-contained Git bundle for the committed source, with no prerequisite objects; full canonical Linux Node distribution including npm; full pinned pnpm bootstrap package; complete integrity-checked read-only pnpm store actually used for canonical construction; complete inventories/tool identities. No generated wiring, stage output or `.tsbuildinfo` is recovery authority. |
 | `release.tar.gz` | Original `release.json` and its complete listed package archives. Core is selected M3 bytes. Outer containerization never unpacks/repacks an npm tarball. |
 | `qualification.json` | Closed report above. |
 | `capsule.json` | Closed transport index below. |
@@ -391,6 +390,18 @@ prove that the durably retained recovery asset is byte-identical to the one
 actually restored. No step requires a final capsule that already contains its
 own not-yet-produced restoration result.
 
+The implemented `verifyRetainedRecovery` reads fixed owner records, verifies
+the original subject against actual pack bytes and permits only the eight
+declared path relocations in the restored subject. It reuses the complete
+original/restored build-dependency join and existing construction/parity
+verifiers. Bootstrap proof includes parent network-positive controls and the
+child's actual `EROFS`/`ENETUNREACH` controls. During later capsule read-back,
+the separately retained `recovery.tar.gz` is mapped into
+`diagnostics/custody/recovery.tar.gz` in a disposable verification workspace;
+the frozen original evidence containers are unchanged. Recomputed hashes or
+`status: passed` alone cannot supply this proof. Focused rejecting tests cover
+the join; hosted restoration remains a distinct pending gate.
+
 1. Fresh compatible Linux x64 workspace, empty source/dependency/output/cache
    roots. Verify the frozen recovery archive against its source/tool/store
    inventories first; disable network for install/construction.
@@ -419,10 +430,12 @@ full-system images or empty-host full-system recovery.
 
 ## 8. Effect order on the existing workflow
 
-Proposed closed dispatch modes: `ordinary` (existing default), `custody-rehearse`,
-`custody-publish`. Rehearsal requires M3 run ID/attempt. Custody publication
-requires full attestation SHA256 and the derived evidence tag. Unsupported or
-mixed inputs reject. The current workflow does not already have these modes.
+The admitted closed dispatch modes are `ordinary` (existing default),
+`custody-rehearse` and `custody-publish`. Rehearsal requires M3 run ID/attempt.
+Custody publication requires full attestation SHA256 and the derived evidence
+tag. Unsupported or mixed inputs reject. The private runner is implemented;
+workflow, consumer receipts and closeout are being integrated into the existing
+owner. This source status does not establish that any hosted mode has run.
 
 | Order | Action/barrier | Effects |
 | --- | --- | --- |
@@ -482,62 +495,92 @@ the focused custody suite and no-credential rehearsal.
 
 | Area | Bounded paths/delta |
 | --- | --- |
-| Closed report and joins | Proposed `architecture/tooling/npm-release/custody.ts`, `tests/npm-release-custody.test.ts`, owning strict/classification entries. |
-| Retained row checks and identities | Existing `tests/qualification/m3-runtime-matrix.mjs`, `m3-retained-archive.ts`, `m3-retained-parity.mjs`, native consumer owners as needed; reuse exports/tests. |
-| Capsule restoration | Existing `m3-retained-construction.ts`, `support/closed-construction.ts`; explicit restored source/tool/store inputs and proof, all current controls preserved. |
-| Workflow/handoff | Existing M3 and npm-release workflows, `npm-release/run.ts` and README. Organization publisher protocol/code unchanged. |
-| Decision/history | Narrow successor/indexes only after real acceptance; small final `research/releases/custody/<key>/` evidence; operator view derived from report. Historical accepted ADRs unchanged. |
+| Closed report and joins | Implemented private custody helpers listed in section 5, focused tests, owning strict/classification entries. |
+| Retained row checks and identities | `m3-custody-context.ts`, `m3-custody-semantics.ts`, `m3-custody-parity.ts` and the existing collector, Node, parity and native owners; validators reused. |
+| Capsule restoration | `m3-custody-recovery.ts` invokes existing construction/dependency/parity owners, with explicit restored source/tool/store inputs and proof; all current controls preserved. |
+| Workflow/handoff | Existing M3 and npm-release workflows, `npm-release/run.ts`, private `custody-run.ts`, consumer receipts and final retention. Organization publisher protocol/code unchanged. |
+| Decision/history | Accepted ADR0046; small final `research/releases/custody/<key>/` evidence only after an actual transaction; operator view derived from report. Historical accepted ADRs unchanged. |
 
-Carrier correction is already delivered and excluded from remaining work.
-These estimates cover **all missing Exit B**, including real storage/restoration,
-not merely a JSON summary. P=handwritten private release/build integration;
-T=focused tests/qualification. Runtime/public API P=0. Data/generated archives,
-docs and third-party code are excluded. Qualification copies are disclosed
-separately in the actual census.
+Carrier correction is delivered and excluded from remaining work. The following
+table preserves the **2026-12-10 pre-implementation estimate**; its values are
+not current remaining LOC. Actual source/tool recovery and byte-consuming
+read-back required more qualification code than this estimate allowed.
+P here means handwritten private release/build integration, T means focused
+tests/qualification. Runtime/public API P=0. Data/generated archives,
+documentation and third-party code are excluded.
 
-| Remaining part | P LOC | T LOC | Engineer days |
+| Historical planned part | P LOC | T LOC | Engineer days |
 | --- | ---: | ---: | ---: |
 | Closed join, seven realm records, existing-verifier reuse | 180–300 | 250–400 | 1.5–2.5 |
 | Retention index, source/tool capsule, actual restoration | 160–280 | 250–400 | 1.5–2.5 |
 | Workflow/retained preparation/final receipts | 70–130 | 100–200 | 0.5–1 |
 | Independent review, documentation, hosted rehearsal | included | included | 0.5–1 |
-| **Whole missing Exit B** | **410–710** | **600–1,000** | **4–7** |
+| **Historical whole Exit B estimate** | **410–710** | **600–1,000** | **4–7** |
 
-Planning judgment: **C=7/10, N=8/10, U=6/10**. C=complexity (higher harder),
-N=expected reliability within scope, U=confidence in fitness/estimate. These are
-neither measured completion percentages nor reliability guarantees. Main
-uncertainty is real store/tool capture/restoration without broadening the build
-owner. No N10. CI queue time and independent D/budget resolution are excluded.
+The preceding 150–350 P / 200–500 T / 2–4 days estimate covered only an early
+carrier/handoff sketch. Neither old range may be presented as today's total
+or as code still to write. The 2026-12-11 implementation inventory includes
+the seven private release helpers, four dedicated qualification helpers and
+their focused tests, plus the bounded edits to existing release/M3 owners.
+The physical LOC census below is a working-tree observation against main
+`9ead0ae8`, not a new production denominator or proof of completion:
 
-Earlier 150–350 P / 200–500 T / 2–4 days was a provisional carrier/handoff estimate before
-retention inspection. It is not the complete Exit B estimate now. The actual
-qualification census still needs ADR0008's existing owner review when over its
-threshold; this proposal does not alter that threshold.
+| Current implementation bucket | Physical LOC accounting |
+| --- | --- |
+| Private release integration | Inspection snapshot: 1,543 lines in the seven new helpers plus 37 net lines in the existing release owner, 1,580 total. Final workflow/receipt integration is still being reconciled. |
+| Dedicated qualification helpers | Inspection snapshot: 900 lines in the four `m3-custody-*` helpers plus 42 net lines in the existing collector/retained verifiers, 942 total. These remain qualification code. |
+| Focused tests | Inspection snapshot: 1,948 lines across transport, source/run identity, semantic, recovery, GitHub, ZIP, report, retained-Core and closed-record tests; final mode/receipt tests are additional. Together with qualification helpers, already inspected T is 2,890. |
+| Runtime/public API | 0 new lines for this private F increment. |
+
+These lower bounds are intentionally not a final-source census. Recount the
+named files at the integrated commit and disclose them alongside the unchanged
+ADR0008 scope. Remaining known implementation work is workflow/receipt
+integration and review corrections: allow **0–200 private integration LOC and
+0–300 focused test LOC** as a planning buffer, not a mandatory new layer.
+Actual hosted M3, restored-source execution, durable Release read-back,
+registry/installed-consumer/promotion and final receipt retention are execution
+gates, not estimated source lines. A newly observed failure requires its own
+causal estimate. Independent D diagnosis and unmeasured daily/promotion cost
+are not silently included in this buffer.
+
+Current planning judgment: **C=7/10, N=8/10, U=5/10**. C=complexity (higher
+harder), N=expected reliability within this bounded scope, U=confidence in the
+remaining estimate. These are not completion percentages or guarantees. Hosted
+queue/runtime and unknown platform failures prevent a credible completion date.
 
 ### Existing budget evidence and the bounded continuation decision
 
-The independently checked current `f56f396c` census is **P=1,210 and T=13,312**
-under the maintained self-composition scope, approximately **11.002 times**.
-Qualification therefore exceeds ADR0008's twice-production review trigger.
-The existing roadmap records a bounded A/B/C/E continuation disposition, not a
-numeric PASS or permission for every later increment. Ordinary carrier and
-causal maintenance remain in their already-authorized scope; a new F protocol
-needs its own explicit bounded continuation choice. [S1, S14]
+The historical `f56f396c` census is P=1,210/T=13,312; the unchanged 23-production/
+52-qualification-path scope at `7491b994` is **P=1,210/T=13,319**, approximately
+**11.007 times**. Qualification exceeds ADR0008's twice-production review
+trigger. ADR0046 admits the bounded additional F work with this disclosed
+excess; it does not invent a numeric PASS, lower a threshold or grant a waiver
+for every later increment. Recount the same scope at the actual integrated
+source and disclose new F qualification files separately. [S1, S14–S16]
 
 | Budget | What the retained observations establish | What stays open |
 | --- | --- | --- |
-| Qualification size | Current scoped P/T above; intentional source copies counted once. | Owner disposition for additional F; no silent threshold change. |
+| Qualification size | Historical scoped P/T above; intentional source copies counted once. ADR0046 records the bounded F continuation. | Final-source recount and explicit additional F qualification LOC; no silent threshold or denominator change. |
 | Archive growth | The carrier-aligned direct/generated pair is 51,869 / 52,202 bytes: +333 bytes, +0.642%, inside the unchanged 10 KiB allowance. The fresh current-source generated archive matches those 52,202 bytes. | This size result is not complete M3 or a runtime-performance result. |
-| Runtime overhead | The earlier retained paired experiment completed 43 of 50 workloads; interruptions and a SIGKILL were retained. | The 5% bound remains inconclusive; no observed interruption is silently discarded. |
+| Runtime overhead | The canonical 51,869/52,202-byte campaign completed all 400 processes and 50/50 fixed workloads: 1,600 measured batches and 41,920 correct measured outputs. Wall estimate +1.198%, descriptive 95% interval -8.990% to +12.526%; CPU +1.170%, interval -9.003% to +12.479%. Earlier 43/50 results and SIGKILL remain separate history. | The 5% bound remains explicitly inconclusive despite complete execution. No workload replay, discarded samples or new campaign is implied by retaining the records. |
 | Daily and promotion cost | No comparable complete executable direct-gate denominator has been established. | The 2x and 3x limits remain unmeasured, not passed or disproved. |
 
-The new F estimate above uses P for private integration planning. Those
-410–710 lines do **not** automatically belong in the production
-self-composition denominator of this census. Recount using the same scoped
-rule after the actual increment; never lower the ratio by changing its meaning.
-An owner choice to proceed permits the named work while preserving these open
-facts. It does not authorize missing evidence, public conformance promotion,
-invented performance compliance or an enlarged privileged runtime kernel.
+Private release integration P above does **not** automatically belong in the
+production self-composition denominator. The retained
+`research/releases/custody-policy/budget-records.json` declares its historical
+subset and omissions; it preserves the campaign rather than rerunning it and
+does not replace the separate complete fresh recovery asset. Its runtime
+summary remains SHA256
+`0c58792da675c0286e5726c4cacfe6d94e6d9b59035c51ca4730c3a8f6d8b559`.
+The scoped continuation does not authorize missing evidence, public conformance
+promotion, invented performance compliance or an enlarged runtime kernel.
+
+Issue [#266](https://github.com/agent-teams-ai/get-modular/issues/266) is
+administratively closed. The historical intermittent Windows spawn cause was
+not identified by that closure. Qualified diagnostics and successful installed
+controls are useful evidence, not a technical causal resolution. This state
+must remain explicit rather than describing a closed issue as open or treating
+the closure as a missing-obligation PASS.
 
 Exit C cannot be an extra `eligible` field. Existing governance already checks
 QUAL evidence, ordered source/structural/runtime claims, reciprocal accepted
@@ -550,10 +593,10 @@ unresolved prerequisites, and no Phase8 completion date follows from it. [S14]
 
 ## 11. Acceptance and reporting
 
-The existing Docs Protocol/owner route can record this narrow successor.
-Allocating an ADR ID is administrative; field formats, key, retention, recovery,
-effects and rejection behavior are specified here. This review created or
-accepted no repository decision.
+ADR0046 supplies the narrow accepted authority. This plan remains its active
+implementation/execution record; it cannot amend immutable accepted history or
+substitute a proposed broader authority. Field formats, key, retention,
+recovery, effects and rejection behavior stay bounded as specified here.
 
 An executed Exit B closeout must name exact source; current CI/attempt;
 selected archive SHA/SRI/size; M3 run/attempt; attestation/key; durable capsule
@@ -562,8 +605,11 @@ receipts; budget dispositions and limitations. It can state this precise
 custody handoff is complete while retaining broader `not-claimed` status.
 
 PR282 source/M3 qualification, D and budgets retain their separate owners and
-evidence. This design and historical local PASS do not qualify a new Git SHA.
-No build/test gate was run for this document.
+evidence. The newly implemented helpers and focused local checks do not qualify
+a new Git SHA across hosted operating systems. **The full hosted/release E2E
+and completed Exit B transaction are pending.** Report each actual failure,
+skip, rehearsal, registry reconciliation and retention result separately;
+never substitute the presence of source code or local fixtures for execution.
 
 ## Sources inspected
 
@@ -581,3 +627,5 @@ No build/test gate was run for this document.
 - **S12:** [Release asset API/downloads](https://docs.github.com/en/rest/releases/assets).
 - **S13:** [Release asset storage bounds](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 - **S14:** [Qualification governance](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/governance.mjs), [profile checker](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/feature-module-standard-profile.mjs), [Phase5/8 roadmap](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/docs/architecture/mvp-implementation-roadmap.md).
+- **S15:** [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md); current source owners are named in sections 2, 5 and 10. Their final hosted results must bind the integrated commit rather than the historical S1–S14 source.
+- **S16:** [Completed historical budget campaign](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559), [retained subset and explicit omissions](../../research/releases/custody-policy/budget-records.json).

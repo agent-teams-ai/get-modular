@@ -311,8 +311,8 @@ test("OIDC effects are isolated behind downloaded-byte consumer verification", a
   const release = record(parse(await readFile(".github/workflows/npm-release.yml", "utf8")));
   assert.deepEqual(record(release.concurrency), { group: "npm-release-main", "cancel-in-progress": false });
   const releaseJobs = record(release.jobs);
-  assert.deepEqual(Object.keys(releaseJobs), ["prepare", "publish", "verify", "promote"]);
-  for (const name of ["prepare", "verify"]) {
+  assert.deepEqual(Object.keys(releaseJobs), ["prepare", "retain-custody", "publish", "verify", "promote"]);
+  for (const name of ["prepare", "retain-custody", "verify"]) {
     const job = record(releaseJobs[name]);
     assert.equal(record(job.permissions)["id-token"], undefined);
   }

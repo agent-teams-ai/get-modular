@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
+import {
+  createDiagnosticComparator,
+  createSchemaValidators,
+} from "./v1-qualification.mjs";
+
 const LEDGER = "architecture/authority/implementation-clarifications-ledger.json";
 const ADR = "docs/decisions/0018-close-implementation-readiness-rules.md";
 const DIRECTORY = "architecture/qualification/implementation-clarifications";
@@ -468,7 +473,6 @@ function validateCases(cases, validators, compare) {
 }
 
 export async function checkImplementationClarifications({ readBytes, listedPaths }) {
-  const { createDiagnosticComparator, createSchemaValidators } = await import("./v1-qualification.mjs");
   await validateCustody(readBytes, listedPaths);
   const [contract, cases, schema, catalog, diagnosticContract] = await Promise.all([
     json(readBytes, CONTRACT), json(readBytes, CASES), json(readBytes, SCHEMA),

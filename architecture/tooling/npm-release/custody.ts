@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import {
-  containerInventory, encode, fileRef, hash, integer, limits, object, orderedRefs,
+  containerFile, containerInventory, encode, fileRef, hash, integer, limits, object, orderedRefs,
   parse, readRef, ref, safePath, sha256, text, type Member, type Ref,
 } from "./custody-transport.ts";
-import { manifestFrom, repository } from "./policy.ts";
+import { assertArchive, manifestFrom, repository } from "./policy.ts";
 
 export const publisher = { repository: "agent-teams-ai/.github", workflow: ".github/workflows/npm-publish.yml",
   commit: "ff94f77116923d7842a37a8004a5f4e31d65201e" } as const;
@@ -100,6 +100,7 @@ export function qualification(bytes: Buffer) {
 export function evidenceKey(qualificationBytes: Buffer, releaseManifestBytes: Buffer): string {
   const parsed = qualification(qualificationBytes);
   assert.equal(parsed.releaseManifest.sha256, sha256(releaseManifestBytes));
+  assert.equal(parsed.releaseManifest.bytes, releaseManifestBytes.length, "custody.manifest-byte-count");
   const manifest = manifestFrom(JSON.parse(releaseManifestBytes.toString("utf8")), text(parsed.source.commit));
   const core = manifest.packages.find(entry => entry.name === "@get-modular/core");
   assert.ok(core); assert.equal(core.version, parsed.archive.version);
@@ -151,5 +152,22 @@ export async function verifyAssets(directory: string, attestationBytes: Buffer):
     }
   }
   assert.deepEqual(members, c.members, "custody.complete-container-set");
-  return qualification(q);
+  assert.deepEqual(c.assets.find(asset => asset.path === "qualification.json"), statement.qualification);
+  const qualified = qualification(q);
+  const release = await containerFile(join(directory, "release.tar.gz"), "release.json", qualified.releaseManifest);
+  assert.equal(evidenceKey(q, release), statement.evidenceKey, "custody.derived-evidence-key");
+  const manifest = manifestFrom(JSON.parse(release.toString("utf8")), text(qualified.source.commit));
+  const releaseMembers = members.filter(item => item.path.startsWith("release.tar.gz/"));
+  assert.deepEqual(releaseMembers.map(item => item.path), ["release.json", ...manifest.packages.map(item => item.file)]
+    .sort().map(path => `release.tar.gz/${path}`), "custody.exact-release-members");
+  for (const item of manifest.packages) {
+    const retained = releaseMembers.find(member => member.path === `release.tar.gz/${item.file}`);
+    assert.ok(retained && retained.type === "file");
+    assert.equal(retained.sha256, item.sha256, "custody.actual-release-package");
+    const bytes = await containerFile(join(directory, "release.tar.gz"), item.file,
+      { path: item.file, sha256: item.sha256, bytes: retained.bytes }, 16 * 1024 * 1024);
+    assertArchive(item, bytes);
+    if (item.name === "@get-modular/core") assert.equal(bytes.length, qualified.archive.bytes, "custody.core-byte-count");
+  }
+  return qualified;
 }

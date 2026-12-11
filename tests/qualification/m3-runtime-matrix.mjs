@@ -335,6 +335,16 @@ async function pack(ctx) {
     npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot, repository) };
   await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
   assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
+  const { captureAndRestore } = await import('./m3-custody-recovery.ts');
+  const custody = await captureAndRestore({
+    repository, sourceCommit: ctx.sourceCommit,
+    subjectPath: join(ctx.diagnostics, 'pack/subject.json'),
+    archive: subject.archive, outputDirectory: join(ctx.diagnostics, 'custody'),
+    run: (name, executable, args, cwd, env, timeout) => logged(ctx, `custody-${name}`, executable, args, cwd, env, timeout),
+  });
+  await mkdir(join(ctx.root, 'recovery-transfer'));
+  await copyFile(join(ctx.diagnostics, 'custody', custody.recovery.path), join(ctx.root, 'recovery-transfer/recovery.tar.gz'));
+  await unlink(join(ctx.diagnostics, 'custody', custody.recovery.path));
   await mkdir(join(ctx.root, 'transfer'));
   const transfer = join(ctx.root, 'transfer/core.tgz');
   await copyFile(subject.archive.path, transfer);
@@ -634,6 +644,8 @@ async function native(ctx) {
       assert.equal(result.exactSourceSHA, expected.sourceCommit);
       assert.equal(result.archiveSha256, expected.archiveIdentity.sha256);
       assert.equal(result.integrity, expected.archiveIdentity.integrity);
+      const { nativeIdentity } = await import('./m3-custody-context.ts');
+      await json(join(ctx.diagnostics, `${kind}-runtime-identity.json`), nativeIdentity(kind, result));
       await archive(ctx, expected);
       assert.deepEqual(await trustedRunner(ctx), trusted);
       for (const closure of installation) {
@@ -754,6 +766,8 @@ async function main() {
   if (action === 'init') return init();
   const ctx = await context(action);
   try {
+    const { captureProducingContext } = await import('./m3-custody-context.ts');
+    await captureProducingContext(ctx.diagnostics, action === 'node' ? id : action);
     if (action === 'pack') await pack(ctx);
     else if (action === 'node') await node(ctx, id);
     else if (action === 'native') await native(ctx);

@@ -18,6 +18,21 @@ type Value = Record<string, unknown>;
 function object(value: unknown): Value {
   assert.ok(value !== null && typeof value === "object" && !Array.isArray(value)); return value as Value;
 }
+export function nativeIdentity(kind: "chromium" | "electron", value: unknown) {
+  const observations = object(object(value).observations);
+  if (kind === "chromium") {
+    const version = object(observations.version);
+    assert.equal(typeof version.product, "string"); assert.equal(typeof version.revision, "string");
+    return { product: version.product, revision: version.revision };
+  }
+  const main = object(observations.main), renderer = object(object(observations.renderer).identity);
+  const identity = (row: Value) => {
+    const versions = object(row.versions);
+    for (const field of ["electron", "node", "chrome"]) assert.equal(typeof versions[field], "string");
+    return { os: row.os, arch: row.arch, electron: versions.electron, node: versions.node, chrome: versions.chrome };
+  };
+  return { main: identity(main), renderer: identity(renderer) };
+}
 export function producingContext(environment: NodeJS.ProcessEnv, role: Role, jobs: readonly unknown[]) {
   assert.equal(environment.GITHUB_ACTIONS, "true");
   assert.equal(environment.GITHUB_REPOSITORY, repository);
@@ -25,6 +40,8 @@ export function producingContext(environment: NodeJS.ProcessEnv, role: Role, job
   assert.match(environment.GITHUB_SHA ?? "", /^[a-f0-9]{40}$/u);
   assert.match(environment.GITHUB_RUN_ID ?? "", /^[1-9][0-9]*$/u);
   assert.match(environment.GITHUB_RUN_ATTEMPT ?? "", /^[1-9][0-9]*$/u);
+  assert.ok(Number.isSafeInteger(Number(environment.GITHUB_RUN_ID)), "custody.safe-run-id");
+  assert.ok(typeof environment.RUNNER_NAME === "string" && environment.RUNNER_NAME.length > 0, "custody.runner-name-required");
   assert.ok(Object.hasOwn(m3Jobs, role));
   assert.equal(environment.GITHUB_JOB, role.startsWith("node-") ? "node" : role);
   const attempt = Number(environment.GITHUB_RUN_ATTEMPT);
