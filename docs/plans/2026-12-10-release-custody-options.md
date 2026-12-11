@@ -259,6 +259,40 @@ launcher indirection; it does not prove the original stall's cause or guarantee
 teardown of every possible descendant. Cleanup failures remain visible. The
 corrected source requires its own qualification.
 
+On exact source `7d8cfd3c6a1011ab4cfe3a5ef043df718b733471`,
+[CI run 48858366580, attempt 3](https://github.com/agent-teams-ai/get-modular/actions/runs/48858366580/attempts/3)
+completed successfully: all 54 lanes, nine aggregates and three other controls
+passed. One scoped documentation job was explicitly skipped; full documentation
+ran in the static lanes. Attempts 1 and 2 remain failures: original annotations
+identify macOS jobs that never acquired a hosted runner. Attempt 3 preserved
+61 successful records and actually executed the remaining three lanes and two
+aggregates. It is not 66 re-executed jobs or 67 passes.
+
+[M3 run 48870232253, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48870232253)
+passed all six jobs on that same feature source. All twelve original ZIPs,
+300,955,245 bytes in total, matched their API sizes and SHA256 values; the six
+producing contexts bind the actual source/run/attempt/jobs. Source/tool/store
+restoration verified 21,149 dependency-closure entries. Linux, macOS and Windows
+Node consumers each passed 272 cases, and the hosted collector verified all four
+native realms. The original Core remains 52,202 bytes with the SHA256 above.
+Large native results were checked by streaming size/hash; no local native
+semantic replay is claimed. These results do not establish actual-main custody.
+
+The subsequent full independent review found one closed-record defect: comparing
+the nested `publisher` values did not reject an alternative field order. The
+correction applies the existing ordered-object validator before the unchanged
+publisher-value comparison. The focused regression first failed on the old
+reader, then all eight custody tests and the owning strict TypeScript check
+passed with the correction. The publisher pin and evidence-key format stay
+unchanged. Independent review confirmed this narrow correction; the changed
+source still needs fresh hosted CI and M3 and cannot inherit the `7d8cfd3c` PASS.
+
+The automatic [Review Router run 48877052167](https://github.com/agent-teams-ai/get-modular/actions/runs/48877052167)
+failed in provider transport with an unknown gateway effect and unavailable
+revision guard. It supplied no completed review or approval. Its failure remains
+separate from the independent source review; no provider retry or substituted
+GitHub approval is claimed.
+
 After the reviewed merge, run CI and M3 on the actual `main` commit. Custody
 admission requires both the exact source and `head_branch: main`; neither this
 feature-branch run nor an equal tree at another SHA substitutes. Complete the

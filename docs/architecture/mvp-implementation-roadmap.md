@@ -563,6 +563,16 @@ directly and retains bounded spawn-failure diagnostics without changing the
 deadline or aggregate assertions. The original stall's cause remains unproved;
 the plan records that distinction and the new qualification requirement.
 
+Exact source `7d8cfd3c` subsequently passed complete CI on attempt 3 and all six
+M3 jobs on attempt 1. All twelve original M3 ZIPs were verified; earlier CI
+attempts with unassigned macOS jobs remain failures. The plan records the exact
+run identities and preserved versus newly executed results. Final independent
+review then found that nested `publisher` field order was not enforced. The
+existing ordered-object validator and a rejecting regression correct that
+contract; eight custody tests and the strict owner check pass. Fresh hosted
+qualification is required for the correction. The failed automated Review
+Router run is not an approval or a successful review.
+
 **Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
 six-asset read-back and actual registry/installed-consumer/promotion/
 final-receipt closeout remain pending.** New CI/M3 and release receipts must

@@ -140,6 +140,12 @@ test("attestations bind the fixed publisher and cannot promote not-claimed evide
   }
 });
 
+test("attestations reject alternate publisher field order", () => {
+  const valid = statement();
+  const reordered = { ...valid, publisher: { commit: publisher.commit, workflow: publisher.workflow, repository: publisher.repository } };
+  assert.throws(() => attestation(encode(reordered)), /custody.closed-ordered-fields/u);
+});
+
 test("evidence keys bind every input byte, selected Core and unchanged publisher", () => {
   const { report, manifest } = fixture();
   const q = encode(report), release = releaseBytes(manifest), key = evidenceKey(q, release);

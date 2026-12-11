@@ -133,7 +133,8 @@ export function attestation(bytes: Buffer) {
     "capsule", "publisher", "claim", "custody", "promotion", "outcome"]);
   assert.equal(row.kind, "gm-core-release-attestation"); assert.equal(row.schemaVersion, 1); assert.equal(row.repository, repository);
   const q = ref(row.qualification), c = ref(row.capsule); assert.equal(q.path, "qualification.json"); assert.equal(c.path, "capsule.json");
-  hash(row.evidenceKey); assert.deepEqual(row.publisher, publisher); assert.equal(row.claim, "not-claimed");
+  hash(row.evidenceKey); assert.deepEqual(object(row.publisher, ["repository", "workflow", "commit"]), publisher);
+  assert.equal(row.claim, "not-claimed");
   assert.equal(row.custody, "established"); assert.equal(row.promotion, "none"); assert.equal(row.outcome, "verified");
   return { qualification: q, evidenceKey: text(row.evidenceKey), capsule: c };
 }
