@@ -131,7 +131,7 @@ export async function verifyRetainedRecovery(directory: string, expected: Retain
   assert.match(expected.sourceCommit, /^[a-f0-9]{40}$/u);
   assert.equal(expected.recovery.path, "recovery.tar.gz", "recovery.fixed-asset");
   const originalBytes = await retained(directory, "original-subject.json");
-  assert.deepEqual(originalBytes, expected.subjectBytes, "recovery.actual-original-subject");
+  assert.ok(originalBytes.equals(expected.subjectBytes), "recovery.actual-original-subject");
   const original = parseRecord(originalBytes), source = record(original["source"]), input = record(original["input"]);
   assert.equal(source["commit"], expected.sourceCommit);
   assert.deepEqual(record(original["archive"])["identity"], expected.archiveIdentity);
@@ -459,9 +459,9 @@ export async function captureAndRestore(options: RecoveryOptions): Promise<{
       archiveIdentity: options.archive.identity, inputSha256: sha256(parityInput), resultSha256: sha256(parityResult) });
     for (const entry of captured) await verifyTree(join(restored, entry.prefix), subtree(members, entry.prefix));
     await verifySource(restoredSource, source);
-    assert.deepEqual(await readFile(options.subjectPath), subjectBytes, "recovery.original-subject-unchanged");
-    assert.deepEqual(await readFile(options.archive.path), archiveBytes, "recovery.publication-archive-unchanged");
-    assert.deepEqual(await readFile(restoredArchive), archiveBytes, "recovery.restored-archive-unchanged");
+    assert.ok((await readFile(options.subjectPath)).equals(subjectBytes), "recovery.original-subject-unchanged");
+    assert.ok((await readFile(options.archive.path)).equals(archiveBytes), "recovery.publication-archive-unchanged");
+    assert.ok((await readFile(restoredArchive)).equals(archiveBytes), "recovery.restored-archive-unchanged");
     assert.deepEqual(await fileRef(output, "recovery.tar.gz"), recovery, "recovery.frozen-asset-unchanged");
     const restoration = await writeJson(output, "restoration.json", {
       status: "verified", sourceCommit: options.sourceCommit, sourceTree: source["tree"], recovery, inventory,

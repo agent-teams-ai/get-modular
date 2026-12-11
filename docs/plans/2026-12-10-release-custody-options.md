@@ -95,14 +95,14 @@ not be replaced. Its package manifest remains `release.json` schemaVersion1.
 
 The 2026-12-11 source implementation now includes these finite owners:
 
-| Part | Implemented mechanism | Evidence still required |
+| Part | Implemented mechanism | Evidence still required for the final source and transaction |
 | --- | --- | --- |
 | Closed report, key, capsule and attestation | Private `custody.ts`, `custody-report.ts` and `custody-transport.ts`; closed fields, bounded byte reads and complete container inventories | Integrated strict/focused checks and actual complete report read-back for the final source |
 | Retained Core preparation | `retained-core.ts` and the existing release preparation stage verified Core dist and call the Assembly owner without rebuilding/repacking Core | Hosted rehearsal and actual publisher/consumer join using that same retained archive |
 | Source/run/native identity | `m3-custody-context.ts` records producing job, exact run/attempt and observed host/OS/build identities | Fresh complete observations from all actual producing jobs |
 | Retained semantic verification | `m3-custody-semantics.ts` and `m3-custody-parity.ts` reuse existing owners across all three sealed Node rows and four native realms | Final source's seven cell results; old diagnostic status strings cannot substitute |
 | Source/tool recovery | `m3-custody-recovery.ts` captures source bundle, full Node/npm, pinned pnpm bootstrap and actual store; restores independently and joins original/restored dependency closure, construction and parity | Real hosted capture/restoration with actual positive and negative controls; focused fixtures alone are insufficient |
-| Remote retention and read-back | `custody-github.ts`, `custody-zip.ts` and `custody-run.ts` bind exact API bytes, twelve original M3 ZIPs and the six-asset Release barrier | Hosted workflow integration, completed durable read-back and final registry/consumer/promotion receipt retention |
+| Remote retention and read-back | `custody-github.ts`, `custody-zip.ts` and `custody-run.ts` bind exact API bytes, twelve original M3 ZIPs and the six-asset Release barrier | Hosted workflow execution, completed durable read-back and final registry/consumer/promotion receipt retention |
 
 The current M3 source requires **twelve** artifacts: generated archive,
 recovery, pack diagnostics, three Node row artifacts and their three diagnostic
@@ -138,6 +138,60 @@ workflow-test subprocess timeout. The timeout's original diagnostic records
 to the new custody source is established. Correct the demonstrated portability
 issues, then qualify the final source. Do not weaken a path check, increase a
 timeout without a cause or count this failed CI as passed.
+
+A later [Windows Node-profile job](https://github.com/agent-teams-ai/get-modular/actions/runs/48826215764/job/150128502822)
+in CI run 48826215764 failed at the same `agent-workflow changed` subprocess
+boundary. Its PR head was `e889cbe3650e9f4f0674b821015e4d39928b7391`; the
+executed PR-merge checkout was `80d47ff63b2ceeed1df7582d39962b8bdb5a3967`.
+The retained failure records 30,011.1047 ms against 30,000 ms, `ETIMEDOUT`
+and empty stdout/stderr. The different trigger and manager do not identify
+the causal stage. Checkpoint `23628788c7ed5d4c69880fea0afba8760b549610`
+adds bounded, per-invocation Git and compiler diagnostics while preserving
+the existing deadline and real TS2322 assertions. Its focused diagnostic
+tests passed; causal resolution requires its own evidence.
+
+The full local `check` on frozen `23628788` **failed after 421.83 seconds**:
+`runtime:policy:test` reported 185 tests, 182 passed, three failed and none
+skipped. `tests/npm-release-custody.test.ts` ended with a generic process
+failure; two runtime child probes reached the unchanged 30-second timeout. Separate
+real-metadata and Effect promotion/replay controls passed. An unchanged
+focused custody rerun passed all seven cases in 3.52 seconds with maximum
+RSS 836,092 KiB.
+
+Inspection of [Node26.11.1](https://github.com/nodejs/node/blob/v26.11.1/lib/internal/assert/assertion_error.js)
+and [Node24.21.0](https://github.com/nodejs/node/blob/v24.21.0/lib/internal/assert/assertion_error.js)
+identified the same assertion owner constructing a Myers diff from full
+Buffers on failure.
+Subsequent local corrections use `Buffer.equals` for raw byte comparisons
+across the new F transport/report/run and retained parity/semantics/recovery
+owners; serialized admission and object-shape checks remain unchanged.
+The same seven-case file and fixtures then passed in 1.114 seconds with
+maximum RSS 108,016 KiB, and its rejecting JSON case fell from 2,813.68 to
+4.73 ms. Those measurements apply only to that test file, not Core runtime
+performance or budget compliance. They do not establish the generic process
+failure's cause or the Windows timeout's cause. A subsequent baseline cleanup
+correction preserves both the primary and cleanup errors with `AggregateError`; its
+strict check and focused control passed. These later corrections are outside
+the frozen `23628788` census and require their own integrated-source gates.
+
+[CI run 48833160854](https://github.com/agent-teams-ai/get-modular/actions/runs/48833160854)
+tracks the `23628788` checkpoint and has failed Windows lanes. The new
+diagnostic test treated a directory as unreadable by relying on a read error;
+Windows instead reports its size as zero and permits a zero-length read.
+The correction checks `isFile()` before allocating or reading and preserves
+the existing rejecting test. These failures did not produce a new workflow
+subprocess timeout artifact.
+
+The [Windows Node26 governance job](https://github.com/agent-teams-ai/get-modular/actions/runs/48833160854/job/150153203539)
+passed metadata promotion/replay but reached the existing 120-second public
+producer timeout during Effect replay. The original exception remained visible;
+no cleanup error replaced it in that invocation. The
+[Windows Node24 packaging job](https://github.com/agent-teams-ai/get-modular/actions/runs/48833160854/job/150153203127)
+observed a process-cleanup failure instead of the required legacy provenance
+refusal. Those internal causes remain under investigation. Neither a different
+failure nor a successful focused control satisfies the original assertion.
+Record the actual completed CI result and qualify later integrated changes
+separately.
 
 After the reviewed merge, run CI and M3 on the actual `main` commit. Custody
 admission requires both the exact source and `head_branch: main`; neither this
@@ -429,7 +483,12 @@ the separately retained `recovery.tar.gz` is mapped into
 `diagnostics/custody/recovery.tar.gz` in a disposable verification workspace;
 the frozen original evidence containers are unchanged. Recomputed hashes or
 `status: passed` alone cannot supply this proof. Focused rejecting tests cover
-the join; hosted restoration remains a distinct pending gate.
+the join. Hosted source/tool/store restoration also passed in M3 run
+48817900603, attempt 1, on exact source
+`93f86bfb68e4e708ee1757f1ae7fd094baec2d7b`. The final `main` source requires
+its own complete M3 attempt and restoration evidence. Durable read-back must
+then prove that the retained recovery archive is byte-identical to the archive
+actually restored.
 
 1. Fresh compatible Linux x64 workspace, empty source/dependency/output/cache
    roots. Verify the frozen recovery archive against its source/tool/store
@@ -462,9 +521,11 @@ full-system images or empty-host full-system recovery.
 The admitted closed dispatch modes are `ordinary` (existing default),
 `custody-rehearse` and `custody-publish`. Rehearsal requires M3 run ID/attempt.
 Custody publication requires full attestation SHA256 and the derived evidence
-tag. Unsupported or mixed inputs reject. The private runner is implemented;
-workflow, consumer receipts and closeout are being integrated into the existing
-owner. This source status does not establish that any hosted mode has run.
+tag. Unsupported or mixed inputs reject. The private runner, existing-workflow
+handoff and installed-consumer receipt integration are implemented. Their
+final-source hosted execution and final documentary retention remain pending.
+Source presence and focused test results do not establish that a hosted
+custody transaction has completed.
 
 | Order | Action/barrier | Effects |
 | --- | --- | --- |
@@ -551,30 +612,37 @@ carrier/handoff sketch. Neither old range may be presented as today's total
 or as code still to write. The 2026-12-11 implementation inventory includes
 the seven private release helpers, four dedicated qualification helpers and
 their focused tests, plus the bounded edits to existing release/M3 owners.
-The physical LOC census below compares committed `a0e80141` with main
-`9ead0ae89`. It counts physical Git-blob lines, including comments and blank
-lines, and excludes generated outputs, archived contents and dependencies. It
-is not a new production denominator or proof of completion:
+The physical LOC census below is a **frozen snapshot of committed
+`23628788c7ed5d4c69880fea0afba8760b549610`**, compared with base main
+`9ead0ae89e8907486f75cf55c8da532fbb235db3`. It counts physical Git-blob lines,
+including comments and blank lines, and excludes generated outputs, archived
+contents and dependencies. Later source corrections and this documentation
+update are outside that snapshot. It is not the eventual final-source census,
+a new production denominator or proof of completion. [S17]
 
-| Current implementation bucket | Physical LOC accounting |
+| Frozen `23628788` implementation bucket | Physical LOC accounting |
 | --- | --- |
-| Private release integration | 1,548 lines in the seven new helpers plus 133 net lines in the existing release owner: 1,681 net lines. |
+| Private release integration | 1,563 lines in the seven new helpers plus 133 net lines in the existing npm release owner and 3 net lines in the existing release-candidate owner: 1,699 net P lines. |
 | Dedicated qualification helpers | 900 lines in the four new `m3-custody-*` helpers plus 44 net lines in existing qualification owners: 944 net lines. These remain qualification code. |
-| Focused tests | 2,168 lines in ten new suites plus 3 net lines in existing regressions: 2,171 net lines. Combined with qualification helpers and owners, this increment adds 3,115 net T lines. |
+| Focused tests | 2,219 lines in ten new suites plus 198 net lines in existing regressions and fixtures: 2,417 net lines. Combined with qualification helpers and owners, this increment adds 3,361 net T lines. |
 | Runtime/public API | 0 new lines for this private F increment. |
 
-This commit adds 4,796 net code lines across 32 changed code paths; workflows,
-configuration, documentation and retained text data add another 765 net lines.
-The complete 48-path diff is +5,841/-280 text lines, plus one 1,049,839-byte
-budget archive. Subsequent integration corrections require their own final
-source recount. Remaining implementation work is driven by observed hosted
-failures and review: allow **0–200 private integration LOC and 0–300 focused
-test LOC** as a planning buffer, not a mandatory new layer or a guarantee.
-Actual hosted M3, restored-source execution, durable Release read-back,
-registry/installed-consumer/promotion and final receipt retention are execution
-gates, not estimated source lines. A newly observed failure requires its own
-causal estimate. Independent D diagnosis and unmeasured daily/promotion cost
-are not silently included in this buffer.
+The frozen snapshot adds 5,060 net code lines across 38 changed code paths;
+workflows, configuration, documentation and retained text data add another
+840 net lines. One zero-net checker remains in the configuration category.
+The complete 55-path diff is +6,199/-299 text lines, or 5,900 net lines, plus
+one 1,049,839-byte budget archive. The seven public package source/test
+inventories and manifest versions are unchanged from `b93003a7`. Subsequent
+integration corrections require their own final-source recount.
+
+The earlier 0–200 private integration / 0–300 focused-test allowance was a
+planning buffer at the preceding checkpoint, not the current remaining
+implementation count. Remaining changes are driven by observed failures and
+independent review and must be estimated from their identified cause.
+Final-source qualification, durable read-back, registry/installed-consumer/
+promotion and final receipt retention are execution and documentary gates,
+not a fixed number of source lines still to write. Independent D diagnosis
+and unmeasured daily/promotion cost retain their separate scope.
 
 Current planning judgment: **C=7/10, N=8/10, U=5/10**. C=complexity (higher
 harder), N=expected reliability within this bounded scope, U=confidence in the
@@ -588,16 +656,17 @@ The historical `f56f396c` census is P=1,210/T=13,312; the unchanged 23-productio
 **11.007 times**. Qualification exceeds ADR0008's twice-production review
 trigger. ADR0046 admits the bounded additional F work with this disclosed
 excess; it does not invent a numeric PASS, lower a threshold or grant a waiver
-for every later increment. At `a0e80141`, the same 23/52-path scope is
-**P=1,210/T=13,361**, approximately **11.042 times**: +42 qualification lines,
-with no production-denominator change. Four new F helpers and ten new focused
-suites add **3,068 lines outside that historical scope**; another +2 retained
-M1 helper and +3 existing regression lines are also separate. Keep these scopes
-separate in the final source recount. [S1, S14–S16]
+for every later increment. At frozen `23628788`, the same 23/52-path scope is
+**P=1,210/T=13,361**, approximately **11.042 times**: +42 qualification lines
+relative to `7491b994`, with the same P/T totals as the `a0e80141` recount.
+Four new F helpers and ten new focused suites add **3,119 lines outside that historical
+scope**; another +2 retained M1 helper and +198 existing regression/fixture
+lines are also separate. Keep these scopes separate in the final source
+recount. [S1, S14–S17]
 
 | Budget | What the retained observations establish | What stays open |
 | --- | --- | --- |
-| Qualification size | Historical scope and explicit `a0e80141` recount above; intentional source copies counted once and new F files disclosed separately. ADR0046 records the bounded continuation. | Recount later integration corrections; no silent threshold or denominator change. |
+| Qualification size | Historical scope and frozen `23628788` recount above; the same 23/52 paths and new F files are disclosed separately. ADR0046 records the bounded continuation. | Recount later integration corrections; no silent threshold or denominator change. |
 | Archive growth | The carrier-aligned direct/generated pair is 51,869 / 52,202 bytes: +333 bytes, +0.642%, inside the unchanged 10 KiB allowance. The fresh current-source generated archive matches those 52,202 bytes. | This size result is not complete M3 or a runtime-performance result. |
 | Runtime overhead | The canonical 51,869/52,202-byte campaign completed all 400 processes and 50/50 fixed workloads: 1,600 measured batches and 41,920 correct measured outputs. Wall estimate +1.198%, descriptive 95% interval -8.990% to +12.526%; CPU +1.170%, interval -9.003% to +12.479%. Earlier 43/50 results and SIGKILL remain separate history. | The 5% bound remains explicitly inconclusive despite complete execution. No workload replay, discarded samples or new campaign is implied by retaining the records. |
 | Daily and promotion cost | No comparable complete executable direct-gate denominator has been established. | The 2x and 3x limits remain unmeasured, not passed or disproved. |
@@ -666,3 +735,4 @@ never substitute the presence of source code or local fixtures for execution.
 - **S14:** [Qualification governance](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/governance.mjs), [profile checker](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/feature-module-standard-profile.mjs), [Phase5/8 roadmap](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/docs/architecture/mvp-implementation-roadmap.md).
 - **S15:** [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md); current source owners are named in sections 2, 5 and 10. Their final hosted results must bind the integrated commit rather than the historical S1–S14 source.
 - **S16:** [Completed historical budget campaign](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559), [retained subset and explicit omissions](../../research/releases/custody-policy/budget-records.json).
+- **S17:** Physical-line census from [frozen source `23628788`](https://github.com/agent-teams-ai/get-modular/tree/23628788c7ed5d4c69880fea0afba8760b549610) against [base `9ead0ae89`](https://github.com/agent-teams-ai/get-modular/tree/9ead0ae89e8907486f75cf55c8da532fbb235db3), using Git blobs only and the unchanged 23-production/52-qualification-path ADR0008 scope. Later source and documentation changes are excluded.

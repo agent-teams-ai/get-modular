@@ -526,21 +526,35 @@ source `93f86bfb68e4e708ee1757f1ae7fd094baec2d7b`, including actual source/tool/
 restoration. The plan records the independent CI portability failures and
 Windows timeout without claiming their resolution from this M3 result.
 
+The repeated Windows workflow timeout in
+[CI run 48826215764](https://github.com/agent-teams-ai/get-modular/actions/runs/48826215764)
+retains its causal uncertainty. Checkpoint
+`23628788c7ed5d4c69880fea0afba8760b549610` adds bounded Git/compiler diagnostics;
+its full local `check` failed at `runtime:policy:test` with 182 passed,
+three failed and no skipped tests. The plan records the separate successful
+focused controls and subsequent transport/baseline corrections without
+turning them into a complete-gate PASS.
+[CI run 48833160854](https://github.com/agent-teams-ai/get-modular/actions/runs/48833160854)
+tracks `23628788` and has failed Windows lanes. The plan separates the corrected
+directory-trace portability defect from the unresolved public-producer timeout
+and legacy-refusal process-cleanup failure. Its completed verdict and later
+integrated-source gates must be recorded separately.
+
 **Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
 six-asset read-back and actual registry/installed-consumer/promotion/
 final-receipt closeout remain pending.** New CI/M3 and release receipts must
 name the actual integrated source/run/attempt and required branch; a passing
 feature-branch run or equal tree at another SHA cannot qualify that main
-transaction. Private integration and qualification LOC are
-disclosed separately in the plan's current census and must be recounted at
-that final source. Plugins, LMU, Runtime and other product owners remain outside
-this increment.
+transaction. Private integration and qualification LOC are disclosed
+separately in the plan's frozen `23628788` census, which excludes later source
+and documentation changes and must be recounted at the final source. Plugins,
+LMU, Runtime and other product owners remain outside this increment.
 
 | Remaining outcome | Existing mechanism and owner | Concrete next action and falsifying observation | Exit evidence |
 | --- | --- | --- | --- |
 | D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The published EF 4.2.5/FMS 0.4.12 cohort and installed Windows failure-retention control are qualified at the named #282 source. Issue #266 is administratively closed; its historical intermittent cause remains unresolved. Preserve the original legacy refusal assertion and causal uncertainty. | The controlled producer-to-retention chain passed all three Windows profiles, including retained actual-main packaging executions. Technical resolution still requires an identified cause, focused correction and actual-main evidence. Administrative closure, diagnostics and a green retry do not supply that evidence. |
 | Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Exact archive size, the unchanged scoped census and all 50 fixed canonical-archive workloads are recorded below, with every sample retained. Runtime compliance remains inconclusive. Investigate a repeatable excess before changing code; define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
-| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection; accepted ADR0046 | Canonical carrier qualification remains complete for its named #282 source. Minimum F scope and bounded continuation are accepted; private source implementation and focused checks are present. Finish existing workflow/receipt integration, then qualify the actual final source and retained archive through the hosted/release gates above. | Exact archive, all applicable evidence, real source/tool recovery, durable read-back and actual registry/consumer/promotion/final-retention receipts. Until these execute, the transaction is pending. No duplicate publisher or artificial version bump. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection; accepted ADR0046 | Canonical carrier qualification remains complete for its named #282 source. Minimum F scope and bounded continuation are accepted; private source, existing-workflow handoff and focused checks are present. Qualify the actual final `main` source and retained archive through the hosted/release gates above, then retain and verify the original final receipts. Fix any newly observed failure within its existing owner. | Exact archive, all applicable evidence, real source/tool recovery, durable read-back and actual registry/consumer/promotion/final-retention receipts. Until these execute, the transaction is pending. No duplicate publisher or artificial version bump. |
 | G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
 
 The integration owner writes shared GM workflow/configuration, lockfiles,

@@ -187,7 +187,7 @@ export async function verifyCustody(directory: string, sourceCommit: string, ope
     await rename(replayed, join(workspace, "evidence/m3/expanded"));
     const projected = await makeQualification(workspace, sourceCommit, ci.run, m3.run,
       [...prefixed("evidence/api/ci", ci.references), ...prefixed("evidence/api/m3", m3.references)]);
-    assert.deepEqual(projected, originalQualification, "custody.exact-reconstructed-qualification");
+    assert.ok(projected.equals(originalQualification), "custody.exact-reconstructed-qualification");
     assert.equal(evidenceKey(projected, await readFile(join(workspace, "release/release.json"))), statement.evidenceKey);
     if (releaseDestination) {
       await mkdir(releaseDestination, { recursive: false, mode: 0o700 });

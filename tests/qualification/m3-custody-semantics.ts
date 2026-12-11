@@ -52,7 +52,7 @@ async function retainedJson(path: string, pretty = false, newline = true): Promi
   const bytes = await readBytes(path);
   const parsed: unknown = JSON.parse(bytes.toString("utf8"));
   const expected = encode(parsed, pretty);
-  assert.deepEqual(bytes, newline ? expected : expected.subarray(0, -1), "canonical complete retained native record: " + path);
+  assert.ok(bytes.equals(newline ? expected : expected.subarray(0, -1)), "canonical complete retained native record: " + path);
   return record(parsed);
 }
 
@@ -81,7 +81,7 @@ export async function createRetainedNativeVerifier() {
     for (const [file, field, value] of fixtureFiles) {
       const expected = encode(value, true);
       assert.equal(metadata[field], digest(expected), "native independent fixture hash: " + field);
-      assert.deepEqual(await readBytes(join(root, file)), expected, "native independent fixture bytes: " + file);
+      assert.ok((await readBytes(join(root, file))).equals(expected), "native independent fixture bytes: " + file);
     }
     assert.equal(metadata.objectAuthoritySha256, supplement.authoritySha256, "native independent object authority");
     assert.deepEqual(metadata.objectAuthoritySources, supplement.authoritySources, "native independent object inputs");
@@ -139,7 +139,7 @@ export async function createRetainedNativeVerifier() {
       const bytes = await readBytes(join(directory, "result.json"));
       assert.equal(digest(bytes), options.resultSha256, "native result row binding");
       const result: Value = record(JSON.parse(bytes.toString("utf8")));
-      assert.deepEqual(bytes, encode(result), "canonical complete native result");
+      assert.ok(bytes.equals(encode(result)), "canonical complete native result");
       assert.equal(result.status, "verified");
       assert.equal(result.claim, "not-claimed");
       assert.equal(result.promotion, options.kind === "chromium" ? "none" : "none; not the six-runtime matrix",

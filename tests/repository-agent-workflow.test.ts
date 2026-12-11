@@ -192,7 +192,9 @@ function boundedTrace(path: string | undefined, kind: "git" | "compiler"): Trace
   let descriptor: number | undefined;
   try {
     descriptor = openSync(path, "r");
-    const bytes = fstatSync(descriptor).size;
+    const stat = fstatSync(descriptor);
+    if (!stat.isFile()) return { ...empty, state: "unreadable" };
+    const bytes = stat.size;
     const buffer = Buffer.alloc(Math.min(bytes, kind === "git" ? 131_072 : 4_096));
     const capturedBytes = readSync(descriptor, buffer, 0, buffer.length, 0);
     const captured = buffer.subarray(0, capturedBytes);

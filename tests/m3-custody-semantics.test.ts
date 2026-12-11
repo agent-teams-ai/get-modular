@@ -170,9 +170,56 @@ test("retained outcome verification rejects repaired hashes around wrong M1 diag
   });
 });
 
+// Prepare independent transport inputs before the verifier retains its own full corpus.
+// Returned metadata contains only input identities and authority hashes, not expected results.
+async function writeNativeRejectionFixture(directory: string) {
+  const root = join(directory, "chromium");
+  await mkdir(root);
+  const raw = produceRuntimeFixtures(), semantic = [...produceSemanticRuntimeFixtures()];
+  const descriptors = [...produceDescriptorRuntimeFixtures()], invocations = [...produceInvocationRuntimeFixtures()];
+  const invocationExpected = await prepareInvocationEvidence(invocations), p500 = await prepareP500Evidence();
+  const supplement = await prepareM3NativeSupplement();
+  const input = { archivePath: join(directory, "archive.tgz"), expectedSha256: archiveIdentity.sha256,
+    integrity: archiveIdentity.integrity, exactSourceSHA: sourceCommit, uniqueOutputDir: root,
+    chromiumExecutable: join(directory, "chromium-bin"), expectedBrowserVersion: "HeadlessChrome/150.0.0.0" };
+  const metadata: Value = { input, archiveSha256: archiveIdentity.sha256, integrity: archiveIdentity.integrity,
+    claim: "not-claimed", objectAuthoritySha256: supplement.authoritySha256,
+    objectAuthoritySources: supplement.authoritySources };
+  for (const [file, field, value] of [
+    ["fixtures.json", "fixtureSha256", raw], ["semantic-fixtures.json", "semanticFixtureSha256", semantic],
+    ["descriptor-fixtures.json", "descriptorFixtureSha256", descriptors],
+    ["invocation-fixtures.json", "invocationFixtureSha256", invocations],
+    ["invocation-expected.json", "invocationExpectedSha256", invocationExpected],
+    ["p500-fixtures.json", "p500FixtureSha256", p500.fixtures], ["p500-expected.json", "p500ExpectedSha256", p500.expected],
+  ] as const) {
+    const encoded = bytes(value, true);
+    await writeFile(join(root, file), encoded); metadata[field] = sha256(encoded);
+  }
+  await writeFile(join(root, "metadata.json"), bytes(metadata, true));
+  await writeFile(join(directory, "chromium-input.json"), bytes(input));
+  await writeFile(join(directory, "native-installation.json"), bytes({ binaries: {
+    chromium: { path: input.chromiumExecutable, sha256: "c".repeat(64) } } }));
+  await writeFile(join(root, "launch.json"), bytes({ executable: input.chromiumExecutable }, true));
+  const version = { product: input.expectedBrowserVersion, revision: "synthetic-rejection-fixture" };
+  await writeFile(join(root, "browser-version.json"), bytes(version, true));
+  await writeFile(join(directory, "chromium-runtime-identity.json"), bytes(version));
+  const records = raw.map((fixture: { id: string; expected: unknown }) => ({ id: fixture.id,
+    result: fixture.expected, observations: { containers: 1, mutationRejections: 3, mutatedBuffers: 0,
+      mutatedBytes: 0, callerWrapperMutated: true } }));
+  const window = { realm: "window", secureContext: true, crossOriginIsolated: true, sharedArrayBuffer: true, records };
+  // Deliberately incomplete synthetic native records may only reach rejecting paths.
+  const result = { status: "verified", claim: "not-claimed", promotion: "none", exactSourceSHA: sourceCommit,
+    archiveSha256: archiveIdentity.sha256, integrity: archiveIdentity.integrity, os: "linux", arch: "x64",
+    observations: { version, window, worker: {} } };
+  await writeFile(join(root, "result.json"), bytes(result));
+  await writeFile(join(root, "window.json"), bytes(window));
+  return { root, metadata };
+}
+
 test("native transport rejects changed expectations and semantic results after all enclosing hashes are repaired", async () => {
-  const verifier = await createRetainedNativeVerifier();
   await temporary(async directory => {
+    const { root, metadata } = await writeNativeRejectionFixture(directory);
+    const verifier = await createRetainedNativeVerifier();
     const electronRoot = join(directory, "electron");
     await mkdir(electronRoot);
     const electronHeader = { status: "verified", claim: "not-claimed", promotion: "none; not the six-runtime matrix",
@@ -186,64 +233,29 @@ test("native transport rejects changed expectations and semantic results after a
     await assert.rejects(checkElectronHeader(), /ENOENT.*electron-runtime-identity\.json/u);
     electronHeader.promotion = "runtime-conformant";
     await assert.rejects(checkElectronHeader(), /existing native diagnostic promotion boundary/u);
-    const root = join(directory, "chromium");
-    await mkdir(root);
-    const raw = produceRuntimeFixtures(), semantic = [...produceSemanticRuntimeFixtures()];
-    const descriptors = [...produceDescriptorRuntimeFixtures()], invocations = [...produceInvocationRuntimeFixtures()];
-    const invocationExpected = await prepareInvocationEvidence(invocations), p500 = await prepareP500Evidence();
-    const supplement = await prepareM3NativeSupplement();
-    const input = { archivePath: join(directory, "archive.tgz"), expectedSha256: archiveIdentity.sha256,
-      integrity: archiveIdentity.integrity, exactSourceSHA: sourceCommit, uniqueOutputDir: root,
-      chromiumExecutable: join(directory, "chromium-bin"), expectedBrowserVersion: "HeadlessChrome/150.0.0.0" };
-    const metadata: Value = { input, archiveSha256: archiveIdentity.sha256, integrity: archiveIdentity.integrity,
-      claim: "not-claimed", objectAuthoritySha256: supplement.authoritySha256,
-      objectAuthoritySources: supplement.authoritySources };
-    for (const [file, field, value] of [
-      ["fixtures.json", "fixtureSha256", raw], ["semantic-fixtures.json", "semanticFixtureSha256", semantic],
-      ["descriptor-fixtures.json", "descriptorFixtureSha256", descriptors],
-      ["invocation-fixtures.json", "invocationFixtureSha256", invocations],
-      ["invocation-expected.json", "invocationExpectedSha256", invocationExpected],
-      ["p500-fixtures.json", "p500FixtureSha256", p500.fixtures], ["p500-expected.json", "p500ExpectedSha256", p500.expected],
-    ] as const) {
-      const encoded = bytes(value, true);
-      await writeFile(join(root, file), encoded); metadata[field] = sha256(encoded);
-    }
+    const resultPath = join(root, "result.json");
+    const verify = async () => verifier.verify({ directory, kind: "chromium",
+      resultSha256: sha256(await readFile(resultPath)), sourceCommit, archiveIdentity });
     const saveMetadata = () => writeFile(join(root, "metadata.json"), bytes(metadata, true));
-    await saveMetadata();
-    await writeFile(join(directory, "chromium-input.json"), bytes(input));
-    await writeFile(join(directory, "native-installation.json"), bytes({ binaries: {
-      chromium: { path: input.chromiumExecutable, sha256: "c".repeat(64) } } }));
-    await writeFile(join(root, "launch.json"), bytes({ executable: input.chromiumExecutable }, true));
-    const version = { product: input.expectedBrowserVersion, revision: "synthetic-rejection-fixture" };
-    await writeFile(join(root, "browser-version.json"), bytes(version, true));
-    await writeFile(join(directory, "chromium-runtime-identity.json"), bytes(version));
-    const records = raw.map((fixture: { id: string; expected: unknown }) => ({ id: fixture.id,
-      result: fixture.expected, observations: { containers: 1, mutationRejections: 3, mutatedBuffers: 0,
-        mutatedBytes: 0, callerWrapperMutated: true } }));
-    const window = { realm: "window", secureContext: true, crossOriginIsolated: true, sharedArrayBuffer: true, records };
-    // Deliberately incomplete synthetic native records may only reach rejecting paths.
-    const result = { status: "verified", claim: "not-claimed", promotion: "none", exactSourceSHA: sourceCommit,
-      archiveSha256: archiveIdentity.sha256, integrity: archiveIdentity.integrity, os: "linux", arch: "x64",
-      observations: { version, window, worker: {} } };
-    const verify = async () => {
-      const encoded = bytes(result);
-      await writeFile(join(root, "result.json"), encoded);
-      await writeFile(join(root, "window.json"), bytes(window));
-      return verifier.verify({ directory, kind: "chromium", resultSha256: sha256(encoded), sourceCommit, archiveIdentity });
-    };
-    const wrongExpected = structuredClone(raw);
-    assert.ok(wrongExpected[0]);
-    wrongExpected[0].expected = { ok: false, diagnostics: [] };
+    // Read the serialized fixture independently; no test mutation can alter the oracle's corpus.
+    const originalRawBytes = await readFile(join(root, "fixtures.json"));
+    const wrongExpected: unknown = JSON.parse(originalRawBytes.toString("utf8"));
+    assert.ok(Array.isArray(wrongExpected));
+    record(wrongExpected[0]).expected = { ok: false, diagnostics: [] };
     const wrongBytes = bytes(wrongExpected, true);
     await writeFile(join(root, "fixtures.json"), wrongBytes);
     metadata.fixtureSha256 = sha256(wrongBytes);
     await saveMetadata();
     await assert.rejects(verify(), /native independent fixture hash/u);
-    await writeFile(join(root, "fixtures.json"), bytes(raw, true));
-    metadata.fixtureSha256 = sha256(bytes(raw, true));
+    await writeFile(join(root, "fixtures.json"), originalRawBytes);
+    metadata.fixtureSha256 = sha256(originalRawBytes);
     await saveMetadata();
-    assert.ok(records[0]);
-    records[0].result = { ok: false, diagnostics: [] };
+    const result = record(JSON.parse((await readFile(resultPath)).toString("utf8")));
+    const window = record(record(result.observations).window);
+    assert.ok(Array.isArray(window.records));
+    record(window.records[0]).result = { ok: false, diagnostics: [] };
+    await writeFile(resultPath, bytes(result));
+    await writeFile(join(root, "window.json"), bytes(window));
     await assert.rejects(verify(), /full expected result/u);
   });
 });

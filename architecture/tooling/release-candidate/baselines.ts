@@ -229,6 +229,8 @@ export function produceBaselines(prepared: PreparedRelease, candidate: SourceTre
   assertCustody(prepared.execution, custody(caller));
   const temporary = mkdtempSync(join(tmpdir(), "get-modular-public-promotion-TEST-"));
   const store = join(temporary, "repository.git"); const work = join(temporary, "source");
+  let primary: unknown;
+  let failed = false;
   try {
     git(caller, "clone", "--quiet", "--bare", "--shared", "--no-hardlinks", caller, store);
     git(store, "update-ref", "refs/heads/changeset-release/main", prepared.execution.source);
@@ -257,10 +259,27 @@ export function produceBaselines(prepared: PreparedRelease, candidate: SourceTre
     for (const [path, file] of Object.entries(candidate)) {assert.deepEqual(built[path], file, "candidate.build-source-drift");}
     assertCustody(prepared.execution, custody(caller));
     assert(!existsSync(join(work, ".agent-teams-local")), "candidate.producer-receipt-preimage");
+    const promotionStarted = process.hrtime.bigint();
     const invocation = spawnSync(process.execPath, [producer.entrypoint, "public-api-promote-release", "--consumer", work, "--json"],
       { cwd: work, encoding: "utf8", timeout: 120_000, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, NODE_OPTIONS: "",
         // The public CLI starts its own workers; it is not the parent test runner's child.
         NODE_TEST_CONTEXT: undefined } });
+    const promotionElapsedMs = Number(process.hrtime.bigint() - promotionStarted) / 1_000_000;
+    if (invocation.error !== undefined) {
+      try {
+        const code = "code" in invocation.error ? invocation.error.code : undefined;
+        const stdout = invocation.stdout ?? ""; const stderr = invocation.stderr ?? "";
+        writeFileSync(2, `${JSON.stringify({ phase: "public-promotion-subprocess-failure",
+          source: prepared.execution.source, elapsedMs: promotionElapsedMs, deadlineMs: 120_000,
+          errorCode: typeof code === "string" && ["ETIMEDOUT", "ENOBUFS", "ENOENT", "EACCES", "EPERM", "ENOMEM", "EAGAIN", "EINVAL", "E2BIG", "EIO"].includes(code) ? code : "UNKNOWN",
+          status: invocation.status, signal: invocation.signal,
+          stdout: { bytes: Buffer.byteLength(stdout, "utf8"), tail: stdout.slice(-1024), truncated: stdout.length > 1024 },
+          stderr: { bytes: Buffer.byteLength(stderr, "utf8"), tail: stderr.slice(-1024), truncated: stderr.length > 1024 },
+        })}\n`);
+      } catch {
+        // Diagnostic output must not replace the original subprocess error.
+      }
+    }
     assert.ifError(invocation.error);
     assert.equal(invocation.status, 0, `candidate.public-producer-failed:${invocation.stderr}`);
     assertBuildTools(prepared, work);
@@ -276,8 +295,21 @@ export function produceBaselines(prepared: PreparedRelease, candidate: SourceTre
     // Re-observe every source and baseline preimage before the first caller write.
     for (const path of paths) {assert.deepEqual(candidate[path], prepared.before[path], "candidate.baseline-preimage-drift");}
     for (const path of paths) {writeFileSync(join(caller, path), promoted[path]!.contents);}
+  } catch (error) {
+    primary = error;
+    failed = true;
+    throw error;
   } finally {
     // Bound retries for transient Windows locks; persistent cleanup errors still fail.
-    rmSync(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    try {
+      rmSync(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    } catch (cleanupError) {
+      if (failed) {
+        throw new AggregateError([primary, cleanupError],
+          `candidate.promotion-and-cleanup-failed; primary: ${String(primary)}; cleanup: ${String(cleanupError)}`,
+          { cause: primary });
+      }
+      throw cleanupError;
+    }
   }
 }

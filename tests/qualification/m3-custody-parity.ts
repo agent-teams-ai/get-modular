@@ -98,8 +98,8 @@ export async function verifyRetainedParityOutcomes(directory: string, inputBytes
   for (const [index, value] of prepared.cases.entries()) {
     const { run, ...fixture } = record(value);
     void run;
-    assert.deepEqual(await readBytes(join(directory, "fixtures", fixtureNames[index]!)),
-      Buffer.from(JSON.stringify(fixture) + "\n"), "retained fixtures match original trusted cases");
+    assert.ok((await readBytes(join(directory, "fixtures", fixtureNames[index]!))).equals(
+      Buffer.from(JSON.stringify(fixture) + "\n")), "retained fixtures match original trusted cases");
   }
   assert.ok(Array.isArray(result.subjects) && result.subjects.length === 2);
   const proofs = [];
@@ -113,12 +113,12 @@ export async function verifyRetainedParityOutcomes(directory: string, inputBytes
     for (const [key, value] of Object.entries(input.archives[index])) {
       assert.deepEqual(archive[key], value, "retained parity selected archive: " + key);
     }
-    assert.deepEqual(await readBytes(join(root, "ordered-many.json")), ordered, "retained independent ordered inputs");
+    assert.ok((await readBytes(join(root, "ordered-many.json"))).equals(ordered), "retained independent ordered inputs");
     const events: unknown = await readJson(join(root, "events.json"));
     assert.ok(Array.isArray(events));
     const stdout = await readBytes(join(root, "replay.stdout"), 2 * 1024 * 1024);
     assert.ok(stdout.length > 0 && stdout.at(-1) === 10, "complete retained parity event transport");
-    assert.deepEqual(stdout, Buffer.from(events.map(event => JSON.stringify(event)).join("\n") + "\n"),
+    assert.ok(stdout.equals(Buffer.from(events.map(event => JSON.stringify(event)).join("\n") + "\n")),
       "retained parity events match actual child output");
     const target = record(record(record(archive.manifest).exports)["."]).default;
     assert.ok(typeof target === "string" && target.startsWith("./"));

@@ -50,7 +50,7 @@ export function parse(bytes: Buffer, maximum: number): unknown {
   assert.ok(bytes.length > 0 && bytes.length <= maximum, "custody.json-bound");
   const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   const value: unknown = JSON.parse(decoded);
-  assert.deepEqual(bytes, encode(value), "custody.canonical-json");
+  assert.ok(bytes.equals(encode(value)), "custody.canonical-json");
   return value;
 }
 export async function fileRef(root: string, path: string): Promise<Ref> {

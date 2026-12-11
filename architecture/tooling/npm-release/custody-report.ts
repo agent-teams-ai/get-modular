@@ -57,7 +57,7 @@ export async function makeQualification(workspace: string, sourceCommit: string,
     try { await writeFile(join(workspace, path), bytes, { flag: "wx", mode: 0o600 }); }
     catch (error) {
       assert.ok(error instanceof Error && "code" in error && error.code === "EEXIST");
-      assert.deepEqual(await readBytes(join(workspace, path)), bytes, "custody.report-projection-changed");
+      assert.ok((await readBytes(join(workspace, path))).equals(bytes), "custody.report-projection-changed");
     }
     return get(path);
   }
