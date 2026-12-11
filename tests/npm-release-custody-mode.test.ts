@@ -176,6 +176,15 @@ test("workflow separates read-only custody preparation, evidence retention and t
   const prepareStep = list(prepare.steps).map(record).find(step => step.id === "prepare"); assert.ok(prepareStep);
   assert.match(String(prepareStep.run), /ordinary\) node .*run\.ts prepare/u);
   assert.match(String(prepareStep.run), /custody-rehearse\|custody-publish\) node .*run\.ts custody/u);
+  const candidateUpload = list(prepare.steps).map(record).find(step => step.if === "steps.prepare.outputs.custody == 'true'");
+  assert.ok(candidateUpload); assert.match(String(candidateUpload.uses), /^actions\/upload-artifact@[a-f0-9]{40}$/u);
+  assert.equal(record(candidateUpload.with).name, "npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate");
+  assert.equal(record(prepare.outputs).candidate_artifact, record(candidateUpload.with).name,
+    "the producer output must name its actual candidate upload");
+  const candidateDownload = list(retain.steps).map(record).find(step => String(step.uses).startsWith("actions/download-artifact@"));
+  assert.ok(candidateDownload);
+  assert.equal(record(candidateDownload.with).name, "${{ needs.prepare.outputs.candidate_artifact }}",
+    "retention reruns must retain the successful preparation attempt's artifact identity");
   const retainStep = list(retain.steps).map(record).find(step => step.id === "retain"); assert.ok(retainStep);
   assert.equal(record(retainStep.env).CUSTODY_MODE, "custody-rehearse");
   assert.equal(record(retainStep.env).CUSTODY_EVIDENCE_KEY, "${{ needs.prepare.outputs.evidence_key }}");

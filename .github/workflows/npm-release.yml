@@ -54,6 +54,7 @@ jobs:
       custody: ${{ steps.prepare.outputs.custody }}
       evidence_key: ${{ steps.prepare.outputs.evidence_key }}
       attestation_sha256: ${{ steps.prepare.outputs.attestation_sha256 }}
+      candidate_artifact: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,7 +157,7 @@ jobs:
       - run: node architecture/tooling/runtime/dev.ts install-node-qualification
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate
+          name: ${{ needs.prepare.outputs.candidate_artifact }}
           path: ${{ runner.temp }}/npm-custody-candidate
       - id: retain
         name: Verify six retained assets before and after evidence prerelease publication

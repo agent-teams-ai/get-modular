@@ -65,10 +65,25 @@ test("the Windows-origin listing profile retains ordinary file and directory mea
   });
 });
 
+test("Actions ZIP preserves ordinary spaces in native profile paths and original file modes", options, async () => {
+  await fixture(async value => {
+    const path = "Code Cache/Local State", bytes = Buffer.from("retained native profile\n");
+    await mkdir(join(value.source, "Code Cache"));
+    await writeFile(join(value.source, path), bytes); await chmod(join(value.source, path), 0o600);
+    execFileSync("/usr/bin/zip", ["-q", value.archive, path], { cwd: value.source, env: environment });
+    const before = await readFile(value.archive);
+    await extractActionsZip(value.archive, value.destination, execute);
+    assert.ok((await readFile(join(value.destination, path))).equals(bytes));
+    assert.equal((await lstat(join(value.destination, path))).mode & 0o777, 0o600);
+    assert.ok((await readFile(value.archive)).equals(before), "the original ZIP is unchanged");
+  });
+});
+
 test("metadata refuses unsafe paths, aliases, unsupported types and special modes before CRC or extraction", options, async () => {
   await fixture(async value => {
     const changed: { metadata: string; names: string }[] = [];
-    for (const path of ["../outside", "/outside", "a/../outside", "a//file", "a\\file", "AUX.txt", "space name",
+    for (const path of ["../outside", "/outside", "a/../outside", "a//file", "a\\file", "AUX.txt", " space name", "space name ",
+      "a/ leading", "a/trailing /file", "CON .txt", "COM1  .txt", "dir/NUL .log", "tab\tname", "line\nbreak",
       "trailing.", "non-ascii-é", "a/".repeat(65) + "file"]) {
       changed.push({ metadata: value.metadata.replace("payload.txt", path), names: value.names.replace("payload.txt", path) });
     }
@@ -84,6 +99,8 @@ test("metadata refuses unsafe paths, aliases, unsupported types and special mode
       changed.push({ metadata: value.metadata.replace("nested/inner.txt", replacement),
         names: value.names.replace("nested/inner.txt", replacement) });
     }
+    changed.push({ metadata: value.metadata.replace("payload.txt", "Local State").replace("nested/inner.txt", "local state"),
+      names: value.names.replace("payload.txt", "Local State").replace("nested/inner.txt", "local state") });
     changed.push({ metadata: value.metadata, names: value.names.replace("payload.txt", "different.txt") });
     changed.push({ metadata: value.metadata.replace("payload.txt", "NESTED/another.txt"),
       names: value.names.replace("payload.txt", "NESTED/another.txt") });

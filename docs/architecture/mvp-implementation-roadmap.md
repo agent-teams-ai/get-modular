@@ -540,13 +540,27 @@ directory-trace portability defect from the unresolved public-producer timeout
 and legacy-refusal process-cleanup failure. Its completed verdict and later
 integrated-source gates must be recorded separately.
 
+On `42f5dcdc`, all three Ubuntu governance profiles passed 191 runtime-policy
+tests without skips, including the native semantic rejection control; all
+three Windows profile aggregates passed. Its full local check still failed;
+at 18:43 UTC, remaining macOS jobs had not established a complete hosted verdict.
+Independent review of the original successful M3 native ZIP then identified
+ordinary Electron filenames containing spaces that the shared custody path
+reader incorrectly rejected. The correction preserves literal internal spaces
+and every original member while retaining the existing path/alias boundaries.
+The owning strict check, 46 focused controls and an actual extraction matching
+all 301 original members passed. The same checkpoint corrects partial retention
+reruns to consume the original successful preparation job's artifact output.
+The plan records these boundaries and requires qualification of the corrected
+source before the final main-source handoff.
+
 **Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
 six-asset read-back and actual registry/installed-consumer/promotion/
 final-receipt closeout remain pending.** New CI/M3 and release receipts must
 name the actual integrated source/run/attempt and required branch; a passing
 feature-branch run or equal tree at another SHA cannot qualify that main
 transaction. Private integration and qualification LOC are disclosed
-separately in the plan's frozen `23628788` census, which excludes later source
+separately in the plan's frozen `42f5dcdc` census, which excludes later source
 and documentation changes and must be recounted at the final source. Plugins,
 LMU, Runtime and other product owners remain outside this increment.
 

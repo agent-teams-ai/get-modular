@@ -60,8 +60,12 @@ test("custody JSON is complete, canonical, bounded and closed before use", () =>
   assert.deepEqual(orderedRefs([value]), [value]);
   assert.throws(() => orderedRefs([value, value]), /custody.sorted-unique-refs/u);
   assert.throws(() => orderedRefs([{ ...value, path: "z.json" }, value]), /custody.sorted-unique-refs/u);
+  for (const path of ["two words", "electron/sessionData/Local State", "electron/sessionData/Code Cache/index"])
+    assert.equal(safePath(path), path, "preserve internal ASCII spaces without normalization");
   for (const path of ["", "/absolute", "../outside", "nested/../alias", "nested//alias", "./alias",
-    "C:/absolute", "nested\\alias", "NUL.txt", "ending.", "two words"]) assert.throws(() => safePath(path), path);
+    "C:/absolute", "nested\\alias", "NUL.txt", "ending.", " two words", "two words ",
+    "nested/ leading", "nested/trailing /file", "CON .txt", "COM1  .txt", "nested/NUL .log",
+    "tab\tname", "line\nbreak", "null\0name", "non-ascii-é"]) assert.throws(() => safePath(path), path);
 });
 
 test("custody references bind regular bytes and reject wrong identities and incomplete JSON", async t => {
@@ -72,6 +76,10 @@ test("custody references bind regular bytes and reject wrong identities and inco
   assert.deepEqual(await writeJson(root, "report.json", value), expected);
   assert.deepEqual(await fileRef(root, "report.json"), expected);
   assert.deepEqual(await readRef(root, expected), expectedBytes);
+  const spaced = { ...expected, path: "Code Cache/Local State" };
+  assert.deepEqual(await writeJson(root, spaced.path, value), spaced);
+  assert.deepEqual(await fileRef(root, spaced.path), spaced);
+  assert.ok((await readRef(root, spaced)).equals(expectedBytes));
   await assert.rejects(readRef(root, { ...expected, sha256: "0".repeat(64) }), /custody.reference-identity/u);
   await assert.rejects(readRef(root, { ...expected, bytes: expected.bytes + 1 }), /custody.reference-identity/u);
   await assert.rejects(readRef(root, expected, expected.bytes - 1), /custody.reference-bound/u);
@@ -92,7 +100,7 @@ test("standard tar and custody packing preserve original bytes, modes and intern
   const root = await temporary(t), source = join(root, "source");
   const contents = Buffer.from([0, 1, 127, 128, 255, 10]);
   const executable = Buffer.from("#!/usr/bin/env node\nvoid 0;\n");
-  const directories = [directory("payload", 0o770), directory("tools"), directory("tools/node"),
+  const directories = [directory("payload", 0o770), directory("payload/Code Cache", 0o700), directory("tools"), directory("tools/node"),
     directory("tools/node/bin"), directory("tools/node/lib"), directory("tools/node/lib/node_modules"),
     directory("tools/node/lib/node_modules/npm"), directory("tools/node/lib/node_modules/npm/bin")];
   for (const row of directories) {
@@ -101,6 +109,7 @@ test("standard tar and custody packing preserve original bytes, modes and intern
   }
   for (const [path, bytes, mode] of [
     ["payload/binary", contents, 0o660],
+    ["payload/Code Cache/Local State", contents, 0o600],
     ["tools/node/bin/node", executable, 0o755],
     ["tools/node/lib/node_modules/npm/bin/npm-cli.js", executable, 0o755],
     ["tools/node/lib/node_modules/npm/bin/npx-cli.js", executable, 0o755],
@@ -109,6 +118,7 @@ test("standard tar and custody packing preserve original bytes, modes and intern
     await chmod(join(source, path), mode);
   }
   const expected: Member[] = [...directories, regular("payload/binary", contents, 0o660),
+    regular("payload/Code Cache/Local State", contents, 0o600),
     regular("tools/node/bin/node", executable, 0o755),
     regular("tools/node/lib/node_modules/npm/bin/npm-cli.js", executable, 0o755),
     regular("tools/node/lib/node_modules/npm/bin/npx-cli.js", executable, 0o755)];
@@ -130,6 +140,7 @@ test("standard tar and custody packing preserve original bytes, modes and intern
       assert.equal((await lstat(join(restored, row.path))).mode & 0o777, row.mode, row.path);
     }
     assert.deepEqual(await readFile(join(restored, "payload/binary")), contents);
+    assert.deepEqual(await readFile(join(restored, "payload/Code Cache/Local State")), contents);
     for (const row of expected.filter(row => row.type === "symlink")) {
       assert.deepEqual(await readFile(join(restored, row.path)), executable);
       assert.equal(await readlink(join(restored, row.path)), row.target);
@@ -148,9 +159,9 @@ test("extended tar member paths preserve admitted names and original bytes", asy
   const root = await temporary(t), bytes = Buffer.from("retained\n"), path = join(root, "extended.tgz");
   await writeFile(path, archive([
     { path: "payload", type: "Directory", mode: 0o755 },
-    { path: "placeholder", bytes, extended: { path: "payload/value" } },
+    { path: "placeholder", bytes, extended: { path: "payload/Local State" } },
   ]));
-  assert.deepEqual(await containerInventory(path), [directory("payload"), regular("payload/value", bytes)]);
+  assert.deepEqual(await containerInventory(path), [directory("payload"), regular("payload/Local State", bytes)]);
 });
 
 test("ordinary link headers are admitted while extended link metadata refuses extraction", async t => {
@@ -195,8 +206,13 @@ test("invalid container inventories refuse extraction before creating a destinat
     ["absolute path", [...base, { path: "/absolute", bytes }]],
     ["backslash alias", [...base, { path: "payload\\alias", bytes }]],
     ["extended backslash alias", [...base, { path: "payload/alias", bytes, extended: { path: "payload\\alias" } }]],
+    ["leading space", [...base, { path: "payload/ value", bytes }]],
+    ["trailing space", [...base, { path: "payload/value ", bytes }]],
+    ["space before traversal", [...base, { path: "payload/ .. /escape", bytes }]],
+    ["reserved spaced device", [...base, { path: "payload/CON .txt", bytes }]],
     ["duplicate", [...base, file]],
     ["case alias", [...base, { path: "payload/VALUE", bytes }]],
+    ["case alias with spaces", [...base, { path: "payload/Local State", bytes }, { path: "payload/local state", bytes }]],
     ["hard link", [...base, { path: "payload/hard", type: "Link", target: "payload/value" }]],
     ["fifo", [...base, { path: "payload/fifo", type: "FIFO" }]],
     ["missing parent", [file]],

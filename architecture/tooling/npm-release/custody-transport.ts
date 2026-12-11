@@ -36,10 +36,11 @@ export function hash(value: unknown, length = 64): string {
 }
 export function safePath(value: unknown): string {
   const path = text(value);
-  assert.ok(path.length > 0 && path.length <= 4096 && /^[\x21-\x7e]+$/u.test(path)
+  assert.ok(path.length > 0 && path.length <= 4096 && /^[\x20-\x7e]+$/u.test(path)
     && !/[\\:<>"|?*]/u.test(path), "custody.path-characters");
   assert.ok(path.split("/").every(part => part !== "" && part !== "." && part !== ".."
-    && !/[. ]$/u.test(part) && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(part)), "custody.relative-path");
+    && !part.startsWith(" ") && !/[. ]$/u.test(part)
+    && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])[ ]*(?:\.|$)/iu.test(part)), "custody.relative-path");
   return path;
 }
 export function ref(value: unknown): Ref {

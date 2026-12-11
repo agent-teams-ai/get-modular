@@ -171,8 +171,9 @@ maximum RSS 108,016 KiB, and its rejecting JSON case fell from 2,813.68 to
 performance or budget compliance. They do not establish the generic process
 failure's cause or the Windows timeout's cause. A subsequent baseline cleanup
 correction preserves both the primary and cleanup errors with `AggregateError`; its
-strict check and focused control passed. These later corrections are outside
-the frozen `23628788` census and require their own integrated-source gates.
+strict check and focused control passed. These corrections are included in
+the frozen `42f5dcdc` census below; each later change still needs its own
+integrated-source gates.
 
 [CI run 48833160854](https://github.com/agent-teams-ai/get-modular/actions/runs/48833160854)
 tracks the `23628788` checkpoint and has failed Windows lanes. The new
@@ -192,6 +193,43 @@ refusal. Those internal causes remain under investigation. Neither a different
 failure nor a successful focused control satisfies the original assertion.
 Record the actual completed CI result and qualify later integrated changes
 separately.
+
+On `42f5dcdc50b5d1aa2fac0982a05916ccae63204e`, the three Ubuntu governance
+profiles in [CI run 48842767408](https://github.com/agent-teams-ai/get-modular/actions/runs/48842767408)
+each passed all 191 runtime-policy tests without skips, including the complete
+native semantic rejection control and metadata/Effect replay. All three Windows
+profile aggregates also passed. At the 18:43 UTC snapshot, the remaining macOS
+jobs had not established a complete CI verdict. The separate local full `check` failed after 203.842
+seconds: its runtime-policy stage reported 137 passed and six failed, including
+four prematurely ended file processes. The host-wide OOM-kill counter rose
+from 141 to 148; it does not identify individual failed processes. That local
+failure remains retained independently of the successful hosted controls.
+
+Review of the original successful M3 native ZIP found an additional handoff
+defect before rehearsal. Artifact `16542326567` from run `48817900603`, attempt 1,
+is 11,568,442 bytes with SHA256
+`05f5912bd253c3df037fddc5c0197d05ba784c8c755166f908d35cdc798d4096`.
+Its 301 regular files include ordinary Electron profile names such as
+`electron/sessionData/Local State` and `Code Cache`. The implemented path reader
+incorrectly excluded every ASCII space, although the contract below allows
+printable ASCII. The correction admits internal spaces literally and keeps
+component-edge whitespace, device aliases, traversal, controls and case-fold
+collisions rejected. Original ZIP/member bytes and the complete inventory stay
+unchanged. The owning strict check and 46 focused transport/ZIP checks passed.
+The corrected reader then extracted that original ZIP and independently
+matched all 301 names, modes, sizes and SHA256 values: 755,861,722 expanded
+bytes, including 70 paths with internal spaces. This is an actual transport
+check, without semantic replay. This correction is outside the frozen
+`42f5dcdc` census and needs its own integrated qualification; the old successful
+M3 alone cannot qualify it.
+
+A read-only registry check on 2026-12-11 at 18:20 UTC downloaded all seven
+source-version archives and verified their SHA512 values against live npm
+metadata. Every source version was already `latest`; Core 0.8.0 was exactly
+52,202 bytes with the selected M3 SHA256
+`39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419`.
+This observation does not execute publisher, consumer or promotion jobs and
+does not replace the final main-source transaction.
 
 After the reviewed merge, run CI and M3 on the actual `main` commit. Custody
 admission requires both the exact source and `head_branch: main`; neither this
@@ -220,9 +258,12 @@ IDs are lowercase 40-hex; SHA256 is lowercase 64-hex. SRI is canonical `sha512-`
 plus base64 of exactly 64 digest bytes, recomputed from package bytes.
 
 Ordered lists retain their declared order. Path sets are sorted by ASCII bytes
-and reject duplicates. Paths are printable ASCII POSIX-relative strings without
-empty/dot/dot-dot segments, backslashes, absolute forms, case-fold collisions or
-platform aliases. References never select an arbitrary executable/module/URL.
+and reject duplicates. Paths are printable ASCII POSIX-relative strings.
+Internal ASCII spaces are literal filename characters, including ordinary
+Electron profile names; they are never trimmed or renamed. Empty/dot/dot-dot
+segments, component-edge spaces, backslashes, absolute forms, case-fold
+collisions and platform aliases remain rejected. References never select an
+arbitrary executable/module/URL.
 The fixed recovery profile admits internal tool/store symlinks through ordinary
 tar link headers and rejects extended link metadata before extraction. This
 preserves the canonical npm/npx links without relying on a target spelling
@@ -520,7 +561,8 @@ full-system images or empty-host full-system recovery.
 
 The admitted closed dispatch modes are `ordinary` (existing default),
 `custody-rehearse` and `custody-publish`. Rehearsal requires M3 run ID/attempt.
-Custody publication requires full attestation SHA256 and the derived evidence
+Custody publication requires full attestation SHA256 and the 64-hex
+`evidence_key` without the `gm-custody-` prefix; the owner derives the evidence
 tag. Unsupported or mixed inputs reject. The private runner, existing-workflow
 handoff and installed-consumer receipt integration are implemented. Their
 final-source hosted execution and final documentary retention remain pending.
@@ -550,6 +592,20 @@ Core0.8.0 already exists. The first custody transaction therefore reconciles
 the original registry bytes; it does not create a version or republish the
 coordinate. Automatic ordinary already-latest no-op remains correct. Manual
 reconciliation exercises the actual receipt/consumer route.
+
+A failed retention-only rerun consumes the original successful preparation
+job's `candidate_artifact` output. GitHub preserves outputs of jobs excluded
+from a partial rerun [S18]; deriving the candidate name from the new retention
+attempt would instead request an artifact that preparation never uploaded.
+The producer output and actual upload name are checked together, and the
+retention download uses that output. Reuse keeps the frozen key, attestation
+and candidate bytes unchanged. Record the preparation attempt and the actual
+retention attempt separately; this does not admit mixed M3 case attempts.
+Before effects, existing verification still checks current main, the exact
+candidate and every existing Release asset. A missing original candidate or
+changed source requires fresh complete qualification; do not recreate bytes
+under an old identity. This configuration and focused contract do not replace
+an observed hosted recovery result.
 
 Stale main before an effect stops that attempt. Unknown upload results use the
 shared publisher's intent/read-only reconciliation. If final Git receipt
@@ -613,24 +669,24 @@ or as code still to write. The 2026-12-11 implementation inventory includes
 the seven private release helpers, four dedicated qualification helpers and
 their focused tests, plus the bounded edits to existing release/M3 owners.
 The physical LOC census below is a **frozen snapshot of committed
-`23628788c7ed5d4c69880fea0afba8760b549610`**, compared with base main
+`42f5dcdc50b5d1aa2fac0982a05916ccae63204e`**, compared with base main
 `9ead0ae89e8907486f75cf55c8da532fbb235db3`. It counts physical Git-blob lines,
 including comments and blank lines, and excludes generated outputs, archived
 contents and dependencies. Later source corrections and this documentation
 update are outside that snapshot. It is not the eventual final-source census,
 a new production denominator or proof of completion. [S17]
 
-| Frozen `23628788` implementation bucket | Physical LOC accounting |
+| Frozen `42f5dcdc` implementation bucket | Physical LOC accounting |
 | --- | --- |
-| Private release integration | 1,563 lines in the seven new helpers plus 133 net lines in the existing npm release owner and 3 net lines in the existing release-candidate owner: 1,699 net P lines. |
+| Private release integration | 1,563 lines in the seven new helpers plus 168 net lines in the existing npm release and release-candidate owners: 1,731 net P lines. |
 | Dedicated qualification helpers | 900 lines in the four new `m3-custody-*` helpers plus 44 net lines in existing qualification owners: 944 net lines. These remain qualification code. |
-| Focused tests | 2,219 lines in ten new suites plus 198 net lines in existing regressions and fixtures: 2,417 net lines. Combined with qualification helpers and owners, this increment adds 3,361 net T lines. |
+| Focused tests | 2,231 lines in ten new suites plus 200 net lines in existing regressions and fixtures: 2,431 net lines. Combined with qualification helpers and owners, this increment adds 3,375 net T lines. |
 | Runtime/public API | 0 new lines for this private F increment. |
 
-The frozen snapshot adds 5,060 net code lines across 38 changed code paths;
+The frozen snapshot adds 5,106 net code lines across 38 changed code paths;
 workflows, configuration, documentation and retained text data add another
-840 net lines. One zero-net checker remains in the configuration category.
-The complete 55-path diff is +6,199/-299 text lines, or 5,900 net lines, plus
+925 net lines. One zero-net checker remains in the configuration category.
+The complete 55-path diff is +6,330/-299 text lines, or 6,031 net lines, plus
 one 1,049,839-byte budget archive. The seven public package source/test
 inventories and manifest versions are unchanged from `b93003a7`. Subsequent
 integration corrections require their own final-source recount.
@@ -656,17 +712,17 @@ The historical `f56f396c` census is P=1,210/T=13,312; the unchanged 23-productio
 **11.007 times**. Qualification exceeds ADR0008's twice-production review
 trigger. ADR0046 admits the bounded additional F work with this disclosed
 excess; it does not invent a numeric PASS, lower a threshold or grant a waiver
-for every later increment. At frozen `23628788`, the same 23/52-path scope is
+for every later increment. At frozen `42f5dcdc`, the same 23/52-path scope is
 **P=1,210/T=13,361**, approximately **11.042 times**: +42 qualification lines
 relative to `7491b994`, with the same P/T totals as the `a0e80141` recount.
-Four new F helpers and ten new focused suites add **3,119 lines outside that historical
-scope**; another +2 retained M1 helper and +198 existing regression/fixture
+Four new F helpers and ten new focused suites add **3,131 lines outside that historical
+scope**; another +2 retained M1 helper and +200 existing regression/fixture
 lines are also separate. Keep these scopes separate in the final source
 recount. [S1, S14–S17]
 
 | Budget | What the retained observations establish | What stays open |
 | --- | --- | --- |
-| Qualification size | Historical scope and frozen `23628788` recount above; the same 23/52 paths and new F files are disclosed separately. ADR0046 records the bounded continuation. | Recount later integration corrections; no silent threshold or denominator change. |
+| Qualification size | Historical scope and frozen `42f5dcdc` recount above; the same 23/52 paths and new F files are disclosed separately. ADR0046 records the bounded continuation. | Recount later integration corrections; no silent threshold or denominator change. |
 | Archive growth | The carrier-aligned direct/generated pair is 51,869 / 52,202 bytes: +333 bytes, +0.642%, inside the unchanged 10 KiB allowance. The fresh current-source generated archive matches those 52,202 bytes. | This size result is not complete M3 or a runtime-performance result. |
 | Runtime overhead | The canonical 51,869/52,202-byte campaign completed all 400 processes and 50/50 fixed workloads: 1,600 measured batches and 41,920 correct measured outputs. Wall estimate +1.198%, descriptive 95% interval -8.990% to +12.526%; CPU +1.170%, interval -9.003% to +12.479%. Earlier 43/50 results and SIGKILL remain separate history. | The 5% bound remains explicitly inconclusive despite complete execution. No workload replay, discarded samples or new campaign is implied by retaining the records. |
 | Daily and promotion cost | No comparable complete executable direct-gate denominator has been established. | The 2x and 3x limits remain unmeasured, not passed or disproved. |
@@ -735,4 +791,5 @@ never substitute the presence of source code or local fixtures for execution.
 - **S14:** [Qualification governance](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/governance.mjs), [profile checker](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/architecture/checks/feature-module-standard-profile.mjs), [Phase5/8 roadmap](https://github.com/agent-teams-ai/get-modular/blob/f56f396cf66950b184ac776e2fcbb45fb63f0da8/docs/architecture/mvp-implementation-roadmap.md).
 - **S15:** [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md); current source owners are named in sections 2, 5 and 10. Their final hosted results must bind the integrated commit rather than the historical S1–S14 source.
 - **S16:** [Completed historical budget campaign](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559), [retained subset and explicit omissions](../../research/releases/custody-policy/budget-records.json).
-- **S17:** Physical-line census from [frozen source `23628788`](https://github.com/agent-teams-ai/get-modular/tree/23628788c7ed5d4c69880fea0afba8760b549610) against [base `9ead0ae89`](https://github.com/agent-teams-ai/get-modular/tree/9ead0ae89e8907486f75cf55c8da532fbb235db3), using Git blobs only and the unchanged 23-production/52-qualification-path ADR0008 scope. Later source and documentation changes are excluded.
+- **S17:** Physical-line census from [frozen source `42f5dcdc`](https://github.com/agent-teams-ai/get-modular/tree/42f5dcdc50b5d1aa2fac0982a05916ccae63204e) against [base `9ead0ae89`](https://github.com/agent-teams-ai/get-modular/tree/9ead0ae89e8907486f75cf55c8da532fbb235db3), using Git blobs only and the unchanged 23-production/52-qualification-path ADR0008 scope. Later source and documentation changes are excluded.
+- **S18:** [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), read 2026-12-11: jobs outside a partial rerun retain their original outputs for dependent jobs; reruns retain the original event source and ref.
