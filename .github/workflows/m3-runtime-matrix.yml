@@ -21,8 +21,6 @@ jobs:
     # network/read-only control still has to pass; no host restriction is changed.
     runs-on: ubuntu-22.04
     timeout-minutes: 45
-    env:
-      PNPM_CONFIG_STORE_DIR: ${{ runner.temp }}/m3-pnpm-store
     outputs:
       artifact-id: ${{ steps.archive.outputs.artifact-id }}
       sha256: ${{ steps.pack.outputs.sha256 }}
@@ -49,8 +47,12 @@ jobs:
           bun-version-file: .bun-version
       - run: node tests/qualification/m3-runtime-matrix.mjs init
       - run: node architecture/tooling/runtime/dev.ts install-node-qualification
+        env:
+          PNPM_CONFIG_STORE_DIR: ${{ runner.temp }}/m3-pnpm-store
       - id: pack
         run: node tests/qualification/m3-runtime-matrix.mjs pack
+        env:
+          PNPM_CONFIG_STORE_DIR: ${{ runner.temp }}/m3-pnpm-store
       - id: archive
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

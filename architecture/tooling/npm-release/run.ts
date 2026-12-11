@@ -18,10 +18,11 @@ import { readM3PackageCatalog } from "../../../tests/qualification/support/m3-pu
 import { fileRef, ref, writeJson, type Ref } from "./custody-transport.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-export function run(command: string, args: string[], cwd = root, extraEnv: NodeJS.ProcessEnv = {}, timeout = 600000): string {
+export function run(command: string, args: string[], cwd = root, extraEnv: NodeJS.ProcessEnv = {}, timeout = 600000,
+  inheritEnvironment = true): string {
   assert.ok(Number.isSafeInteger(timeout) && timeout > 0 && timeout <= 1_800_000, "release.command-timeout");
   return execFileSync(command, args, { cwd, encoding: "utf8", timeout,
-    maxBuffer: 20 * 1024 * 1024, env: { ...process.env, NODE_OPTIONS: "", ...extraEnv } });
+    maxBuffer: 20 * 1024 * 1024, env: inheritEnvironment ? { ...process.env, NODE_OPTIONS: "", ...extraEnv } : { ...extraEnv } });
 }
 interface CompletedCommand {
   readonly id: string; readonly status: number | null; readonly signal: string | null; readonly error: string | null; readonly log: Ref;
@@ -30,11 +31,12 @@ const commandRecords: { readonly directory: string; readonly command: CompletedC
 let commandSequence = 0;
 /** The existing bounded process owner, with captured stdout and explicit failure-only stderr availability. */
 export async function releaseCommand(name: string, executable: string, args: string[], cwd: string,
-  env: Record<string, string>, timeout: number, logDirectory = process.env.RELEASE_COMMAND_LOG_DIR): Promise<string> {
+  env: Record<string, string>, timeout: number, logDirectory = process.env.RELEASE_COMMAND_LOG_DIR,
+  inheritEnvironment = true): Promise<string> {
   assert.match(name, /^[a-z0-9][a-z0-9-]{0,127}$/u, "release.command-name");
   const startedAt = new Date().toISOString(); let stdout = "", stderr: string | null = null;
   let status: number | null = 0, signal: string | null = null, failure: unknown;
-  try { stdout = run(executable, args, cwd, env, timeout); }
+  try { stdout = run(executable, args, cwd, env, timeout, inheritEnvironment); }
   catch (error) {
     failure = error; const observed = record(error);
     status = typeof observed["status"] === "number" ? observed["status"] : null;
@@ -48,13 +50,18 @@ export async function releaseCommand(name: string, executable: string, args: str
     await mkdir(logDirectory, { recursive: true, mode: 0o700 }); assert.equal(await realpath(logDirectory), logDirectory);
     assert.ok(++commandSequence <= 10_000, "release.command-count-bound");
     const log = await writeJson(logDirectory, `${String(commandSequence).padStart(4, "0")}-${name}.json`, {
-      id: name, executable, args, cwd, timeout, startedAt, finishedAt: new Date().toISOString(),
+      id: name, executable, args, cwd, timeout, inheritEnvironment, startedAt, finishedAt: new Date().toISOString(),
       status, signal, error, stdout, stderr, stderrCapture: "failure-only",
     });
     commandRecords.push({ directory: logDirectory, command: { id: name, status, signal, error, log } });
   }
   if (failure !== undefined) throw failure;
   return stdout;
+}
+/** ZIP transport uses the adapter's exact environment through the same bounded process owner. */
+export function releaseZipCommand(name: string, executable: string, args: string[], cwd: string,
+  env: Record<string, string>, timeout: number, logDirectory = process.env.RELEASE_COMMAND_LOG_DIR): Promise<string> {
+  return releaseCommand(name, executable, args, cwd, env, timeout, logDirectory, false);
 }
 /** Ordinary invocation cannot silently ignore custody inputs; custody owners validate their finite fields separately. */
 export function releaseMode(env: NodeJS.ProcessEnv): "ordinary" | "custody-rehearse" | "custody-publish" {
@@ -328,10 +335,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   else if (command === "custody" && first && !second && !third) {
     assert.notEqual(releaseMode(process.env), "ordinary");
     const { runCustody } = await import("./custody-run.ts");
-    await runCustody(resolve(first), { command: releaseCommand, prepare, selectQualifiedCi });
+    await runCustody(resolve(first), { command: releaseCommand, zipCommand: releaseZipCommand, prepare, selectQualifiedCi });
   } else if (command === "custody-retain" && first && second && !third) {
     assert.equal(releaseMode(process.env), "custody-rehearse");
     const { retainCustody } = await import("./custody-run.ts");
-    await retainCustody(resolve(first), resolve(second), { command: releaseCommand, selectQualifiedCi });
+    await retainCustody(resolve(first), resolve(second), { command: releaseCommand, zipCommand: releaseZipCommand, selectQualifiedCi });
   } else throw new Error("Usage: node architecture/tooling/npm-release/run.ts prepare OUTPUT | verify ORIGINAL REGISTRY [EVIDENCE] | custody OUTPUT | custody-retain ASSETS READBACK");
 }

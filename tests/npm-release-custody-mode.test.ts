@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { parse } from "yaml";
-import { installedConsumerReceipt, releaseCommand, releaseMode } from "../architecture/tooling/npm-release/run.ts";
+import { installedConsumerReceipt, releaseCommand, releaseMode, releaseZipCommand } from "../architecture/tooling/npm-release/run.ts";
 import { custodyInputs, readRetainedAttempt } from "../architecture/tooling/npm-release/custody-run.ts";
 import { encode, fileRef, type Ref } from "../architecture/tooling/npm-release/custody-transport.ts";
 import { archiveHashes, expectedCiJobNames, list, packageIds, record, repository, type ReleaseManifest } from "../architecture/tooling/npm-release/policy.ts";
@@ -71,6 +71,37 @@ test("existing process owner captures actual command outcomes without logging en
     assert.equal(rows[1]?.stdout, "partial"); assert.equal(rows[1]?.stderr, "expected failure");
     assert.equal(typeof rows[1]?.error, "string");
     await assert.rejects(releaseCommand("../unsafe", process.execPath, [], directory, {}, 10_000, directory), /command-name/u);
+  });
+});
+
+test("ZIP command children receive only the fixed environment while ordinary commands retain inheritance",
+  { skip: process.platform !== "linux" && "custody ZIP transport is Linux-only" }, async () => {
+  await temporary(async directory => {
+    const ambient = { UNZIP: "ambient-unzip-canary", ZIPINFO: "ambient-zipinfo-canary", GH_TOKEN: "ambient-token-canary",
+      NODE_OPTIONS: "--conditions=ambient-node-canary", LANG: "ambient-language-canary", LC_ALL: "ambient-locale-canary", TZ: "Etc/GMT+8" };
+    const previous = new Map(Object.keys(ambient).map(name => [name, process.env[name]]));
+    const exact = { PATH: "/usr/bin:/bin", LANG: "C", LC_ALL: "C", TZ: "UTC" };
+    try {
+      Object.assign(process.env, ambient);
+      const stdout = await releaseZipCommand("zip-environment-observation", process.execPath,
+        ["-e", "process.stdout.write(JSON.stringify(process.env))"], directory, exact, 10_000, directory);
+      assert.deepEqual(JSON.parse(stdout), exact, "the actual child has no ambient ZIP flags, credential or Node options");
+      const ordinary = await releaseCommand("ordinary-environment-observation", process.execPath,
+        ["-e", "process.stdout.write(String(Boolean(process.env.GH_TOKEN && process.env.UNZIP && process.env.ZIPINFO) && process.env.NODE_OPTIONS === ''))"],
+        directory, {}, 10_000, directory);
+      assert.equal(ordinary, "true", "existing ordinary credential inheritance and Node option clearing remain intact");
+      const observations = await Promise.all((await readdir(directory)).sort().map(async name => {
+        const bytes = await readFile(join(directory, name), "utf8");
+        for (const value of Object.values(ambient)) assert.ok(!bytes.includes(value), "ambient values are not logged");
+        return record(JSON.parse(bytes));
+      }));
+      assert.deepEqual(observations.map(row => row.inheritEnvironment), [false, true]);
+      assert.deepEqual(observations.map(row => row.status), [0, 0]);
+    } finally {
+      for (const [name, value] of previous) {
+        if (value === undefined) delete process.env[name]; else process.env[name] = value;
+      }
+    }
   });
 });
 

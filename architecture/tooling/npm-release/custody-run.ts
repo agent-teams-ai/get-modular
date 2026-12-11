@@ -21,10 +21,11 @@ import type { prepare, RetainedPreparation, selectQualifiedCi } from "./run.ts";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 export interface ReleaseOperations {
   readonly command: RecoveryRun;
+  readonly zipCommand: RecoveryRun;
   readonly prepare: typeof prepare;
   readonly selectQualifiedCi: typeof selectQualifiedCi;
 }
-type ReadOperations = Pick<ReleaseOperations, "command" | "selectQualifiedCi">;
+type ReadOperations = Pick<ReleaseOperations, "command" | "zipCommand" | "selectQualifiedCi">;
 type CustodyInputs = { readonly mode: "custody-rehearse"; readonly runId: string; readonly attempt: number }
   | { readonly mode: "custody-publish"; readonly evidenceKey: string; readonly attestationSha256: string };
 function environment(name: string): string {
@@ -155,11 +156,12 @@ function innerMembers(members: readonly Member[], name: string): Member[] {
   return members.filter(row => row.path.startsWith(prefix)).map(row => ({ ...row, path: row.path.slice(prefix.length) }));
 }
 /** Complete independent read-back barrier; no package build/pack or network is performed here. */
-export async function verifyCustody(directory: string, sourceCommit: string, command: RecoveryRun, releaseDestination?: string): Promise<void> {
+export async function verifyCustody(directory: string, sourceCommit: string, operations: Pick<ReleaseOperations, "command" | "zipCommand">,
+  releaseDestination?: string): Promise<void> {
   assert.deepEqual((await readdir(directory)).sort(), evidenceAssetNames);
   const statementBytes = await readRef(directory, await fileRef(directory, "attestation.json"), limits.attestation);
   const qualified = await verifyAssets(directory, statementBytes); assert.equal(qualified.source.commit, sourceCommit);
-  const tree = (await command("custody-source-tree", "git", ["rev-parse", `${sourceCommit}^{tree}`], root, {}, 60_000)).trim();
+  const tree = (await operations.command("custody-source-tree", "git", ["rev-parse", `${sourceCommit}^{tree}`], root, {}, 60_000)).trim();
   assert.equal(qualified.source.tree, tree, "custody.exact-source-tree");
   const statement = attestation(statementBytes), index = capsule(await readRef(directory, statement.capsule, limits.index));
   const originalQualification = await readRef(directory, statement.qualification);
@@ -171,7 +173,7 @@ export async function verifyCustody(directory: string, sourceCommit: string, com
     const m3 = await readRetainedAttempt(join(workspace, "evidence/api/m3"), qualified.runs.m3);
     const replayed = join(workspace, "replayed");
     const directories = await replayM3({ attempt: m3, archiveDirectory: join(workspace, "evidence/m3/zips"), outputDirectory: replayed,
-      extract: (archive, destination) => extractActionsZip(archive, destination, command) });
+      extract: (archive, destination) => extractActionsZip(archive, destination, operations.zipCommand) });
     const replayedInventory = await packContainer(replayed, [...m3ArtifactNames], join(workspace, "replayed.tar.gz"));
     const originalInventory = innerMembers(innerMembers(index.members, "evidence.tar.gz"), "m3/expanded");
     assert.deepEqual(replayedInventory, originalInventory, "custody.original-zip-expanded-evidence");
@@ -233,7 +235,7 @@ export async function runCustody(destination: string, operations: ReleaseOperati
     if (inputs.mode === "custody-publish") {
       const downloaded = await downloadEvidence({ evidenceKey: inputs.evidenceKey, sourceCommit: source,
         attestationSha256: inputs.attestationSha256, outputDirectory: join(workspace, "download") });
-      await verifyCustody(downloaded.directory, source, operations.command, destination);
+      await verifyCustody(downloaded.directory, source, operations, destination);
       await currentSource(operations.command); await currentCi(source, operations);
       const retainedReadback = `${destination}-custody-readback`;
       await mkdir(retainedReadback, { recursive: false, mode: 0o700 });
@@ -255,7 +257,7 @@ export async function runCustody(destination: string, operations: ReleaseOperati
     const m3 = await fetchAttempt({ kind: "m3", sourceCommit: source, runId: inputs.runId, attempt: inputs.attempt,
       outputDirectory: join(workspace, "evidence/api/m3") });
     const artifacts = await downloadM3({ attempt: m3, outputDirectory: join(workspace, "evidence/m3"),
-      extract: (archive, output) => extractActionsZip(archive, output, operations.command) });
+      extract: (archive, output) => extractActionsZip(archive, output, operations.zipCommand) });
     const selectedCore = await verifyMatrix(artifacts.directories, m3);
     const prepared = await operations.prepare(join(workspace, "release"), selectedCore);
     assert.ok(prepared, "custody.release-preparation-required"); assert.equal(prepared.source, source);
@@ -283,9 +285,9 @@ export async function retainCustody(directory: string, readbackDirectory: string
   const source = await currentSource(operations.command); await currentCi(source, operations);
   const actual = await fileRef(directory, "attestation.json"); assert.equal(actual.sha256, expectedStatement, "custody.prepared-attestation");
   assert.equal(attestation(await readRef(directory, actual, limits.attestation)).evidenceKey, expectedKey);
-  await verifyCustody(directory, source, operations.command);
+  await verifyCustody(directory, source, operations);
   const result = await retainEvidence({ directory, sourceCommit: source, evidenceKey: expectedKey, readbackDirectory,
-    verifyReadback: bytes => verifyCustody(bytes, source, operations.command) });
+    verifyReadback: bytes => verifyCustody(bytes, source, operations) });
   await output("evidence_url", result.url); await output("evidence_key", expectedKey);
   await output("attestation_sha256", expectedStatement); await output("retention_receipt_sha256", result.receipt.sha256);
 }

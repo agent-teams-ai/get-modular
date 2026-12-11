@@ -206,6 +206,11 @@
       "id": "ADR-0045",
       "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md",
       "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"
+    },
+    {
+      "id": "ADR-0046",
+      "path": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md",
+      "immutableDigest": "sha256:728dfe36f2da95828503afff36eca90f90d63ac310f60b0bd7e0fba3065171bb"
     }
   ]
 }

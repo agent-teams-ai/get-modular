@@ -115,6 +115,7 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0043", "path": "docs/decisions/0043-plan-optional-native-effect-composition.md", "immutableDigest": "sha256:765fae287d9e893618fb5a4b1259810281323c76a6f6aad1a1c5a93af4daa716"},
     {"id": "ADR-0044", "path": "docs/decisions/0044-admit-checked-public-release-automation-and-effect.md", "immutableDigest": "sha256:b20b22948285a90f914cd0e20d3ccda30e9bafa00db13787767726fd37e9e565"},
     {"id": "ADR-0045", "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md", "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"},
+    {"id": "ADR-0046", "path": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md", "immutableDigest": "sha256:728dfe36f2da95828503afff36eca90f90d63ac310f60b0bd7e0fba3065171bb"},
   ]);
   const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", checkpoint.evidence.base,
     "docs/decisions"], { encoding: "utf8" }).trim().split("\n");

@@ -234,9 +234,11 @@ test("bootstrap pnpm uses the real provisioned JS entry without executing shell 
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "bootstrap-TEST", private: true,
       type: "module", packageManager: "bun@1.4.3" }));
     await writeFile(join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nsettings:\n  autoInstallPeers: true\n  excludeLinksFromLockfile: false\nimporters:\n  .: {}\n");
-    const invoke = (args: string[]) => run(root, process.execPath, ["--input-type=module", "--eval",
+    // This fixture has no installed pnpm. Ignore ambient NODE_PATH/global
+    // packages so the actual provisioned package owns bootstrap resolution.
+    const invoke = (args: string[]) => run(root, process.execPath, ["--no-global-search-paths", "--input-type=module", "--eval",
       `import {pnpm} from ${JSON.stringify(pathToFileURL(join(root, "architecture/tooling/runtime/command.ts")).href)}; process.exitCode=pnpm(${JSON.stringify(args)});`], bootstrapEnvironment);
-    // The fixture copy has no installed pnpm, so this exercises initial provisioning.
+    // Exercise initial provisioning with the real selected package and poison shim.
     const passed = invoke(["--pm-on-fail=ignore", "peers", "check", "--lockfile-only"]);
     assert.equal(passed.status, 0, passed.stdout + passed.stderr);
     assert.doesNotMatch(passed.stdout + passed.stderr, /SHELL_WRAPPER_EXECUTED/u);
