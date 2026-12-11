@@ -48,11 +48,13 @@ jobs:
       - run: node tests/qualification/m3-runtime-matrix.mjs init
       - run: node architecture/tooling/runtime/dev.ts install-node-qualification
         env:
-          PNPM_CONFIG_STORE_DIR: ${{ runner.temp }}/m3-pnpm-store
+          # pnpm 11.20 does not register a project link for its own nested store.
+          # The complete actual store is captured unchanged for recovery.
+          PNPM_CONFIG_STORE_DIR: ${{ github.workspace }}/.agent-teams-local/m3-pnpm-store
       - id: pack
         run: node tests/qualification/m3-runtime-matrix.mjs pack
         env:
-          PNPM_CONFIG_STORE_DIR: ${{ runner.temp }}/m3-pnpm-store
+          PNPM_CONFIG_STORE_DIR: ${{ github.workspace }}/.agent-teams-local/m3-pnpm-store
       - id: archive
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

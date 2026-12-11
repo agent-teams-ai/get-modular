@@ -522,21 +522,25 @@ carrier/handoff sketch. Neither old range may be presented as today's total
 or as code still to write. The 2026-12-11 implementation inventory includes
 the seven private release helpers, four dedicated qualification helpers and
 their focused tests, plus the bounded edits to existing release/M3 owners.
-The physical LOC census below is a working-tree observation against main
-`9ead0ae8`, not a new production denominator or proof of completion:
+The physical LOC census below compares committed `a0e80141` with main
+`9ead0ae89`. It counts physical Git-blob lines, including comments and blank
+lines, and excludes generated outputs, archived contents and dependencies. It
+is not a new production denominator or proof of completion:
 
 | Current implementation bucket | Physical LOC accounting |
 | --- | --- |
-| Private release integration | Inspection snapshot: 1,543 lines in the seven new helpers plus 37 net lines in the existing release owner, 1,580 total. Final workflow/receipt integration is still being reconciled. |
-| Dedicated qualification helpers | Inspection snapshot: 900 lines in the four `m3-custody-*` helpers plus 42 net lines in the existing collector/retained verifiers, 942 total. These remain qualification code. |
-| Focused tests | Inspection snapshot: 1,948 lines across transport, source/run identity, semantic, recovery, GitHub, ZIP, report, retained-Core and closed-record tests; final mode/receipt tests are additional. Together with qualification helpers, already inspected T is 2,890. |
+| Private release integration | 1,548 lines in the seven new helpers plus 133 net lines in the existing release owner: 1,681 net lines. |
+| Dedicated qualification helpers | 900 lines in the four new `m3-custody-*` helpers plus 44 net lines in existing qualification owners: 944 net lines. These remain qualification code. |
+| Focused tests | 2,168 lines in ten new suites plus 3 net lines in existing regressions: 2,171 net lines. Combined with qualification helpers and owners, this increment adds 3,115 net T lines. |
 | Runtime/public API | 0 new lines for this private F increment. |
 
-These lower bounds are intentionally not a final-source census. Recount the
-named files at the integrated commit and disclose them alongside the unchanged
-ADR0008 scope. Remaining known implementation work is workflow/receipt
-integration and review corrections: allow **0–200 private integration LOC and
-0–300 focused test LOC** as a planning buffer, not a mandatory new layer.
+This commit adds 4,796 net code lines across 32 changed code paths; workflows,
+configuration, documentation and retained text data add another 765 net lines.
+The complete 48-path diff is +5,841/-280 text lines, plus one 1,049,839-byte
+budget archive. Subsequent integration corrections require their own final
+source recount. Remaining implementation work is driven by observed hosted
+failures and review: allow **0–200 private integration LOC and 0–300 focused
+test LOC** as a planning buffer, not a mandatory new layer or a guarantee.
 Actual hosted M3, restored-source execution, durable Release read-back,
 registry/installed-consumer/promotion and final receipt retention are execution
 gates, not estimated source lines. A newly observed failure requires its own
@@ -555,12 +559,16 @@ The historical `f56f396c` census is P=1,210/T=13,312; the unchanged 23-productio
 **11.007 times**. Qualification exceeds ADR0008's twice-production review
 trigger. ADR0046 admits the bounded additional F work with this disclosed
 excess; it does not invent a numeric PASS, lower a threshold or grant a waiver
-for every later increment. Recount the same scope at the actual integrated
-source and disclose new F qualification files separately. [S1, S14–S16]
+for every later increment. At `a0e80141`, the same 23/52-path scope is
+**P=1,210/T=13,361**, approximately **11.042 times**: +42 qualification lines,
+with no production-denominator change. Four new F helpers and ten new focused
+suites add **3,068 lines outside that historical scope**; another +2 retained
+M1 helper and +3 existing regression lines are also separate. Keep these scopes
+separate in the final source recount. [S1, S14–S16]
 
 | Budget | What the retained observations establish | What stays open |
 | --- | --- | --- |
-| Qualification size | Historical scoped P/T above; intentional source copies counted once. ADR0046 records the bounded F continuation. | Final-source recount and explicit additional F qualification LOC; no silent threshold or denominator change. |
+| Qualification size | Historical scope and explicit `a0e80141` recount above; intentional source copies counted once and new F files disclosed separately. ADR0046 records the bounded continuation. | Recount later integration corrections; no silent threshold or denominator change. |
 | Archive growth | The carrier-aligned direct/generated pair is 51,869 / 52,202 bytes: +333 bytes, +0.642%, inside the unchanged 10 KiB allowance. The fresh current-source generated archive matches those 52,202 bytes. | This size result is not complete M3 or a runtime-performance result. |
 | Runtime overhead | The canonical 51,869/52,202-byte campaign completed all 400 processes and 50/50 fixed workloads: 1,600 measured batches and 41,920 correct measured outputs. Wall estimate +1.198%, descriptive 95% interval -8.990% to +12.526%; CPU +1.170%, interval -9.003% to +12.479%. Earlier 43/50 results and SIGKILL remain separate history. | The 5% bound remains explicitly inconclusive despite complete execution. No workload replay, discarded samples or new campaign is implied by retaining the records. |
 | Daily and promotion cost | No comparable complete executable direct-gate denominator has been established. | The 2x and 3x limits remain unmeasured, not passed or disproved. |

@@ -26,6 +26,36 @@
   ],
   "overrides": [
     {
+      "filename": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md",
+      "words": [
+        "Доделай",
+        "модули"
+      ]
+    },
+    {
+      "filename": "docs/plans/2026-12-10-release-custody-options.md",
+      "words": [
+        "EROFS",
+        "ENETUNREACH"
+      ]
+    },
+    {
+      "filename": "research/releases/custody-policy/{applicability-281,budget-comment-7590354559}.json",
+      "words": [
+        "prespecified"
+      ],
+      "ignoreRegExpList": [
+        "/\"(?:node_id|client_id)\"\\s*:\\s*\"[^\"]*\"/g"
+      ]
+    },
+    {
+      "filename": "research/releases/custody-policy/budget-records.json",
+      "words": [
+        "USTAR",
+        "SHASUMS"
+      ]
+    },
+    {
       "filename": "{docs/architecture/common-assembly.md,docs/decisions/0043-plan-optional-native-effect-composition.md}",
       "words": ["finalizers"]
     },
