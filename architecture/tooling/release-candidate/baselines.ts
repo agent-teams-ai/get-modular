@@ -276,5 +276,8 @@ export function produceBaselines(prepared: PreparedRelease, candidate: SourceTre
     // Re-observe every source and baseline preimage before the first caller write.
     for (const path of paths) {assert.deepEqual(candidate[path], prepared.before[path], "candidate.baseline-preimage-drift");}
     for (const path of paths) {writeFileSync(join(caller, path), promoted[path]!.contents);}
-  } finally { rmSync(temporary, { recursive: true, force: true }); }
+  } finally {
+    // Bound retries for transient Windows locks; persistent cleanup errors still fail.
+    rmSync(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  }
 }
