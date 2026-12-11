@@ -23,8 +23,8 @@ the accepted ADR or accept proposed ADR0011. The original review inspected
 [#282](https://github.com/agent-teams-ai/get-modular/pull/282); those historical
 observations remain identified below. The current implementation continues
 from main `9ead0ae8`, including retained-verifier commit `1d41039`.
-**Full hosted M3 with recovery and the release-custody transaction remain
-pending until their actual source-bound evidence is retained.** The
+**Hosted M3 with recovery passed on `93f86bf`; final-source qualification and
+the release-custody transaction remain pending.** The
 [completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
 separates source implementation from those execution results.
 
@@ -120,6 +120,31 @@ raw native JSON files exceed 100 MB. Putting them into the source tree would
 conflict with the verifier's 16 MiB single-source-file limit and pressure its
 128 MiB tracked-source budget. [S8–S10]
 
+### Executed integration checkpoint
+
+[M3 run 48817900603, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48817900603)
+completed successfully on exact source
+`93f86bfb68e4e708ee1757f1ae7fd094baec2d7b`: pack with actual source/tool/store
+restoration, three Node rows, native realms and collection all passed. Its
+[artifact inventory](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48817900603/artifacts?per_page=100)
+contains the required twelve artifacts. This is execution evidence for that
+feature-branch source; finite Actions retention is not the durable six-asset
+Release barrier.
+
+The separate [CI run 48817700682](https://github.com/agent-teams-ai/get-modular/actions/runs/48817700682)
+found portable tar-fixture/admission differences on macOS/Windows and a Windows
+workflow-test subprocess timeout. The timeout's original diagnostic records
+30,024.33 ms against 30,000 ms, no stdout/stderr and a timeout error; no causal link
+to the new custody source is established. Correct the demonstrated portability
+issues, then qualify the final source. Do not weaken a path check, increase a
+timeout without a cause or count this failed CI as passed.
+
+After the reviewed merge, run CI and M3 on the actual `main` commit. Custody
+admission requires both the exact source and `head_branch: main`; neither this
+feature-branch run nor an equal tree at another SHA substitutes. Complete the
+rehearsal, six-asset read-back, existing registry/consumer/promotion transaction
+and final receipt retention in sections 6–9 before closing Exit B.
+
 ## 3. Closed private record format
 
 Two semantic records are introduced: `qualification.json` and `attestation.json`.
@@ -144,6 +169,10 @@ Ordered lists retain their declared order. Path sets are sorted by ASCII bytes
 and reject duplicates. Paths are printable ASCII POSIX-relative strings without
 empty/dot/dot-dot segments, backslashes, absolute forms, case-fold collisions or
 platform aliases. References never select an arbitrary executable/module/URL.
+The fixed recovery profile admits internal tool/store symlinks through ordinary
+tar link headers and rejects extended link metadata before extraction. This
+preserves the canonical npm/npx links without relying on a target spelling
+already normalized by a platform. Extended member paths remain checked.
 
 All following objects are closed, with keys in the listed order:
 

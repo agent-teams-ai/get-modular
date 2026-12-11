@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { gzipSync } from "node:zlib";
-import { create, Header } from "tar";
+import { create, Header, Pax } from "tar";
 import {
   containerInventory, encode, fileRef, limits, object, orderedRefs, packContainer, parse,
   readRef, restoreContainer, safePath, writeJson, type Member,
@@ -23,15 +23,19 @@ async function temporary(t: TestContext): Promise<string> {
 type TarRow = {
   readonly path: string;
   readonly bytes?: Buffer;
-  readonly type?: "File" | "Directory" | "SymbolicLink" | "Link" | "FIFO";
+  readonly type?: "File" | "Directory" | "SymbolicLink" | "Link" | "FIFO" | "NextFileHasLongLinkpath";
   readonly mode?: number;
   readonly target?: string;
+  readonly extended?: { readonly path?: string; readonly linkpath?: string };
+  readonly globalExtended?: { readonly linkpath: string };
 };
 // The existing tar package writes the headers; malformed cases do not share the
 // transport's admission or inventory implementation as their oracle.
 function archive(rows: readonly TarRow[]): Buffer {
   const chunks: Buffer[] = [];
   for (const row of rows) {
+    if (row.extended) chunks.push(new Pax(row.extended).encode());
+    if (row.globalExtended) chunks.push(new Pax(row.globalExtended, true).encode());
     const bytes = row.bytes ?? Buffer.alloc(0), header = Buffer.alloc(512);
     new Header({ path: row.path, type: row.type ?? "File", mode: row.mode ?? 0o644,
       uid: 0, gid: 0, mtime: new Date(0), size: bytes.length,
@@ -82,7 +86,7 @@ test("custody references bind regular bytes and reject wrong identities and inco
   assert.notEqual(incomplete.sha256, expected.sha256);
 });
 
-test("standard tar and custody packing preserve original bytes, modes and an internal npm link", {
+test("standard tar and custody packing preserve original bytes, modes and internal npm and npx links", {
   skip: process.platform === "win32" ? "POSIX mode and symlink proof for the canonical Linux recovery profile" : false,
 }, async t => {
   const root = await temporary(t), source = join(root, "source");
@@ -99,30 +103,37 @@ test("standard tar and custody packing preserve original bytes, modes and an int
     ["payload/binary", contents, 0o660],
     ["tools/node/bin/node", executable, 0o755],
     ["tools/node/lib/node_modules/npm/bin/npm-cli.js", executable, 0o755],
+    ["tools/node/lib/node_modules/npm/bin/npx-cli.js", executable, 0o755],
   ] as const) {
     await writeFile(join(source, path), bytes);
     await chmod(join(source, path), mode);
   }
-  const target = "../lib/node_modules/npm/bin/npm-cli.js";
-  await symlink(target, join(source, "tools/node/bin/npm"));
   const expected: Member[] = [...directories, regular("payload/binary", contents, 0o660),
     regular("tools/node/bin/node", executable, 0o755),
     regular("tools/node/lib/node_modules/npm/bin/npm-cli.js", executable, 0o755),
-    { path: "tools/node/bin/npm", type: "symlink", mode: 0o777, bytes: 0, sha256: null, target }];
+    regular("tools/node/lib/node_modules/npm/bin/npx-cli.js", executable, 0o755)];
+  for (const name of ["npm", "npx"]) {
+    const path = `tools/node/bin/${name}`, target = `../lib/node_modules/npm/bin/${name}-cli.js`;
+    await symlink(target, join(source, path));
+    const mode = (await lstat(join(source, path))).mode & 0o777;
+    expected.push({ path, type: "symlink", mode, bytes: 0, sha256: null, target });
+  }
   expected.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   const standard = join(root, "standard.tgz");
   await create({ file: standard, cwd: source, gzip: true, noMtime: true, strict: true }, ["payload", "tools"]);
   assert.deepEqual(await containerInventory(standard, true), expected);
   await assert.rejects(containerInventory(standard), /custody.member-type/u);
-  await t.test("restore original modes and internal link", async () => {
+  await t.test("restore original modes and internal links", async () => {
     const restored = join(root, "restored");
     await restoreContainer(standard, restored, expected, true);
     for (const row of expected.filter(row => row.type !== "symlink")) {
       assert.equal((await lstat(join(restored, row.path))).mode & 0o777, row.mode, row.path);
     }
     assert.deepEqual(await readFile(join(restored, "payload/binary")), contents);
-    assert.deepEqual(await readFile(join(restored, "tools/node/bin/npm")), executable);
-    assert.equal(await readlink(join(restored, "tools/node/bin/npm")), target);
+    for (const row of expected.filter(row => row.type === "symlink")) {
+      assert.deepEqual(await readFile(join(restored, row.path)), executable);
+      assert.equal(await readlink(join(restored, row.path)), row.target);
+    }
   });
   await t.test("pack original modes and use only fixed unique inputs", async () => {
     const retained = join(root, "retained.tgz");
@@ -131,6 +142,44 @@ test("standard tar and custody packing preserve original bytes, modes and an int
     await assert.rejects(packContainer(source, ["tools", "payload"], join(root, "unsorted.tgz"), true), /custody.fixed-container-inputs/u);
     await assert.rejects(lstat(join(root, "unsorted.tgz")), { code: "ENOENT" });
   });
+});
+
+test("extended tar member paths preserve admitted names and original bytes", async t => {
+  const root = await temporary(t), bytes = Buffer.from("retained\n"), path = join(root, "extended.tgz");
+  await writeFile(path, archive([
+    { path: "payload", type: "Directory", mode: 0o755 },
+    { path: "placeholder", bytes, extended: { path: "payload/value" } },
+  ]));
+  assert.deepEqual(await containerInventory(path), [directory("payload"), regular("payload/value", bytes)]);
+});
+
+test("ordinary link headers are admitted while extended link metadata refuses extraction", async t => {
+  const root = await temporary(t), bytes = Buffer.from("retained\n");
+  const base: TarRow[] = [{ path: "tools", type: "Directory", mode: 0o755 },
+    { path: "tools/node", type: "Directory", mode: 0o755 }, { path: "tools/node/value", bytes }];
+  const link: TarRow = { path: "tools/node/link", type: "SymbolicLink", mode: 0o777, target: "value" };
+  const expected: Member[] = [directory("tools"), directory("tools/node"),
+    { path: link.path, type: "symlink", mode: 0o777, bytes: 0, sha256: null, target: "value" },
+    regular("tools/node/value", bytes)];
+  const ordinary = join(root, "ordinary.tgz");
+  await writeFile(ordinary, archive([...base, link]));
+  assert.deepEqual(await containerInventory(ordinary, true), expected);
+  // Even matching metadata is outside the finite recovery profile. A Windows
+  // ReadEntry could normalize a different raw spelling to the same link target.
+  for (const target of ["value", ".\\value"]) {
+    const variants: readonly (readonly [string, readonly TarRow[]])[] = [
+      ["pax", [{ ...link, extended: { linkpath: target } }]],
+      ["global-pax", [{ ...link, globalExtended: { linkpath: target } }]],
+      ["gnu", [{ path: "././@LongLink", type: "NextFileHasLongLinkpath", bytes: Buffer.from(target + "\0") }, link]],
+    ];
+    for (const [format, rows] of variants) await t.test(`${format} ${target === "value" ? "matching" : "backslash"}`, async () => {
+      const path = join(root, `${format}-${target === "value" ? "matching" : "backslash"}.tgz`), destination = path + "-output";
+      await writeFile(path, archive([...base, ...rows]));
+      await assert.rejects(containerInventory(path, true), /custody.extended-link-metadata/u);
+      await assert.rejects(restoreContainer(path, destination, expected, true), /custody.extended-link-metadata/u);
+      await assert.rejects(lstat(destination), { code: "ENOENT" });
+    });
+  }
 });
 
 test("invalid container inventories refuse extraction before creating a destination", async t => {
@@ -145,6 +194,7 @@ test("invalid container inventories refuse extraction before creating a destinat
     ["parent alias", [...base, { path: "payload/../alias", bytes }]],
     ["absolute path", [...base, { path: "/absolute", bytes }]],
     ["backslash alias", [...base, { path: "payload\\alias", bytes }]],
+    ["extended backslash alias", [...base, { path: "payload/alias", bytes, extended: { path: "payload\\alias" } }]],
     ["duplicate", [...base, file]],
     ["case alias", [...base, { path: "payload/VALUE", bytes }]],
     ["hard link", [...base, { path: "payload/hard", type: "Link", target: "payload/value" }]],
@@ -154,6 +204,7 @@ test("invalid container inventories refuse extraction before creating a destinat
     ["special mode", [{ path: "payload", type: "Directory" }, { ...file, mode: 0o4755 }]],
     ["unowned link", [...base, { path: "payload/link", type: "SymbolicLink", target: "value" }]],
     ["escaping tool link", [...tools, { path: "tools/node/link", type: "SymbolicLink", target: "../../outside" }]],
+    ["backslash tool link", [...tools, { path: "tools/node/link", type: "SymbolicLink", target: ".\\value" }]],
     ["missing tool target", [...tools, { path: "tools/node/link", type: "SymbolicLink", target: "absent" }]],
     ["cyclic tool links", [...tools, { path: "tools/node/a", type: "SymbolicLink", target: "b" },
       { path: "tools/node/b", type: "SymbolicLink", target: "a" }]],

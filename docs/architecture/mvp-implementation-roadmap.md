@@ -520,12 +520,18 @@ maps the separately retained archive into a disposable verification workspace
 and re-runs the finite existing owners; a repaired hash or passing summary
 cannot replace actual source/tool closure and semantic outcomes.
 
-**Full hosted M3 with this recovery contract, no-credential custody rehearsal,
-durable six-asset read-back and actual registry/installed-consumer/promotion/
-final-receipt closeout remain pending.** Focused tests and the presence of code
-are not those execution results. New CI/M3 and release receipts must name the
-actual integrated source/run/attempt; the historical successful runs above
-cannot qualify changed inputs. Private integration and qualification LOC are
+Hosted [M3 run 48817900603, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48817900603)
+passed all six jobs and retained all twelve artifacts on exact feature-branch
+source `93f86bfb68e4e708ee1757f1ae7fd094baec2d7b`, including actual source/tool/store
+restoration. The plan records the independent CI portability failures and
+Windows timeout without claiming their resolution from this M3 result.
+
+**Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
+six-asset read-back and actual registry/installed-consumer/promotion/
+final-receipt closeout remain pending.** New CI/M3 and release receipts must
+name the actual integrated source/run/attempt and required branch; a passing
+feature-branch run or equal tree at another SHA cannot qualify that main
+transaction. Private integration and qualification LOC are
 disclosed separately in the plan's current census and must be recounted at
 that final source. Plugins, LMU, Runtime and other product owners remain outside
 this increment.

@@ -125,6 +125,18 @@ export async function containerInventory(path: string, allowToolLinks = false): 
   const parser = new Parser({ strict: true, onReadEntry(entry) {
     try {
       const name = safePath(entry.type === "Directory" ? entry.path.replace(/\/$/u, "") : entry.path);
+      // ReadEntry normalizes Windows separators. Header retains the original
+      // member path, including an extended path selected by the tar decoder.
+      // Extended link targets are normalized in place, so their original
+      // spelling cannot be proved here. Recovery admits ordinary link headers.
+      assert.ok(entry.extended?.linkpath === undefined && entry.globalExtended?.linkpath === undefined,
+        "custody.extended-link-metadata");
+      for (const fields of [entry.header, entry.extended, entry.globalExtended]) {
+        if (fields?.path !== undefined) {
+          safePath(entry.type === "Directory" ? fields.path.replace(/\/$/u, "") : fields.path);
+        }
+      }
+      if (entry.header.linkpath) admittedLink(name, entry.header.linkpath);
       assert.ok(!folded.has(name.toLowerCase()), "custody.duplicate-or-case-alias");
       folded.add(name.toLowerCase());
       assert.ok(folded.size <= 200_000, "custody.member-count-bound");
@@ -137,7 +149,10 @@ export async function containerInventory(path: string, allowToolLinks = false): 
       assert.ok(expanded < limits.expanded, "custody.expanded-bound");
       const type = entry.type === "File" ? "file" : entry.type === "Directory" ? "directory" : "symlink";
       const target = type === "symlink" ? text(entry.linkpath) : null;
-      if (target !== null) admittedLink(name, target);
+      if (target !== null) {
+        assert.equal(target, entry.header.linkpath, "custody.linkpath-header-identity");
+        admittedLink(name, target);
+      }
       if (type !== "file") assert.equal(size, 0, "custody.non-file-empty");
       const digest = createHash("sha256");
       let seen = 0;
