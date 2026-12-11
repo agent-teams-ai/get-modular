@@ -3,13 +3,56 @@
 Follow-up, 2026-11-09: the owner selected [optional native Effect integration](../effect-integration-2026-11/README.md)
 with executable spikes and one [usage guide](../effect-integration-2026-11/effect-practices.md).
 That new direction supersedes earlier statements that no integration workstream
-was selected. The six numbered plans and their historical evidence remain unchanged.
+was selected. Historical evidence remains unchanged; the dated reconciliation
+below updates plan 02 against the current code and task boundary.
 
 Status: four critic rounds and focused follow-ups; six-perspective adversarial study 2026-11-07.
 This directory is research,
 not accepted architecture, implemented behavior, release evidence, or permission
 to start every candidate. The owner requested separate bounded plans in one
 draft pull request, followed by multiple rounds of independent criticism.
+
+## Reconciliation, 2026-12-11
+
+The owner requested Get Modular E2E completion and further plan detail/research,
+with plugins and LMU assigned elsewhere. Review source:
+`9ead0ae89e8907486f75cf55c8da532fbb235db3`. Current ordinary 0.x delivery and the
+separate [minimum F custody proposal](../../docs/plans/2026-12-10-release-custody-options.md)
+do not require implementing every optional candidate below.
+
+[Plan 02](02-resource-preflight.md) now compares the accepted per-factory
+baseline, automatic Promise Assembly preflight and an explicit Host guard. The
+automatic guarantee remains proposed pending public type integration and an
+accepted successor; this research update does not change ADR-0031 or public
+APIs. Its implementation estimate now includes the mechanical codemod and
+installed-consumer qualification, rather than leaving them outside the total.
+
+The executed declaration-only experiment found that an invariant entry marker
+alone does not prevent erasure through a prepared annotation. Adding an invariant
+prepared-result witness and normalizing requirement unions passed strict
+TypeScript 7.0.2 in NodeNext and Bundler, with 29 rejecting controls. The real
+current native Effect control compiled without Resources declarations. These
+results narrow the design choice; they do not prove runtime preflight, smoke,
+archive installation or E2E, and do not select this public API for delivery.
+
+The current Core/Assembly 0.8.0 and Effect 0.1.2 share preparation through the
+public executor-family contract. Plan 02 therefore keeps its scope requirement
+inside Promise Assembly and requires installed native Effect proof with no
+Resources dependency. The historical statements below about unselected Effect
+integration predate its delivered package; use the
+[current package contract](../../packages/effect/README.md) for actual usage.
+
+The later [fixture-first owner direction](../module-communication-2026-10/reconciliation-2026-11-24.md#foundation-work-starts-with-representative-fixtures)
+replaces plan 02's stale requirement to migrate Agent Runtime as part of library
+qualification. Its concrete exit uses the existing semantic TEST Host, a
+separately wired packed Conformance consumer, public types and the existing
+Effect packed owner. Runtime/Keeper migration and product pin changes remain
+outside this task. Those fixtures do not claim production adoption or stable
+1.0. Plans 03–06 retain their own conditions; this update does not assign them.
+
+This dated update is source/plan reconciliation with a bounded declaration
+experiment, not an executed preflight implementation or a renewed approval from
+the historical critic rounds.
 
 ## Baseline and purpose
 
@@ -38,7 +81,7 @@ decision workflow before the changed behavior is exposed.
 | ID | Bounded work | Admission |
 | --- | --- | --- |
 | [01](01-subscription-recipe.md) | Finish the safe subscription recipe already prepared in PR #213 | Reuse and verify the existing change; no duplicate implementation |
-| [02](02-resource-preflight.md) | Preserve resource requirements through entries and preparation; validate before factories | First proposed production API change, including the existing smoke instrumentation |
+| [02](02-resource-preflight.md) | Preserve resource requirements through entries and preparation; validate before factories | Declaration experiment completed; proposed successor still needs public type integration, fixture-first package proof, smoke preservation and native Effect independence |
 | [03](03-authoring-checks.md) | Check actual static group membership, then contract-map source parity | Deliver A through Foundation/FMS/Conformance and a consumer first; add B facts/rules with B, without advance scaffolding |
 | [04](04-contract-revisions.md) | Support exact contract revisions through explicit adapter modules | Candidate after an actual staged-migration need; preserve Core wire and exact bindings |
 | [05](05-parallel-startup.md) | Bound parallel construction of independent factories | Measure a real startup limitation before production admission |
@@ -49,12 +92,13 @@ independent positive/negative proofs, migration and stopping conditions. Read th
 [Effect assessment](effect-assessment.md) for the corrected comparison and the
 [review record](reviews.md) for findings and dispositions.
 
-Implement 02 before later edits to its shared construction types. Work on the
+If 02 is selected, settle its requirement types before dependent edits. Work on the
 upstream source producer for 03 can proceed independently; its consumer check
 awaits a released public API and reviewed exact pins. If 04 is later admitted,
 advance 03's affected identity policy and rejecting fixtures in the same delivery.
-05 is a measured candidate, not an automatic dependency of 02/03. Reuse the one
-ordinary-owner consumer delivery for 02 and 06.
+05 is a measured candidate, not an automatic dependency of 02/03. Reuse the
+selected library fixture's borrowed-lifetime checks for 02; a later product
+adoption of 02/06 remains with that product's owner.
 
 The acceptance matrices list required observations, not a new test suite for
 every row. Extend existing owning fixtures and add only missing or invalidated
@@ -89,14 +133,16 @@ confidence / achievable reliability within the stated scope / complexity.
 | Plan | New implementation LOC | Tests/fixtures LOC | Scores /10 |
 | --- | ---: | ---: | --- |
 | 01 | 0; finish existing #213 | Already prepared there | 10 / 9 / 3 |
-| 02 | 350–700, including smoke integration | 550–1,000 | 8 / 9 / 7 |
+| 02, option B | 450–900, including smoke integration and codemod | 700–1,300, including migrated installed consumers | 8 / 9 / 7 |
 | 03 | Foundation 450–800 + GM 550–900 | 1,200–2,200 across both | 7 / 8 / 7 |
 | 04 | 200–500 type changes + 100–250 migration/integration | 600–1,200 | 8 / 8 / 6 |
 | 05 | 600–1,200 only after admission | 1,200–2,400 | 6 / 8 / 8 |
 | 06 | 0 by default | 0 by default | 9 / 9 / 3 |
 
 Documentation, lockfiles, release coordination and external consumer migration
-are separate. Plan 03 provisionally budgets 80–200 lines for its selected consumer;
+are separate. Plan 02's revised total is 1,150–2,200 handwritten lines and
+4–7 engineer days, with estimate confidence 6/10 until public type integration and census;
+its three alternatives are not summed. Plan 03 provisionally budgets 80–200 lines for its selected consumer;
 05 separates the preliminary bounded measurement work. Plan 06 adds a consumer
 case only for a demonstrated gap. Do not sum these figures as a delivery promise.
 

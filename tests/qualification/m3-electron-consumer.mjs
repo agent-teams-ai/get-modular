@@ -9,10 +9,7 @@ import { isAbsolute, join, dirname } from 'node:path';
 import { arch, platform } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { readPackageArchive } from './support/package-archive.mjs';
-import { typeScriptPackageRoots } from './support/typescript-project.ts';
 import { scanTree } from './support/m1-retained-observations.mjs';
-import { auditM1JavaScriptClosure } from './support/m1-javascript-closure.ts';
 import { produceRuntimeFixtures } from './support/m3-runtime-fixture-producer.mjs';
 import { produceSemanticRuntimeFixtures } from './support/m3-semantic-runtime-fixtures.mjs';
 import { produceDescriptorRuntimeFixtures } from './support/m3-descriptor-runtime-fixtures.mjs';
@@ -338,6 +335,7 @@ export function verifyElectronResults(observations, fixtures, config, semanticFi
 }
 
 async function archiveIdentity(input) {
+  const { readPackageArchive } = await import('./support/package-archive.mjs');
   return readPackageArchive(await readFile(input.archivePath), {
     sha256: input.expectedSha256, integrity: input.integrity,
   });
@@ -384,6 +382,8 @@ async function stopOwned(child, exited) {
 }
 
 export async function runElectronConsumer(rawInput) {
+  const { typeScriptPackageRoots } = await import('./support/typescript-project.ts');
+  const { auditM1JavaScriptClosure } = await import('./support/m1-javascript-closure.ts');
   const input = validateInput(rawInput);
   assertM3NativeController(fileURLToPath(new URL('../../', import.meta.url)), input.exactSourceSHA, process.version);
   assert.ok(['linux', 'darwin'].includes(platform()), 'POSIX process groups required');

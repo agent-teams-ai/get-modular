@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { constants } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path';
 
 // Private transport and completeness checks. This module imports neither the
 // producer nor a candidate. Its caller must obtain expectedPlan from the trusted
@@ -203,7 +203,8 @@ function installedOrder(paths) {
   }
   return result;
 }
-export function verifyCaseObservations(row, events, { contextId, archive, inventory }) {
+export function verifyCaseObservations(row, events, { contextId, archive, inventory, runtimePlatform = process.platform }) {
+  need(['linux', 'darwin', 'win32'].includes(runtimePlatform), 'fixed-retained-runtime-platform');
   let next = 0;
   function take(kind) {
     const event = events[next++];
@@ -238,7 +239,8 @@ export function verifyCaseObservations(row, events, { contextId, archive, invent
     checkProcess(details.observation, row.command, row.expected);
   } else need(row.kind === 'archive', 'missing-case-command');
   if (row.kind === 'install') {
-    const root = join(row.command.cwd, 'node_modules/@get-modular/core');
+    const runtimeJoin = runtimePlatform === 'win32' ? win32.join : posix.join;
+    const root = runtimeJoin(row.command.cwd, 'node_modules/@get-modular/core');
     assert.deepEqual(take('installed-root'), { path: root, directory: true, symlink: false });
     const members = new Map(inventory.map(value => [value.path, value]));
     for (const path of installedOrder(inventory.map(value => value.path))) {

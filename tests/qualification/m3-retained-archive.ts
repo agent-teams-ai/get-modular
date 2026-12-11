@@ -72,6 +72,7 @@ export function assertM3TypeConsumerCaseInventory(value: readonly unknown[]) {
 }
 
 interface RetainedNodeConsumersOptions {
+  readonly runtimeCaseId?: "node-24-linux" | "node-24-macos" | "node-24-windows";
   readonly captureDirectory: string;
   readonly executionDirectory: string;
   readonly summarySha256: string;
@@ -90,6 +91,9 @@ interface RetainedNodeConsumersOptions {
  */
 export async function verifyRetainedNodeConsumers(options: RetainedNodeConsumersOptions) {
   const capture = options.captureDirectory, execution = options.executionDirectory;
+  const runtimeCaseId = options.runtimeCaseId ?? "node-24-linux";
+  const platforms = { "node-24-linux": "linux", "node-24-macos": "darwin", "node-24-windows": "win32" } as const;
+  assert.ok(Object.hasOwn(platforms, runtimeCaseId), "fixed retained Node runtime row");
   assert.equal(options.runnerCommit, options.sourceCommit, "exact dispatch runner");
   const summaryBytes = await readBytes(join(capture, "summary.json"), retainedLimits.jsonBytes);
   assert.equal(digest(summaryBytes), options.summarySha256, "retained Node summary row binding");
@@ -98,7 +102,7 @@ export async function verifyRetainedNodeConsumers(options: RetainedNodeConsumers
   assert.equal(summary.status, "not-claimed");
   assert.equal(summary.scope, "partial-Node272-only");
   assert.equal(summary.capture, "cooperative-parent-owned");
-  assert.equal(summary.runtimeCaseId, "node-24-linux");
+  assert.equal(summary.runtimeCaseId, runtimeCaseId, "retained Node row binding");
   assert.equal(summary.sourceCommit, options.sourceCommit, "retained Node source binding");
   assert.equal(summary.outcome, "verified", "retained Node execution must complete");
   const verified = record(summary.verified);
@@ -132,7 +136,7 @@ export async function verifyRetainedNodeConsumers(options: RetainedNodeConsumers
   assert.deepEqual(record(expected.archive).identity, options.archiveIdentity);
   assert.deepEqual(expected.inventory, options.archiveInventory, "same source-bound packed member inventory");
   assert.deepEqual(expected.platform, verified.platform);
-  assert.equal(record(expected.platform).platform, "linux");
+  assert.equal(record(expected.platform).platform, platforms[runtimeCaseId], "retained Node platform binding");
   assert.deepEqual(expected.toolchain, await readJson(options.toolchainEvidencePath),
     "retained Node toolchain matches the selected row tools");
 
@@ -145,7 +149,7 @@ export async function verifyRetainedNodeConsumers(options: RetainedNodeConsumers
   const interpreted = verifyM3RuntimeObservations({
     expectedPlan: { cases }, events: await readJournal(join(execution, "observations")),
     anchor: sealSha256, observationsSha256, contextId: expected.contextId,
-    archive: expected.archive, inventory: expected.inventory,
+    archive: expected.archive, inventory: expected.inventory, runtimePlatform: platforms[runtimeCaseId],
   });
   assert.deepEqual(verified.completed, interpreted.completed);
   return {

@@ -1101,6 +1101,8 @@ boundaries:
       - tests/node-runtime-compatibility.test.mjs
       - tests/npm-release-consumer.ts
       - tests/npm-release.test.ts
+      - tests/npm-retained-core.test.ts
+      - tests/m3-custody-semantics.test.ts
       - tests/observation
       - tests/ownership-checkpoint.test.mjs
       - tests/private-core-start.test.mjs
@@ -1117,6 +1119,9 @@ boundaries:
       - tests/qualification/m2-raw-invocation-expectations.test.mjs
       - tests/qualification/m2-raw-invocation-fixtures.test.mjs
       - tests/qualification/m3-chromium-consumer.mjs
+      - tests/qualification/m3-custody-context.ts
+      - tests/qualification/m3-custody-parity.ts
+      - tests/qualification/m3-custody-semantics.ts
       - tests/qualification/m3-electron-consumer.mjs
       - tests/qualification/m3-node-row.mjs
       - tests/qualification/m3-pack-subject.mjs
@@ -1294,6 +1299,7 @@ boundaries:
         - node:perf_hooks
         - node:process
         - node:stream
+        - node:stream/promises
         - node:test
         - node:timers/promises
         - node:url
