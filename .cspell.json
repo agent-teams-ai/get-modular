@@ -37,7 +37,8 @@
       "words": [
         "EROFS",
         "ENETUNREACH",
-        "ETIMEDOUT"
+        "ETIMEDOUT",
+        "EBUSY"
       ]
     },
     {

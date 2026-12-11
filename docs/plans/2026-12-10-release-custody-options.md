@@ -231,6 +231,34 @@ metadata. Every source version was already `latest`; Core 0.8.0 was exactly
 This observation does not execute publisher, consumer or promotion jobs and
 does not replace the final main-source transaction.
 
+On `3a22f9a6221a5cb5d82c035f042408bd37a8cd58`,
+[CI run 48852917872](https://github.com/agent-teams-ai/get-modular/actions/runs/48852917872)
+passed all three Linux profile aggregates and the Windows default/Node 24
+aggregates. The inspected Linux governance profiles passed 197 runtime-policy
+tests without skips, including all 46 transport/ZIP controls and the native
+semantic rejection. The full documentation protocol also passed in the Linux
+static lane. Its separate local full documentation gate had ended with SIGKILL
+after 52.154 seconds; the local quality-only check passed 358 Markdown and 432
+spelling inputs. Keep these outcomes separate.
+
+The same run's Windows Node 26 governance lane failed in the existing actual
+aggregate-shell fixture. Its first full-success invocation reached the unchanged
+15,000 ms Bash timeout; cleanup then reported `EBUSY`. The existing aggregate
+error preserved both failures. This lane passed its runtime-policy stage and
+reported 295 governance passes, one failure and one explicit historical skip.
+It cannot qualify a complete CI result.
+
+The fixture invoked Git for Windows' `bin/bash.exe` compatibility launcher,
+which creates the real `usr/bin/bash.exe` process and waits for it [S19].
+The bounded correction invokes that real Bash directly and prepends its
+`usr/bin` to the child PATH while preserving the runner's existing PATH.
+Command bytes, flags, the complete success/refusal matrix and the 15-second
+deadline stay unchanged. A spawn error now retains bounded output tails and
+process outcome fields with its original cause. This removes the verified
+launcher indirection; it does not prove the original stall's cause or guarantee
+teardown of every possible descendant. Cleanup failures remain visible. The
+corrected source requires its own qualification.
+
 After the reviewed merge, run CI and M3 on the actual `main` commit. Custody
 admission requires both the exact source and `head_branch: main`; neither this
 feature-branch run nor an equal tree at another SHA substitutes. Complete the
@@ -793,3 +821,4 @@ never substitute the presence of source code or local fixtures for execution.
 - **S16:** [Completed historical budget campaign](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559), [retained subset and explicit omissions](../../research/releases/custody-policy/budget-records.json).
 - **S17:** Physical-line census from [frozen source `42f5dcdc`](https://github.com/agent-teams-ai/get-modular/tree/42f5dcdc50b5d1aa2fac0982a05916ccae63204e) against [base `9ead0ae89`](https://github.com/agent-teams-ai/get-modular/tree/9ead0ae89e8907486f75cf55c8da532fbb235db3), using Git blobs only and the unchanged 23-production/52-qualification-path ADR0008 scope. Later source and documentation changes are excluded.
 - **S18:** [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), read 2026-12-11: jobs outside a partial rerun retain their original outputs for dependent jobs; reruns retain the original event source and ref.
+- **S19:** Git for Windows' immutable [compatibility Bash target](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/compat-bash.rc) and [launcher process/environment owner](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/git-wrapper.c); the project's [direct Bash invocation](https://github.com/git-for-windows/build-extra/blob/305dbeb69eb13233d604f78fc1d832cf8dfffbfd/post-install.bat) supplies an explicit `usr/bin` PATH prefix. These sources establish invocation mechanics, not the cause of the observed timeout.

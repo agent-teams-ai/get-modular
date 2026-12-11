@@ -554,6 +554,15 @@ reruns to consume the original successful preparation job's artifact output.
 The plan records these boundaries and requires qualification of the corrected
 source before the final main-source handoff.
 
+The subsequent `3a22f9a6` run passed the Linux profiles, complete Linux docs
+protocol and Windows default/Node 24 profiles. Windows Node 26 failed an
+existing aggregate-shell fixture at its 15-second Bash deadline, followed by
+an owned-directory cleanup failure. Review identified a compatibility launcher
+between Node and the real Bash process. The correction invokes the real shell
+directly and retains bounded spawn-failure diagnostics without changing the
+deadline or aggregate assertions. The original stall's cause remains unproved;
+the plan records that distinction and the new qualification requirement.
+
 **Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
 six-asset read-back and actual registry/installed-consumer/promotion/
 final-receipt closeout remain pending.** New CI/M3 and release receipts must
