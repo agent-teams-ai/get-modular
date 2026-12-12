@@ -368,6 +368,43 @@ documentation lines. Engineering judgments before execution: complexity 2/10,
 confidence 9/10 and achievable reliability 8/10. Actual frozen installs and
 hosted checks determine acceptance; these scores are not measured availability.
 
+### Actual-main qualification and ordinary reconciliation, 2026-12-12
+
+[PR285](https://github.com/agent-teams-ai/get-modular/pull/285) delivered the
+documentation dependency correction at actual-main source
+`f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed`. Its
+[CI run 48912531580, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48912531580/attempts/1)
+passed all 67 jobs without skips. Its
+[M3 run 48916840390, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48916840390/attempts/1)
+passed all six jobs. Fresh API read-back confirms the complete twelve-artifact
+roster, exact source and producing jobs; all artifacts remain unexpired.
+
+The subsequent manual
+[ordinary run 48973257105, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48973257105/attempts/1)
+passed preparation, registry reconciliation, installed consumers and promotion.
+Its actual inputs selected `ordinary` with empty custody fields, so the
+retention job correctly skipped. All seven actual consumer command observations
+passed. Original-byte comparison covered five ZIPs, 35 package archive copies
+and 223 packed inventory members. Both publisher phases reconciled already
+published versions without upload or tag-write attempts. Post-effect registry
+read-back separately verified all seven package coordinates and `latest` tags.
+
+The [retained ordinary record](../../research/releases/ordinary-2026-12-12/README.md)
+preserves original receipts, package archives, API/log observations and the
+fourteen post-effect registry response bodies. Its metadata-recovery record
+explicitly distinguishes the lost temporary M3 ZIP cache from fresh API/log
+recovery; it claims no new archive-byte verification. This ordinary transaction
+does not substitute the custody rehearsal or its later publication transaction.
+
+Keep `main` at the qualified source through the remaining custody execution:
+`custody-rehearse` requires M3 `48916840390`, attempt `1`, and empty K/D inputs.
+Only its successful six-asset retention/read-back supplies the real key and
+attestation digest for `custody-publish`. Preserve each run and attempt
+separately, then retain that publication's original receipts before closing
+Exit B. The ordinary checkpoint changes zero production or executable test
+lines and leaves the publisher, workflow, dependency and public claim contracts
+unchanged.
+
 ## 3. Closed private record format
 
 Two semantic records are introduced: `qualification.json` and `attestation.json`.
@@ -898,9 +935,10 @@ receipts; budget dispositions and limitations. It can state this precise
 custody handoff is complete while retaining broader `not-claimed` status.
 
 PR282 source/M3 qualification, D and budgets retain their separate owners and
-evidence. The newly implemented helpers and focused local checks do not qualify
-a new Git SHA across hosted operating systems. **The full hosted/release E2E
-and completed Exit B transaction are pending.** Report each actual failure,
+evidence. Actual-main CI and M3 now passed on the exact source recorded above,
+and manual ordinary reconciliation has its own retained installed-consumer
+evidence. **Custody rehearsal, durable six-asset read-back, its publication
+transaction and completed Exit B remain pending.** Report each actual failure,
 skip, rehearsal, registry reconciliation and retention result separately;
 never substitute the presence of source code or local fixtures for execution.
 

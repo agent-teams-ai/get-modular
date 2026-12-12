@@ -1,0 +1,3 @@
+# Retained original records preserve their byte identity, including CRLF logs.
+ordinary/** -text
+prerequisites/** -text

@@ -1,0 +1,112 @@
+{
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "name": "@get-modular/resources",
+  "version": "0.2.3",
+  "fresh": {
+    "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+    "integrity": "sha512-+xIC7t81AsDIzWQRcP1qLplnJE0BmGou+6y2LkHJoDyu5lrwbDNKQyCMLC5OALfxbotJp0hdp1oN3OA5ocftZw=="
+  },
+  "original": {
+    "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+    "integrity": "sha512-+xIC7t81AsDIzWQRcP1qLplnJE0BmGou+6y2LkHJoDyu5lrwbDNKQyCMLC5OALfxbotJp0hdp1oN3OA5ocftZw=="
+  },
+  "inventory": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 4645,
+      "mode": 420,
+      "sha256": "18cfbeaca2507f0b235f03b30678551f1af8845d8e615c3a98c7fb83ebf59c51"
+    },
+    {
+      "path": "LICENSE",
+      "size": 11357,
+      "mode": 420,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "README.md",
+      "size": 9815,
+      "mode": 420,
+      "sha256": "2e74c394a4313d6056f84cca013aee291b3120ed673e57ffcfc53f3a67311a1f"
+    },
+    {
+      "path": "dist/composition/root.d.ts",
+      "size": 137,
+      "mode": 420,
+      "sha256": "ab1d4cdeeee23b119e9e23fb077f033991e225f3d3fe504d272efcc8d1720b47"
+    },
+    {
+      "path": "dist/composition/root.js",
+      "size": 137,
+      "mode": 420,
+      "sha256": "ab1d4cdeeee23b119e9e23fb077f033991e225f3d3fe504d272efcc8d1720b47"
+    },
+    {
+      "path": "dist/features/scope/arguments.d.ts",
+      "size": 967,
+      "mode": 420,
+      "sha256": "59cca91c52a6f3f314f252a4553eacdc88213609d5afa5cfbd53e85bc3459f0d"
+    },
+    {
+      "path": "dist/features/scope/arguments.js",
+      "size": 2550,
+      "mode": 420,
+      "sha256": "4f5ad7390c9880fb6195078c4e953b137060acc43cc777690d0e03cf8758ac6b"
+    },
+    {
+      "path": "dist/features/scope/errors.d.ts",
+      "size": 897,
+      "mode": 420,
+      "sha256": "1a3239023a4f30bafe6a5363726752c326d01b2a5719823c4e85f691b143ba82"
+    },
+    {
+      "path": "dist/features/scope/errors.js",
+      "size": 1070,
+      "mode": 420,
+      "sha256": "d65d33d6e8acfba3f303703e1c44e5d320f3a58bf9d516edc9ea91d9fd7809a8"
+    },
+    {
+      "path": "dist/features/scope/scope.d.ts",
+      "size": 598,
+      "mode": 420,
+      "sha256": "1c4c939ebd5c7743ec864e1394efe34aa2f62072a5414f2ea448c39697de8788"
+    },
+    {
+      "path": "dist/features/scope/scope.js",
+      "size": 18688,
+      "mode": 420,
+      "sha256": "95541fffb47273825b8fa6034add75a1c6f5b37ae1f28820eddfd440ec4a9ab6"
+    },
+    {
+      "path": "dist/features/scope/types.d.ts",
+      "size": 2725,
+      "mode": 420,
+      "sha256": "14285bfa6cfd0403a720f55872be18f91b00f5b9e13f67a669cb23b3ba64d68e"
+    },
+    {
+      "path": "dist/features/scope/types.js",
+      "size": 11,
+      "mode": 420,
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "size": 373,
+      "mode": 420,
+      "sha256": "73b2e6eb35dcdf88cb040715495b8160a96f099a03b6c096d4b25a5b37141afa"
+    },
+    {
+      "path": "dist/index.js",
+      "size": 168,
+      "mode": 420,
+      "sha256": "b7f636c0944add3e5926e0eda6c48e2847a09bf460e879fc59a45ab6b31010bb"
+    },
+    {
+      "path": "package.json",
+      "size": 1176,
+      "mode": 420,
+      "sha256": "8c27cec3a9c8e94ba3d04caddad49ec6d56fe96ddf8878f2aac8a809472b8ce8"
+    }
+  ],
+  "selected": "original-registry-bytes"
+}

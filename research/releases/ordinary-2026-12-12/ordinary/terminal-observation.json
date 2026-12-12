@@ -1,0 +1,159 @@
+{
+  "kind": "read-only-manual-ordinary-workflow-observation",
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "run_id": 48973257105,
+  "attempt": 1,
+  "event": "workflow_dispatch",
+  "branch": "main",
+  "workflow_path": ".github/workflows/npm-release.yml",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-12T12:17:53Z",
+  "terminal_updated_at": "2026-12-12T12:20:43Z",
+  "latest_job_completion": "2026-12-12T12:20:42Z",
+  "terminal_observed_at": "2026-12-12 12:21:49 UTC",
+  "actual_inputs_from_original_prepare_log": {
+    "CUSTODY_MODE": "ordinary",
+    "CUSTODY_M3_RUN_ID": "",
+    "CUSTODY_M3_ATTEMPT": "",
+    "CUSTODY_EVIDENCE_KEY": "",
+    "CUSTODY_ATTESTATION_SHA256": ""
+  },
+  "actual_mode": "ordinary",
+  "qualified_ci_log": {
+    "run_id": 48912531580,
+    "attempt": 1,
+    "successful_jobs": 67,
+    "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+  },
+  "jobs": [
+    {
+      "id": 150628722907,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150628978846,
+      "name": "publish / registry",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150628980188,
+      "name": "retain-custody",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150629161717,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150629328188,
+      "name": "promote / registry",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    }
+  ],
+  "installed_consumer_log_result": "downloaded registry archives: installed consumer runtime and strict public types passed",
+  "artifact_metadata": [
+    {
+      "id": 16616750243,
+      "name": "npm-release-48973257105-1-registry",
+      "size_in_bytes": 231058,
+      "digest": "sha256:72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5",
+      "expired": false,
+      "created_at": "2026-12-12T12:19:23Z"
+    },
+    {
+      "id": 16616665623,
+      "name": "npm-release-48973257105-1-current-archive-evidence",
+      "size_in_bytes": 459530,
+      "digest": "sha256:d076d472e4cbeeeb7aa67eec2fbc4588505bb00a32ec3776a331b3d24d2da7e5",
+      "expired": false,
+      "created_at": "2026-12-12T12:18:45Z"
+    },
+    {
+      "id": 16616576322,
+      "name": "npm-release-48973257105-1-consumers",
+      "size_in_bytes": 9253,
+      "digest": "sha256:485912016eaf29f6a7886c2e7a65fa87acbaa4723a00ed3b767f2d4e572c0430",
+      "expired": false,
+      "created_at": "2026-12-12T12:19:58Z"
+    },
+    {
+      "id": 16616322779,
+      "name": "npm-release-48973257105-1-promotion",
+      "size_in_bytes": 228247,
+      "digest": "sha256:61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76",
+      "expired": false,
+      "created_at": "2026-12-12T12:20:39Z"
+    },
+    {
+      "id": 16616109148,
+      "name": "npm-release-48973257105-1",
+      "size_in_bytes": 223621,
+      "digest": "sha256:87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6",
+      "expired": false,
+      "created_at": "2026-12-12T12:18:43Z"
+    }
+  ],
+  "artifact_archive_bytes_downloaded_by_this_observer": false,
+  "artifact_receipt_bytes_verified_by_this_observer": false,
+  "custody_rehearsal_performed": false,
+  "custody_retention_performed": false,
+  "custody_key": null,
+  "attestation_sha256": null,
+  "six_durable_custody_assets_verified": false,
+  "scope": "ordinary manual workflow completed with successful hosted registry/consumer/promotion jobs. Not a custody rehearsal, custody retention or final custody transaction proof. Printed shell commands alone do not prove a new publication or tag mutation. Artifact receipt byte verification remains separate.",
+  "originals": [
+    {
+      "path": "terminal-attempt-1-original.json",
+      "size": 14435,
+      "sha256": "91a70f74d3f121c0cd62d159cc3080a45d2994f93922aa6b1b4f3622bda34e9e"
+    },
+    {
+      "path": "terminal-attempt-1-jobs-original.json",
+      "size": 15421,
+      "sha256": "cde424f196e80ff9ad112bbfcd4d96f2af78e5a8bcdf5033644b135854f7b6b1"
+    },
+    {
+      "path": "terminal-artifacts-original.json",
+      "size": 3613,
+      "sha256": "4b088dc68a500a6f8eaeec85ec18e8aa885ff21358055233febb8850618e8b90"
+    },
+    {
+      "path": "prepare-job-150628722907.log",
+      "size": 68936,
+      "sha256": "d261b03907b94d767e8e789c2e2accbfd3ce780568fb9f23f784c1f0f88c0906"
+    },
+    {
+      "path": "job-150628978846.log",
+      "size": 43951,
+      "sha256": "2c52c01f800bef56002490ebd1dde6dbdb7fba7cc4eef58931f9fbebebee1380"
+    },
+    {
+      "path": "job-150629161717.log",
+      "size": 32598,
+      "sha256": "5036c64ab6aa1cef9d8d2f1c847a6725ec72df636d13f975fc2922d95f07c88b"
+    },
+    {
+      "path": "job-150629328188.log",
+      "size": 44296,
+      "sha256": "ba4a48eec121c5659fb126c250c6e8955b4743f38c6bfdb48fc03dd3bfee849b"
+    }
+  ]
+}

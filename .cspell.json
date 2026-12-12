@@ -26,6 +26,14 @@
   ],
   "overrides": [
     {
+      "filename": "research/releases/ordinary-2026-12-12/{ordinary,prerequisites}/**/*.json",
+      "words": ["hostedtoolcache", "keyid", "Reexecution", "Илия"],
+      "ignoreRegExpList": [
+        "/\"(?:node_id|check_suite_node_id|client_id)\"\\s*:\\s*\"[^\"]*\"/g",
+        "/GHSA-238p-pmpm-9mq7/g"
+      ]
+    },
+    {
       "filename": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md",
       "words": [
         "Доделай",

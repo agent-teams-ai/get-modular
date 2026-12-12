@@ -1,0 +1,449 @@
+{
+  "kind": "ordinary-artifact-readback-files",
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "runId": "48973257105",
+  "attempt": 1,
+  "files": [
+    {
+      "path": "artifacts/16616109148-source.zip",
+      "bytes": 223621,
+      "sha256": "87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6"
+    },
+    {
+      "path": "artifacts/16616322779-promotion.zip",
+      "bytes": 228247,
+      "sha256": "61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76"
+    },
+    {
+      "path": "artifacts/16616576322-consumers.zip",
+      "bytes": 9253,
+      "sha256": "485912016eaf29f6a7886c2e7a65fa87acbaa4723a00ed3b767f2d4e572c0430"
+    },
+    {
+      "path": "artifacts/16616665623-current-archive-evidence.zip",
+      "bytes": 459530,
+      "sha256": "d076d472e4cbeeeb7aa67eec2fbc4588505bb00a32ec3776a331b3d24d2da7e5"
+    },
+    {
+      "path": "artifacts/16616750243-registry.zip",
+      "bytes": 231058,
+      "sha256": "72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5"
+    },
+    {
+      "path": "artifacts/consumers/0001-installed-runtime-roots.json",
+      "bytes": 707,
+      "sha256": "794a1528d528c104c0ec87159c2618339768bf52721bd6efaca802f7875fad44"
+    },
+    {
+      "path": "artifacts/consumers/0002-installed-package-install.json",
+      "bytes": 445,
+      "sha256": "6566442166f98b70e93bc8d3b77b440db8174f7f57e61c61cc63d3602b30d6fa"
+    },
+    {
+      "path": "artifacts/consumers/0003-installed-lifecycle-types.json",
+      "bytes": 591,
+      "sha256": "ebe548a8e224c903a794abc8c08e8846f4685ae604fc36c846c7b495f8e98420"
+    },
+    {
+      "path": "artifacts/consumers/0004-installed-lifecycle-runtime.json",
+      "bytes": 396,
+      "sha256": "3f05f76012188a2344fa687cf4233d68a34d9f7bff89b34809d3babba630113c"
+    },
+    {
+      "path": "artifacts/consumers/0005-installed-public-types.json",
+      "bytes": 713,
+      "sha256": "a4de796435792f829f5af1d28a206ebca152e8f2f63acddf74d844a32c79faf5"
+    },
+    {
+      "path": "artifacts/consumers/0006-installed-public-runtime.json",
+      "bytes": 383,
+      "sha256": "358d6ccf44c70dbfba1176d52dc6220ca3953bc9da9c4a8c2232fc538f659aa0"
+    },
+    {
+      "path": "artifacts/consumers/0007-installed-effect-runtime.json",
+      "bytes": 390,
+      "sha256": "c69e30841c7d3400d21bacbf951d09c0b7518889fac33493734f29489cb0097b"
+    },
+    {
+      "path": "artifacts/consumers/consumer-receipt.json",
+      "bytes": 3847,
+      "sha256": "8d9e982626b9029104d40efb12e81c902c57fe4d49cfa66572ea41a3b773bdf8"
+    },
+    {
+      "path": "artifacts/consumers/original-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/consumers/publisher-receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+    },
+    {
+      "path": "artifacts/consumers/registry-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/assembly-selection.json",
+      "bytes": 8889,
+      "sha256": "226fff51574b9c72ef2fd034a41e89fbd1fef453866be88dfec0909760da179d"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/conformance-selection.json",
+      "bytes": 7846,
+      "sha256": "1d549ab593a82fcda9fa1b4436a7326d88cb8c2824fb9b439f7b8e239afef858"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/core-selection.json",
+      "bytes": 10787,
+      "sha256": "26f928b14dea611508d402ba149ffd85aaeb01737321131c85e69149ea696dfc"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/effect-selection.json",
+      "bytes": 4009,
+      "sha256": "f6d0a5702b4675d4ddc5bec1e098d0042420414ad25631b3aecfb8eb0217df81"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/lifecycle-kernel-selection.json",
+      "bytes": 2698,
+      "sha256": "f2ac0920224ff326b3433e99b065b44c85fa78a6d7982363631cd7474f68d691"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/observation-selection.json",
+      "bytes": 7795,
+      "sha256": "f9e82f8a2d3ffb97e5a4306225227e43544b611a310660fc7eeb8197542886d4"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+    },
+    {
+      "path": "artifacts/current-archive-evidence/resources-selection.json",
+      "bytes": 3413,
+      "sha256": "aab35c01f726c0ce57c2ac2038e3b5a7905c942c72e25e259ff424aa6c7769af"
+    },
+    {
+      "path": "artifacts/promotion/absent.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/promotion/authority.tsv",
+      "bytes": 366,
+      "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+    },
+    {
+      "path": "artifacts/promotion/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+    },
+    {
+      "path": "artifacts/promotion/metadata.json",
+      "bytes": 2489,
+      "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2"
+    },
+    {
+      "path": "artifacts/promotion/packages.tsv",
+      "bytes": 1558,
+      "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c"
+    },
+    {
+      "path": "artifacts/promotion/receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+    },
+    {
+      "path": "artifacts/promotion/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/promotion/resolved-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/promotion/tags.json",
+      "bytes": 54,
+      "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5"
+    },
+    {
+      "path": "artifacts/promotion/tar-paths.txt",
+      "bytes": 360,
+      "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c"
+    },
+    {
+      "path": "artifacts/registry/absent.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/registry/authority.tsv",
+      "bytes": 366,
+      "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1"
+    },
+    {
+      "path": "artifacts/registry/current-run.json",
+      "bytes": 15772,
+      "sha256": "3906880e337bdf9b78dfa891a1b5133176371366fbcb83d63d2da0d9afc4b08d"
+    },
+    {
+      "path": "artifacts/registry/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+    },
+    {
+      "path": "artifacts/registry/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+    },
+    {
+      "path": "artifacts/registry/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+    },
+    {
+      "path": "artifacts/registry/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+    },
+    {
+      "path": "artifacts/registry/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+    },
+    {
+      "path": "artifacts/registry/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+    },
+    {
+      "path": "artifacts/registry/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+    },
+    {
+      "path": "artifacts/registry/metadata.json",
+      "bytes": 2489,
+      "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2"
+    },
+    {
+      "path": "artifacts/registry/packages.tsv",
+      "bytes": 1558,
+      "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c"
+    },
+    {
+      "path": "artifacts/registry/prior-intents.json",
+      "bytes": 46,
+      "sha256": "cfd00a1615b82ab7c160002bdf84b7ff009ce8da119b4ec0385a7a382e09e7e3"
+    },
+    {
+      "path": "artifacts/registry/prior-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/registry/receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+    },
+    {
+      "path": "artifacts/registry/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/registry/resolved-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "artifacts/registry/tar-paths.txt",
+      "bytes": 360,
+      "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c"
+    },
+    {
+      "path": "artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+    },
+    {
+      "path": "artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+    },
+    {
+      "path": "artifacts/source/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+    },
+    {
+      "path": "artifacts/source/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+    },
+    {
+      "path": "artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+    },
+    {
+      "path": "artifacts/source/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+    },
+    {
+      "path": "artifacts/source/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+    },
+    {
+      "path": "artifacts/source/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "ordinary-readback/current-archives-owner-source-S.ts",
+      "bytes": 8550,
+      "sha256": "010887ea759644685129a6d37218b475d41b4e632f3e2d998701e9c12d37ef0f"
+    },
+    {
+      "path": "ordinary-readback/download-consumers.json",
+      "bytes": 2430,
+      "sha256": "cea24a5418cf8be5f42bca4f8adfe666fe8e0b43e75972e718316996f2a1443c"
+    },
+    {
+      "path": "ordinary-readback/download-current-archive-evidence.json",
+      "bytes": 4210,
+      "sha256": "342cfd923b5b55ae63ce84132ade1e202a3db3b974b58857b514b50935051101"
+    },
+    {
+      "path": "ordinary-readback/download-promotion.json",
+      "bytes": 3113,
+      "sha256": "80b5190c36f34064b3d106a3ab3649333f43ba2fc649c55a4b2ac132e0bce343"
+    },
+    {
+      "path": "ordinary-readback/download-registry.json",
+      "bytes": 3419,
+      "sha256": "2e072cb40ec789b6d20dcd9c995b8b12c3adf827132cd5464853130b62e07fd3"
+    },
+    {
+      "path": "ordinary-readback/live-artifacts-original.json",
+      "bytes": 3613,
+      "sha256": "4b088dc68a500a6f8eaeec85ec18e8aa885ff21358055233febb8850618e8b90"
+    },
+    {
+      "path": "ordinary-readback/npm-release-workflow-source-S.yml",
+      "bytes": 10941,
+      "sha256": "01443c3fd6d1b38621d6c4e4a0ee88c590d27b1c08cba2c9cb2439b703043640"
+    },
+    {
+      "path": "ordinary-readback/publisher-workflow-source-ff94f771.yml",
+      "bytes": 23933,
+      "sha256": "7c9182c2a23f107abf30034346a8c9d2f471e879f0da9739fe9f8b7fb45b41bb"
+    },
+    {
+      "path": "ordinary-readback/readback-proof.json",
+      "bytes": 42656,
+      "sha256": "04d6fb2d6bbc73be6211cfffb6c3c717520bdf31536249ce3b29cf5d09d9538b"
+    }
+  ],
+  "priorEvidenceManifestUnchanged": "eaf8b489463d0f99f14a9ffa07970c0863f50a0b062b8326eae88e60e23a7cd7"
+}
