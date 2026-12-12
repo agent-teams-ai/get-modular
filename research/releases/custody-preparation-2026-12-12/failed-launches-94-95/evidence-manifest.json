@@ -1,0 +1,76 @@
+{
+  "kind": "custody-launches-original-evidence-files",
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "files": [
+    {
+      "path": "48993524690/artifacts-original.json",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+    },
+    {
+      "path": "48993524690/attempt-original.json",
+      "bytes": 14437,
+      "sha256": "308937aaf5524c757ef27ab1d7d773f9ac12d1706935900efe7557b0252bf44e"
+    },
+    {
+      "path": "48993524690/jobs-original.json",
+      "bytes": 7766,
+      "sha256": "d9aca63ff3526bd089ef7de89e2e52f356fd25a266c99789c471f873c5309f0b"
+    },
+    {
+      "path": "48993524690/observation-proof.json",
+      "bytes": 3732,
+      "sha256": "799d0748a7b753bb5985087b23d8b5975f081f59b0e715f9597aea677fd978d9"
+    },
+    {
+      "path": "48993524690/prepare-job-150693291486.log",
+      "bytes": 63617,
+      "sha256": "949997b91065d21f07a800b2e7b35839ba05af961ee9b48528f4e866a5701d52"
+    },
+    {
+      "path": "48993524690/run-original.json",
+      "bytes": 14415,
+      "sha256": "2610c59a41cc8691d41fb00cb59e5c6932d052f9e0308ee58d159355e011b925"
+    },
+    {
+      "path": "48993567373/artifacts-original.json",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+    },
+    {
+      "path": "48993567373/attempt-original.json",
+      "bytes": 14435,
+      "sha256": "b93811f993d1966f2bada4a67faaa5b9427bfe891dab3611894534c626655c76"
+    },
+    {
+      "path": "48993567373/jobs-original.json",
+      "bytes": 7758,
+      "sha256": "a6dcfb14dd22b693dc8801100cbc020e08b9a62896e3651c2e3b1b0976430643"
+    },
+    {
+      "path": "48993567373/observation-proof.json",
+      "bytes": 3848,
+      "sha256": "b06b5a0ea3ec6a9f8e8e12e82da2cdb2c41dacb6f590ea917ac199b44b020784"
+    },
+    {
+      "path": "48993567373/prepare-job-150693430500.log",
+      "bytes": 66551,
+      "sha256": "f8bb78bf1d272ccad01ecf90bb63c350a7509d4021a6bb953b34df8775f0d8f6"
+    },
+    {
+      "path": "48993567373/run-original.json",
+      "bytes": 14413,
+      "sha256": "3c1fd934ab9385e37a7141f6c9c0ae533f7c7b2aadbb56323d75647ca2ef2e1c"
+    },
+    {
+      "path": "custody-run-owner-source-S.ts",
+      "bytes": 22052,
+      "sha256": "2fe49dad4cfa6130ee7cabc70eceb0c2d55e88995e197a700464a7538a2901cb"
+    },
+    {
+      "path": "launches-proof.json",
+      "bytes": 9807,
+      "sha256": "09ffcb75b0f9d83ac339ef4fd21ead7d64ecbd857394c00185f36a8f21f044e6"
+    }
+  ]
+}

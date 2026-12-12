@@ -1,0 +1,130 @@
+{
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "name": "@get-modular/effect",
+  "version": "0.1.2",
+  "fresh": {
+    "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+    "integrity": "sha512-Pa2XGLrwbP+qNq/5xfOqS4m2j9fP1j37GmprNC9fWJXzrq26iv93ZzvQ780XupeHS52eMw5Qgo5qAQ+BLRsOAw=="
+  },
+  "original": {
+    "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+    "integrity": "sha512-Pa2XGLrwbP+qNq/5xfOqS4m2j9fP1j37GmprNC9fWJXzrq26iv93ZzvQ780XupeHS52eMw5Qgo5qAQ+BLRsOAw=="
+  },
+  "inventory": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 2307,
+      "mode": 420,
+      "sha256": "2b9bece2d8e3fa4ed4820a30685da6aa4ef0650ba0c3f2d4a3a07f2db6032cd3"
+    },
+    {
+      "path": "LICENSE",
+      "size": 11357,
+      "mode": 420,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "README.md",
+      "size": 6662,
+      "mode": 420,
+      "sha256": "2670df8e37c9de6e95ddf9cbcf4501b890b8a54b8803f9137a2d2de713e4faa6"
+    },
+    {
+      "path": "dist/composition/root.d.ts",
+      "size": 216,
+      "mode": 420,
+      "sha256": "53eebc2bfb2ce65336e413f08b6724931f3a307495733f4df73e573e13192781"
+    },
+    {
+      "path": "dist/composition/root.js",
+      "size": 227,
+      "mode": 420,
+      "sha256": "bff59872b3c6f90ab2c81663520e646b16f1788a05343faa0796cd36f9388b42"
+    },
+    {
+      "path": "dist/features/construction/entry.d.ts",
+      "size": 1217,
+      "mode": 420,
+      "sha256": "adb3391611207b36de12ce3d62fcf7166e022bf0467ec5675add6da92deb4387"
+    },
+    {
+      "path": "dist/features/construction/entry.js",
+      "size": 1141,
+      "mode": 420,
+      "sha256": "f88f3c79eb82f189f403f9e523cc7389080f9a9a25b48fdc8f536dd09372d2cc"
+    },
+    {
+      "path": "dist/features/construction/factory.d.ts",
+      "size": 223,
+      "mode": 420,
+      "sha256": "ea4460a81d459027f74536adb27e99eff758fefcfbb54c7368d38fdf27ac8a6a"
+    },
+    {
+      "path": "dist/features/construction/factory.js",
+      "size": 823,
+      "mode": 420,
+      "sha256": "797416cac0b0f06f013276ca1bb97ae7319b6e35adf843c6d9d4db39f46058eb"
+    },
+    {
+      "path": "dist/features/construction/inputs.d.ts",
+      "size": 472,
+      "mode": 420,
+      "sha256": "7884b4d37f2713f3f0e388b0adaf5625e019a6ffcc7d41ab8850fa8d8a51ae21"
+    },
+    {
+      "path": "dist/features/construction/inputs.js",
+      "size": 1411,
+      "mode": 420,
+      "sha256": "ee36f817f2a2137a67472007007f8c69618926bfdc82530c4f93d9890797e042"
+    },
+    {
+      "path": "dist/features/construction/lower.d.ts",
+      "size": 471,
+      "mode": 420,
+      "sha256": "c4d0bdce804d1fff1655de66478d15801b86dadd678411c5a048bdb8a808a76c"
+    },
+    {
+      "path": "dist/features/construction/lower.js",
+      "size": 4113,
+      "mode": 420,
+      "sha256": "b32d2c7f96c7afdabba14870009164ed735a601d8ff53d240aec436e7c157ae8"
+    },
+    {
+      "path": "dist/features/construction/types.d.ts",
+      "size": 4831,
+      "mode": 420,
+      "sha256": "107e403e1f4c26b9b3eda894c58be16fc36dcfcc011f7d2521ab6f5c7f60fe8c"
+    },
+    {
+      "path": "dist/features/construction/types.js",
+      "size": 11,
+      "mode": 420,
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "size": 570,
+      "mode": 420,
+      "sha256": "a0c631afe30fb6d9d14c3624eb2ad2313ab977dedc14958752b4e09f77f39995"
+    },
+    {
+      "path": "dist/index.js",
+      "size": 195,
+      "mode": 420,
+      "sha256": "163fbccafb6795c3ea1db781fbdf5dafaf9b4db67b102d0a9e2c158a3fdae1fb"
+    },
+    {
+      "path": "docs/practices.md",
+      "size": 68608,
+      "mode": 420,
+      "sha256": "90fe1c77dd380384301b7a27c12ea67700e826db462acb162853fb197ac6b824"
+    },
+    {
+      "path": "package.json",
+      "size": 1422,
+      "mode": 420,
+      "sha256": "e54a5d3ac1b9f9f0a4c453f8a51c38bf018a2e1f339ed0277e7abb7e80f35384"
+    }
+  ],
+  "selected": "original-registry-bytes"
+}

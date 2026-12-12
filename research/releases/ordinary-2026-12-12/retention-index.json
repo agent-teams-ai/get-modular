@@ -1,0 +1,837 @@
+{
+  "kind": "retained-ordinary-release-observation-index",
+  "schemaVersion": 1,
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "ordinaryRun": 48973257105,
+  "ordinaryAttempt": 1,
+  "capturedAt": "2026-12-12T12:36:25.059642+00:00",
+  "scope": "Historical ordinary reconciliation and current-source prerequisites; not custody rehearsal or completed Exit B",
+  "custodyEstablished": false,
+  "releaseTransactionQualified": false,
+  "originalAndObserverFiles": [
+    {
+      "path": "ordinary/artifacts/consumers/0001-installed-runtime-roots.json",
+      "bytes": 707,
+      "sha256": "794a1528d528c104c0ec87159c2618339768bf52721bd6efaca802f7875fad44",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0001-installed-runtime-roots.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0002-installed-package-install.json",
+      "bytes": 445,
+      "sha256": "6566442166f98b70e93bc8d3b77b440db8174f7f57e61c61cc63d3602b30d6fa",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0002-installed-package-install.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0003-installed-lifecycle-types.json",
+      "bytes": 591,
+      "sha256": "ebe548a8e224c903a794abc8c08e8846f4685ae604fc36c846c7b495f8e98420",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0003-installed-lifecycle-types.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0004-installed-lifecycle-runtime.json",
+      "bytes": 396,
+      "sha256": "3f05f76012188a2344fa687cf4233d68a34d9f7bff89b34809d3babba630113c",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0004-installed-lifecycle-runtime.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0005-installed-public-types.json",
+      "bytes": 713,
+      "sha256": "a4de796435792f829f5af1d28a206ebca152e8f2f63acddf74d844a32c79faf5",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0005-installed-public-types.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0006-installed-public-runtime.json",
+      "bytes": 383,
+      "sha256": "358d6ccf44c70dbfba1176d52dc6220ca3953bc9da9c4a8c2232fc538f659aa0",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0006-installed-public-runtime.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/0007-installed-effect-runtime.json",
+      "bytes": 390,
+      "sha256": "c69e30841c7d3400d21bacbf951d09c0b7518889fac33493734f29489cb0097b",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/0007-installed-effect-runtime.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/consumer-receipt.json",
+      "bytes": 3847,
+      "sha256": "8d9e982626b9029104d40efb12e81c902c57fe4d49cfa66572ea41a3b773bdf8",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/consumer-receipt.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/original-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/original-release.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/publisher-receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/publisher-receipt.json"
+    },
+    {
+      "path": "ordinary/artifacts/consumers/registry-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/consumers/registry-release.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/assembly-selection.json",
+      "bytes": 8889,
+      "sha256": "226fff51574b9c72ef2fd034a41e89fbd1fef453866be88dfec0909760da179d",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/assembly-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/conformance-selection.json",
+      "bytes": 7846,
+      "sha256": "1d549ab593a82fcda9fa1b4436a7326d88cb8c2824fb9b439f7b8e239afef858",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/conformance-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/core-selection.json",
+      "bytes": 10787,
+      "sha256": "26f928b14dea611508d402ba149ffd85aaeb01737321131c85e69149ea696dfc",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/core-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/effect-selection.json",
+      "bytes": 4009,
+      "sha256": "f6d0a5702b4675d4ddc5bec1e098d0042420414ad25631b3aecfb8eb0217df81",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/effect-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/lifecycle-kernel-selection.json",
+      "bytes": 2698,
+      "sha256": "f2ac0920224ff326b3433e99b065b44c85fa78a6d7982363631cd7474f68d691",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/lifecycle-kernel-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/observation-selection.json",
+      "bytes": 7795,
+      "sha256": "f9e82f8a2d3ffb97e5a4306225227e43544b611a310660fc7eeb8197542886d4",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/observation-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/current-archive-evidence/resources-selection.json",
+      "bytes": 3413,
+      "sha256": "aab35c01f726c0ce57c2ac2038e3b5a7905c942c72e25e259ff424aa6c7769af",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/current-archive-evidence/resources-selection.json"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/absent.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/absent.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/authority.tsv",
+      "bytes": 366,
+      "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/authority.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/metadata.json",
+      "bytes": 2489,
+      "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/metadata.json"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/packages.tsv",
+      "bytes": 1558,
+      "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/packages.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/receipt.json"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/release.json"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/resolved-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/resolved-intents.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/tags.json",
+      "bytes": 54,
+      "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/tags.json"
+    },
+    {
+      "path": "ordinary/artifacts/promotion/tar-paths.txt",
+      "bytes": 360,
+      "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/promotion/tar-paths.txt"
+    },
+    {
+      "path": "ordinary/artifacts/registry/absent.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/absent.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/registry/authority.tsv",
+      "bytes": 366,
+      "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/authority.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/registry/current-run.json",
+      "bytes": 15772,
+      "sha256": "3906880e337bdf9b78dfa891a1b5133176371366fbcb83d63d2da0d9afc4b08d",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/current-run.json"
+    },
+    {
+      "path": "ordinary/artifacts/registry/metadata.json",
+      "bytes": 2489,
+      "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/metadata.json"
+    },
+    {
+      "path": "ordinary/artifacts/registry/packages.tsv",
+      "bytes": 1558,
+      "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/packages.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/registry/prior-intents.json",
+      "bytes": 46,
+      "sha256": "cfd00a1615b82ab7c160002bdf84b7ff009ce8da119b4ec0385a7a382e09e7e3",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/prior-intents.json"
+    },
+    {
+      "path": "ordinary/artifacts/registry/prior-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/prior-intents.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/registry/receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/receipt.json"
+    },
+    {
+      "path": "ordinary/artifacts/registry/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/release.json"
+    },
+    {
+      "path": "ordinary/artifacts/registry/resolved-intents.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/resolved-intents.tsv"
+    },
+    {
+      "path": "ordinary/artifacts/registry/tar-paths.txt",
+      "bytes": 360,
+      "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/registry/tar-paths.txt"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-assembly-0.8.0.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-conformance-0.5.3.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-core-0.8.0.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-effect-0.1.2.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-observation-0.2.2.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/get-modular-resources-0.2.3.tgz"
+    },
+    {
+      "path": "ordinary/artifacts/source/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+      "origin": "Actions run 48973257105 attempt 1: artifacts/source/release.json"
+    },
+    {
+      "path": "ordinary/terminal-attempt-1-original.json",
+      "bytes": 14435,
+      "sha256": "91a70f74d3f121c0cd62d159cc3080a45d2994f93922aa6b1b4f3622bda34e9e",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: terminal-attempt-1-original.json"
+    },
+    {
+      "path": "ordinary/terminal-attempt-1-jobs-original.json",
+      "bytes": 15421,
+      "sha256": "cde424f196e80ff9ad112bbfcd4d96f2af78e5a8bcdf5033644b135854f7b6b1",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: terminal-attempt-1-jobs-original.json"
+    },
+    {
+      "path": "ordinary/terminal-artifacts-original.json",
+      "bytes": 3613,
+      "sha256": "4b088dc68a500a6f8eaeec85ec18e8aa885ff21358055233febb8850618e8b90",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: terminal-artifacts-original.json"
+    },
+    {
+      "path": "ordinary/prepare-job-150628722907.log",
+      "bytes": 68936,
+      "sha256": "d261b03907b94d767e8e789c2e2accbfd3ce780568fb9f23f784c1f0f88c0906",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: prepare-job-150628722907.log"
+    },
+    {
+      "path": "ordinary/job-150628978846.log",
+      "bytes": 43951,
+      "sha256": "2c52c01f800bef56002490ebd1dde6dbdb7fba7cc4eef58931f9fbebebee1380",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: job-150628978846.log"
+    },
+    {
+      "path": "ordinary/job-150629161717.log",
+      "bytes": 32598,
+      "sha256": "5036c64ab6aa1cef9d8d2f1c847a6725ec72df636d13f975fc2922d95f07c88b",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: job-150629161717.log"
+    },
+    {
+      "path": "ordinary/job-150629328188.log",
+      "bytes": 44296,
+      "sha256": "ba4a48eec121c5659fb126c250c6e8955b4743f38c6bfdb48fc03dd3bfee849b",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: job-150629328188.log"
+    },
+    {
+      "path": "ordinary/terminal-observation.json",
+      "bytes": 5332,
+      "sha256": "d061206ca9cb97e0f4e4af7549b38541321ba401ec1df8bc3a1b409fcaa85c94",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: terminal-observation.json"
+    },
+    {
+      "path": "ordinary/ordinary-readback/readback-proof.json",
+      "bytes": 42656,
+      "sha256": "04d6fb2d6bbc73be6211cfffb6c3c717520bdf31536249ce3b29cf5d09d9538b",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: ordinary-readback/readback-proof.json"
+    },
+    {
+      "path": "ordinary/ordinary-readback/readback-manifest.json",
+      "bytes": 16497,
+      "sha256": "2b7e12bb1fa0de7ed745fc6bcd0b4d54523e44f67f198ace84753f6dba02205f",
+      "origin": "Read-only observation of Actions run 48973257105 attempt 1: ordinary-readback/readback-manifest.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/assembly-tags-original.json",
+      "bytes": 257,
+      "sha256": "4df8e0c9ccd6dd1dbb14d431339e3ca2f454e936184ba3f5562e0d49723f385f",
+      "origin": "Public npm readback after run 48973257105: assembly-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/assembly-version-original.json",
+      "bytes": 2611,
+      "sha256": "5c810351bebd7c285b7bb510cf091c2097c447a82e30c7b52106ebc209594878",
+      "origin": "Public npm readback after run 48973257105: assembly-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/conformance-tags-original.json",
+      "bytes": 241,
+      "sha256": "999ac1fe0fd75e04b9ad269340e0c5a20e8ec79813e595e784d9e36269d25b11",
+      "origin": "Public npm readback after run 48973257105: conformance-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/conformance-version-original.json",
+      "bytes": 2781,
+      "sha256": "28622529fd4d731b83a7726261b642e3990ea4a3b1e4b9318975571769062aff",
+      "origin": "Public npm readback after run 48973257105: conformance-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/core-tags-original.json",
+      "bytes": 257,
+      "sha256": "4df8e0c9ccd6dd1dbb14d431339e3ca2f454e936184ba3f5562e0d49723f385f",
+      "origin": "Public npm readback after run 48973257105: core-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/core-version-original.json",
+      "bytes": 2466,
+      "sha256": "44a6619130408a6e7f4697dca26a6f3d259d22bb34647af9dd7c504ec934a927",
+      "origin": "Public npm readback after run 48973257105: core-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/effect-tags-original.json",
+      "bytes": 122,
+      "sha256": "75d69c22d73b542d248f2f0b1d29cfe73d37ddddbd7c2d6211e721b7bcc0ef00",
+      "origin": "Public npm readback after run 48973257105: effect-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/effect-version-original.json",
+      "bytes": 2880,
+      "sha256": "8713892d9a1331005ba7ccfdd7f9131dc944ffe0e765af1d9de35846a79790f1",
+      "origin": "Public npm readback after run 48973257105: effect-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/lifecycle-kernel-tags-original.json",
+      "bytes": 54,
+      "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5",
+      "origin": "Public npm readback after run 48973257105: lifecycle-kernel-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/lifecycle-kernel-version-original.json",
+      "bytes": 2489,
+      "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2",
+      "origin": "Public npm readback after run 48973257105: lifecycle-kernel-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/observation-tags-original.json",
+      "bytes": 164,
+      "sha256": "d6788192d082d6a82ae5fb7301dc0a3e7b28009e38fb886a045b7a8065b3f7f6",
+      "origin": "Public npm readback after run 48973257105: observation-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/observation-version-original.json",
+      "bytes": 2906,
+      "sha256": "5e4c26e8c46937fb6d08659ba8c0c54b063b1c30fa43358cbff687ace5048aaf",
+      "origin": "Public npm readback after run 48973257105: observation-version-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/readback.json",
+      "bytes": 12341,
+      "sha256": "1c374bdb9a2ae41d54d96f2e762eed1c98451594292aafb3c06253f4a5d7bf88",
+      "origin": "Public npm readback after run 48973257105: readback.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/resources-tags-original.json",
+      "bytes": 190,
+      "sha256": "c10688485be1cad9aadb590fb039b849b709e805a236293a816e0ce3a274c116",
+      "origin": "Public npm readback after run 48973257105: resources-tags-original.json"
+    },
+    {
+      "path": "ordinary/post-effect-registry-readback/resources-version-original.json",
+      "bytes": 2704,
+      "sha256": "11dfb5ed8dc574db23c85ab1cddb40a4084a1d0926a1036f8f90b3d1625c0c5c",
+      "origin": "Public npm readback after run 48973257105: resources-version-original.json"
+    },
+    {
+      "path": "prerequisites/artifact-roster.json",
+      "bytes": 6545,
+      "sha256": "124ec006061018fa5bf8081c6562caa29a0668584cfdb72bd5f6d52a6135c79c",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: artifact-roster.json"
+    },
+    {
+      "path": "prerequisites/ci/artifacts.json",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: ci/artifacts.json"
+    },
+    {
+      "path": "prerequisites/ci/attempt.json",
+      "bytes": 14240,
+      "sha256": "86bc11643a7af6488f48554be89f2a0f06821b948a5fa70e3cca88a2da899031",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: ci/attempt.json"
+    },
+    {
+      "path": "prerequisites/ci/jobs.json",
+      "bytes": 260575,
+      "sha256": "288eb23cde7cc4ffae4b3ca94511344c9b6e0f25867e44365de93d70b9de2b1c",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: ci/jobs.json"
+    },
+    {
+      "path": "prerequisites/ci/run.json",
+      "bytes": 14218,
+      "sha256": "b9694491ee6ecfcc0d37b4d2314e74d5ee3a0da297a7434b4f62be2077d96d8c",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: ci/run.json"
+    },
+    {
+      "path": "prerequisites/m3/artifacts.json",
+      "bytes": 8465,
+      "sha256": "5e770506aeb75af64f816ae5f19b35ba8e925e54da3ec78d29a02d5caa6e24ce",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/artifacts.json"
+    },
+    {
+      "path": "prerequisites/m3/attempt.json",
+      "bytes": 14336,
+      "sha256": "fda6bc6599f1d006b8802ab91d776ac951982730ffe47a60f539a2256b483154",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/attempt.json"
+    },
+    {
+      "path": "prerequisites/m3/job-150445834297.log",
+      "bytes": 73917,
+      "sha256": "262f3caf9f7da55cad8520730226e44d544958ed13ca14025a3e0a7511a8d08d",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150445834297.log"
+    },
+    {
+      "path": "prerequisites/m3/job-150450053946.log",
+      "bytes": 75539,
+      "sha256": "93a6517128379824b0dbeb76116ba6bc38e61cd5a53927cb2de920bfa886f03c",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150450053946.log"
+    },
+    {
+      "path": "prerequisites/m3/job-150450053967.log",
+      "bytes": 75494,
+      "sha256": "184831eeebc2f1f24fc56e795d40e208b3911fc1b4daa8972353abeaf4704e95",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150450053967.log"
+    },
+    {
+      "path": "prerequisites/m3/job-150450053980.log",
+      "bytes": 75519,
+      "sha256": "f7d3ae8d8273906fab99d2cfbfc2e37f074840a555e5c9d01f41177bbb33d6a4",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150450053980.log"
+    },
+    {
+      "path": "prerequisites/m3/job-150450053993.log",
+      "bytes": 76438,
+      "sha256": "d8d4e7553de1cdd7e8398a92f2f9807c05e56601f854c16c88e07651cb4934fd",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150450053993.log"
+    },
+    {
+      "path": "prerequisites/m3/job-150452855720.log",
+      "bytes": 90377,
+      "sha256": "37f01e6161cc3bc848db69df08dd5c93ca44a109d738d24b0df49883d1074d2b",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/job-150452855720.log"
+    },
+    {
+      "path": "prerequisites/m3/jobs.json",
+      "bytes": 25108,
+      "sha256": "29f5433e0ab4d52669b65fd4a1bdecc645bf96d4b62342e41b245cf9ea000d9b",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/jobs.json"
+    },
+    {
+      "path": "prerequisites/m3/run.json",
+      "bytes": 14314,
+      "sha256": "5e08b0b6e23a83dea9b236f40edca042e686c1c153be12725ad987adb266fa69",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: m3/run.json"
+    },
+    {
+      "path": "prerequisites/main-ref.json",
+      "bytes": 350,
+      "sha256": "5d1c6df694f284ad5616dc489245680f7ff38117946d7d456c9cff986548fc9f",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: main-ref.json"
+    },
+    {
+      "path": "prerequisites/recovery-manifest.json",
+      "bytes": 18400,
+      "sha256": "00f089352da51411b80cfd81e1a1f1c6e40aba279d2b9f055814cf3cbd60cdb4",
+      "origin": "Fresh GitHub prerequisite recovery on 2026-12-12: recovery-manifest.json"
+    }
+  ],
+  "omittedFromOrdinaryObserverManifest": [
+    {
+      "path": "artifacts/16616109148-source.zip",
+      "bytes": 223621,
+      "sha256": "87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6",
+      "reason": "Container omitted; verified digest and member inventory remain in the observer record."
+    },
+    {
+      "path": "artifacts/16616322779-promotion.zip",
+      "bytes": 228247,
+      "sha256": "61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76",
+      "reason": "Container omitted; verified digest and member inventory remain in the observer record."
+    },
+    {
+      "path": "artifacts/16616576322-consumers.zip",
+      "bytes": 9253,
+      "sha256": "485912016eaf29f6a7886c2e7a65fa87acbaa4723a00ed3b767f2d4e572c0430",
+      "reason": "Container omitted; verified digest and member inventory remain in the observer record."
+    },
+    {
+      "path": "artifacts/16616665623-current-archive-evidence.zip",
+      "bytes": 459530,
+      "sha256": "d076d472e4cbeeeb7aa67eec2fbc4588505bb00a32ec3776a331b3d24d2da7e5",
+      "reason": "Container omitted; verified digest and member inventory remain in the observer record."
+    },
+    {
+      "path": "artifacts/16616750243-registry.zip",
+      "bytes": 231058,
+      "sha256": "72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5",
+      "reason": "Container omitted; verified digest and member inventory remain in the observer record."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-core-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-effect-0.1.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-observation-0.2.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/fresh-get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-resources-0.2.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-core-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-effect-0.1.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-observation-0.2.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/current-archive-evidence/registry-get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-resources-0.2.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-core-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-effect-0.1.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-observation-0.2.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/promotion/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-resources-0.2.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-assembly-0.8.0.tgz",
+      "bytes": 39394,
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-assembly-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-conformance-0.5.3.tgz",
+      "bytes": 34345,
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-conformance-0.5.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-core-0.8.0.tgz",
+      "bytes": 52202,
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-core-0.8.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-effect-0.1.2.tgz",
+      "bytes": 35622,
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-effect-0.1.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "bytes": 7375,
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-observation-0.2.2.tgz",
+      "bytes": 34994,
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-observation-0.2.2.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "artifacts/registry/get-modular-resources-0.2.3.tgz",
+      "bytes": 17225,
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "retainedEquivalent": "ordinary/artifacts/source/get-modular-resources-0.2.3.tgz",
+      "reason": "Byte-identical package archive retained once under ordinary/artifacts/source."
+    },
+    {
+      "path": "ordinary-readback/current-archives-owner-source-S.ts",
+      "bytes": 8550,
+      "sha256": "010887ea759644685129a6d37218b475d41b4e632f3e2d998701e9c12d37ef0f",
+      "reason": "Redundant original API or pinned source snapshot; owning source identity is preserved.",
+      "source": {
+        "repository": "agent-teams-ai/get-modular",
+        "commit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+        "path": "architecture/tooling/npm-release/current-archives.ts",
+        "url": "https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/architecture/tooling/npm-release/current-archives.ts"
+      }
+    },
+    {
+      "path": "ordinary-readback/download-consumers.json",
+      "bytes": 2430,
+      "sha256": "cea24a5418cf8be5f42bca4f8adfe666fe8e0b43e75972e718316996f2a1443c",
+      "reason": "Ephemeral tool materialization reference; not a durable evidence locator."
+    },
+    {
+      "path": "ordinary-readback/download-current-archive-evidence.json",
+      "bytes": 4210,
+      "sha256": "342cfd923b5b55ae63ce84132ade1e202a3db3b974b58857b514b50935051101",
+      "reason": "Ephemeral tool materialization reference; not a durable evidence locator."
+    },
+    {
+      "path": "ordinary-readback/download-promotion.json",
+      "bytes": 3113,
+      "sha256": "80b5190c36f34064b3d106a3ab3649333f43ba2fc649c55a4b2ac132e0bce343",
+      "reason": "Ephemeral tool materialization reference; not a durable evidence locator."
+    },
+    {
+      "path": "ordinary-readback/download-registry.json",
+      "bytes": 3419,
+      "sha256": "2e072cb40ec789b6d20dcd9c995b8b12c3adf827132cd5464853130b62e07fd3",
+      "reason": "Ephemeral tool materialization reference; not a durable evidence locator."
+    },
+    {
+      "path": "ordinary-readback/live-artifacts-original.json",
+      "bytes": 3613,
+      "sha256": "4b088dc68a500a6f8eaeec85ec18e8aa885ff21358055233febb8850618e8b90",
+      "retainedEquivalent": "ordinary/terminal-artifacts-original.json",
+      "reason": "Redundant original API or pinned source snapshot; owning source identity is preserved."
+    },
+    {
+      "path": "ordinary-readback/npm-release-workflow-source-S.yml",
+      "bytes": 10941,
+      "sha256": "01443c3fd6d1b38621d6c4e4a0ee88c590d27b1c08cba2c9cb2439b703043640",
+      "reason": "Redundant original API or pinned source snapshot; owning source identity is preserved.",
+      "source": {
+        "repository": "agent-teams-ai/get-modular",
+        "commit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+        "path": ".github/workflows/npm-release.yml",
+        "url": "https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/.github/workflows/npm-release.yml"
+      }
+    },
+    {
+      "path": "ordinary-readback/publisher-workflow-source-ff94f771.yml",
+      "bytes": 23933,
+      "sha256": "7c9182c2a23f107abf30034346a8c9d2f471e879f0da9739fe9f8b7fb45b41bb",
+      "reason": "Redundant original API or pinned source snapshot; owning source identity is preserved.",
+      "source": {
+        "repository": "agent-teams-ai/.github",
+        "commit": "ff94f77116923d7842a37a8004a5f4e31d65201e",
+        "path": ".github/workflows/npm-publish.yml",
+        "url": "https://github.com/agent-teams-ai/.github/blob/ff94f77116923d7842a37a8004a5f4e31d65201e/.github/workflows/npm-publish.yml"
+      }
+    }
+  ],
+  "omissionReason": "Original ZIP containers, duplicate archive copies, ephemeral tool materialization references and redundant source/API snapshots are omitted explicitly. Seven source package archives are retained once. Pinned owner revisions and the original observer inventories preserve the observation context; this ordinary historical record does not establish durable custody."
+}

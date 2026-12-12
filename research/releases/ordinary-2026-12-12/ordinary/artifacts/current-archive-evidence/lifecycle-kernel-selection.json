@@ -1,0 +1,88 @@
+{
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "name": "@get-modular/lifecycle-kernel",
+  "version": "0.1.0",
+  "fresh": {
+    "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+    "integrity": "sha512-M5ktLGthfdZyz/5BeVKIphQl3yrz5n4UTFcvpLvjczPHipCTw8EFFGQg7epAuEyCREBlQ0lW74oLYNbGmxOiMg=="
+  },
+  "original": {
+    "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+    "integrity": "sha512-M5ktLGthfdZyz/5BeVKIphQl3yrz5n4UTFcvpLvjczPHipCTw8EFFGQg7epAuEyCREBlQ0lW74oLYNbGmxOiMg=="
+  },
+  "inventory": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 94,
+      "mode": 420,
+      "sha256": "5d471a2598bd064a2ceb22dfa68d3b7fef6000f231b43d8e9d412f20706defd9"
+    },
+    {
+      "path": "LICENSE",
+      "size": 11357,
+      "mode": 420,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "README.md",
+      "size": 2738,
+      "mode": 420,
+      "sha256": "666ceada72139a12f1b1de47a3160fd79ef3f1c7664a065cb04d5ea538bb30d4"
+    },
+    {
+      "path": "dist/composition/root.d.ts",
+      "size": 212,
+      "mode": 420,
+      "sha256": "a7842833f89083b6dfa86cca67fe805f230e9c8aa3ec51666b3a724ef3e1ceac"
+    },
+    {
+      "path": "dist/composition/root.js",
+      "size": 249,
+      "mode": 420,
+      "sha256": "d8b0ef9c2b2824d7a09208fe8f61d40ad69496908aedaa7ef2c995c435e2ad7e"
+    },
+    {
+      "path": "dist/features/lifecycle/kernel.d.ts",
+      "size": 199,
+      "mode": 420,
+      "sha256": "1e5ac1c87169d0c09a3d5d3db198a07100a4a213a6a78cd55098d2cec232d9e6"
+    },
+    {
+      "path": "dist/features/lifecycle/kernel.js",
+      "size": 5024,
+      "mode": 420,
+      "sha256": "2757caff82683b8dbba23d104e5b98c97a323d2cb5a3ba6f478cdca35ecee12c"
+    },
+    {
+      "path": "dist/features/lifecycle/types.d.ts",
+      "size": 1924,
+      "mode": 420,
+      "sha256": "b7f48888686719e07ff092f6c23d3105e014b7f56aeefc1eaf678f8912533156"
+    },
+    {
+      "path": "dist/features/lifecycle/types.js",
+      "size": 11,
+      "mode": 420,
+      "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "size": 222,
+      "mode": 420,
+      "sha256": "01f8a1f75e0567b434b3b449c05190f891dbc7a640796fea2c969e6dba48362b"
+    },
+    {
+      "path": "dist/index.js",
+      "size": 63,
+      "mode": 420,
+      "sha256": "ea43136a6c7e54d0b24657581975183fbc123d850688901a2fe741ff4bcc7a5e"
+    },
+    {
+      "path": "package.json",
+      "size": 1123,
+      "mode": 420,
+      "sha256": "c6588a142cc4e5caf9f5202b330622e15ae596c8577565aa9d81111620ec544c"
+    }
+  ],
+  "selected": "original-registry-bytes"
+}

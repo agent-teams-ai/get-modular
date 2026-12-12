@@ -42,9 +42,12 @@ function artifactAccess(input: AttemptEvidence, calls: string[], redirectHost = 
     const target = new URL(url);
     if (target.hostname !== "api.github.com") {
       assert.equal(new Headers(options.headers).get("authorization"), null, "signed downloads never receive GitHub credentials");
+      assert.equal(new Headers(options.headers).get("accept"), "application/octet-stream");
+      assert.equal(options.redirect, "error", "signed downloads cannot follow another redirect");
       const name = decodeURIComponent(target.pathname.slice(1)); return new Response(Buffer.from(`synthetic ZIP ${name}`));
     }
     assert.equal(new Headers(options.headers).get("authorization"), `Bearer ${token}`);
+    assert.equal(new Headers(options.headers).get("accept"), "application/vnd.github+json", "Actions API returns the ZIP redirect");
     if (url.endsWith("/actions/runs/123") || url.endsWith("/actions/runs/123/attempts/2")) return raw(input.observed);
     if (url.includes("/jobs?")) return raw({ total_count: input.jobs.length, jobs: input.jobs });
     if (url.includes("/artifacts?")) return raw({ total_count: input.artifacts.length, artifacts: input.artifacts });
@@ -106,6 +109,17 @@ test("wrong source, attempt, jobs and artifact provenance cannot become retained
   });
 });
 
+test("an unsuccessful M3 download stops without retry or extraction", async () => {
+  await temporary(async root => {
+    let requests = 0, extractions = 0;
+    await assert.rejects(downloadM3({ attempt: attempt(), outputDirectory: join(root, "refused"), token,
+      request: async () => { requests++; return raw({ message: "Unsupported media type" }, 415); },
+      extract: async () => { extractions++; },
+    }), /custody\.github-download-status/u);
+    assert.equal(requests, 1); assert.equal(extractions, 0);
+  });
+});
+
 const reference = (path: string, bytes = Buffer.from(path)): Ref => ({ path, sha256: sha256(bytes), bytes: bytes.length });
 const refs = (root: string, names: string[]) => Object.fromEntries(names.map(name => [name, reference(`${root}/${name}.json`)]));
 async function evidence(root: string): Promise<{ directory: string; key: string; files: Map<string, Buffer> }> {
@@ -149,14 +163,24 @@ async function evidence(root: string): Promise<{ directory: string; key: string;
     publisher: { ...publisher }, claim: "not-claimed", custody: "established", promotion: "none", outcome: "verified" }));
   return { directory, key, files: new Map(await Promise.all(evidenceAssetNames.map(async name => [name, await readFile(join(directory, name))] as const))) };
 }
-function releaseServer(key: string) {
+function releaseServer(key: string, redirectDownloads = false) {
   const tag = `gm-custody-${key}`, stored = new Map<string, { id: number; bytes: Buffer }>(), calls: string[] = [];
   const state = { exists: false, draft: true, source, tagSource: source, stale: false, failUpload: false, corruptDownload: false };
   const release = () => ({ id: 77, tag_name: tag, target_commitish: state.source, draft: state.draft, prerelease: true });
   const metadata = () => [...stored].map(([name, value]) => ({ id: value.id, name, state: "uploaded", size: value.bytes.length,
     digest: `sha256:${sha256(value.bytes)}`, url: `${api}/releases/assets/${value.id}` }));
+  const content = (id: number): Response => {
+    const value = [...stored.values()].find(row => row.id === id); assert.ok(value);
+    return new Response(Uint8Array.from(state.corruptDownload ? Buffer.from("corrupted") : value.bytes));
+  };
   const request: GitHubRequest = async (url, options) => {
-    const method = options.method ?? "GET", path = new URL(url).pathname; calls.push(`${method} ${path}`);
+    const method = options.method ?? "GET", target = new URL(url), path = target.pathname; calls.push(`${method} ${path}`);
+    if (target.hostname === "release-assets.githubusercontent.com") {
+      assert.equal(method, "GET"); assert.equal(options.redirect, "error");
+      assert.equal(new Headers(options.headers).get("authorization"), null);
+      assert.equal(new Headers(options.headers).get("accept"), "application/octet-stream");
+      return content(Number(path.slice(1)));
+    }
     assert.equal(new Headers(options.headers).get("authorization"), `Bearer ${token}`);
     if (path.endsWith("/git/ref/heads/main")) return raw({ object: { type: "commit", sha: state.stale ? "f".repeat(40) : source } });
     if (path.endsWith(`/git/ref/tags/${tag}`)) return state.exists && !state.draft ? raw({ object: { type: "commit", sha: state.tagSource } }) : raw({ message: "absent" }, 404);
@@ -178,8 +202,10 @@ function releaseServer(key: string) {
     }
     const download = /\/releases\/assets\/([0-9]+)$/u.exec(path);
     if (download) {
-      const value = [...stored.values()].find(row => row.id === Number(download[1])); assert.ok(value);
-      return new Response(Uint8Array.from(state.corruptDownload ? Buffer.from("corrupted") : value.bytes));
+      assert.equal(new Headers(options.headers).get("accept"), "application/octet-stream", "Release API must return asset bytes");
+      if (redirectDownloads) return new Response("", { status: 302,
+        headers: { Location: `https://release-assets.githubusercontent.com/${download[1]}` } });
+      return content(Number(download[1]));
     }
     if (path.endsWith("/releases/77")) return raw(release());
     assert.fail(`unexpected fixture route: ${method} ${path}`);
@@ -187,29 +213,31 @@ function releaseServer(key: string) {
   return { state, stored, calls, request };
 }
 
-test("six evidence assets are read back before publication and again after it, then reused without writes", async () => {
-  await temporary(async root => {
-    const fixture = await evidence(root), server = releaseServer(fixture.key), barriers: string[] = [];
-    const verifyReadback = async (directory: string) => {
-      barriers.push(basename(directory));
-      for (const [name, bytes] of fixture.files) assert.deepEqual(await readFile(join(directory, name)), bytes);
-      if (basename(directory) === "draft") assert.equal(server.state.draft, true);
-      if (basename(directory) === "published") assert.equal(server.state.draft, false);
-    };
-    const result = await retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
-      readbackDirectory: join(root, "readback"), token, request: server.request, verifyReadback });
-    assert.equal(result.releaseId, "77"); assert.deepEqual(barriers, ["draft", "published"]); assert.equal(result.assets.length, 6);
-    const writes = server.calls.filter(call => !call.startsWith("GET")); assert.equal(writes.length, 8);
-    const before = server.calls.length;
-    await retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
-      readbackDirectory: join(root, "again"), token, request: server.request, verifyReadback });
-    assert.ok(server.calls.slice(before).every(call => call.startsWith("GET")));
-    const published = await downloadEvidence({ evidenceKey: fixture.key, sourceCommit: source,
-      attestationSha256: sha256(fixture.files.get("attestation.json")!), outputDirectory: join(root, "publish-read"), token, request: server.request });
-    assert.deepEqual(await readFile(join(published.directory, "attestation.json")), fixture.files.get("attestation.json"));
-    assert.ok(server.calls.slice(before).every(call => call.startsWith("GET")), "publication preparation has no mutation route");
+for (const redirectDownloads of [false, true]) {
+  test(`six evidence assets use ${redirectDownloads ? "redirected" : "direct"} bytes at each readback and are reused without writes`, async () => {
+    await temporary(async root => {
+      const fixture = await evidence(root), server = releaseServer(fixture.key, redirectDownloads), barriers: string[] = [];
+      const verifyReadback = async (directory: string) => {
+        barriers.push(basename(directory));
+        for (const [name, bytes] of fixture.files) assert.deepEqual(await readFile(join(directory, name)), bytes);
+        if (basename(directory) === "draft") assert.equal(server.state.draft, true);
+        if (basename(directory) === "published") assert.equal(server.state.draft, false);
+      };
+      const result = await retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
+        readbackDirectory: join(root, "readback"), token, request: server.request, verifyReadback });
+      assert.equal(result.releaseId, "77"); assert.deepEqual(barriers, ["draft", "published"]); assert.equal(result.assets.length, 6);
+      const writes = server.calls.filter(call => !call.startsWith("GET")); assert.equal(writes.length, 8);
+      const before = server.calls.length;
+      await retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
+        readbackDirectory: join(root, "again"), token, request: server.request, verifyReadback });
+      assert.ok(server.calls.slice(before).every(call => call.startsWith("GET")));
+      const published = await downloadEvidence({ evidenceKey: fixture.key, sourceCommit: source,
+        attestationSha256: sha256(fixture.files.get("attestation.json")!), outputDirectory: join(root, "publish-read"), token, request: server.request });
+      assert.deepEqual(await readFile(join(published.directory, "attestation.json")), fixture.files.get("attestation.json"));
+      assert.ok(server.calls.slice(before).every(call => call.startsWith("GET")), "publication preparation has no mutation route");
+    });
   });
-});
+}
 
 test("failed semantic readback, stale source, mismatching assets and uncertain upload cannot publish", async () => {
   await temporary(async root => {

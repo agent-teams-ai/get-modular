@@ -1,0 +1,510 @@
+﻿2026-12-12T12:20:07.9726883Z Current runner version: '2.338.2'
+2026-12-12T12:20:07.9743640Z ##[group]Runner Image Provisioner
+2026-12-12T12:20:07.9744555Z Hosted Compute Agent
+2026-12-12T12:20:07.9745044Z Version: 20261111.635
+2026-12-12T12:20:07.9745524Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-12T12:20:07.9746093Z Build Date: 2026-11-11T01:49:01Z
+2026-12-12T12:20:07.9746580Z Worker ID: {bf283a5f-d065-4392-9577-7e57e44cc0ed}
+2026-12-12T12:20:07.9747071Z Region: us-west-2
+2026-12-12T12:20:07.9747486Z Cloud: AWS
+2026-12-12T12:20:07.9747879Z ##[endgroup]
+2026-12-12T12:20:07.9748831Z ##[group]Operating System
+2026-12-12T12:20:07.9749276Z Ubuntu
+2026-12-12T12:20:07.9749647Z 24.04.5
+2026-12-12T12:20:07.9750018Z LTS
+2026-12-12T12:20:07.9750399Z ##[endgroup]
+2026-12-12T12:20:07.9750808Z ##[group]Runner Image
+2026-12-12T12:20:07.9751250Z Image: ubuntu-24.04
+2026-12-12T12:20:07.9751647Z Version: 20261129.29.1
+2026-12-12T12:20:07.9752630Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-12T12:20:07.9753729Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-12T12:20:07.9754626Z ##[endgroup]
+2026-12-12T12:20:07.9755461Z ##[group]GITHUB_TOKEN Permissions
+2026-12-12T12:20:07.9757060Z Actions: write
+2026-12-12T12:20:07.9757456Z Contents: read
+2026-12-12T12:20:07.9757857Z Metadata: read
+2026-12-12T12:20:07.9758240Z ##[endgroup]
+2026-12-12T12:20:07.9759646Z Secret source: Actions
+2026-12-12T12:20:07.9760326Z Cache mode: write
+2026-12-12T12:20:07.9760781Z Prepare workflow directory
+2026-12-12T12:20:08.0105897Z Prepare all required actions
+2026-12-12T12:20:08.0145560Z Getting action download info
+2026-12-12T12:20:08.5032096Z Download action repository 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020' (SHA:820762786026740c76f36085b0efc47a31fe5020)
+2026-12-12T12:20:09.9090323Z Download action repository 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333' (SHA:9000827ccba6bdab643e8b6fd33ac0654aef8333)
+2026-12-12T12:20:10.2598676Z Download action repository 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a' (SHA:043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)
+2026-12-12T12:20:10.4742233Z Uses: agent-teams-ai/.github/.github/workflows/npm-publish.yml@ff94f77116923d7842a37a8004a5f4e31d65201e
+2026-12-12T12:20:10.4746177Z ##[group] Inputs
+2026-12-12T12:20:10.4746732Z   phase: promote
+2026-12-12T12:20:10.4747296Z   artifact-name: npm-release-48973257105-1
+2026-12-12T12:20:10.4747888Z   environment: npm
+2026-12-12T12:20:10.4748358Z   mode: ordinary
+2026-12-12T12:20:10.4748788Z ##[endgroup]
+2026-12-12T12:20:10.4749256Z Complete job name: promote / registry
+2026-12-12T12:20:10.5369664Z ##[group]Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+2026-12-12T12:20:10.5370927Z with:
+2026-12-12T12:20:10.5371394Z   node-version: 26.11.1
+2026-12-12T12:20:10.5371861Z   check-latest: false
+2026-12-12T12:20:10.5377320Z   token: ***
+2026-12-12T12:20:10.5377784Z   package-manager-cache: true
+2026-12-12T12:20:10.5378474Z env:
+2026-12-12T12:20:10.5378860Z   PHASE: promote
+2026-12-12T12:20:10.5379366Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:10.5380113Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:10.5380785Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:10.5381290Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:10.5381984Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:10.5382418Z   TRIGGER_EVENT: 
+2026-12-12T12:20:10.5382815Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:10.5383225Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:10.5383645Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:10.5384285Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:10.5384916Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:10.5385470Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:10.5386054Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:10.5386696Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:10.5387244Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:10.5387752Z   npm_config_logs_max: 0
+2026-12-12T12:20:10.5388399Z   npm_config_audit: false
+2026-12-12T12:20:10.5388878Z   npm_config_fund: false
+2026-12-12T12:20:10.5389312Z ##[endgroup]
+2026-12-12T12:20:13.7017797Z Attempting to download 26.11.1...
+2026-12-12T12:20:14.5895639Z Acquiring 26.11.1 - x64 from https://github.com/actions/node-versions/releases/download/26.11.1-37718106145/node-26.11.1-linux-x64.tar.gz
+2026-12-12T12:20:15.2474308Z Extracting ...
+2026-12-12T12:20:15.2585483Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/3512c7e0-5339-4869-b51d-2df457f55a6e -f /home/runner/work/_temp/c6247012-b7ed-481f-8db0-fb53608d71bd
+2026-12-12T12:20:16.4123859Z Adding to the cache ...
+2026-12-12T12:20:17.4013724Z ##[group]Environment details
+2026-12-12T12:20:17.9936324Z node: v26.11.1
+2026-12-12T12:20:17.9936971Z npm: 11.20.0
+2026-12-12T12:20:17.9937348Z yarn: 1.22.22
+2026-12-12T12:20:17.9938339Z ##[endgroup]
+2026-12-12T12:20:18.0123378Z ##[group]Run set -euo pipefail
+2026-12-12T12:20:18.0124173Z [36;1mset -euo pipefail[0m
+2026-12-12T12:20:18.0124643Z [36;1mnpm install --global npm@12.2.0 --ignore-scripts --registry=https://registry.npmjs.org[0m
+2026-12-12T12:20:18.0125083Z [36;1mtest "$(npm --version)" = 12.2.0[0m
+2026-12-12T12:20:18.0125482Z [36;1mprintf 'npm_config_userconfig=%s/npm-release.npmrc\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"[0m
+2026-12-12T12:20:18.0125895Z [36;1m: > "$RUNNER_TEMP/npm-release.npmrc"[0m
+2026-12-12T12:20:18.4404932Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T12:20:18.4405342Z env:
+2026-12-12T12:20:18.4405733Z   PHASE: promote
+2026-12-12T12:20:18.4405986Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:18.4406351Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:18.4406654Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:18.4406901Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:18.4407154Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:18.4407485Z   TRIGGER_EVENT: 
+2026-12-12T12:20:18.4407736Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:18.4407956Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:18.4408192Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:18.4408428Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:18.4408726Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:18.4409041Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:18.4409349Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:18.4409660Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:18.4409916Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:18.4410155Z   npm_config_logs_max: 0
+2026-12-12T12:20:18.4410392Z   npm_config_audit: false
+2026-12-12T12:20:18.4410623Z   npm_config_fund: false
+2026-12-12T12:20:18.4410843Z ##[endgroup]
+2026-12-12T12:20:20.4301815Z 
+2026-12-12T12:20:20.4305453Z removed 8 packages, and changed 72 packages in 2s
+2026-12-12T12:20:20.5206954Z ##[group]Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+2026-12-12T12:20:20.5207346Z with:
+2026-12-12T12:20:20.5207599Z   name: npm-release-48973257105-1
+2026-12-12T12:20:20.5207872Z   path: release
+2026-12-12T12:20:20.5208097Z   merge-multiple: false
+2026-12-12T12:20:20.5208371Z   repository: agent-teams-ai/get-modular
+2026-12-12T12:20:20.5208637Z   run-id: 48973257105
+2026-12-12T12:20:20.5208879Z   skip-decompress: false
+2026-12-12T12:20:20.5209113Z   digest-mismatch: error
+2026-12-12T12:20:20.5209327Z env:
+2026-12-12T12:20:20.5209567Z   PHASE: promote
+2026-12-12T12:20:20.5209838Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:20.5210187Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:20.5210490Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:20.5210722Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:20.5211038Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:20.5211260Z   TRIGGER_EVENT: 
+2026-12-12T12:20:20.5211579Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:20.5211792Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:20.5212336Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:20.5212583Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:20.5212994Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:20.5213295Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:20.5213615Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:20.5214191Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:20.5214481Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:20.5214741Z   npm_config_logs_max: 0
+2026-12-12T12:20:20.5215007Z   npm_config_audit: false
+2026-12-12T12:20:20.5215251Z   npm_config_fund: false
+2026-12-12T12:20:20.5215584Z   npm_config_userconfig: /home/runner/work/_temp/npm-release.npmrc
+2026-12-12T12:20:20.5215951Z ##[endgroup]
+2026-12-12T12:20:20.6271376Z Downloading single artifact
+2026-12-12T12:20:20.9599907Z Preparing to download the following artifacts:
+2026-12-12T12:20:20.9605024Z - npm-release-48973257105-1 (ID: 16616109148, Size: 223621, Expected Digest: sha256:87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6)
+2026-12-12T12:20:21.5071392Z Redirecting to blob download url: https://productionresultssa14.blob.core.windows.net/actions-results/28791a47-5f61-42b2-98fe-61fb79ef118a/workflow-job-run-ecf618bf-e4f0-5120-ad04-264c8a61781d/artifacts/b02de3baa72f836abfa4fb813dda9d8dadb86e9dd305116eb2a989de6e77bf6b.zip
+2026-12-12T12:20:21.5073199Z Starting download of artifact to: /home/runner/work/get-modular/get-modular/release
+2026-12-12T12:20:21.8321627Z (node:2093) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-12T12:20:21.8322855Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-12T12:20:22.1364876Z SHA256 digest of downloaded artifact is 87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6
+2026-12-12T12:20:22.1367519Z Artifact download completed successfully.
+2026-12-12T12:20:22.1368218Z Total of 1 artifact(s) downloaded
+2026-12-12T12:20:22.1368610Z Download artifact has finished successfully
+2026-12-12T12:20:22.1503659Z ##[group]Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+2026-12-12T12:20:22.1504321Z with:
+2026-12-12T12:20:22.1504556Z   name: npm-release-48973257105-1-registry
+2026-12-12T12:20:22.1504832Z   path: registry
+2026-12-12T12:20:22.1505105Z   merge-multiple: false
+2026-12-12T12:20:22.1505362Z   repository: agent-teams-ai/get-modular
+2026-12-12T12:20:22.1505634Z   run-id: 48973257105
+2026-12-12T12:20:22.1505856Z   skip-decompress: false
+2026-12-12T12:20:22.1506138Z   digest-mismatch: error
+2026-12-12T12:20:22.1506363Z env:
+2026-12-12T12:20:22.1506567Z   PHASE: promote
+2026-12-12T12:20:22.1506822Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:22.1507193Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:22.1507499Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:22.1507749Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:22.1507971Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:22.1508222Z   TRIGGER_EVENT: 
+2026-12-12T12:20:22.1508516Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:22.1508753Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:22.1508966Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:22.1509189Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:22.1509490Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:22.1509731Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:22.1510046Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:22.1510334Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:22.1510619Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:22.1510871Z   npm_config_logs_max: 0
+2026-12-12T12:20:22.1511084Z   npm_config_audit: false
+2026-12-12T12:20:22.1511342Z   npm_config_fund: false
+2026-12-12T12:20:22.1511798Z   npm_config_userconfig: /home/runner/work/_temp/npm-release.npmrc
+2026-12-12T12:20:22.1512137Z ##[endgroup]
+2026-12-12T12:20:22.2562430Z Downloading single artifact
+2026-12-12T12:20:22.5727790Z Preparing to download the following artifacts:
+2026-12-12T12:20:22.5728904Z - npm-release-48973257105-1-registry (ID: 16616750243, Size: 231058, Expected Digest: sha256:72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5)
+2026-12-12T12:20:23.1717731Z Redirecting to blob download url: https://productionresultssa14.blob.core.windows.net/actions-results/28791a47-5f61-42b2-98fe-61fb79ef118a/workflow-job-run-9db3acb6-5f48-525d-a7e1-2bba90578962/artifacts/123463f9236001779844d2a1c46b667c08adf865d1765c28bcc21fc459b3e2bf.zip
+2026-12-12T12:20:23.1718774Z Starting download of artifact to: /home/runner/work/get-modular/get-modular/registry
+2026-12-12T12:20:23.4987609Z (node:2105) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-12T12:20:23.4988454Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-12T12:20:23.8787736Z SHA256 digest of downloaded artifact is 72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5
+2026-12-12T12:20:23.8789669Z Artifact download completed successfully.
+2026-12-12T12:20:23.8790379Z Total of 1 artifact(s) downloaded
+2026-12-12T12:20:23.8792036Z Download artifact has finished successfully
+2026-12-12T12:20:23.8893426Z ##[group]Run set -euo pipefail
+2026-12-12T12:20:23.8894607Z [36;1mset -euo pipefail[0m
+2026-12-12T12:20:23.8894907Z [36;1mfail() { echo "::error::$*" >&2; exit 1; }[0m
+2026-12-12T12:20:23.8895370Z [36;1m[[ "$RELEASE_OWNER" = agent-teams-ai && "$RELEASE_REF" = refs/heads/main ]] || fail 'inadmissible origin'[0m
+2026-12-12T12:20:23.8895842Z [36;1mif [[ "$RELEASE_EVENT" = workflow_run ]]; then[0m
+2026-12-12T12:20:23.8896560Z [36;1m  [[ "$TRIGGER_CONCLUSION" = success && "$TRIGGER_EVENT" = push && "$TRIGGER_BRANCH" = main && "$TRIGGER_SOURCE" = "$RELEASE_SOURCE" && "$TRIGGER_REPOSITORY" = "$RELEASE_REPOSITORY" ]] || fail 'inadmissible completed workflow'[0m
+2026-12-12T12:20:23.8897463Z [36;1melse[0m
+2026-12-12T12:20:23.8897833Z [36;1m  [[ "$RELEASE_EVENT" = push || "$RELEASE_EVENT" = workflow_dispatch ]] || fail 'inadmissible event'[0m
+2026-12-12T12:20:23.8898255Z [36;1mfi[0m
+2026-12-12T12:20:23.8898654Z [36;1m[[ "$RELEASE_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || fail 'invalid run attempt' [0m
+2026-12-12T12:20:23.8899088Z [36;1m[[ "$PHASE" = publish || "$PHASE" = promote ]] || fail 'invalid phase'[0m
+2026-12-12T12:20:23.8899556Z [36;1m[[ "$RELEASE_RUN_ID" =~ ^[1-9][0-9]*$ && "$RELEASE_SOURCE" =~ ^[0-9a-f]{40}$ ]] || fail 'invalid source identity'[0m
+2026-12-12T12:20:23.8899995Z [36;1munset NODE_AUTH_TOKEN NPM_TOKEN NPM_ID_TOKEN[0m
+2026-12-12T12:20:23.8900345Z [36;1mcandidate="candidate-run-$RELEASE_RUN_ID"[0m
+2026-12-12T12:20:23.8900632Z [36;1mmkdir -p evidence[0m
+2026-12-12T12:20:23.8901035Z [36;1mtest -f release/release.json && test ! -L release/release.json || fail 'missing manifest'[0m
+2026-12-12T12:20:23.8901502Z [36;1mjq -e --arg repo "$RELEASE_REPOSITORY" --arg source "$RELEASE_SOURCE" '[0m
+2026-12-12T12:20:23.8901965Z [36;1m  .schemaVersion == 1 and .repository == $repo and .source == $source and[0m
+2026-12-12T12:20:23.8902387Z [36;1m  (.packages | type == "array" and length > 0 and length <= 50) and[0m
+2026-12-12T12:20:23.8902726Z [36;1m  (.packages | all([0m
+2026-12-12T12:20:23.8903102Z [36;1m    (.name | type == "string" and test("^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$")) and[0m
+2026-12-12T12:20:23.8903572Z [36;1m    (.version | type == "string" and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")) and[0m
+2026-12-12T12:20:23.8904351Z [36;1m    (.file | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9._-]*\\.tgz$") and (contains("..") | not)) and[0m
+2026-12-12T12:20:23.8904784Z [36;1m    (.sha256 | type == "string" and test("^[0-9a-f]{64}$")) and[0m
+2026-12-12T12:20:23.8905207Z [36;1m    (.integrity | type == "string" and test("^sha512-[A-Za-z0-9+/]{86}==$")))) and[0m
+2026-12-12T12:20:23.8905646Z [36;1m  ((.packages | map(.name) | unique | length) == (.packages | length)) and[0m
+2026-12-12T12:20:23.8906089Z [36;1m  ((.packages | map(.file) | unique | length) == (.packages | length))[0m
+2026-12-12T12:20:23.8906631Z [36;1m' release/release.json >/dev/null || fail 'invalid manifest'[0m
+2026-12-12T12:20:23.8906994Z [36;1mcp release/release.json evidence/release.json[0m
+2026-12-12T12:20:23.8907502Z [36;1mjq -r '.packages[] | [.name,.version,.file,.sha256,.integrity] | @tsv' release/release.json > evidence/packages.tsv[0m
+2026-12-12T12:20:23.8908007Z [36;1mverify_archive() {[0m
+2026-12-12T12:20:23.8908358Z [36;1m  local archive="$1" package="$2" version="$3" hash="$4" integrity="$5"[0m
+2026-12-12T12:20:23.8908786Z [36;1m  test -f "$archive" && test ! -L "$archive" || fail 'archive is not a regular file'[0m
+2026-12-12T12:20:23.8909227Z [36;1m  test "$(wc -c < "$archive")" -le 104857600 || fail 'archive exceeds 100 MiB'[0m
+2026-12-12T12:20:23.8909714Z [36;1m  test "$(openssl dgst -sha256 "$archive" | awk '{print $NF}')" = "$hash" || fail 'archive SHA256 mismatch'[0m
+2026-12-12T12:20:23.8910335Z [36;1m  test "sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$integrity" || fail 'archive integrity mismatch'[0m
+2026-12-12T12:20:23.8910946Z [36;1m  tar -tzf "$archive" > evidence/tar-paths.txt || fail 'invalid archive'[0m
+2026-12-12T12:20:23.8911460Z [36;1m  awk '/^\// || /(^|\/)\.\.(\/|$)/ || !/^package\// {bad=1} END {exit bad}' evidence/tar-paths.txt || fail 'unsafe archive paths'[0m
+2026-12-12T12:20:23.8912070Z [36;1m  test "$(awk '$0 == "package/package.json" {n++} END {print n+0}' evidence/tar-paths.txt)" = 1 || fail 'ambiguous package metadata'[0m
+2026-12-12T12:20:23.8912749Z [36;1m  tar -tvzf "$archive" | awk 'substr($0,1,1) != "-" && substr($0,1,1) != "d" {bad=1} END {exit bad}' || fail 'archive contains links or special files'[0m
+2026-12-12T12:20:23.8913381Z [36;1m  tar -xOzf "$archive" package/package.json | jq -e --arg name "$package" --arg version "$version" --arg repo "$RELEASE_REPOSITORY" '[0m
+2026-12-12T12:20:23.8914108Z [36;1m    .name == $name and .version == $version and .private != true and[0m
+2026-12-12T12:20:23.8914506Z [36;1m    ((.repository | if type == "object" then .url else . end) |[0m
+2026-12-12T12:20:23.8915008Z [36;1m      type == "string" and (sub("^git\\+"; "") | sub("\\.git$"; "")) == ("https://github.com/" + $repo))[0m
+2026-12-12T12:20:23.8915422Z [36;1m  ' >/dev/null || fail 'archive package identity mismatch'[0m
+2026-12-12T12:20:23.8915719Z [36;1m}[0m
+2026-12-12T12:20:23.8916063Z [36;1m# Validate every local archive before the first registry request or write.[0m
+2026-12-12T12:20:23.8916452Z [36;1mwhile IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:23.8916910Z [36;1m  verify_archive "release/$file" "$name" "$version" "$hash" "$integrity"[0m
+2026-12-12T12:20:23.8917252Z [36;1mdone < evidence/packages.tsv[0m
+2026-12-12T12:20:23.8917534Z [36;1mmetadata() {[0m
+2026-12-12T12:20:23.8917809Z [36;1m  local name="$1" version="$2" status[0m
+2026-12-12T12:20:23.8918480Z [36;1m  status=$(curl --silent --show-error --max-time 60 --retry 0 --proto '=https' -o evidence/metadata.json -w '%{http_code}' "https://registry.npmjs.org/${name/\//%2f}/$version") || fail 'registry read failed'[0m
+2026-12-12T12:20:23.8919264Z [36;1m  case "$status" in 200) return 0;; 404) return 4;; *) fail "registry read HTTP $status";; esac[0m
+2026-12-12T12:20:23.8919611Z [36;1m}[0m
+2026-12-12T12:20:23.8919872Z [36;1mreadback() {[0m
+2026-12-12T12:20:23.8920179Z [36;1m  local name="$1" version="$2" file="$3" hash="$4" integrity="$5" url status[0m
+2026-12-12T12:20:23.8920980Z [36;1m  jq -e --arg name "$name" --arg version "$version" --arg integrity "$integrity" '.name == $name and .version == $version and .dist.integrity == $integrity' evidence/metadata.json >/dev/null || fail 'registry metadata mismatch'[0m
+2026-12-12T12:20:23.8921977Z [36;1m  url=$(jq -er '.dist.tarball | select(type == "string" and test("^https://registry\\.npmjs\\.org/[A-Za-z0-9@%/._+-]+\\.tgz$"))' evidence/metadata.json) || fail 'unsafe registry tarball URL'[0m
+2026-12-12T12:20:23.8922904Z [36;1m  status=$(curl --silent --show-error --max-time 120 --max-filesize 104857600 --retry 0 --proto '=https' -o "evidence/$file.part" -w '%{http_code}' "$url") || fail 'registry archive read failed'[0m
+2026-12-12T12:20:23.8923577Z [36;1m  [[ "$status" != 404 ]] || return 4[0m
+2026-12-12T12:20:23.8924141Z [36;1m  [[ "$status" = 200 ]] || fail "registry archive HTTP $status"[0m
+2026-12-12T12:20:23.8924567Z [36;1m  verify_archive "evidence/$file.part" "$name" "$version" "$hash" "$integrity"[0m
+2026-12-12T12:20:23.8925020Z [36;1m  cmp "release/$file" "evidence/$file.part" || fail 'registry archive differs'[0m
+2026-12-12T12:20:23.8925417Z [36;1m  mv "evidence/$file.part" "evidence/$file"[0m
+2026-12-12T12:20:23.8925730Z [36;1m}[0m
+2026-12-12T12:20:23.8925961Z [36;1mwait_readback() {[0m
+2026-12-12T12:20:23.8926216Z [36;1m  local deadline=$((SECONDS + 1200))[0m
+2026-12-12T12:20:23.8926543Z [36;1m  until metadata "$1" "$2" && readback "$@"; do[0m
+2026-12-12T12:20:23.8926909Z [36;1m    (( SECONDS < deadline )) || fail 'registry processing exceeded 20 minutes'[0m
+2026-12-12T12:20:23.8927275Z [36;1m    sleep 10[0m
+2026-12-12T12:20:23.8927522Z [36;1m  done[0m
+2026-12-12T12:20:23.8927796Z [36;1m}[0m
+2026-12-12T12:20:23.8928076Z [36;1mif [[ "$PHASE" = promote ]]; then[0m
+2026-12-12T12:20:23.8928479Z [36;1m  cmp release/release.json registry/release.json || fail 'registry manifest differs'[0m
+2026-12-12T12:20:23.8929033Z [36;1m  jq -e --slurpfile manifest release/release.json --arg run "$RELEASE_RUN_ID" --arg tag "$candidate" '[0m
+2026-12-12T12:20:23.8929571Z [36;1m    .schemaVersion == 1 and .complete == true and .runId == $run and .candidateTag == $tag and[0m
+2026-12-12T12:20:23.8930139Z [36;1m    .repository == $manifest[0].repository and .source == $manifest[0].source and .packages == $manifest[0].packages[0m
+2026-12-12T12:20:23.8930677Z [36;1m  ' registry/receipt.json >/dev/null || fail 'invalid registry receipt'[0m
+2026-12-12T12:20:23.8931119Z [36;1m  while IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:23.8931552Z [36;1m    verify_archive "registry/$file" "$name" "$version" "$hash" "$integrity"[0m
+2026-12-12T12:20:23.8932005Z [36;1m    cmp "release/$file" "registry/$file" || fail 'consumer archive differs'[0m
+2026-12-12T12:20:23.8932352Z [36;1m  done < evidence/packages.tsv[0m
+2026-12-12T12:20:23.8932629Z [36;1mfi[0m
+2026-12-12T12:20:23.8932961Z [36;1m# Public reads can succeed anonymously: require actual per-package OIDC exchange.[0m
+2026-12-12T12:20:23.8933617Z [36;1m[[ "${GITHUB_ACTIONS:-}" = true && -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" && -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]] || fail 'GitHub OIDC request authority is unavailable'[0m
+2026-12-12T12:20:23.8934392Z [36;1mumask 077[0m
+2026-12-12T12:20:23.8934719Z [36;1mauthority_dir=$(mktemp -d "$RUNNER_TEMP/npm-authority.XXXXXX")[0m
+2026-12-12T12:20:23.8935117Z [36;1mtrap 'rm -rf -- "$authority_dir"' EXIT[0m
+2026-12-12T12:20:23.8935410Z [36;1m: > "$authority_dir/user.npmrc"[0m
+2026-12-12T12:20:23.8935701Z [36;1m: > "$authority_dir/global.npmrc"[0m
+2026-12-12T12:20:23.8935997Z [36;1m: > evidence/authority.tsv[0m
+2026-12-12T12:20:23.8936358Z [36;1mwhile IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:23.8937469Z [36;1m  if ! npm_config_cache="$authority_dir/cache" timeout --signal=TERM --kill-after=5s 90s npm dist-tag ls "$name" --json --ignore-scripts --registry=https://registry.npmjs.org --loglevel=verbose --logs-max=0 --color=false --progress=false --userconfig="$authority_dir/user.npmrc" --globalconfig="$authority_dir/global.npmrc" >/dev/null 2>"$authority_dir/stderr"; then[0m
+2026-12-12T12:20:23.8938543Z [36;1m    fail "OIDC exchange preflight failed for $name@$version"[0m
+2026-12-12T12:20:23.8938877Z [36;1m  fi[0m
+2026-12-12T12:20:23.8939224Z [36;1m  if grep -Eq '^npm (verbose|silly) oidc (Failed|Failure|Skipped)' "$authority_dir/stderr"; then[0m
+2026-12-12T12:20:23.8939709Z [36;1m    fail "OIDC exchange reported failure for $name@$version"[0m
+2026-12-12T12:20:23.8939992Z [36;1m  fi[0m
+2026-12-12T12:20:23.8940604Z [36;1m  test "$(grep -Fxc 'npm verbose oidc Successfully retrieved and set token' "$authority_dir/stderr")" = 1 || fail "OIDC exchange was not established for $name@$version"[0m
+2026-12-12T12:20:23.8941252Z [36;1m  printf 'oidc-exchange-verified\t%s\t%s\n' "$name" "$version" >> evidence/authority.tsv[0m
+2026-12-12T12:20:23.8941671Z [36;1m  rm -f -- "$authority_dir/stderr"[0m
+2026-12-12T12:20:23.8941978Z [36;1mdone < evidence/packages.tsv[0m
+2026-12-12T12:20:23.8942240Z [36;1mrm -rf -- "$authority_dir"[0m
+2026-12-12T12:20:23.8942521Z [36;1mtrap - EXIT[0m
+2026-12-12T12:20:23.8942848Z [36;1m# Reconcile the entire registry set before any mutation, including promotion.[0m
+2026-12-12T12:20:23.8943227Z [36;1m: > evidence/absent.tsv[0m
+2026-12-12T12:20:23.8943552Z [36;1mwhile IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:23.8944449Z [36;1m  if metadata "$name" "$version"; then[0m
+2026-12-12T12:20:23.8944824Z [36;1m    wait_readback "$name" "$version" "$file" "$hash" "$integrity"[0m
+2026-12-12T12:20:23.8945170Z [36;1m  else[0m
+2026-12-12T12:20:23.8945539Z [36;1m    [[ "$PHASE" = publish ]] || fail 'promoted version is absent'[0m
+2026-12-12T12:20:23.8945948Z [36;1m    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$version" "$file" "$hash" "$integrity" >> evidence/absent.tsv[0m
+2026-12-12T12:20:23.8946335Z [36;1m  fi[0m
+2026-12-12T12:20:23.8946603Z [36;1mdone < evidence/packages.tsv[0m
+2026-12-12T12:20:23.8946973Z [36;1mif [[ "$PHASE" = publish && "$RELEASE_RUN_ATTEMPT" != 1 && -s evidence/absent.tsv ]]; then[0m
+2026-12-12T12:20:23.8947477Z [36;1m  fail 'reruns cannot upload absent versions after a possibly uncertain prior attempt'[0m
+2026-12-12T12:20:23.8947846Z [36;1mfi[0m
+2026-12-12T12:20:23.8948114Z [36;1mcurrent_main() {[0m
+2026-12-12T12:20:23.8948343Z [36;1m  local status[0m
+2026-12-12T12:20:23.8949513Z [36;1m  status=$(curl --silent --show-error --max-time 60 --retry 0 --proto '=https' -H "Authorization: ***" -o evidence/main.json -w '%{http_code}' "https://api.github.com/repos/$RELEASE_REPOSITORY/git/ref/heads/main") || fail 'main authority read failed'[0m
+2026-12-12T12:20:23.8950356Z [36;1m  [[ "$status" = 200 ]] || fail "main authority HTTP $status"[0m
+2026-12-12T12:20:23.8950874Z [36;1m  test "$(jq -r '.object.sha' evidence/main.json)" = "$RELEASE_SOURCE" || fail 'release source is no longer current main'[0m
+2026-12-12T12:20:23.8951317Z [36;1m}[0m
+2026-12-12T12:20:23.8951561Z [36;1mapi() {[0m
+2026-12-12T12:20:23.8952066Z [36;1m  curl --fail --silent --show-error --max-time 60 --retry 0 --proto '=https' -H "Authorization: ***" -H 'Accept: application/vnd.github+json' "$@"[0m
+2026-12-12T12:20:23.8952578Z [36;1m}[0m
+2026-12-12T12:20:23.8952824Z [36;1m: > evidence/resolved-intents.tsv[0m
+2026-12-12T12:20:23.8953115Z [36;1mif [[ "$PHASE" = publish ]]; then[0m
+2026-12-12T12:20:23.8953488Z [36;1m  # A prior durable intent is a possible write, regardless of its CLI result.[0m
+2026-12-12T12:20:23.8954182Z [36;1m  api "https://api.github.com/repos/$RELEASE_REPOSITORY/actions/runs/$RELEASE_RUN_ID" -o evidence/current-run.json[0m
+2026-12-12T12:20:23.8955055Z [36;1m  workflow_id=$(jq -er --arg source "$RELEASE_SOURCE" '. | select(.head_sha == $source and .head_branch == "main") | .workflow_id' evidence/current-run.json) || fail 'current publisher run identity mismatch'[0m
+2026-12-12T12:20:23.8955925Z [36;1m  api "https://api.github.com/repos/$RELEASE_REPOSITORY/actions/artifacts?name=npm-upload-intent&per_page=100" -o evidence/prior-intents.json[0m
+2026-12-12T12:20:23.8956765Z [36;1m  jq -e '.total_count | type == "number" and . <= 100' evidence/prior-intents.json >/dev/null || fail 'intent history exceeds bounded audit; operator reconciliation required'[0m
+2026-12-12T12:20:23.8957977Z [36;1m  jq -e '(.total_count == (.artifacts | length)) and (.artifacts | type == "array" and all((.id | type == "number") and (.expired | type == "boolean") and (.workflow_run.id | type == "number") and (.workflow_run.head_sha | type == "string" and test("^[0-9a-f]{40}$"))))' evidence/prior-intents.json >/dev/null || fail 'malformed intent history'[0m
+2026-12-12T12:20:23.8959008Z [36;1m  # This attempt has not uploaded its intent yet; include earlier attempts of this run.[0m
+2026-12-12T12:20:23.8959666Z [36;1m  jq -r '.artifacts[] | [.id,.expired,.workflow_run.id,.workflow_run.head_sha] | @tsv' evidence/prior-intents.json > evidence/prior-intents.tsv[0m
+2026-12-12T12:20:23.8960283Z [36;1m  while IFS=$'\t' read -r artifact_id expired prior_run prior_source; do[0m
+2026-12-12T12:20:23.8960825Z [36;1m    api "https://api.github.com/repos/$RELEASE_REPOSITORY/actions/runs/$prior_run" -o evidence/prior-run.json[0m
+2026-12-12T12:20:23.8961912Z [36;1m    if ! jq -e --argjson workflow "$workflow_id" --arg repo "$RELEASE_REPOSITORY" --arg source "$prior_source" '.workflow_id == $workflow and .head_branch == "main" and .head_sha == $source and .head_repository.full_name == $repo and (.event == "push" or .event == "workflow_run" or .event == "workflow_dispatch")' evidence/prior-run.json >/dev/null; then[0m
+2026-12-12T12:20:23.8962907Z [36;1m      continue[0m
+2026-12-12T12:20:23.8963137Z [36;1m    fi[0m
+2026-12-12T12:20:23.8963493Z [36;1m    [[ "$expired" = false ]] || fail 'prior intent expired; operator reconciliation required'[0m
+2026-12-12T12:20:23.8964275Z [36;1m    api --location --proto-redir '=https' "https://api.github.com/repos/$RELEASE_REPOSITORY/actions/artifacts/$artifact_id/zip" -o evidence/prior-intent.zip[0m
+2026-12-12T12:20:23.8965026Z [36;1m    unzip -p evidence/prior-intent.zip intent.json > evidence/prior-intent.json || fail 'prior intent archive is unreadable'[0m
+2026-12-12T12:20:23.8965835Z [36;1m    jq -e --arg repo "$RELEASE_REPOSITORY" --arg source "$prior_source" --arg run "$prior_run" '.schemaVersion == 1 and .repository == $repo and .source == $source and .runId == $run and[0m
+2026-12-12T12:20:23.8966490Z [36;1m      (.runAttempt | type == "string" and test("^[1-9][0-9]*$")) and[0m
+2026-12-12T12:20:23.8966893Z [36;1m      (.packages | type == "array" and length > 0 and length <= 50) and[0m
+2026-12-12T12:20:23.8967307Z [36;1m      (.absent | type == "array" and length > 0 and length <= 50 and all([0m
+2026-12-12T12:20:23.8967755Z [36;1m        (.name | type == "string" and test("^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$")) and[0m
+2026-12-12T12:20:23.8968406Z [36;1m        (.version | type == "string" and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))))' evidence/prior-intent.json >/dev/null || fail 'prior intent identity mismatch'[0m
+2026-12-12T12:20:23.8968907Z [36;1m    mkdir -p evidence/intents[0m
+2026-12-12T12:20:23.8969268Z [36;1m    cp evidence/prior-intent.json "evidence/intents/$artifact_id.json"[0m
+2026-12-12T12:20:23.8969879Z [36;1m    if jq -e --slurpfile manifest release/release.json '.packages == $manifest[0].packages' evidence/prior-intent.json >/dev/null; then[0m
+2026-12-12T12:20:23.8970643Z [36;1m      printf '%s\t%s\t%s\n' "$artifact_id" "$prior_run" "$prior_source" >> evidence/resolved-intents.tsv[0m
+2026-12-12T12:20:23.8971078Z [36;1m    fi[0m
+2026-12-12T12:20:23.8971384Z [36;1m    while IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:23.8971991Z [36;1m      if jq -e --arg name "$name" --arg version "$version" '.absent | any(.name == $name and .version == $version)' evidence/prior-intent.json >/dev/null; then[0m
+2026-12-12T12:20:23.8972640Z [36;1m        fail "prior upload intent for still-absent $name@$version; operator reconciliation required"[0m
+2026-12-12T12:20:23.8973115Z [36;1m      fi[0m
+2026-12-12T12:20:23.8973370Z [36;1m    done < evidence/absent.tsv[0m
+2026-12-12T12:20:23.8973680Z [36;1m  done < evidence/prior-intents.tsv[0m
+2026-12-12T12:20:23.8974193Z [36;1mfi[0m
+2026-12-12T12:20:23.8974488Z [36;1mif [[ "$PHASE" = publish && -s evidence/absent.tsv ]]; then[0m
+2026-12-12T12:20:23.8974869Z [36;1m  mkdir -p intent[0m
+2026-12-12T12:20:23.8975252Z [36;1m  jq -Rn '[inputs | split("\t") | {name:.[0],version:.[1]}]' < evidence/absent.tsv > evidence/absent.json[0m
+2026-12-12T12:20:23.8976173Z [36;1m  jq --arg run "$RELEASE_RUN_ID" --arg attempt "$RELEASE_RUN_ATTEMPT" --slurpfile absent evidence/absent.json '. + {runId:$run,runAttempt:$attempt,absent:$absent[0]}' release/release.json > intent/intent.json[0m
+2026-12-12T12:20:23.8976855Z [36;1m  echo 'has-upload=true' >> "$GITHUB_OUTPUT"[0m
+2026-12-12T12:20:23.8977198Z [36;1mfi[0m
+2026-12-12T12:20:23.8977516Z [36;1m# Only functions authored above are handed to the second trusted step.[0m
+2026-12-12T12:20:23.8978032Z [36;1mdeclare -f fail metadata verify_archive readback wait_readback current_main > registry-functions.sh[0m
+2026-12-12T12:20:23.9008587Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T12:20:23.9008911Z env:
+2026-12-12T12:20:23.9009192Z   PHASE: promote
+2026-12-12T12:20:23.9009459Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:23.9009806Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:23.9010150Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:23.9010416Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:23.9010778Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:23.9011004Z   TRIGGER_EVENT: 
+2026-12-12T12:20:23.9011254Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:23.9011478Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:23.9011714Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:23.9011989Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:23.9012244Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:23.9012540Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:23.9012857Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:23.9013139Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:23.9013446Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:23.9013753Z   npm_config_logs_max: 0
+2026-12-12T12:20:23.9014251Z   npm_config_audit: false
+2026-12-12T12:20:23.9014510Z   npm_config_fund: false
+2026-12-12T12:20:23.9014853Z   npm_config_userconfig: /home/runner/work/_temp/npm-release.npmrc
+2026-12-12T12:20:23.9016913Z   GH_TOKEN: ***
+2026-12-12T12:20:23.9017134Z ##[endgroup]
+2026-12-12T12:20:36.8550863Z ##[group]Run set -euo pipefail
+2026-12-12T12:20:36.8551275Z [36;1mset -euo pipefail[0m
+2026-12-12T12:20:36.8551574Z [36;1munset NODE_AUTH_TOKEN NPM_TOKEN NPM_ID_TOKEN[0m
+2026-12-12T12:20:36.8551923Z [36;1msource registry-functions.sh[0m
+2026-12-12T12:20:36.8552228Z [36;1mcandidate="candidate-run-$RELEASE_RUN_ID"[0m
+2026-12-12T12:20:36.8552526Z [36;1mallow_latest() {[0m
+2026-12-12T12:20:36.8552830Z [36;1m  jq -en --arg observed "$1" --arg target "$2" '[0m
+2026-12-12T12:20:36.8553150Z [36;1m    $observed == "" or[0m
+2026-12-12T12:20:36.8553510Z [36;1m    (($observed | test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")) and[0m
+2026-12-12T12:20:36.8554430Z [36;1m     ([$observed,$target] | all(split(".") | map(tonumber) | all(. <= 9007199254740991))) and[0m
+2026-12-12T12:20:36.8554948Z [36;1m     (($observed | split(".") | map(tonumber)) <= ($target | split(".") | map(tonumber))))[0m
+2026-12-12T12:20:36.8555484Z [36;1m  ' >/dev/null || fail 'unexpected or newer latest; refusing downgrade'[0m
+2026-12-12T12:20:36.8555809Z [36;1m}[0m
+2026-12-12T12:20:36.8556073Z [36;1mif [[ "$PHASE" = publish ]]; then[0m
+2026-12-12T12:20:36.8556408Z [36;1m  while IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:36.8556703Z [36;1m    current_main[0m
+2026-12-12T12:20:36.8557084Z [36;1m    printf 'upload-attempt\t%s\t%s\n' "$name" "$version" >> evidence/effects.tsv[0m
+2026-12-12T12:20:36.8557577Z [36;1m    # One CLI invocation only. A failed/uncertain write is never replayed here.[0m
+2026-12-12T12:20:36.8558222Z [36;1m    npm publish "$PWD/release/$file" --access public --tag "$candidate" --provenance --ignore-scripts --registry=https://registry.npmjs.org[0m
+2026-12-12T12:20:36.8558794Z [36;1m    wait_readback "$name" "$version" "$file" "$hash" "$integrity"[0m
+2026-12-12T12:20:36.8559154Z [36;1m  done < evidence/absent.tsv[0m
+2026-12-12T12:20:36.8559653Z [36;1m  jq --arg run "$RELEASE_RUN_ID" --arg tag "$candidate" '. + {complete:true,runId:$run,candidateTag:$tag}' release/release.json > evidence/receipt.json[0m
+2026-12-12T12:20:36.8560308Z [36;1m  if [[ -n "$CURRENT_INTENT_ID" ]]; then[0m
+2026-12-12T12:20:36.8560627Z [36;1m    mkdir -p evidence/intents[0m
+2026-12-12T12:20:36.8560961Z [36;1m    cp intent/intent.json "evidence/intents/$CURRENT_INTENT_ID.json"[0m
+2026-12-12T12:20:36.8561477Z [36;1m    printf '%s\t%s\t%s\n' "$CURRENT_INTENT_ID" "$RELEASE_RUN_ID" "$RELEASE_SOURCE" >> evidence/resolved-intents.tsv[0m
+2026-12-12T12:20:36.8561871Z [36;1m  fi[0m
+2026-12-12T12:20:36.8562135Z [36;1melse[0m
+2026-12-12T12:20:36.8562407Z [36;1m  while IFS=$'\t' read -r name version file hash integrity; do[0m
+2026-12-12T12:20:36.8563135Z [36;1m    status=$(curl --silent --show-error --max-time 60 --retry 0 --proto '=https' -o evidence/tags.json -w '%{http_code}' "https://registry.npmjs.org/-/package/${name/\//%2f}/dist-tags") || fail 'tag read failed'[0m
+2026-12-12T12:20:36.8563828Z [36;1m    [[ "$status" = 200 ]] || fail "tag read HTTP $status"[0m
+2026-12-12T12:20:36.8564641Z [36;1m    latest=$(jq -er 'if has("latest") then .latest | select(type == "string") else "" end' evidence/tags.json) || fail 'unexpected latest value'[0m
+2026-12-12T12:20:36.8565175Z [36;1m    allow_latest "$latest" "$version"[0m
+2026-12-12T12:20:36.8565470Z [36;1m    if [[ "$latest" != "$version" ]]; then[0m
+2026-12-12T12:20:36.8565782Z [36;1m      current_main[0m
+2026-12-12T12:20:36.8566122Z [36;1m      printf 'promote-attempt\t%s\t%s\n' "$name" "$version" >> evidence/effects.tsv[0m
+2026-12-12T12:20:36.8566682Z [36;1m      npm dist-tag add "$name@$version" latest --ignore-scripts --registry=https://registry.npmjs.org[0m
+2026-12-12T12:20:36.8567091Z [36;1m    fi[0m
+2026-12-12T12:20:36.8567332Z [36;1m    deadline=$((SECONDS + 300))[0m
+2026-12-12T12:20:36.8567658Z [36;1m    while true; do[0m
+2026-12-12T12:20:36.8567911Z [36;1m      if metadata "$name" latest; then[0m
+2026-12-12T12:20:36.8568511Z [36;1m        observed=$(jq -er '.version | select(type == "string")' evidence/metadata.json) || fail 'invalid latest readback'[0m
+2026-12-12T12:20:36.8568966Z [36;1m        [[ "$observed" != "$version" ]] || break[0m
+2026-12-12T12:20:36.8569306Z [36;1m        allow_latest "$observed" "$version"[0m
+2026-12-12T12:20:36.8569588Z [36;1m      fi[0m
+2026-12-12T12:20:36.8569924Z [36;1m      (( SECONDS < deadline )) || fail 'latest processing exceeded 5 minutes'[0m
+2026-12-12T12:20:36.8570297Z [36;1m      sleep 10[0m
+2026-12-12T12:20:36.8570524Z [36;1m    done[0m
+2026-12-12T12:20:36.8570797Z [36;1m  done < evidence/packages.tsv[0m
+2026-12-12T12:20:36.8571103Z [36;1m  cp registry/receipt.json evidence/receipt.json[0m
+2026-12-12T12:20:36.8571433Z [36;1mfi[0m
+2026-12-12T12:20:36.8600017Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T12:20:36.8600457Z env:
+2026-12-12T12:20:36.8600677Z   PHASE: promote
+2026-12-12T12:20:36.8600943Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:36.8601334Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:36.8601637Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:36.8601941Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:36.8602168Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:36.8602422Z   TRIGGER_EVENT: 
+2026-12-12T12:20:36.8602664Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:36.8602906Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:36.8603119Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:36.8603375Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:36.8603637Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:36.8604331Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:36.8604684Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:36.8604981Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:36.8605275Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:36.8605518Z   npm_config_logs_max: 0
+2026-12-12T12:20:36.8605797Z   npm_config_audit: false
+2026-12-12T12:20:36.8606041Z   npm_config_fund: false
+2026-12-12T12:20:36.8606457Z   npm_config_userconfig: /home/runner/work/_temp/npm-release.npmrc
+2026-12-12T12:20:36.8606814Z   CURRENT_INTENT_ID: 
+2026-12-12T12:20:36.8608752Z   GH_TOKEN: ***
+2026-12-12T12:20:36.8608985Z ##[endgroup]
+2026-12-12T12:20:38.0690590Z ##[group]Run actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+2026-12-12T12:20:38.0691009Z with:
+2026-12-12T12:20:38.0691249Z   name: npm-release-48973257105-1-promotion
+2026-12-12T12:20:38.0691583Z   path: evidence/
+2026-12-12T12:20:38.0691814Z   if-no-files-found: warn
+2026-12-12T12:20:38.0692043Z   retention-days: 30
+2026-12-12T12:20:38.0692339Z   compression-level: 6
+2026-12-12T12:20:38.0692587Z   overwrite: false
+2026-12-12T12:20:38.0692828Z   include-hidden-files: false
+2026-12-12T12:20:38.0693096Z   archive: true
+2026-12-12T12:20:38.0693305Z env:
+2026-12-12T12:20:38.0693545Z   PHASE: promote
+2026-12-12T12:20:38.0693802Z   RELEASE_REPOSITORY: agent-teams-ai/get-modular
+2026-12-12T12:20:38.0694635Z   RELEASE_SOURCE: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T12:20:38.0694986Z   RELEASE_RUN_ID: 48973257105
+2026-12-12T12:20:38.0695248Z   RELEASE_RUN_ATTEMPT: 1
+2026-12-12T12:20:38.0695535Z   TRIGGER_CONCLUSION: 
+2026-12-12T12:20:38.0695860Z   TRIGGER_EVENT: 
+2026-12-12T12:20:38.0696078Z   TRIGGER_BRANCH: 
+2026-12-12T12:20:38.0696298Z   TRIGGER_SOURCE: 
+2026-12-12T12:20:38.0696569Z   TRIGGER_REPOSITORY: 
+2026-12-12T12:20:38.0696796Z   RELEASE_REF: refs/heads/main
+2026-12-12T12:20:38.0697100Z   RELEASE_EVENT: workflow_dispatch
+2026-12-12T12:20:38.0697368Z   RELEASE_OWNER: agent-teams-ai
+2026-12-12T12:20:38.0697687Z   npm_config_registry: https://registry.npmjs.org
+2026-12-12T12:20:38.0698033Z   npm_config_ignore_scripts: true
+2026-12-12T12:20:38.0698297Z   npm_config_fetch_retries: 0
+2026-12-12T12:20:38.0698584Z   npm_config_logs_max: 0
+2026-12-12T12:20:38.0698809Z   npm_config_audit: false
+2026-12-12T12:20:38.0699069Z   npm_config_fund: false
+2026-12-12T12:20:38.0699419Z   npm_config_userconfig: /home/runner/work/_temp/npm-release.npmrc
+2026-12-12T12:20:38.0699749Z ##[endgroup]
+2026-12-12T12:20:38.1836699Z With the provided path, there will be 16 files uploaded
+2026-12-12T12:20:38.1839964Z Artifact name is valid!
+2026-12-12T12:20:38.1840777Z Root directory input is valid!
+2026-12-12T12:20:38.7073408Z Uploading artifact: npm-release-48973257105-1-promotion.zip
+2026-12-12T12:20:38.7100698Z Beginning upload of artifact content to blob storage
+2026-12-12T12:20:39.4365504Z Uploaded bytes 228247
+2026-12-12T12:20:39.5228464Z Finished uploading artifact content to blob storage!
+2026-12-12T12:20:39.5229432Z SHA256 digest of uploaded artifact is 61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76
+2026-12-12T12:20:39.5230051Z Finalizing artifact upload
+2026-12-12T12:20:40.0231218Z Artifact npm-release-48973257105-1-promotion successfully finalized. Artifact ID 16616322779
+2026-12-12T12:20:40.0232180Z Artifact npm-release-48973257105-1-promotion has been successfully uploaded! Final size is 228247 bytes. Artifact ID is 16616322779
+2026-12-12T12:20:40.0236615Z Artifact download URL: https://github.com/agent-teams-ai/get-modular/actions/runs/48973257105/artifacts/16616322779
+2026-12-12T12:20:40.0387991Z Post job cleanup.
+2026-12-12T12:20:40.1356004Z Cleaning up orphan processes
