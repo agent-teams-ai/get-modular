@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "repository": "agent-teams-ai/get-modular",
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "packages": [
+    {
+      "name": "@get-modular/core",
+      "version": "0.8.0",
+      "file": "get-modular-core-0.8.0.tgz",
+      "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "integrity": "sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ=="
+    },
+    {
+      "name": "@get-modular/assembly",
+      "version": "0.8.0",
+      "file": "get-modular-assembly-0.8.0.tgz",
+      "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "integrity": "sha512-UJjGxv+sXY6BzKXm+ffGAFC9gBK1CehDKQwz24LeLthUdhKT6WkZCjRPj8/Gr8XbFVx83pxdhxNtAXAdN/G5DQ=="
+    },
+    {
+      "name": "@get-modular/resources",
+      "version": "0.2.3",
+      "file": "get-modular-resources-0.2.3.tgz",
+      "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "integrity": "sha512-+xIC7t81AsDIzWQRcP1qLplnJE0BmGou+6y2LkHJoDyu5lrwbDNKQyCMLC5OALfxbotJp0hdp1oN3OA5ocftZw=="
+    },
+    {
+      "name": "@get-modular/conformance",
+      "version": "0.5.3",
+      "file": "get-modular-conformance-0.5.3.tgz",
+      "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "integrity": "sha512-jY4PesoXSNjQcMUkAIsVWArYzwEEujBV/5P3RHcmTvaKhnxb3O+joFZNJ4j1Opmh2yrdL1mnPnHLgAYYMhUwjA=="
+    },
+    {
+      "name": "@get-modular/observation",
+      "version": "0.2.2",
+      "file": "get-modular-observation-0.2.2.tgz",
+      "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "integrity": "sha512-Ls2/TxRBJ+q4QKXH/V+gkednuSM/KF6UL3gCEzHcT8pmjIK9m6NoEoLDYzit1GW8OPAWR6hTtoox0WShW8qzww=="
+    },
+    {
+      "name": "@get-modular/effect",
+      "version": "0.1.2",
+      "file": "get-modular-effect-0.1.2.tgz",
+      "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "integrity": "sha512-Pa2XGLrwbP+qNq/5xfOqS4m2j9fP1j37GmprNC9fWJXzrq26iv93ZzvQ780XupeHS52eMw5Qgo5qAQ+BLRsOAw=="
+    },
+    {
+      "name": "@get-modular/lifecycle-kernel",
+      "version": "0.1.0",
+      "file": "get-modular-lifecycle-kernel-0.1.0.tgz",
+      "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "integrity": "sha512-M5ktLGthfdZyz/5BeVKIphQl3yrz5n4UTFcvpLvjczPHipCTw8EFFGQg7epAuEyCREBlQ0lW74oLYNbGmxOiMg=="
+    }
+  ]
+}

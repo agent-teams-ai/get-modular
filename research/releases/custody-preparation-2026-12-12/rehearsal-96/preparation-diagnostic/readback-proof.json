@@ -1,0 +1,156 @@
+{
+  "schema": "gm-preparation-diagnostic-readback/v1",
+  "recorded_at_utc": "2026-12-12 16:12:24 UTC",
+  "repository": "agent-teams-ai/get-modular",
+  "run_id": "48995085142",
+  "run_attempt": "1",
+  "source_commit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "artifact": {
+    "id": 16624474333,
+    "name": "npm-custody-48995085142-1-preparation",
+    "origin_url": "https://github.com/agent-teams-ai/get-modular/actions/runs/48995085142/artifacts/16624474333",
+    "api_original": "../observations/20261212160412-artifacts.json",
+    "download_method": "official github_download_workflow_artifact, followed by bounded materialization URL read",
+    "materialization_url_retained": false,
+    "zip_path": "artifact-16624474333.zip",
+    "bytes": 1527,
+    "sha256": "a7da926b249f39ebf29ca57607364fbf076f8ff2aa43fe65feac58cca2c74e90",
+    "api_digest_size_match": true,
+    "job_upload_digest_size_match": true,
+    "member_count": 3,
+    "expanded_bytes": 1584
+  },
+  "members": [
+    {
+      "path": "members/npm-release-command-logs/0002-custody-source.json",
+      "archive_member": "npm-release-command-logs/0002-custody-source.json",
+      "bytes": 424,
+      "sha256": "c636f9c3386a818e3caa1de58e069a89abb377a03a9ca5d172307b9d3f9d23fc",
+      "zip_crc32": "a3d1288b",
+      "zip_external_mode": "100600"
+    },
+    {
+      "path": "members/npm-release-command-logs/0003-custody-main.json",
+      "archive_member": "npm-release-command-logs/0003-custody-main.json",
+      "bytes": 752,
+      "sha256": "bfeaa2874bb37ec940c73712f54be2ee64b0397be3638c836299bec7b7cab95e",
+      "zip_crc32": "85ab9220",
+      "zip_external_mode": "100600"
+    },
+    {
+      "path": "members/npm-release-command-logs/0001-custody-source.json",
+      "archive_member": "npm-release-command-logs/0001-custody-source.json",
+      "bytes": 408,
+      "sha256": "98f35aff42885e2a37753ff9dc9d5eb8e96235c8678f111088a7d5d3e6616405",
+      "zip_crc32": "7a009f5a",
+      "zip_external_mode": "100600"
+    }
+  ],
+  "safe_extraction": {
+    "rejected_absolute_parent_traversal_drive_backslash_nul_paths": true,
+    "rejected_duplicate_members_symlinks_encryption": true,
+    "expected_members": 3,
+    "per_member_maximum_bytes": 100000,
+    "expanded_maximum_bytes": 300000,
+    "crc_checked_by_zip_reader": true,
+    "original_member_bytes_read_back_equal": true
+  },
+  "commands": [
+    {
+      "path": "members/npm-release-command-logs/0001-custody-source.json",
+      "sha256": "98f35aff42885e2a37753ff9dc9d5eb8e96235c8678f111088a7d5d3e6616405",
+      "record": {
+        "id": "custody-source",
+        "executable": "git",
+        "args": [
+          "-c",
+          "core.fsmonitor=false",
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "/home/runner/work/get-modular/get-modular/",
+        "timeout": 60000,
+        "inheritEnvironment": true,
+        "startedAt": "2026-12-12T16:03:15.207Z",
+        "finishedAt": "2026-12-12T16:03:15.212Z",
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed\n",
+        "stderr": null,
+        "stderrCapture": "failure-only"
+      }
+    },
+    {
+      "path": "members/npm-release-command-logs/0002-custody-source.json",
+      "sha256": "c636f9c3386a818e3caa1de58e069a89abb377a03a9ca5d172307b9d3f9d23fc",
+      "record": {
+        "id": "custody-source",
+        "executable": "git",
+        "args": [
+          "-c",
+          "core.fsmonitor=false",
+          "status",
+          "--porcelain=v1",
+          "--untracked-files=all",
+          "--ignore-submodules=none"
+        ],
+        "cwd": "/home/runner/work/get-modular/get-modular/",
+        "timeout": 60000,
+        "inheritEnvironment": true,
+        "startedAt": "2026-12-12T16:03:15.214Z",
+        "finishedAt": "2026-12-12T16:03:15.223Z",
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "",
+        "stderr": null,
+        "stderrCapture": "failure-only"
+      }
+    },
+    {
+      "path": "members/npm-release-command-logs/0003-custody-main.json",
+      "sha256": "bfeaa2874bb37ec940c73712f54be2ee64b0397be3638c836299bec7b7cab95e",
+      "record": {
+        "id": "custody-main",
+        "executable": "gh",
+        "args": [
+          "api",
+          "repos/agent-teams-ai/get-modular/git/ref/heads/main"
+        ],
+        "cwd": "/home/runner/work/get-modular/get-modular/",
+        "timeout": 60000,
+        "inheritEnvironment": true,
+        "startedAt": "2026-12-12T16:03:15.224Z",
+        "finishedAt": "2026-12-12T16:03:17.318Z",
+        "status": 0,
+        "signal": null,
+        "error": null,
+        "stdout": "{\"ref\":\"refs/heads/main\",\"node_id\":\"REF_kwDOUIHkua9yZWZzL2hlYWRzL21haW4\",\"url\":\"https://api.github.com/repos/agent-teams-ai/get-modular/git/refs/heads/main\",\"object\":{\"sha\":\"f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/agent-teams-ai/get-modular/git/commits/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed\"}}",
+        "stderr": null,
+        "stderrCapture": "failure-only"
+      }
+    }
+  ],
+  "additional_observations": {
+    "head_at_2026_12_12T16_03_15_207Z": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "git_status_porcelain_stdout": "",
+    "main_readback_at_2026_12_12T16_03_17_318Z": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "three_commands_status_zero_signal_null_error_null": true,
+    "stderr_scope": "stderrCapture is failure-only; null on these successful commands does not establish absence of stderr output.",
+    "http_415_body_present": false,
+    "http_download_request_url_present": false,
+    "additional_root_cause_evidence": "None. These records establish source/main/clean-status observations, not why the subsequent M3 artifact request received HTTP 415."
+  },
+  "custody_scope": "This diagnostic archive does not establish a complete candidate, K/D outputs, durable retention, or successful rehearsal.",
+  "prior_files_unchanged": [
+    {
+      "path": "../terminal-proof.json",
+      "sha256": "60f81ac62072327a80f191abffef7afbd9208260dc3fa6471ec58c9c3259f411"
+    },
+    {
+      "path": "../evidence-manifest.json",
+      "sha256": "361b079593d45e4ed1e510d002ee27818ff988ecab1504455e770b49941ad3ac"
+    }
+  ]
+}

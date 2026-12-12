@@ -1,0 +1,257 @@
+{
+  "schema": "gm-readonly-workflow-terminal-observation/v1",
+  "recorded_at_utc": "2026-12-12 16:05:39 UTC",
+  "repository": "agent-teams-ai/get-modular",
+  "scope": "Observed actual attempt and decoded complete prepare job log. No GitHub/source mutation, rerun, cancellation, or artifact download.",
+  "run": {
+    "id": 48995085142,
+    "run_number": 96,
+    "run_attempt": 1,
+    "event": "workflow_dispatch",
+    "path": ".github/workflows/npm-release.yml",
+    "head_branch": "main",
+    "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-12T16:02:46Z",
+    "updated_at": "2026-12-12T16:03:33Z",
+    "html_url": "https://github.com/agent-teams-ai/get-modular/actions/runs/48995085142"
+  },
+  "actor": "777genius",
+  "triggering_actor": "777genius",
+  "source_binding": {
+    "expected_source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "actual_head_matches": true,
+    "run_attempt_original_matches": true
+  },
+  "job_counts": {
+    "total": 5,
+    "success": 0,
+    "failure": 1,
+    "skipped": 4,
+    "cancelled": 0
+  },
+  "jobs": [
+    {
+      "id": 150698257082,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-12T16:02:50Z",
+      "completed_at": "2026-12-12T16:03:32Z",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150698499960,
+      "name": "retain-custody",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T16:03:32Z",
+      "completed_at": "2026-12-12T16:03:32Z",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150698500582,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T16:03:32Z",
+      "completed_at": "2026-12-12T16:03:32Z",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150698500615,
+      "name": "promote",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T16:03:32Z",
+      "completed_at": "2026-12-12T16:03:32Z",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    },
+    {
+      "id": 150698500725,
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T16:03:32Z",
+      "completed_at": "2026-12-12T16:03:32Z",
+      "run_attempt": 1,
+      "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+    }
+  ],
+  "failed_step": [
+    {
+      "name": "Require exact source CI and prepare archives once",
+      "number": 8,
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-12T16:03:14Z",
+      "completed_at": "2026-12-12T16:03:29Z"
+    }
+  ],
+  "actual_inputs_from_prepare_log": {
+    "CUSTODY_MODE": "custody-rehearse",
+    "CUSTODY_M3_RUN_ID": "48916840390",
+    "CUSTODY_M3_ATTEMPT": "1",
+    "CUSTODY_EVIDENCE_KEY": "",
+    "CUSTODY_ATTESTATION_SHA256": ""
+  },
+  "inputs_assessment": "Mode and both M3 inputs match requested rehearsal. Empty evidence key and attestation SHA256 are expected for rehearsal.",
+  "failure": {
+    "timestamp": "2026-12-12T16:03:29.1398784Z",
+    "assertion": "custody.github-download-status",
+    "actual_http_status": 415,
+    "required_http_status": 200,
+    "stack": [
+      "custody-github.ts:164:10 download",
+      "custody-github.ts:218:19 downloadM3",
+      "custody-run.ts:259:23 runCustody"
+    ],
+    "exit_code": 1,
+    "stage": "M3 artifact download before verifyMatrix and operations.prepare",
+    "raw_response_body_retained": false,
+    "response_url_or_redirect_stage_observed": false,
+    "causal_hypothesis": "Immutable source uses Accept: application/octet-stream for the initial Actions artifact ZIP API request. An endpoint media-type mismatch is plausible, but the log lacks the HTTP response body and URL/redirect stage; do not present hypothesis as independently verified cause."
+  },
+  "artifacts": [
+    {
+      "id": 16624474333,
+      "node_id": "MDg6QXJ0aWZhY3QxNjYyNDQ3NDMzMw==",
+      "name": "npm-custody-48995085142-1-preparation",
+      "size_in_bytes": 1527,
+      "url": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/artifacts/16624474333",
+      "archive_download_url": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/artifacts/16624474333/zip",
+      "expired": false,
+      "digest": "sha256:a7da926b249f39ebf29ca57607364fbf076f8ff2aa43fe65feac58cca2c74e90",
+      "created_at": "2026-12-12T16:03:29Z",
+      "updated_at": "2026-12-12T16:03:29Z",
+      "expires_at": "2027-01-11T16:03:29Z",
+      "workflow_run": {
+        "id": 48995085142,
+        "repository_id": 1350689977,
+        "head_repository_id": 1350689977,
+        "head_branch": "main",
+        "head_sha": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed"
+      }
+    }
+  ],
+  "artifact_log_join": {
+    "id_matches": true,
+    "name_matches": true,
+    "size_matches": true,
+    "sha256_matches": true,
+    "reported_files": 3
+  },
+  "artifacts_not_downloaded": true,
+  "custody_assessment": {
+    "candidate_artifact_observed": false,
+    "retention_artifact_observed": false,
+    "evidence_key_output_observed": false,
+    "attestation_sha256_output_observed": false,
+    "six_asset_durable_barrier_verified": false,
+    "retention_job": "skipped",
+    "publish_job": "skipped",
+    "verify_job": "skipped",
+    "promote_job": "skipped",
+    "conclusion": "This run did not complete rehearsal or establish a qualified custody transaction. Its preparation diagnostic artifact is not a candidate, retention receipt, or six-asset barrier."
+  },
+  "owner_sources": [
+    {
+      "path": "custody-github-owner-source-S.ts",
+      "origin": "git show f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed:architecture/tooling/npm-release/custody-github.ts",
+      "url": "https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/architecture/tooling/npm-release/custody-github.ts",
+      "lines_relevant": [
+        38,
+        41,
+        154,
+        156,
+        157,
+        162,
+        164,
+        218
+      ]
+    },
+    {
+      "path": "custody-run-owner-source-S.ts",
+      "origin": "git show f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed:architecture/tooling/npm-release/custody-run.ts",
+      "url": "https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/architecture/tooling/npm-release/custody-run.ts",
+      "lines_relevant": [
+        229,
+        231,
+        232,
+        254,
+        256,
+        257,
+        259,
+        261,
+        262
+      ]
+    }
+  ],
+  "log_evidence": [
+    {
+      "line": 589,
+      "text": "2026-12-12T16:03:14.9631946Z   CUSTODY_MODE: custody-rehearse"
+    },
+    {
+      "line": 590,
+      "text": "2026-12-12T16:03:14.9632224Z   CUSTODY_M3_RUN_ID: 48916840390"
+    },
+    {
+      "line": 591,
+      "text": "2026-12-12T16:03:14.9632473Z   CUSTODY_M3_ATTEMPT: 1"
+    },
+    {
+      "line": 592,
+      "text": "2026-12-12T16:03:14.9632697Z   CUSTODY_EVIDENCE_KEY: "
+    },
+    {
+      "line": 593,
+      "text": "2026-12-12T16:03:14.9633103Z   CUSTODY_ATTESTATION_SHA256: "
+    },
+    {
+      "line": 601,
+      "text": "2026-12-12T16:03:29.1398784Z AssertionError [ERR_ASSERTION]: custody.github-download-status"
+    },
+    {
+      "line": 603,
+      "text": "2026-12-12T16:03:29.1399448Z 415 !== 200"
+    },
+    {
+      "line": 605,
+      "text": "2026-12-12T16:03:29.1402075Z     at download (file:///home/runner/work/get-modular/get-modular/architecture/tooling/npm-release/custody-github.ts:164:10)"
+    },
+    {
+      "line": 607,
+      "text": "2026-12-12T16:03:29.1404216Z     at async downloadM3 (file:///home/runner/work/get-modular/get-modular/architecture/tooling/npm-release/custody-github.ts:218:19)"
+    },
+    {
+      "line": 608,
+      "text": "2026-12-12T16:03:29.1405222Z     at async runCustody (file:///home/runner/work/get-modular/get-modular/architecture/tooling/npm-release/custody-run.ts:259:23)"
+    },
+    {
+      "line": 619,
+      "text": "2026-12-12T16:03:29.1455299Z ##[error]Process completed with exit code 1."
+    },
+    {
+      "line": 637,
+      "text": "2026-12-12T16:03:29.2653525Z With the provided path, there will be 3 files uploaded"
+    },
+    {
+      "line": 644,
+      "text": "2026-12-12T16:03:29.5817691Z SHA256 digest of uploaded artifact is a7da926b249f39ebf29ca57607364fbf076f8ff2aa43fe65feac58cca2c74e90"
+    },
+    {
+      "line": 646,
+      "text": "2026-12-12T16:03:29.9200946Z Artifact npm-custody-48995085142-1-preparation successfully finalized. Artifact ID 16624474333"
+    },
+    {
+      "line": 647,
+      "text": "2026-12-12T16:03:29.9201948Z Artifact npm-custody-48995085142-1-preparation has been successfully uploaded! Final size is 1527 bytes. Artifact ID is 16624474333"
+    }
+  ]
+}

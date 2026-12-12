@@ -1,0 +1,1102 @@
+{
+  "kind": "gm-ordinary-artifact-readback-verification",
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-12T12:28:13.960032+00:00",
+  "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "runId": "48973257105",
+  "attempt": 1,
+  "actualMode": "ordinary",
+  "result": "verified",
+  "artifactZips": [
+    {
+      "artifact_id": 16616109148,
+      "name": "npm-release-48973257105-1",
+      "zip": {
+        "path": "artifacts/16616109148-source.zip",
+        "bytes": 223621,
+        "sha256": "87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6"
+      },
+      "api_digest": "sha256:87917e2bc19f39397c7d002d82acbfe9ef5166b4987417702bb5b6a4118fe6f6",
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "run_id": 48973257105,
+      "members": [
+        {
+          "path": "artifacts/source/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/source/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/source/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/source/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/source/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/source/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/source/release.json",
+          "bytes": 2454,
+          "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+        }
+      ],
+      "downloaded_by_this_observer": false
+    },
+    {
+      "artifact_id": 16616750243,
+      "name": "npm-release-48973257105-1-registry",
+      "zip": {
+        "path": "artifacts/16616750243-registry.zip",
+        "bytes": 231058,
+        "sha256": "72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5"
+      },
+      "api_digest": "sha256:72c96ded3911007d58ce539554494fa6a1b6af05b109c3c054f929a508a2e6b5",
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "run_id": 48973257105,
+      "members": [
+        {
+          "path": "artifacts/registry/authority.tsv",
+          "bytes": 366,
+          "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1"
+        },
+        {
+          "path": "artifacts/registry/current-run.json",
+          "bytes": 15772,
+          "sha256": "3906880e337bdf9b78dfa891a1b5133176371366fbcb83d63d2da0d9afc4b08d"
+        },
+        {
+          "path": "artifacts/registry/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/registry/absent.tsv",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "artifacts/registry/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/registry/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/registry/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/registry/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/registry/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/registry/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/registry/metadata.json",
+          "bytes": 2489,
+          "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2"
+        },
+        {
+          "path": "artifacts/registry/packages.tsv",
+          "bytes": 1558,
+          "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c"
+        },
+        {
+          "path": "artifacts/registry/prior-intents.json",
+          "bytes": 46,
+          "sha256": "cfd00a1615b82ab7c160002bdf84b7ff009ce8da119b4ec0385a7a382e09e7e3"
+        },
+        {
+          "path": "artifacts/registry/prior-intents.tsv",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "artifacts/registry/receipt.json",
+          "bytes": 2547,
+          "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+        },
+        {
+          "path": "artifacts/registry/release.json",
+          "bytes": 2454,
+          "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+        },
+        {
+          "path": "artifacts/registry/resolved-intents.tsv",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "artifacts/registry/tar-paths.txt",
+          "bytes": 360,
+          "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c"
+        }
+      ],
+      "downloaded_by_this_observer": true
+    },
+    {
+      "artifact_id": 16616576322,
+      "name": "npm-release-48973257105-1-consumers",
+      "zip": {
+        "path": "artifacts/16616576322-consumers.zip",
+        "bytes": 9253,
+        "sha256": "485912016eaf29f6a7886c2e7a65fa87acbaa4723a00ed3b767f2d4e572c0430"
+      },
+      "api_digest": "sha256:485912016eaf29f6a7886c2e7a65fa87acbaa4723a00ed3b767f2d4e572c0430",
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "run_id": 48973257105,
+      "members": [
+        {
+          "path": "artifacts/consumers/0001-installed-runtime-roots.json",
+          "bytes": 707,
+          "sha256": "794a1528d528c104c0ec87159c2618339768bf52721bd6efaca802f7875fad44"
+        },
+        {
+          "path": "artifacts/consumers/0002-installed-package-install.json",
+          "bytes": 445,
+          "sha256": "6566442166f98b70e93bc8d3b77b440db8174f7f57e61c61cc63d3602b30d6fa"
+        },
+        {
+          "path": "artifacts/consumers/0003-installed-lifecycle-types.json",
+          "bytes": 591,
+          "sha256": "ebe548a8e224c903a794abc8c08e8846f4685ae604fc36c846c7b495f8e98420"
+        },
+        {
+          "path": "artifacts/consumers/0004-installed-lifecycle-runtime.json",
+          "bytes": 396,
+          "sha256": "3f05f76012188a2344fa687cf4233d68a34d9f7bff89b34809d3babba630113c"
+        },
+        {
+          "path": "artifacts/consumers/0005-installed-public-types.json",
+          "bytes": 713,
+          "sha256": "a4de796435792f829f5af1d28a206ebca152e8f2f63acddf74d844a32c79faf5"
+        },
+        {
+          "path": "artifacts/consumers/0006-installed-public-runtime.json",
+          "bytes": 383,
+          "sha256": "358d6ccf44c70dbfba1176d52dc6220ca3953bc9da9c4a8c2232fc538f659aa0"
+        },
+        {
+          "path": "artifacts/consumers/0007-installed-effect-runtime.json",
+          "bytes": 390,
+          "sha256": "c69e30841c7d3400d21bacbf951d09c0b7518889fac33493734f29489cb0097b"
+        },
+        {
+          "path": "artifacts/consumers/consumer-receipt.json",
+          "bytes": 3847,
+          "sha256": "8d9e982626b9029104d40efb12e81c902c57fe4d49cfa66572ea41a3b773bdf8"
+        },
+        {
+          "path": "artifacts/consumers/original-release.json",
+          "bytes": 2454,
+          "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+        },
+        {
+          "path": "artifacts/consumers/publisher-receipt.json",
+          "bytes": 2547,
+          "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+        },
+        {
+          "path": "artifacts/consumers/registry-release.json",
+          "bytes": 2454,
+          "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+        }
+      ],
+      "downloaded_by_this_observer": true
+    },
+    {
+      "artifact_id": 16616322779,
+      "name": "npm-release-48973257105-1-promotion",
+      "zip": {
+        "path": "artifacts/16616322779-promotion.zip",
+        "bytes": 228247,
+        "sha256": "61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76"
+      },
+      "api_digest": "sha256:61a734057dbce01b9cfefd05b751f3c1c3f97ecba7b58de4919997dada8a2a76",
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "run_id": 48973257105,
+      "members": [
+        {
+          "path": "artifacts/promotion/absent.tsv",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/promotion/authority.tsv",
+          "bytes": 366,
+          "sha256": "f7fdb0a1e358986ae8389d8326c9534f55d82199b990401647a5987f9e6ffac1"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/promotion/metadata.json",
+          "bytes": 2489,
+          "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2"
+        },
+        {
+          "path": "artifacts/promotion/packages.tsv",
+          "bytes": 1558,
+          "sha256": "a05bab667e23ab5f862deff95d971879600061eb8d0b142e108619354774332c"
+        },
+        {
+          "path": "artifacts/promotion/receipt.json",
+          "bytes": 2547,
+          "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+        },
+        {
+          "path": "artifacts/promotion/tags.json",
+          "bytes": 54,
+          "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5"
+        },
+        {
+          "path": "artifacts/promotion/resolved-intents.tsv",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "artifacts/promotion/release.json",
+          "bytes": 2454,
+          "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+        },
+        {
+          "path": "artifacts/promotion/tar-paths.txt",
+          "bytes": 360,
+          "sha256": "f09fd1b28b5c6d6a8d35a1b8b8a67544e2aee31f233734ee9c654c42411cdd4c"
+        }
+      ],
+      "downloaded_by_this_observer": true
+    },
+    {
+      "artifact_id": 16616665623,
+      "name": "npm-release-48973257105-1-current-archive-evidence",
+      "zip": {
+        "path": "artifacts/16616665623-current-archive-evidence.zip",
+        "bytes": 459530,
+        "sha256": "d076d472e4cbeeeb7aa67eec2fbc4588505bb00a32ec3776a331b3d24d2da7e5"
+      },
+      "api_digest": "sha256:d076d472e4cbeeeb7aa67eec2fbc4588505bb00a32ec3776a331b3d24d2da7e5",
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "run_id": 48973257105,
+      "members": [
+        {
+          "path": "artifacts/current-archive-evidence/assembly-selection.json",
+          "bytes": 8889,
+          "sha256": "226fff51574b9c72ef2fd034a41e89fbd1fef453866be88dfec0909760da179d"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/core-selection.json",
+          "bytes": 10787,
+          "sha256": "26f928b14dea611508d402ba149ffd85aaeb01737321131c85e69149ea696dfc"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/conformance-selection.json",
+          "bytes": 7846,
+          "sha256": "1d549ab593a82fcda9fa1b4436a7326d88cb8c2824fb9b439f7b8e239afef858"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/effect-selection.json",
+          "bytes": 4009,
+          "sha256": "f6d0a5702b4675d4ddc5bec1e098d0042420414ad25631b3aecfb8eb0217df81"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/lifecycle-kernel-selection.json",
+          "bytes": 2698,
+          "sha256": "f2ac0920224ff326b3433e99b065b44c85fa78a6d7982363631cd7474f68d691"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/observation-selection.json",
+          "bytes": 7795,
+          "sha256": "f9e82f8a2d3ffb97e5a4306225227e43544b611a310660fc7eeb8197542886d4"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/resources-selection.json",
+          "bytes": 3413,
+          "sha256": "aab35c01f726c0ce57c2ac2038e3b5a7905c942c72e25e259ff424aa6c7769af"
+        }
+      ],
+      "downloaded_by_this_observer": true
+    }
+  ],
+  "manifestJoin": {
+    "allFiveOriginalManifestFilesByteEqual": true,
+    "reference": {
+      "path": "artifacts/source/release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    "paths": [
+      "artifacts/source/release.json",
+      "artifacts/registry/release.json",
+      "artifacts/promotion/release.json",
+      "artifacts/consumers/original-release.json",
+      "artifacts/consumers/registry-release.json"
+    ]
+  },
+  "publisherReceiptJoin": {
+    "registryConsumerPromotionReceiptBytesEqual": true,
+    "reference": {
+      "path": "artifacts/registry/receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+    },
+    "promotionReceiptIsCopyNotStandalonePromotionVerdict": true
+  },
+  "consumerReceipt": {
+    "path": "artifacts/consumers/consumer-receipt.json",
+    "bytes": 3847,
+    "sha256": "8d9e982626b9029104d40efb12e81c902c57fe4d49cfa66572ea41a3b773bdf8"
+  },
+  "consumerReferencesVerified": [
+    {
+      "path": "artifacts/consumers/original-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/consumers/registry-release.json",
+      "bytes": 2454,
+      "sha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e"
+    },
+    {
+      "path": "artifacts/consumers/publisher-receipt.json",
+      "bytes": 2547,
+      "sha256": "705f062f9c34b9ecb63f6a32de59bc184ed5ae2df4b99473bf2fcdc3e05120c8"
+    }
+  ],
+  "actualCommandObservations": [
+    {
+      "id": "installed-runtime-roots",
+      "log": {
+        "path": "artifacts/consumers/0001-installed-runtime-roots.json",
+        "bytes": 707,
+        "sha256": "794a1528d528c104c0ec87159c2618339768bf52721bd6efaca802f7875fad44"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "--test",
+        "--test-name-pattern=disposable installed public roots",
+        "tests/node-runtime-compatibility.test.mjs"
+      ],
+      "cwd": "/home/runner/work/get-modular/get-modular",
+      "startedAt": "2026-12-12T12:19:53.743Z",
+      "finishedAt": "2026-12-12T12:19:54.703Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-package-install",
+      "log": {
+        "path": "artifacts/consumers/0002-installed-package-install.json",
+        "bytes": 445,
+        "sha256": "6566442166f98b70e93bc8d3b77b440db8174f7f57e61c61cc63d3602b30d6fa"
+      },
+      "executable": "npm",
+      "args": [
+        "install",
+        "--offline",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--package-lock=false"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:54.709Z",
+      "finishedAt": "2026-12-12T12:19:55.235Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-lifecycle-types",
+      "log": {
+        "path": "artifacts/consumers/0003-installed-lifecycle-types.json",
+        "bytes": 591,
+        "sha256": "ebe548a8e224c903a794abc8c08e8846f4685ae604fc36c846c7b495f8e98420"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "/home/runner/work/get-modular/get-modular/node_modules/typescript/bin/tsc",
+        "--strict",
+        "--skipLibCheck",
+        "false",
+        "--target",
+        "ES2024",
+        "--module",
+        "NodeNext",
+        "--moduleResolution",
+        "NodeNext",
+        "--noEmit",
+        "lifecycle-consumer.ts"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:55.237Z",
+      "finishedAt": "2026-12-12T12:19:55.601Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-lifecycle-runtime",
+      "log": {
+        "path": "artifacts/consumers/0004-installed-lifecycle-runtime.json",
+        "bytes": 396,
+        "sha256": "3f05f76012188a2344fa687cf4233d68a34d9f7bff89b34809d3babba630113c"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "lifecycle-consumer.ts"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:55.602Z",
+      "finishedAt": "2026-12-12T12:19:55.675Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-public-types",
+      "log": {
+        "path": "artifacts/consumers/0005-installed-public-types.json",
+        "bytes": 713,
+        "sha256": "a4de796435792f829f5af1d28a206ebca152e8f2f63acddf74d844a32c79faf5"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "/home/runner/work/get-modular/get-modular/node_modules/typescript/bin/tsc",
+        "--strict",
+        "--noUncheckedIndexedAccess",
+        "--exactOptionalPropertyTypes",
+        "--skipLibCheck",
+        "false",
+        "--target",
+        "ES2024",
+        "--lib",
+        "ES2024,DOM,ESNext.Disposable,ESNext.Promise",
+        "--module",
+        "NodeNext",
+        "--moduleResolution",
+        "NodeNext",
+        "--noEmit",
+        "consumer.ts",
+        "effect-consumer.ts"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:55.683Z",
+      "finishedAt": "2026-12-12T12:19:56.477Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-public-runtime",
+      "log": {
+        "path": "artifacts/consumers/0006-installed-public-runtime.json",
+        "bytes": 383,
+        "sha256": "358d6ccf44c70dbfba1176d52dc6220ca3953bc9da9c4a8c2232fc538f659aa0"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "consumer.ts"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:56.478Z",
+      "finishedAt": "2026-12-12T12:19:56.646Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    },
+    {
+      "id": "installed-effect-runtime",
+      "log": {
+        "path": "artifacts/consumers/0007-installed-effect-runtime.json",
+        "bytes": 390,
+        "sha256": "c69e30841c7d3400d21bacbf951d09c0b7518889fac33493734f29489cb0097b"
+      },
+      "executable": "/opt/hostedtoolcache/node/26.11.1/x64/bin/node",
+      "args": [
+        "effect-consumer.ts"
+      ],
+      "cwd": "/tmp/get-modular-registry-types-NrAEOg",
+      "startedAt": "2026-12-12T12:19:56.647Z",
+      "finishedAt": "2026-12-12T12:19:57.015Z",
+      "status": 0,
+      "signal": null,
+      "error": null,
+      "stderrCapture": "failure-only"
+    }
+  ],
+  "commandsWithStatusZeroSignalNullErrorNull": 7,
+  "packageArchiveJoins": [
+    {
+      "name": "@get-modular/core",
+      "version": "0.8.0",
+      "archive_sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+      "archive_integrity": "sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/registry/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-core-0.8.0.tgz",
+          "bytes": 52202,
+          "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/core-selection.json",
+        "bytes": 10787,
+        "sha256": "26f928b14dea611508d402ba149ffd85aaeb01737321131c85e69149ea696dfc"
+      },
+      "inventory_members_verified": 52,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/assembly",
+      "version": "0.8.0",
+      "archive_sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479",
+      "archive_integrity": "sha512-UJjGxv+sXY6BzKXm+ffGAFC9gBK1CehDKQwz24LeLthUdhKT6WkZCjRPj8/Gr8XbFVx83pxdhxNtAXAdN/G5DQ==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/registry/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-assembly-0.8.0.tgz",
+          "bytes": 39394,
+          "sha256": "3720cacffc00385e5dbcba86423e643351dc3b971839279a77b0ace2a911a479"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/assembly-selection.json",
+        "bytes": 8889,
+        "sha256": "226fff51574b9c72ef2fd034a41e89fbd1fef453866be88dfec0909760da179d"
+      },
+      "inventory_members_verified": 44,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/resources",
+      "version": "0.2.3",
+      "archive_sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4",
+      "archive_integrity": "sha512-+xIC7t81AsDIzWQRcP1qLplnJE0BmGou+6y2LkHJoDyu5lrwbDNKQyCMLC5OALfxbotJp0hdp1oN3OA5ocftZw==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/registry/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-resources-0.2.3.tgz",
+          "bytes": 17225,
+          "sha256": "c9cad3a6f2d20074f5dbbb412529552f3e12547f17f8196c1b2a57f6698d5fb4"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/resources-selection.json",
+        "bytes": 3413,
+        "sha256": "aab35c01f726c0ce57c2ac2038e3b5a7905c942c72e25e259ff424aa6c7769af"
+      },
+      "inventory_members_verified": 16,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/conformance",
+      "version": "0.5.3",
+      "archive_sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda",
+      "archive_integrity": "sha512-jY4PesoXSNjQcMUkAIsVWArYzwEEujBV/5P3RHcmTvaKhnxb3O+joFZNJ4j1Opmh2yrdL1mnPnHLgAYYMhUwjA==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/registry/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-conformance-0.5.3.tgz",
+          "bytes": 34345,
+          "sha256": "2cb1eb7536c0ec561ee9151a3eebc386aa0e769084936e134fd7ec5017ed9cda"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/conformance-selection.json",
+        "bytes": 7846,
+        "sha256": "1d549ab593a82fcda9fa1b4436a7326d88cb8c2824fb9b439f7b8e239afef858"
+      },
+      "inventory_members_verified": 40,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/observation",
+      "version": "0.2.2",
+      "archive_sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a",
+      "archive_integrity": "sha512-Ls2/TxRBJ+q4QKXH/V+gkednuSM/KF6UL3gCEzHcT8pmjIK9m6NoEoLDYzit1GW8OPAWR6hTtoox0WShW8qzww==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/registry/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-observation-0.2.2.tgz",
+          "bytes": 34994,
+          "sha256": "03f7056e7c90ab7c750f70124b059a13dc9c28a4b9d9d50433c3fa925c5ff30a"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/observation-selection.json",
+        "bytes": 7795,
+        "sha256": "f9e82f8a2d3ffb97e5a4306225227e43544b611a310660fc7eeb8197542886d4"
+      },
+      "inventory_members_verified": 40,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/effect",
+      "version": "0.1.2",
+      "archive_sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc",
+      "archive_integrity": "sha512-Pa2XGLrwbP+qNq/5xfOqS4m2j9fP1j37GmprNC9fWJXzrq26iv93ZzvQ780XupeHS52eMw5Qgo5qAQ+BLRsOAw==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/registry/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-effect-0.1.2.tgz",
+          "bytes": 35622,
+          "sha256": "f161d47e6c60bba2e58c8bc0e6ae1956588cf24dba59781b6c06acfb424501bc"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/effect-selection.json",
+        "bytes": 4009,
+        "sha256": "f6d0a5702b4675d4ddc5bec1e098d0042420414ad25631b3aecfb8eb0217df81"
+      },
+      "inventory_members_verified": 19,
+      "manifest_identity_verified": true
+    },
+    {
+      "name": "@get-modular/lifecycle-kernel",
+      "version": "0.1.0",
+      "archive_sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6",
+      "archive_integrity": "sha512-M5ktLGthfdZyz/5BeVKIphQl3yrz5n4UTFcvpLvjczPHipCTw8EFFGQg7epAuEyCREBlQ0lW74oLYNbGmxOiMg==",
+      "five_original_archive_copies_equal": true,
+      "archive_copies": [
+        {
+          "path": "artifacts/source/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/registry/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/promotion/get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/fresh-get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        },
+        {
+          "path": "artifacts/current-archive-evidence/registry-get-modular-lifecycle-kernel-0.1.0.tgz",
+          "bytes": 7375,
+          "sha256": "62613a393a1dc4706e5f16375b296e2df09621403fdcd9ee7af14c05f812aef6"
+        }
+      ],
+      "selection": {
+        "path": "artifacts/current-archive-evidence/lifecycle-kernel-selection.json",
+        "bytes": 2698,
+        "sha256": "f2ac0920224ff326b3433e99b065b44c85fa78a6d7982363631cd7474f68d691"
+      },
+      "inventory_members_verified": 12,
+      "manifest_identity_verified": true
+    }
+  ],
+  "totalInventoryMembersVerified": 223,
+  "publisherAndPromotion": {
+    "registryAbsentRows": 0,
+    "promotionAbsentRows": 0,
+    "registryEffectMarkerFilePresent": false,
+    "promotionEffectMarkerFilePresent": false,
+    "uploadAttemptsInThisRun": 0,
+    "latestTagWriteAttemptsInThisRun": 0,
+    "effectInferenceBasis": "Pinned owner records effects.tsv before every upload/tag mutation, saves all evidence/, and does not delete that file. Both original complete ZIP inventories omit effects.tsv; absent.tsv is empty and all reconciliation/effects/evidence steps succeeded.",
+    "oidcExchangeRecordsPerPhase": 7,
+    "actualSteps": [
+      {
+        "job_id": 150628978846,
+        "job_name": "publish / registry",
+        "name": "Validate and reconcile the complete registry set",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6,
+        "started_at": "2026-12-12T12:19:07Z",
+        "completed_at": "2026-12-12T12:19:22Z"
+      },
+      {
+        "job_id": 150628978846,
+        "job_name": "publish / registry",
+        "name": "Apply reconciled registry effects",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8,
+        "started_at": "2026-12-12T12:19:22Z",
+        "completed_at": "2026-12-12T12:19:22Z"
+      },
+      {
+        "job_id": 150628978846,
+        "job_name": "publish / registry",
+        "name": "Preserve registry evidence, including failures",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9,
+        "started_at": "2026-12-12T12:19:22Z",
+        "completed_at": "2026-12-12T12:19:24Z"
+      },
+      {
+        "job_id": 150629328188,
+        "job_name": "promote / registry",
+        "name": "Validate and reconcile the complete registry set",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6,
+        "started_at": "2026-12-12T12:20:23Z",
+        "completed_at": "2026-12-12T12:20:36Z"
+      },
+      {
+        "job_id": 150629328188,
+        "job_name": "promote / registry",
+        "name": "Apply reconciled registry effects",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8,
+        "started_at": "2026-12-12T12:20:36Z",
+        "completed_at": "2026-12-12T12:20:38Z"
+      },
+      {
+        "job_id": 150629328188,
+        "job_name": "promote / registry",
+        "name": "Preserve registry evidence, including failures",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9,
+        "started_at": "2026-12-12T12:20:38Z",
+        "completed_at": "2026-12-12T12:20:40Z"
+      }
+    ],
+    "actualJobLogs": [
+      {
+        "phase": "publish",
+        "original_job_log": {
+          "path": "job-150628978846.log",
+          "bytes": 43951,
+          "sha256": "2c52c01f800bef56002490ebd1dde6dbdb7fba7cc4eef58931f9fbebebee1380"
+        },
+        "effects_step_stdout_empty": true
+      },
+      {
+        "phase": "promote",
+        "original_job_log": {
+          "path": "job-150629328188.log",
+          "bytes": 44296,
+          "sha256": "ba4a48eec121c5659fb126c250c6e8955b4743f38c6bfdb48fc03dd3bfee849b"
+        },
+        "effects_step_stdout_empty": true
+      }
+    ],
+    "latestReadbackInference": "The successful pinned promote loop checks latest equality for every package before copying the registry receipt. Per-package latest documents are overwritten by the loop; the retained metadata/tags document belongs only to the final lifecycle-kernel package.",
+    "finalRetainedLatestDocument": {
+      "name": "@get-modular/lifecycle-kernel",
+      "version": "0.1.0",
+      "tags": {
+        "latest": "0.1.0",
+        "candidate-run-47110182554": "0.1.0"
+      },
+      "file": {
+        "path": "artifacts/promotion/tags.json",
+        "bytes": 54,
+        "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5"
+      }
+    }
+  },
+  "owners": [
+    {
+      "path": "ordinary-readback/npm-release-workflow-source-S.yml",
+      "bytes": 10941,
+      "sha256": "01443c3fd6d1b38621d6c4e4a0ee88c590d27b1c08cba2c9cb2439b703043640"
+    },
+    {
+      "path": "ordinary-readback/current-archives-owner-source-S.ts",
+      "bytes": 8550,
+      "sha256": "010887ea759644685129a6d37218b475d41b4e632f3e2d998701e9c12d37ef0f"
+    },
+    {
+      "path": "ordinary-readback/publisher-workflow-source-ff94f771.yml",
+      "bytes": 23933,
+      "sha256": "7c9182c2a23f107abf30034346a8c9d2f471e879f0da9739fe9f8b7fb45b41bb"
+    }
+  ],
+  "scope": {
+    "ordinaryArchiveAndInstalledConsumerEvidence": "verified",
+    "custodyRehearsal": false,
+    "custodyRetention": false,
+    "custodyKey": null,
+    "attestationDigest": null,
+    "sixDurableCustodyAssetsVerified": false,
+    "finalCustodyTransactionComplete": false,
+    "noSourceEdits": true,
+    "noTestReexecution": true,
+    "noNewPublicationByObserver": true
+  },
+  "priorEvidenceManifestUnchanged": {
+    "path": "evidence-manifest.json",
+    "sha256": "eaf8b489463d0f99f14a9ffa07970c0863f50a0b062b8326eae88e60e23a7cd7"
+  }
+}

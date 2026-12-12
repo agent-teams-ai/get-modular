@@ -1,0 +1,271 @@
+{
+  "kind": "read-only-custody-launch-terminal-observation",
+  "schemaVersion": 1,
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "observedAt": "2026-12-12T15:50:23Z",
+  "runs": [
+    {
+      "runId": 48993524690,
+      "attempt": 1,
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "branch": "main",
+      "event": "workflow_dispatch",
+      "workflowPath": ".github/workflows/npm-release.yml",
+      "triggeringActor": "777genius",
+      "actor": "777genius",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "createdAt": "2026-12-12T15:47:12Z",
+      "terminalUpdatedAt": "2026-12-12T15:47:39Z",
+      "observedAt": "2026-12-12T15:50:23Z",
+      "prepareJob": 150693291486,
+      "prepareJobStartedAt": "2026-12-12T15:47:16Z",
+      "prepareJobCompletedAt": "2026-12-12T15:47:38Z",
+      "jobCounts": {
+        "cancelled": 3,
+        "skipped": 2
+      },
+      "jobs": [
+        {
+          "id": 150693291486,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-12T15:47:16Z",
+          "completed_at": "2026-12-12T15:47:38Z"
+        },
+        {
+          "id": 150693417048,
+          "name": "retain-custody",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-12T15:47:38Z",
+          "completed_at": "2026-12-12T15:47:38Z"
+        },
+        {
+          "id": 150693417442,
+          "name": "publish",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:47:38Z",
+          "completed_at": "2026-12-12T15:47:38Z"
+        },
+        {
+          "id": 150693417838,
+          "name": "promote",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:47:39Z",
+          "completed_at": "2026-12-12T15:47:38Z"
+        },
+        {
+          "id": 150693418069,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "started_at": "2026-12-12T15:47:39Z",
+          "completed_at": "2026-12-12T15:47:38Z"
+        }
+      ],
+      "artifactCount": 0,
+      "inputsObservedInOriginalPrepareLog": {
+        "CUSTODY_MODE": null,
+        "CUSTODY_M3_RUN_ID": null,
+        "CUSTODY_M3_ATTEMPT": null,
+        "CUSTODY_EVIDENCE_KEY": null,
+        "CUSTODY_ATTESTATION_SHA256": null
+      },
+      "qualifiedCustodyRehearsal": false,
+      "custodyKeyProduced": null,
+      "attestationDigestProduced": null,
+      "custodyRetentionExecuted": false,
+      "publisherExecuted": false,
+      "installedConsumerVerificationExecuted": false,
+      "promotionExecuted": false,
+      "originals": [
+        {
+          "path": "48993524690/run-original.json",
+          "bytes": 14415,
+          "sha256": "2610c59a41cc8691d41fb00cb59e5c6932d052f9e0308ee58d159355e011b925"
+        },
+        {
+          "path": "48993524690/attempt-original.json",
+          "bytes": 14437,
+          "sha256": "308937aaf5524c757ef27ab1d7d773f9ac12d1706935900efe7557b0252bf44e"
+        },
+        {
+          "path": "48993524690/jobs-original.json",
+          "bytes": 7766,
+          "sha256": "d9aca63ff3526bd089ef7de89e2e52f356fd25a266c99789c471f873c5309f0b"
+        },
+        {
+          "path": "48993524690/artifacts-original.json",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+        },
+        {
+          "path": "48993524690/prepare-job-150693291486.log",
+          "bytes": 63617,
+          "sha256": "949997b91065d21f07a800b2e7b35839ba05af961ee9b48528f4e866a5701d52"
+        }
+      ],
+      "stoppingStep": {
+        "name": "Run node architecture/tooling/runtime/dev.ts install-node-qualification",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "number": 6,
+        "started_at": "2026-12-12T15:47:31Z",
+        "completed_at": "2026-12-12T15:47:35Z"
+      },
+      "custodyInputStepConclusion": "skipped",
+      "inputsInterpretation": "Not observed: the run was cancelled during manager installation before the custody command step. Inputs are not inferred from the subsequent run.",
+      "cancellationInitiator": null,
+      "cancellationCause": "Not established by these API bodies or the job log; triggeringActor is not treated as cancellation initiator."
+    },
+    {
+      "runId": 48993567373,
+      "attempt": 1,
+      "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "branch": "main",
+      "event": "workflow_dispatch",
+      "workflowPath": ".github/workflows/npm-release.yml",
+      "triggeringActor": "777genius",
+      "actor": "777genius",
+      "status": "completed",
+      "conclusion": "failure",
+      "createdAt": "2026-12-12T15:47:39Z",
+      "terminalUpdatedAt": "2026-12-12T15:48:07Z",
+      "observedAt": "2026-12-12T15:50:23Z",
+      "prepareJob": 150693430500,
+      "prepareJobStartedAt": "2026-12-12T15:47:45Z",
+      "prepareJobCompletedAt": "2026-12-12T15:48:06Z",
+      "jobCounts": {
+        "failure": 1,
+        "skipped": 4
+      },
+      "jobs": [
+        {
+          "id": 150693430500,
+          "name": "prepare",
+          "status": "completed",
+          "conclusion": "failure",
+          "started_at": "2026-12-12T15:47:45Z",
+          "completed_at": "2026-12-12T15:48:06Z"
+        },
+        {
+          "id": 150693562488,
+          "name": "publish",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:48:07Z",
+          "completed_at": "2026-12-12T15:48:06Z"
+        },
+        {
+          "id": 150693562755,
+          "name": "verify",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:48:07Z",
+          "completed_at": "2026-12-12T15:48:06Z"
+        },
+        {
+          "id": 150693562785,
+          "name": "retain-custody",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:48:07Z",
+          "completed_at": "2026-12-12T15:48:06Z"
+        },
+        {
+          "id": 150693563015,
+          "name": "promote",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2026-12-12T15:48:07Z",
+          "completed_at": "2026-12-12T15:48:06Z"
+        }
+      ],
+      "artifactCount": 0,
+      "inputsObservedInOriginalPrepareLog": {
+        "CUSTODY_MODE": "custody-rehearse",
+        "CUSTODY_M3_RUN_ID": "",
+        "CUSTODY_M3_ATTEMPT": "",
+        "CUSTODY_EVIDENCE_KEY": "",
+        "CUSTODY_ATTESTATION_SHA256": ""
+      },
+      "qualifiedCustodyRehearsal": false,
+      "custodyKeyProduced": null,
+      "attestationDigestProduced": null,
+      "custodyRetentionExecuted": false,
+      "publisherExecuted": false,
+      "installedConsumerVerificationExecuted": false,
+      "promotionExecuted": false,
+      "originals": [
+        {
+          "path": "48993567373/run-original.json",
+          "bytes": 14413,
+          "sha256": "3c1fd934ab9385e37a7141f6c9c0ae533f7c7b2aadbb56323d75647ca2ef2e1c"
+        },
+        {
+          "path": "48993567373/attempt-original.json",
+          "bytes": 14435,
+          "sha256": "b93811f993d1966f2bada4a67faaa5b9427bfe891dab3611894534c626655c76"
+        },
+        {
+          "path": "48993567373/jobs-original.json",
+          "bytes": 7758,
+          "sha256": "a6dcfb14dd22b693dc8801100cbc020e08b9a62896e3651c2e3b1b0976430643"
+        },
+        {
+          "path": "48993567373/artifacts-original.json",
+          "bytes": 32,
+          "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+        },
+        {
+          "path": "48993567373/prepare-job-150693430500.log",
+          "bytes": 66551,
+          "sha256": "f8bb78bf1d272ccad01ecf90bb63c350a7509d4021a6bb953b34df8775f0d8f6"
+        }
+      ],
+      "stoppingStep": {
+        "name": "Require exact source CI and prepare archives once",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 8,
+        "started_at": "2026-12-12T15:48:04Z",
+        "completed_at": "2026-12-12T15:48:04Z"
+      },
+      "failure": {
+        "kind": "input-validation",
+        "assertion": "CUSTODY_M3_RUN_ID must match /^[1-9][0-9]*$/u",
+        "actualRunId": "",
+        "observedAttempt": "",
+        "firstFailingGuard": "custodyInputs at custody-run.ts:38",
+        "subsequentAttemptGuardReached": false,
+        "exitCode": 1,
+        "keyAndDigestEmptyIsExpectedForRehearsal": true,
+        "position": "custodyInputs is the first statement of runCustody, before output writes, current-source/CI queries, M3 selection, workspace preparation, or any custody publication."
+      }
+    }
+  ],
+  "immutableInputGuardOwner": {
+    "repository": "agent-teams-ai/get-modular",
+    "commit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "path": "architecture/tooling/npm-release/custody-run.ts",
+    "origin": "Exact local Git object read with git show <S>:<path>; not working-tree contents",
+    "file": {
+      "path": "custody-run-owner-source-S.ts",
+      "bytes": 22052,
+      "sha256": "2fe49dad4cfa6130ee7cabc70eceb0c2d55e88995e197a700464a7538a2901cb"
+    }
+  },
+  "scope": "Two terminal unsuccessful workflow dispatches. No qualified rehearsal, evidence key, attestation digest, six-asset durable retention or completed custody transaction established.",
+  "observerActions": {
+    "workflowDispatches": 0,
+    "workflowReruns": 0,
+    "workflowCancellations": 0,
+    "sourceEdits": 0,
+    "furtherPolling": false
+  },
+  "localRuntimeObservation": "The first read call was replaced by the execution environment without returned results or saved files. Subsequent read-only GETs produced the retained originals; no workflow action was issued."
+}

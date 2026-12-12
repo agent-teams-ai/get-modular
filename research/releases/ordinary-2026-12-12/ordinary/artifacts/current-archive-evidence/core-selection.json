@@ -1,0 +1,328 @@
+{
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "name": "@get-modular/core",
+  "version": "0.8.0",
+  "fresh": {
+    "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+    "integrity": "sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ=="
+  },
+  "original": {
+    "sha256": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+    "integrity": "sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ=="
+  },
+  "inventory": [
+    {
+      "path": "CHANGELOG.md",
+      "size": 11617,
+      "mode": 420,
+      "sha256": "3ec6dfddbf06d40b1e8083ea6ce39651c29434ae7aadb42eed1e79855b2773f7"
+    },
+    {
+      "path": "LICENSE",
+      "size": 11357,
+      "mode": 420,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "README.md",
+      "size": 5120,
+      "mode": 420,
+      "sha256": "40fe328908346f71d236dd3a04e75b7fe394e10d65a7a8801f2e68426b7db957"
+    },
+    {
+      "path": "dist/composition/generated/stage1.js",
+      "size": 1087,
+      "mode": 420,
+      "sha256": "93438ec6c300bad642dde280070cabe1f4df2ea07d30176b368f2cee311acf54"
+    },
+    {
+      "path": "dist/features/authoring/diagnostic-types.d.ts",
+      "size": 8325,
+      "mode": 420,
+      "sha256": "e9e544a0474bedb324e0b66eaa2ceebb5b39aa5740bedc29bf769892b25cbdd4"
+    },
+    {
+      "path": "dist/features/authoring/helpers.d.ts",
+      "size": 532,
+      "mode": 420,
+      "sha256": "6134e01672cfd405fff9d64b0a9a4fd8e148c3bdd4f07f56d6a1b7a8ec36cddb"
+    },
+    {
+      "path": "dist/features/authoring/helpers.js",
+      "size": 394,
+      "mode": 420,
+      "sha256": "1666d3c3e3c0f27a6913bbed9312aaf4d23f64204793ba411987f7cab4798b8d"
+    },
+    {
+      "path": "dist/features/authoring/internal.d.ts",
+      "size": 277,
+      "mode": 420,
+      "sha256": "5dfc24594cf45101e0658d91da1473b4ae1b33ccc4421e7fe2703bd17d3bd77f"
+    },
+    {
+      "path": "dist/features/authoring/internal.js",
+      "size": 155,
+      "mode": 420,
+      "sha256": "96f46375995642039c328db515d1b29709b71ad82e58ae70defb046cda95785d"
+    },
+    {
+      "path": "dist/features/authoring/wire-types.d.ts",
+      "size": 2465,
+      "mode": 420,
+      "sha256": "5c84c2bb72b4d195bb16f662e19332844049a2e6ab2c97ea9f29babb5b902b76"
+    },
+    {
+      "path": "dist/features/canonicalization/owned-jcs/factory.js",
+      "size": 4424,
+      "mode": 420,
+      "sha256": "5cb9930012fe1725ed6536b04c3904fdd19dca9cde9091de54a3f1e7160235f4"
+    },
+    {
+      "path": "dist/features/compiler-facade/factory.js",
+      "size": 970,
+      "mode": 420,
+      "sha256": "5ea642dec0cd41912a914517c14f2b4f8efdb93d727ebc19121092345276a722"
+    },
+    {
+      "path": "dist/features/composition-semantics/binding-record.js",
+      "size": 5145,
+      "mode": 420,
+      "sha256": "470a0e1cda123b2b2dc661b31c0ca399bf39ef7105901a554a0da582d744ea14"
+    },
+    {
+      "path": "dist/features/composition-semantics/declaration-census.js",
+      "size": 4872,
+      "mode": 420,
+      "sha256": "6bfcacce517fa618ecff802b4f2555fe148d1a1843a2861fe37acb4e12ea3f3a"
+    },
+    {
+      "path": "dist/features/composition-semantics/factory.js",
+      "size": 419,
+      "mode": 420,
+      "sha256": "e4eb248ea00b816633f717c6c922ec77a6e40f80f3994fd52a5ce2da72814137"
+    },
+    {
+      "path": "dist/features/composition-semantics/graph-components.js",
+      "size": 2598,
+      "mode": 420,
+      "sha256": "8c837a350658d9bf338a4875563175cfcf635cf49234f957faf24b40bf1af365"
+    },
+    {
+      "path": "dist/features/composition-semantics/graph-diagnostics.js",
+      "size": 1125,
+      "mode": 420,
+      "sha256": "0bb05766cb569e4059146e8419404afefd5d4053998b4a70556b64dce092e9b7"
+    },
+    {
+      "path": "dist/features/composition-semantics/graph-resources.js",
+      "size": 2875,
+      "mode": 420,
+      "sha256": "7eadefef394da4a0f5ff83c563836cabca019d55043177a213b522ec80c3f7c3"
+    },
+    {
+      "path": "dist/features/composition-semantics/profile-census.js",
+      "size": 5685,
+      "mode": 420,
+      "sha256": "ba170e771da3902ff0ec732f65bb6e076021fb900caef91b6f076a190f8da010"
+    },
+    {
+      "path": "dist/features/composition-semantics/ready-queue.js",
+      "size": 1933,
+      "mode": 420,
+      "sha256": "7158c299289a108bdeba32349b4d46d5b2c44aa10875550cca1e05746648adbc"
+    },
+    {
+      "path": "dist/features/composition-semantics/selected-bindings.js",
+      "size": 5634,
+      "mode": 420,
+      "sha256": "44fe4f18cb92f0e1c7fa30fa69cd8dbe8f1fbea850ca0986d75e1910436328c8"
+    },
+    {
+      "path": "dist/features/composition-semantics/selected-graph.js",
+      "size": 6586,
+      "mode": 420,
+      "sha256": "394f09827c2122b0970d6c08b5fef9c9af24dde5be308b93b688e1e495fa09e8"
+    },
+    {
+      "path": "dist/features/composition-semantics/semantic-analysis.js",
+      "size": 4211,
+      "mode": 420,
+      "sha256": "69b7574ac7a0d96fb6704e8228dc24acade8c014f0a7d0ce4c8686b40845acb9"
+    },
+    {
+      "path": "dist/features/diagnostics/collector.js",
+      "size": 4157,
+      "mode": 420,
+      "sha256": "41978b95031a1fbbbd1073b3ed0b8d85485504070b2a65ff3e126333731c318a"
+    },
+    {
+      "path": "dist/features/diagnostics/internal.js",
+      "size": 109,
+      "mode": 420,
+      "sha256": "0cc86260aa2e8fd803d7399afeb167c1a70ae1719ea88d321335457d6763ec30"
+    },
+    {
+      "path": "dist/features/diagnostics/order.js",
+      "size": 4632,
+      "mode": 420,
+      "sha256": "93e4f391a43d278a2e2f2180c0223e69f8642547db7f73d0d94e8718133b563f"
+    },
+    {
+      "path": "dist/features/input-admission/byte-carrier.js",
+      "size": 3045,
+      "mode": 420,
+      "sha256": "b8e1d535e9929d37036c6d7c3a06b1bf6e1bb74555f6805e6090bf5c08358939"
+    },
+    {
+      "path": "dist/features/input-admission/document-path.js",
+      "size": 911,
+      "mode": 420,
+      "sha256": "cf2700de8d8dc30673d273b931326b0dcda443e5028f5af64f348bdfe00f7f81"
+    },
+    {
+      "path": "dist/features/input-admission/document-reader.js",
+      "size": 1820,
+      "mode": 420,
+      "sha256": "a95fccb3df8c8552b4a157bc113567e69ba7dcbe51975938ae0c17ea57577e91"
+    },
+    {
+      "path": "dist/features/input-admission/document-shape.js",
+      "size": 12777,
+      "mode": 420,
+      "sha256": "e056fcf0b827be84881a648228c0aa1d08f8f5eb675333cd8234601962088e8a"
+    },
+    {
+      "path": "dist/features/input-admission/document-snapshot.js",
+      "size": 4087,
+      "mode": 420,
+      "sha256": "3fc8e2716cbab465bb67358ec9b9faee857e73190d509afe8c2c717fe2d59033"
+    },
+    {
+      "path": "dist/features/input-admission/factory.js",
+      "size": 312,
+      "mode": 420,
+      "sha256": "836fb80958ee220efe298f871b2cd0bb68be7f6287728a52c2d9ab5555189892"
+    },
+    {
+      "path": "dist/features/input-admission/identity-format.js",
+      "size": 1474,
+      "mode": 420,
+      "sha256": "03a658fcaf1699bf2d7cd8cbfe9a3b23fd2254922dd2fcf2b82bec6a202bd25e"
+    },
+    {
+      "path": "dist/features/input-admission/invocation-wrapper.js",
+      "size": 3213,
+      "mode": 420,
+      "sha256": "b73dca7f0c4d33ebe867aa61aa68b9053f820c1a11bdb82f3009da798e583245"
+    },
+    {
+      "path": "dist/features/input-admission/object-admission.js",
+      "size": 7164,
+      "mode": 420,
+      "sha256": "2b329329b9f80bc3175d163ef82e45e93d5227bd75bbf5cf031c5684f5bc61fd"
+    },
+    {
+      "path": "dist/features/input-admission/object-resource-meter.js",
+      "size": 8554,
+      "mode": 420,
+      "sha256": "fe359245b45a4475662724c10abdda9031aa2ab57f7c174f428413f43256de96"
+    },
+    {
+      "path": "dist/features/input-admission/profile-resource-facts.js",
+      "size": 3673,
+      "mode": 420,
+      "sha256": "c94ca494fafaec7d598a167f937b3bf441d05bcd59465d0f5045a46f6825e226"
+    },
+    {
+      "path": "dist/features/input-admission/raw-admission.js",
+      "size": 8221,
+      "mode": 420,
+      "sha256": "2826e8bab569b1381983e25b2db9654a42f79286e4f4a90d2921266296316326"
+    },
+    {
+      "path": "dist/features/input-admission/raw-byte-input.js",
+      "size": 5391,
+      "mode": 420,
+      "sha256": "dcf3f05ef743bd986f176e519dc5c6377ab2fad29be6cbfe5860146ceec0aa96"
+    },
+    {
+      "path": "dist/features/input-admission/raw-document.js",
+      "size": 14633,
+      "mode": 420,
+      "sha256": "92071b62b8dfc380384354b3b5ae7edf3e6a8358f8e98273b506f5d0ea3b9ee8"
+    },
+    {
+      "path": "dist/features/input-admission/raw-duplicate-replay.js",
+      "size": 10083,
+      "mode": 420,
+      "sha256": "72510600ce716816cd88e96c5ca6a57b7657ea2991a80d9dc0a87a8a17337ff4"
+    },
+    {
+      "path": "dist/features/input-admission/raw-integer.js",
+      "size": 4862,
+      "mode": 420,
+      "sha256": "07899e6e7db829d73663d10ccb4ce26779d82a0db2b1953bba0f7823d567dd7f"
+    },
+    {
+      "path": "dist/features/input-admission/raw-numeric-admission.js",
+      "size": 8199,
+      "mode": 420,
+      "sha256": "00744d2263a89bb02ff9ad771052eacb0bd5cd61134bd4928ec22d4f32c39cf1"
+    },
+    {
+      "path": "dist/features/input-admission/resource-diagnostic.js",
+      "size": 1119,
+      "mode": 420,
+      "sha256": "c05e310f8e2d1ea955fe52a9617a20fd05a9b74a3c36020e95a34373b8c402e2"
+    },
+    {
+      "path": "dist/features/input-admission/resource-limits.js",
+      "size": 696,
+      "mode": 420,
+      "sha256": "4da200cd97256a760fc248d0383ef3727b8e0ca3e1537345a8b7ded9ab3a1753"
+    },
+    {
+      "path": "dist/features/input-admission/schema-diagnostic.js",
+      "size": 1432,
+      "mode": 420,
+      "sha256": "9dc271e2ba399ec6653ec66f7472404863259d380e761663d11f290ebf84cb17"
+    },
+    {
+      "path": "dist/features/plan-output/factory.js",
+      "size": 2390,
+      "mode": 420,
+      "sha256": "5658f205a56a3c8e7af6c7829103bce4caa14c53b46cd22f8397139e8c03b1d1"
+    },
+    {
+      "path": "dist/features/raw-scanner/owned-iterative/factory.js",
+      "size": 242,
+      "mode": 420,
+      "sha256": "2f3afffade284e74755dbd48de83adebf8f255123b48baa8d689c33177896dcc"
+    },
+    {
+      "path": "dist/features/raw-scanner/owned-iterative/scanner.js",
+      "size": 12304,
+      "mode": 420,
+      "sha256": "ed02b64d6b2ae5ac5b35d2fd69bf887ea1a9e5c1f58aca5aac2386cdc6c7e7a1"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "size": 702,
+      "mode": 420,
+      "sha256": "399999340720e59b1d44cc98155edee9ac9b9cdd1ef1a33bf12811f3fe0cadfb"
+    },
+    {
+      "path": "dist/index.js",
+      "size": 355,
+      "mode": 420,
+      "sha256": "957b0b510435788f66a2112805aedc194f5e4619a10cac0e5bf2bd06ea1b95ef"
+    },
+    {
+      "path": "package.json",
+      "size": 3520,
+      "mode": 420,
+      "sha256": "38808ac90c588386ea00e742b17978bbf5234ab8e5af374b73a77be27c925970"
+    }
+  ],
+  "selected": "original-registry-bytes"
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "gm-local-evidence-manifest/v1",
+  "recorded_at_utc": "2026-12-12 16:12:24 UTC",
+  "files": [
+    {
+      "path": "artifact-16624474333.zip",
+      "bytes": 1527,
+      "sha256": "a7da926b249f39ebf29ca57607364fbf076f8ff2aa43fe65feac58cca2c74e90"
+    },
+    {
+      "path": "member-index.json",
+      "bytes": 1169,
+      "sha256": "e95582db6ffc0147ee837772628f11e57efa1d09e1b9fe4bfca94c2dd9e2a5d6"
+    },
+    {
+      "path": "members/npm-release-command-logs/0001-custody-source.json",
+      "bytes": 408,
+      "sha256": "98f35aff42885e2a37753ff9dc9d5eb8e96235c8678f111088a7d5d3e6616405"
+    },
+    {
+      "path": "members/npm-release-command-logs/0002-custody-source.json",
+      "bytes": 424,
+      "sha256": "c636f9c3386a818e3caa1de58e069a89abb377a03a9ca5d172307b9d3f9d23fc"
+    },
+    {
+      "path": "members/npm-release-command-logs/0003-custody-main.json",
+      "bytes": 752,
+      "sha256": "bfeaa2874bb37ec940c73712f54be2ee64b0397be3638c836299bec7b7cab95e"
+    },
+    {
+      "path": "readback-proof.json",
+      "bytes": 6272,
+      "sha256": "63ba8a2b3664d7227c67c332ae48c944763f2e69547ef916f0a1109eba210ecc"
+    }
+  ],
+  "files_count": 6,
+  "total_bytes": 10552,
+  "manifest_excluded_from_own_entries": true
+}

@@ -1,0 +1,763 @@
+﻿2026-12-12T02:17:42.3479330Z Current runner version: '2.338.2'
+2026-12-12T02:17:42.3497030Z ##[group]Runner Image Provisioner
+2026-12-12T02:17:42.3497690Z Hosted Compute Agent
+2026-12-12T02:17:42.3498110Z Version: 20261111.635
+2026-12-12T02:17:42.3498530Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-12T02:17:42.3499030Z Build Date: 2026-11-11T01:49:01Z
+2026-12-12T02:17:42.3499490Z Worker ID: {81ae0baf-e1cb-442f-b061-9333235e2e3a}
+2026-12-12T02:17:42.3499960Z Region: westus
+2026-12-12T02:17:42.3500320Z Cloud: MacCloud
+2026-12-12T02:17:42.3500680Z ##[endgroup]
+2026-12-12T02:17:42.3501690Z ##[group]Operating System
+2026-12-12T02:17:42.3502100Z macOS
+2026-12-12T02:17:42.3502430Z 15.8.3
+2026-12-12T02:17:42.3502760Z 24H241
+2026-12-12T02:17:42.3503120Z ##[endgroup]
+2026-12-12T02:17:42.3503500Z ##[group]Runner Image
+2026-12-12T02:17:42.3503890Z Image: macos-15-arm64
+2026-12-12T02:17:42.3504280Z Version: 20261207.0585.1
+2026-12-12T02:17:42.3505270Z Included Software: https://github.com/actions/runner-images/blob/macos-15-arm64/20261207.0585/images/macos/macos-15-arm64-Readme.md
+2026-12-12T02:17:42.3506360Z Image Release: https://github.com/actions/runner-images/releases/tag/macos-15-arm64%2F20261207.0585
+2026-12-12T02:17:42.3507030Z ##[endgroup]
+2026-12-12T02:17:42.3507900Z ##[group]GITHUB_TOKEN Permissions
+2026-12-12T02:17:42.3509550Z Actions: read
+2026-12-12T02:17:42.3509940Z Contents: read
+2026-12-12T02:17:42.3510310Z Metadata: read
+2026-12-12T02:17:42.3510690Z ##[endgroup]
+2026-12-12T02:17:42.3512500Z Secret source: Actions
+2026-12-12T02:17:42.3513250Z Cache mode: write
+2026-12-12T02:17:42.3513740Z Prepare workflow directory
+2026-12-12T02:17:42.4054930Z Prepare all required actions
+2026-12-12T02:17:42.4137060Z Getting action download info
+2026-12-12T02:17:42.7427950Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-12T02:17:43.0988310Z Download action repository 'pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9' (SHA:008330803749db0355799c700092d9a85fd074e9)
+2026-12-12T02:17:43.7014120Z Download action repository 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020' (SHA:820762786026740c76f36085b0efc47a31fe5020)
+2026-12-12T02:17:43.8261380Z Download action repository 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6' (SHA:0c5077e51419868618aeaa5fe8019c62421857d6)
+2026-12-12T02:17:44.4726510Z Download action repository 'actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c' (SHA:3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c)
+2026-12-12T02:17:45.2637320Z Download action repository 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a' (SHA:043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)
+2026-12-12T02:17:45.4710080Z Complete job name: node (macos-15, node-24-macos)
+2026-12-12T02:17:45.5327610Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-12T02:17:45.5328440Z with:
+2026-12-12T02:17:45.5328750Z   ref: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:45.5330040Z   fetch-depth: 0
+2026-12-12T02:17:45.5330350Z   persist-credentials: false
+2026-12-12T02:17:45.5330690Z   repository: agent-teams-ai/get-modular
+2026-12-12T02:17:45.5333170Z   token: ***
+2026-12-12T02:17:45.5333370Z   ssh-strict: true
+2026-12-12T02:17:45.5333620Z   ssh-user: git
+2026-12-12T02:17:45.5333870Z   clean: true
+2026-12-12T02:17:45.5334210Z   sparse-checkout-cone-mode: true
+2026-12-12T02:17:45.5334520Z   fetch-tags: false
+2026-12-12T02:17:45.5334820Z   show-progress: true
+2026-12-12T02:17:45.5335090Z   lfs: false
+2026-12-12T02:17:45.5335370Z   submodules: false
+2026-12-12T02:17:45.5335690Z   set-safe-directory: true
+2026-12-12T02:17:45.5336010Z   allow-unsafe-pr-checkout: false
+2026-12-12T02:17:45.5336780Z env:
+2026-12-12T02:17:45.5337120Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:17:45.5337400Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:17:45.5337640Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:17:45.5337880Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:17:45.5338210Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:45.5341350Z   GH_TOKEN: ***
+2026-12-12T02:17:45.5341580Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:17:45.5341970Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:17:45.5342660Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:17:45.5343180Z ##[endgroup]
+2026-12-12T02:17:46.0168360Z Syncing repository: agent-teams-ai/get-modular
+2026-12-12T02:17:46.0169760Z ##[group]Getting Git version info
+2026-12-12T02:17:46.0170110Z Working directory is '/Users/runner/work/get-modular/get-modular'
+2026-12-12T02:17:46.0170860Z [command]/opt/homebrew/bin/git version
+2026-12-12T02:17:46.0479720Z git version 2.56.1
+2026-12-12T02:17:46.0495130Z ##[endgroup]
+2026-12-12T02:17:46.0500120Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/57650ff9-eb23-4446-ab86-69353b0e513f/.gitconfig'
+2026-12-12T02:17:46.0510180Z Temporarily overriding HOME='/Users/runner/work/_temp/57650ff9-eb23-4446-ab86-69353b0e513f' before making global git config changes
+2026-12-12T02:17:46.0511970Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-12T02:17:46.0517990Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/get-modular/get-modular
+2026-12-12T02:17:46.0654450Z Deleting the contents of '/Users/runner/work/get-modular/get-modular'
+2026-12-12T02:17:46.0658590Z ##[group]Determining repository object format
+2026-12-12T02:17:46.0661240Z ##[endgroup]
+2026-12-12T02:17:46.0661840Z ##[group]Initializing the repository
+2026-12-12T02:17:46.0670210Z [command]/opt/homebrew/bin/git init /Users/runner/work/get-modular/get-modular
+2026-12-12T02:17:46.0977160Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-12T02:17:46.0978940Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-12T02:17:46.0980220Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-12T02:17:46.0981190Z hint: call:
+2026-12-12T02:17:46.0981730Z hint:
+2026-12-12T02:17:46.0982370Z hint: 	git config --global init.defaultBranch <name>
+2026-12-12T02:17:46.0983190Z hint:
+2026-12-12T02:17:46.0983950Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-12T02:17:46.0985480Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-12T02:17:46.0986530Z hint:
+2026-12-12T02:17:46.0987120Z hint: 	git branch -m <name>
+2026-12-12T02:17:46.0987760Z hint:
+2026-12-12T02:17:46.0988800Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-12T02:17:46.1000780Z Initialized empty Git repository in /Users/runner/work/get-modular/get-modular/.git/
+2026-12-12T02:17:46.1012740Z [command]/opt/homebrew/bin/git remote add origin https://github.com/agent-teams-ai/get-modular
+2026-12-12T02:17:46.1096930Z ##[endgroup]
+2026-12-12T02:17:46.1097820Z ##[group]Disabling automatic garbage collection
+2026-12-12T02:17:46.1098920Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2026-12-12T02:17:46.1181300Z ##[endgroup]
+2026-12-12T02:17:46.1181800Z ##[group]Setting up auth
+2026-12-12T02:17:46.1182180Z Removing SSH command configuration
+2026-12-12T02:17:46.1182960Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T02:17:46.1247640Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T02:17:46.2349400Z Removing HTTP extra header
+2026-12-12T02:17:46.2352210Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T02:17:46.2419680Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T02:17:46.3401960Z Removing includeIf entries pointing to credentials config files
+2026-12-12T02:17:46.3432220Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T02:17:46.3454240Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T02:17:46.4412940Z [command]/opt/homebrew/bin/git config --file /Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-12T02:17:46.4520990Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/get-modular/get-modular/.git.path /Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:46.4601580Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/Users/runner/work/get-modular/get-modular/.git/worktrees/*.path /Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:46.4720340Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:46.4813480Z [command]/opt/homebrew/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:46.4905950Z ##[endgroup]
+2026-12-12T02:17:46.4907710Z ##[group]Fetching the repository
+2026-12-12T02:17:46.4911100Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-12T02:17:48.6046980Z From https://github.com/agent-teams-ai/get-modular
+2026-12-12T02:17:48.6048170Z  * [new branch]        777genius-patch-1       -> origin/777genius-patch-1
+2026-12-12T02:17:48.6049010Z  * [new branch]        audit/effect-architecture-20261112 -> origin/audit/effect-architecture-20261112
+2026-12-12T02:17:48.6051870Z  * [new branch]        changeset-release/main  -> origin/changeset-release/main
+2026-12-12T02:17:48.6054230Z  * [new branch]        chore/adopt-feature-module-standard-v1 -> origin/chore/adopt-feature-module-standard-v1
+2026-12-12T02:17:48.6056880Z  * [new branch]        chore/api-correction-release-preparation -> origin/chore/api-correction-release-preparation
+2026-12-12T02:17:48.6059280Z  * [new branch]        chore/assembly-first-npm-release -> origin/chore/assembly-first-npm-release
+2026-12-12T02:17:48.6061300Z  * [new branch]        chore/core-first-npm-release -> origin/chore/core-first-npm-release
+2026-12-12T02:17:48.6064780Z  * [new branch]        chore/foundation-1.2.0  -> origin/chore/foundation-1.2.0
+2026-12-12T02:17:48.6066760Z  * [new branch]        chore/foundation-1.7.2-adoption -> origin/chore/foundation-1.7.2-adoption
+2026-12-12T02:17:48.6068390Z  * [new branch]        chore/g1-feasibility-contracts -> origin/chore/g1-feasibility-contracts
+2026-12-12T02:17:48.6070290Z  * [new branch]        chore/gm-1-leaf-package-admission -> origin/chore/gm-1-leaf-package-admission
+2026-12-12T02:17:48.6072390Z  * [new branch]        chore/linguist-typescript-stats -> origin/chore/linguist-typescript-stats
+2026-12-12T02:17:48.6077300Z  * [new branch]        chore/node26-020-release-notes -> origin/chore/node26-020-release-notes
+2026-12-12T02:17:48.6078970Z  * [new branch]        chore/node26-compat-assembly -> origin/chore/node26-compat-assembly
+2026-12-12T02:17:48.6081330Z  * [new branch]        chore/node26-interaction-default-20261014-a1 -> origin/chore/node26-interaction-default-20261014-a1
+2026-12-12T02:17:48.6083240Z  * [new branch]        chore/node26-root-tooling -> origin/chore/node26-root-tooling
+2026-12-12T02:17:48.6085660Z  * [new branch]        chore/remove-legacy-reviewrouter-interaction-20261101 -> origin/chore/remove-legacy-reviewrouter-interaction-20261101
+2026-12-12T02:17:48.6088970Z  * [new branch]        chore/typescript7-native-tooling -> origin/chore/typescript7-native-tooling
+2026-12-12T02:17:48.6091210Z  * [new branch]        ci/adopt-alias-aware-identity-check-20261101 -> origin/ci/adopt-alias-aware-identity-check-20261101
+2026-12-12T02:17:48.6093660Z  * [new branch]        ci/affected-lane-observation-pilot-20261207 -> origin/ci/affected-lane-observation-pilot-20261207
+2026-12-12T02:17:48.6095850Z  * [new branch]        ci/canonicalize-223-workflow-20261102 -> origin/ci/canonicalize-223-workflow-20261102
+2026-12-12T02:17:48.6097810Z  * [new branch]        ci/diagnose-lock-env-20261104-pr224 -> origin/ci/diagnose-lock-env-20261104-pr224
+2026-12-12T02:17:48.6099760Z  * [new branch]        ci/diagnose-quality-windows-20261104-pr224 -> origin/ci/diagnose-quality-windows-20261104-pr224
+2026-12-12T02:17:48.6101660Z  * [new branch]        ci/gm-check-lanes-ready -> origin/ci/gm-check-lanes-ready
+2026-12-12T02:17:48.6103360Z  * [new branch]        ci/identity-pin-refresh-20261104-pr224 -> origin/ci/identity-pin-refresh-20261104-pr224
+2026-12-12T02:17:48.6105190Z  * [new branch]        ci/owner-identity-221-staging-20261102 -> origin/ci/owner-identity-221-staging-20261102
+2026-12-12T02:17:48.6107230Z  * [new branch]        ci/owner-identity-221-staging-20261104-pr224 -> origin/ci/owner-identity-221-staging-20261104-pr224
+2026-12-12T02:17:48.6109140Z  * [new branch]        ci/owner-identity-223-staging-20261102 -> origin/ci/owner-identity-223-staging-20261102
+2026-12-12T02:17:48.6110350Z  * [new branch]        ci/preserve-main-proof-and-unblock-windows-aggregates-20261123 -> origin/ci/preserve-main-proof-and-unblock-windows-aggregates-20261123
+2026-12-12T02:17:48.6111410Z  * [new branch]        ci/raise-check-timeouts -> origin/ci/raise-check-timeouts
+2026-12-12T02:17:48.6112210Z  * [new branch]        diagnostic/workflow-timeout-20261104 -> origin/diagnostic/workflow-timeout-20261104
+2026-12-12T02:17:48.6113010Z  * [new branch]        docs/accept-internal-engine-self-use -> origin/docs/accept-internal-engine-self-use
+2026-12-12T02:17:48.6113790Z  * [new branch]        docs/activate-m2-successor -> origin/docs/activate-m2-successor
+2026-12-12T02:17:48.6115800Z  * [new branch]        docs/adr-module-change-observation -> origin/docs/adr-module-change-observation
+2026-12-12T02:17:48.6163830Z  * [new branch]        docs/agent-runtime-consumer-traceability -> origin/docs/agent-runtime-consumer-traceability
+2026-12-12T02:17:48.6165020Z  * [new branch]        docs/agents-cms-maintenance -> origin/docs/agents-cms-maintenance
+2026-12-12T02:17:48.6169880Z  * [new branch]        docs/architecture-guarantees-plan-20261106 -> origin/docs/architecture-guarantees-plan-20261106
+2026-12-12T02:17:48.6178980Z  * [new branch]        docs/changesets-0-5-0-fix -> origin/docs/changesets-0-5-0-fix
+2026-12-12T02:17:48.6184100Z  * [new branch]        docs/cms-0-5-revision   -> origin/docs/cms-0-5-revision
+2026-12-12T02:17:48.6184920Z  * [new branch]        docs/cms-0.4.0-train    -> origin/docs/cms-0.4.0-train
+2026-12-12T02:17:48.6185590Z  * [new branch]        docs/compiler-engineer-spec -> origin/docs/compiler-engineer-spec
+2026-12-12T02:17:48.6186230Z  * [new branch]        docs/conformance-upgrade-note -> origin/docs/conformance-upgrade-note
+2026-12-12T02:17:48.6186860Z  * [new branch]        docs/consumer-composition-pitfalls -> origin/docs/consumer-composition-pitfalls
+2026-12-12T02:17:48.6187370Z  * [new branch]        docs/consumer-standard-030 -> origin/docs/consumer-standard-030
+2026-12-12T02:17:48.6187890Z  * [new branch]        docs/contract-evolution-plan -> origin/docs/contract-evolution-plan
+2026-12-12T02:17:48.6188600Z  * [new branch]        docs/current-consumer-module-profile-20261127 -> origin/docs/current-consumer-module-profile-20261127
+2026-12-12T02:17:48.6189390Z  * [new branch]        docs/current-module-authoring-reference-20261126 -> origin/docs/current-module-authoring-reference-20261126
+2026-12-12T02:17:48.6190100Z  * [new branch]        docs/defer-train-2      -> origin/docs/defer-train-2
+2026-12-12T02:17:48.6191010Z  * [new branch]        docs/effect-communication-recipes-20261114 -> origin/docs/effect-communication-recipes-20261114
+2026-12-12T02:17:48.6191670Z  * [new branch]        docs/effect-release-readme-20261114 -> origin/docs/effect-release-readme-20261114
+2026-12-12T02:17:48.6192460Z  * [new branch]        docs/event-communication-industry-redteam-20261101 -> origin/docs/event-communication-industry-redteam-20261101
+2026-12-12T02:17:48.6193250Z  * [new branch]        docs/fixture-first-reconciliation-20261124 -> origin/docs/fixture-first-reconciliation-20261124
+2026-12-12T02:17:48.6193860Z  * [new branch]        docs/fixture-handoff-clarifications -> origin/docs/fixture-handoff-clarifications
+2026-12-12T02:17:48.6194370Z  * [new branch]        docs/fixture-scale-readiness -> origin/docs/fixture-scale-readiness
+2026-12-12T02:17:48.6194890Z  * [new branch]        docs/foundation-onboarding-20261124 -> origin/docs/foundation-onboarding-20261124
+2026-12-12T02:17:48.6195410Z  * [new branch]        docs/gm-2-accept-resources-adrs -> origin/docs/gm-2-accept-resources-adrs
+2026-12-12T02:17:48.6195880Z  * [new branch]        docs/gm-5a-accept-adr-0033 -> origin/docs/gm-5a-accept-adr-0033
+2026-12-12T02:17:48.6196300Z  * [new branch]        docs/host-consumer-guide -> origin/docs/host-consumer-guide
+2026-12-12T02:17:48.6196740Z  * [new branch]        docs/internal-engine-self-use -> origin/docs/internal-engine-self-use
+2026-12-12T02:17:48.6197220Z  * [new branch]        docs/lifecycle-kernel-admission -> origin/docs/lifecycle-kernel-admission
+2026-12-12T02:17:48.6197740Z  * [new branch]        docs/lifecycle-kernel-plan-archive -> origin/docs/lifecycle-kernel-plan-archive
+2026-12-12T02:17:48.6198230Z  * [new branch]        docs/lifecycle-kernel-usage -> origin/docs/lifecycle-kernel-usage
+2026-12-12T02:17:48.6198710Z  * [new branch]        docs/lifecycle-registry-install -> origin/docs/lifecycle-registry-install
+2026-12-12T02:17:48.6199190Z  * [new branch]        docs/m2-combined-acceptance -> origin/docs/m2-combined-acceptance
+2026-12-12T02:17:48.6199780Z  * [new branch]        docs/m3-completion-increments-20261206 -> origin/docs/m3-completion-increments-20261206
+2026-12-12T02:17:48.6200380Z  * [new branch]        docs/module-communication-research -> origin/docs/module-communication-research
+2026-12-12T02:17:48.6200890Z  * [new branch]        docs/module-dx-2026-10  -> origin/docs/module-dx-2026-10
+2026-12-12T02:17:48.6201370Z  * [new branch]        docs/module-plugin-readiness-20261201 -> origin/docs/module-plugin-readiness-20261201
+2026-12-12T02:17:48.6201930Z  * [new branch]        docs/module-resources-research -> origin/docs/module-resources-research
+2026-12-12T02:17:48.6202680Z  * [new branch]        docs/mvp-critic-clarifications -> origin/docs/mvp-critic-clarifications
+2026-12-12T02:17:48.6203210Z  * [new branch]        docs/observation-execution-briefs -> origin/docs/observation-execution-briefs
+2026-12-12T02:17:48.6203730Z  * [new branch]        docs/observation-hooks-research -> origin/docs/observation-hooks-research
+2026-12-12T02:17:48.6204270Z  * [new branch]        docs/observation-impl-plan-handoff -> origin/docs/observation-impl-plan-handoff
+2026-12-12T02:17:48.6204980Z  * [new branch]        docs/organization-quality-standard -> origin/docs/organization-quality-standard
+2026-12-12T02:17:48.6205650Z  * [new branch]        docs/paradev-reference-2026-12-02 -> origin/docs/paradev-reference-2026-12-02
+2026-12-12T02:17:48.6206470Z  * [new branch]        docs/phase0-decisions-followup -> origin/docs/phase0-decisions-followup
+2026-12-12T02:17:48.6207110Z  * [new branch]        docs/plugin-research-latest-20261021 -> origin/docs/plugin-research-latest-20261021
+2026-12-12T02:17:48.6207690Z  * [new branch]        docs/public-from-first-checkpoint -> origin/docs/public-from-first-checkpoint
+2026-12-12T02:17:48.6208280Z  * [new branch]        docs/record-0.3.0-publication -> origin/docs/record-0.3.0-publication
+2026-12-12T02:17:48.6208810Z  * [new branch]        docs/release-archives-0.3.0-train -> origin/docs/release-archives-0.3.0-train
+2026-12-12T02:17:48.6209860Z  * [new branch]        docs/release-archives-0.4.0-train -> origin/docs/release-archives-0.4.0-train
+2026-12-12T02:17:48.6210550Z  * [new branch]        docs/release-archives-0.5.0-train -> origin/docs/release-archives-0.5.0-train
+2026-12-12T02:17:48.6211190Z  * [new branch]        docs/release-archives-observation-0.1.0 -> origin/docs/release-archives-observation-0.1.0
+2026-12-12T02:17:48.6211810Z  * [new branch]        docs/release-plan-0.3.0-train -> origin/docs/release-plan-0.3.0-train
+2026-12-12T02:17:48.6212400Z  * [new branch]        docs/release-plan-r1a-source-check -> origin/docs/release-plan-r1a-source-check
+2026-12-12T02:17:48.6213080Z  * [new branch]        docs/release-record-0.4.0-train -> origin/docs/release-record-0.4.0-train
+2026-12-12T02:17:48.6213700Z  * [new branch]        docs/research31-closure-followthrough-20261127 -> origin/docs/research31-closure-followthrough-20261127
+2026-12-12T02:17:48.6214300Z  * [new branch]        docs/resolve-package-topology -> origin/docs/resolve-package-topology
+2026-12-12T02:17:48.6214920Z  * [new branch]        docs/self-composition-guide-rebased -> origin/docs/self-composition-guide-rebased
+2026-12-12T02:17:48.6215560Z  * [new branch]        docs/universal-sdk-embedded-profile-adoption -> origin/docs/universal-sdk-embedded-profile-adoption
+2026-12-12T02:17:48.6216160Z  * [new branch]        feat/agent-workflow-coverage-v2 -> origin/feat/agent-workflow-coverage-v2
+2026-12-12T02:17:48.6216650Z  * [new branch]        feat/assembly-codemod-0-4-0-5 -> origin/feat/assembly-codemod-0-4-0-5
+2026-12-12T02:17:48.6217130Z  * [new branch]        feat/assembly-module-entries -> origin/feat/assembly-module-entries
+2026-12-12T02:17:48.6217570Z  * [new branch]        feat/codemod-tooling    -> origin/feat/codemod-tooling
+2026-12-12T02:17:48.6218020Z  * [new branch]        feat/common-assembly    -> origin/feat/common-assembly
+2026-12-12T02:17:48.6218520Z  * [new branch]        feat/communication-dx-20261122 -> origin/feat/communication-dx-20261122
+2026-12-12T02:17:48.6219170Z  * [new branch]        feat/conformance-check-namespaces -> origin/feat/conformance-check-namespaces
+2026-12-12T02:17:48.6219800Z  * [new branch]        feat/conformance-package -> origin/feat/conformance-package
+2026-12-12T02:17:48.6222760Z  * [new branch]        feat/conformance-port-check -> origin/feat/conformance-port-check
+2026-12-12T02:17:48.6223910Z  * [new branch]        feat/conformance-wiring-oracle -> origin/feat/conformance-wiring-oracle
+2026-12-12T02:17:48.6224850Z  * [new branch]        feat/consumer-fixtures-authoring -> origin/feat/consumer-fixtures-authoring
+2026-12-12T02:17:48.6226030Z  * [new branch]        feat/consumer-fixtures-final-integration -> origin/feat/consumer-fixtures-final-integration
+2026-12-12T02:17:48.6226640Z  * [new branch]        feat/consumer-fixtures-growth -> origin/feat/consumer-fixtures-growth
+2026-12-12T02:17:48.6228440Z  * [new branch]        feat/consumer-fixtures-lifetime -> origin/feat/consumer-fixtures-lifetime
+2026-12-12T02:17:48.6229830Z  * [new branch]        feat/consumer-fixtures-p1 -> origin/feat/consumer-fixtures-p1
+2026-12-12T02:17:48.6231110Z  * [new branch]        feat/consumer-fixtures-recovery -> origin/feat/consumer-fixtures-recovery
+2026-12-12T02:17:48.6232440Z  * [new branch]        feat/consumer-fixtures-source -> origin/feat/consumer-fixtures-source
+2026-12-12T02:17:48.6234120Z  * [new branch]        feat/consumer-fixtures-workload -> origin/feat/consumer-fixtures-workload
+2026-12-12T02:17:48.6235540Z  * [new branch]        feat/core-authoring     -> origin/feat/core-authoring
+2026-12-12T02:17:48.6236700Z  * [new branch]        feat/core-binding-validation -> origin/feat/core-binding-validation
+2026-12-12T02:17:48.6237940Z  * [new branch]        feat/core-canonicalization -> origin/feat/core-canonicalization
+2026-12-12T02:17:48.6239050Z  * [new branch]        feat/core-diagnostics   -> origin/feat/core-diagnostics
+2026-12-12T02:17:48.6240220Z  * [new branch]        feat/core-document-shape -> origin/feat/core-document-shape
+2026-12-12T02:17:48.6242460Z  * [new branch]        feat/core-object-admission -> origin/feat/core-object-admission
+2026-12-12T02:17:48.6244310Z  * [new branch]        feat/core-object-resource-preflight -> origin/feat/core-object-resource-preflight
+2026-12-12T02:17:48.6246070Z  * [new branch]        feat/core-plan-output   -> origin/feat/core-plan-output
+2026-12-12T02:17:48.6247300Z  * [new branch]        feat/core-selected-graph -> origin/feat/core-selected-graph
+2026-12-12T02:17:48.6248490Z  * [new branch]        feat/core-semantic-censuses -> origin/feat/core-semantic-censuses
+2026-12-12T02:17:48.6249770Z  * [new branch]        feat/core-semantic-integration -> origin/feat/core-semantic-integration
+2026-12-12T02:17:48.6251350Z  * [new branch]        feat/effect-release-automation-20261114 -> origin/feat/effect-release-automation-20261114
+2026-12-12T02:17:48.6252720Z  * [new branch]        feat/fixture-e2e-source -> origin/feat/fixture-e2e-source
+2026-12-12T02:17:48.6253970Z  * [new branch]        feat/gm-3a-run-scope-inputs -> origin/feat/gm-3a-run-scope-inputs
+2026-12-12T02:17:48.6255550Z  * [new branch]        feat/gm-3b-builder-scoped-handles -> origin/feat/gm-3b-builder-scoped-handles
+2026-12-12T02:17:48.6256960Z  * [new branch]        feat/lifecycle-kernel   -> origin/feat/lifecycle-kernel
+2026-12-12T02:17:48.6258330Z  * [new branch]        feat/lifecycle-public-release -> origin/feat/lifecycle-public-release
+2026-12-12T02:17:48.6260320Z  * [new branch]        feat/lifecycle-release-automation -> origin/feat/lifecycle-release-automation
+2026-12-12T02:17:48.6261690Z  * [new branch]        feat/m1-direct-compiler -> origin/feat/m1-direct-compiler
+2026-12-12T02:17:48.6262780Z  * [new branch]        feat/m1-module-factories -> origin/feat/m1-module-factories
+2026-12-12T02:17:48.6263840Z  * [new branch]        feat/m1-own-profile     -> origin/feat/m1-own-profile
+2026-12-12T02:17:48.6265870Z  * [new branch]        feat/m2-binding-record-groups -> origin/feat/m2-binding-record-groups
+2026-12-12T02:17:48.6266730Z  * [new branch]        feat/m2-diagnostic-contract -> origin/feat/m2-diagnostic-contract
+2026-12-12T02:17:48.6267370Z  * [new branch]        feat/m2-grouped-raw-failures -> origin/feat/m2-grouped-raw-failures
+2026-12-12T02:17:48.6267980Z  * [new branch]        feat/m2-object-wrapper  -> origin/feat/m2-object-wrapper
+2026-12-12T02:17:48.6268990Z  * [new branch]        feat/m2-owned-document-projection -> origin/feat/m2-owned-document-projection
+2026-12-12T02:17:48.6270380Z  * [new branch]        feat/m2-public-checkpoint -> origin/feat/m2-public-checkpoint
+2026-12-12T02:17:48.6271180Z  * [new branch]        feat/m2-raw-admission   -> origin/feat/m2-raw-admission
+2026-12-12T02:17:48.6272760Z  * [new branch]        feat/m2-raw-admission-assembly -> origin/feat/m2-raw-admission-assembly
+2026-12-12T02:17:48.6273370Z  * [new branch]        feat/m2-raw-document-reader -> origin/feat/m2-raw-document-reader
+2026-12-12T02:17:48.6273930Z  * [new branch]        feat/m2-raw-facade      -> origin/feat/m2-raw-facade
+2026-12-12T02:17:48.6274550Z  * [new branch]        feat/m2-raw-invocation-preflight -> origin/feat/m2-raw-invocation-preflight
+2026-12-12T02:17:48.6275230Z  * [new branch]        feat/m2-shared-document-reader -> origin/feat/m2-shared-document-reader
+2026-12-12T02:17:48.6275710Z  * [new branch]        feat/m3-finite-emitter  -> origin/feat/m3-finite-emitter
+2026-12-12T02:17:48.6276180Z  * [new branch]        feat/m3-generated-runtime-node -> origin/feat/m3-generated-runtime-node
+2026-12-12T02:17:48.6276690Z  * [new branch]        feat/m3-generated-variant -> origin/feat/m3-generated-variant
+2026-12-12T02:17:48.6277350Z  * [new branch]        feat/m3-generation-verifiers -> origin/feat/m3-generation-verifiers
+2026-12-12T02:17:48.6278040Z  * [new branch]        feat/m3-runtime-node    -> origin/feat/m3-runtime-node
+2026-12-12T02:17:48.6278680Z  * [new branch]        feat/module-e2e-custody-20261211 -> origin/feat/module-e2e-custody-20261211
+2026-12-12T02:17:48.6280190Z  * [new branch]        feat/npm-trusted-publishing -> origin/feat/npm-trusted-publishing
+2026-12-12T02:17:48.6280870Z  * [new branch]        feat/observation-0-1-e2e -> origin/feat/observation-0-1-e2e
+2026-12-12T02:17:48.6281460Z  * [new branch]        feat/observation-review-e2e -> origin/feat/observation-review-e2e
+2026-12-12T02:17:48.6282320Z  * [new branch]        feat/ordinary-result-storage -> origin/feat/ordinary-result-storage
+2026-12-12T02:17:48.6282870Z  * [new branch]        feat/prepare-profile-completion -> origin/feat/prepare-profile-completion
+2026-12-12T02:17:48.6284230Z  * [new branch]        feat/public-api-compatibility-guard -> origin/feat/public-api-compatibility-guard
+2026-12-12T02:17:48.6285310Z  * [new branch]        feat/release-checks     -> origin/feat/release-checks
+2026-12-12T02:17:48.6286800Z  * [new branch]        feat/resources-package  -> origin/feat/resources-package
+2026-12-12T02:17:48.6287460Z  * [new branch]        feat/sdk-growth-g1-activation -> origin/feat/sdk-growth-g1-activation
+2026-12-12T02:17:48.6289090Z  * [new branch]        feat/stable25-quality-activation -> origin/feat/stable25-quality-activation
+2026-12-12T02:17:48.6291260Z  * [new branch]        fix/admission-integrity-hardening -> origin/fix/admission-integrity-hardening
+2026-12-12T02:17:48.6292270Z  * [new branch]        fix/architecture-review-clarifications -> origin/fix/architecture-review-clarifications
+2026-12-12T02:17:48.6293100Z  * [new branch]        fix/assembly-host-ownership-example -> origin/fix/assembly-host-ownership-example
+2026-12-12T02:17:48.6293830Z  * [new branch]        fix/assembly-root-capture-20261104 -> origin/fix/assembly-root-capture-20261104
+2026-12-12T02:17:48.6294900Z  * [new branch]        fix/changed-checks-code-routing -> origin/fix/changed-checks-code-routing
+2026-12-12T02:17:48.6297430Z  * [new branch]        fix/checked-metadata-release-admission-20261026 -> origin/fix/checked-metadata-release-admission-20261026
+2026-12-12T02:17:48.6299090Z  * [new branch]        fix/ci-push-base-ref    -> origin/fix/ci-push-base-ref
+2026-12-12T02:17:48.6300250Z  * [new branch]        fix/codemod-checkout-refusal -> origin/fix/codemod-checkout-refusal
+2026-12-12T02:17:48.6301480Z  * [new branch]        fix/codemod-isolate-comments -> origin/fix/codemod-isolate-comments
+2026-12-12T02:17:48.6302970Z  * [new branch]        fix/codemod-runner-robustness -> origin/fix/codemod-runner-robustness
+2026-12-12T02:17:48.6303530Z  * [new branch]        fix/commit-author-check-20261002 -> origin/fix/commit-author-check-20261002
+2026-12-12T02:17:48.6304080Z  * [new branch]        fix/core-review-findings -> origin/fix/core-review-findings
+2026-12-12T02:17:48.6304820Z  * [new branch]        fix/custody-blob-batch-buffer -> origin/fix/custody-blob-batch-buffer
+2026-12-12T02:17:48.6305740Z  * [new branch]        fix/docs-security-20261123 -> origin/fix/docs-security-20261123
+2026-12-12T02:17:48.6306270Z  * [new branch]        fix/docs-tooling-security-20261212 -> origin/fix/docs-tooling-security-20261212
+2026-12-12T02:17:48.6307050Z  * [new branch]        fix/effect-candidate-release-classification-20261112 -> origin/fix/effect-candidate-release-classification-20261112
+2026-12-12T02:17:48.6307770Z  * [new branch]        fix/effect-private-layer-lifetime-recipe -> origin/fix/effect-private-layer-lifetime-recipe
+2026-12-12T02:17:48.6308520Z  * [new branch]        fix/f3-production-quality-prerequisite -> origin/fix/f3-production-quality-prerequisite
+2026-12-12T02:17:48.6309240Z  * [new branch]        fix/gm-ef4-diagnostics-adoption-20261210 -> origin/fix/gm-ef4-diagnostics-adoption-20261210
+2026-12-12T02:17:48.6309760Z  * [new branch]        fix/gm-finish-e2e-20261210 -> origin/fix/gm-finish-e2e-20261210
+2026-12-12T02:17:48.6310260Z  * [new branch]        fix/identity-job-permissions-20261002 -> origin/fix/identity-job-permissions-20261002
+2026-12-12T02:17:48.6310810Z  * [new branch]        fix/integration-drain-diagnostics -> origin/fix/integration-drain-diagnostics
+2026-12-12T02:17:48.6311320Z  * [new branch]        fix/isolate-fixture-git-hooks -> origin/fix/isolate-fixture-git-hooks
+2026-12-12T02:17:48.6312070Z  * [new branch]        fix/m1-construction-origin -> origin/fix/m1-construction-origin
+2026-12-12T02:17:48.6312530Z  * [new branch]        fix/m2-assembly-lock-admission -> origin/fix/m2-assembly-lock-admission
+2026-12-12T02:17:48.6312960Z  * [new branch]        fix/m2-resource-outcomes -> origin/fix/m2-resource-outcomes
+2026-12-12T02:17:48.6313410Z  * [new branch]        fix/m3-diagnostic-witness -> origin/fix/m3-diagnostic-witness
+2026-12-12T02:17:48.6313900Z  * [new branch]        fix/m3-native-sandbox   -> origin/fix/m3-native-sandbox
+2026-12-12T02:17:48.6314370Z  * [new branch]        fix/mvp-roadmap-review-remediation -> origin/fix/mvp-roadmap-review-remediation
+2026-12-12T02:17:48.6314960Z  * [new branch]        fix/native-migration-historical-fixtures -> origin/fix/native-migration-historical-fixtures
+2026-12-12T02:17:48.6315600Z  * [new branch]        fix/node26-default      -> origin/fix/node26-default
+2026-12-12T02:17:48.6316080Z  * [new branch]        fix/object-resource-coverage -> origin/fix/object-resource-coverage
+2026-12-12T02:17:48.6316590Z  * [new branch]        fix/observation-review-gaps -> origin/fix/observation-review-gaps
+2026-12-12T02:17:48.6317140Z  * [new branch]        fix/owned-event-subscriptions-20261025 -> origin/fix/owned-event-subscriptions-20261025
+2026-12-12T02:17:48.6317710Z  * [new branch]        fix/package-pattern-boundaries -> origin/fix/package-pattern-boundaries
+2026-12-12T02:17:48.6318300Z  * [new branch]        fix/phase0-contract-closure -> origin/fix/phase0-contract-closure
+2026-12-12T02:17:48.6319020Z  * [new branch]        fix/portable-foundation-assembly-release -> origin/fix/portable-foundation-assembly-release
+2026-12-12T02:17:48.6319630Z  * [new branch]        fix/private-core-start-admission -> origin/fix/private-core-start-admission
+2026-12-12T02:17:48.6320180Z  * [new branch]        fix/release-admission-fixtures-20261101 -> origin/fix/release-admission-fixtures-20261101
+2026-12-12T02:17:48.6320830Z  * [new branch]        fix/release-candidate-fixtures-20261114 -> origin/fix/release-candidate-fixtures-20261114
+2026-12-12T02:17:48.6321430Z  * [new branch]        fix/release-checks-empty-intents -> origin/fix/release-checks-empty-intents
+2026-12-12T02:17:48.6321940Z  * [new branch]        fix/release-ci-job-pagination -> origin/fix/release-ci-job-pagination
+2026-12-12T02:17:48.6322590Z  * [new branch]        fix/release-cohort-doc-versions -> origin/fix/release-cohort-doc-versions
+2026-12-12T02:17:48.6323140Z  * [new branch]        fix/release-version-admission-20261114 -> origin/fix/release-version-admission-20261114
+2026-12-12T02:17:48.6324130Z  * [new branch]        fix/release-version-pending-admission-20261105 -> origin/fix/release-version-pending-admission-20261105
+2026-12-12T02:17:48.6324850Z  * [new branch]        fix/resources-reentrant-close-escalation -> origin/fix/resources-reentrant-close-escalation
+2026-12-12T02:17:48.6325480Z  * [new branch]        fix/windows-lock-failure-json-20261206 -> origin/fix/windows-lock-failure-json-20261206
+2026-12-12T02:17:48.6326370Z  * [new branch]        fix/windows-lock-pwsh-20261210 -> origin/fix/windows-lock-pwsh-20261210
+2026-12-12T02:17:48.6326930Z  * [new branch]        fix/windows-lock-readiness -> origin/fix/windows-lock-readiness
+2026-12-12T02:17:48.6327490Z  * [new branch]        fix/windows-node24-static-timeout-20261126 -> origin/fix/windows-node24-static-timeout-20261126
+2026-12-12T02:17:48.6328070Z  * [new branch]        fix/windows-sdk-growth-entry -> origin/fix/windows-sdk-growth-entry
+2026-12-12T02:17:48.6328570Z  * [new branch]        harden/effect-production-20261112 -> origin/harden/effect-production-20261112
+2026-12-12T02:17:48.6329140Z  * [new branch]        harden/effect-production-review-20261113 -> origin/harden/effect-production-review-20261113
+2026-12-12T02:17:48.6329850Z  * [new branch]        integration/gm4-diagnostics-protocol-evidence -> origin/integration/gm4-diagnostics-protocol-evidence
+2026-12-12T02:17:48.6331000Z  * [new branch]        integration/gm4-resource-v2-evidence -> origin/integration/gm4-resource-v2-evidence
+2026-12-12T02:17:48.6331580Z  * [new branch]        integration/pr4-final-candidate -> origin/integration/pr4-final-candidate
+2026-12-12T02:17:48.6332130Z  * [new branch]        m3/c-literal-migration-witness-20261207 -> origin/m3/c-literal-migration-witness-20261207
+2026-12-12T02:17:48.6332570Z  * [new branch]        main                    -> origin/main
+2026-12-12T02:17:48.6332940Z  * [new branch]        perf/capabilities-of-linear -> origin/perf/capabilities-of-linear
+2026-12-12T02:17:48.6333430Z  * [new branch]        perf/ci-impact-tiers-20261110 -> origin/perf/ci-impact-tiers-20261110
+2026-12-12T02:17:48.6333950Z  * [new branch]        perf/flat-capability-maps -> origin/perf/flat-capability-maps
+2026-12-12T02:17:48.6334530Z  * [new branch]        refactor/2026-11-06-tooling-codemod-boundaries -> origin/refactor/2026-11-06-tooling-codemod-boundaries
+2026-12-12T02:17:48.6335290Z  * [new branch]        refactor/foundation-assembly-preparation-20261105 -> origin/refactor/foundation-assembly-preparation-20261105
+2026-12-12T02:17:48.6336020Z  * [new branch]        refactor/foundational-runtime-20261104 -> origin/refactor/foundational-runtime-20261104
+2026-12-12T02:17:48.6336630Z  * [new branch]        refactor/m1-packed-consumer-harness -> origin/refactor/m1-packed-consumer-harness
+2026-12-12T02:17:48.6337240Z  * [new branch]        refactor/typed-build-custody-20261104 -> origin/refactor/typed-build-custody-20261104
+2026-12-12T02:17:48.6337900Z  * [new branch]        refactor/typed-build-custody-final-20261104 -> origin/refactor/typed-build-custody-final-20261104
+2026-12-12T02:17:48.6338550Z  * [new branch]        release/observation-0-1-candidate -> origin/release/observation-0-1-candidate
+2026-12-12T02:17:48.6339120Z  * [new branch]        release/observation-native-final -> origin/release/observation-native-final
+2026-12-12T02:17:48.6339760Z  * [new branch]        research/implementation-readiness-api-authoring -> origin/research/implementation-readiness-api-authoring
+2026-12-12T02:17:48.6340520Z  * [new branch]        reviewrouter/setup-43b879f4-3beb-4f6b-a30a-a7901960edb6 -> origin/reviewrouter/setup-43b879f4-3beb-4f6b-a30a-a7901960edb6
+2026-12-12T02:17:48.6341430Z  * [new branch]        spike/module-entries-2026-10 -> origin/spike/module-entries-2026-10
+2026-12-12T02:17:48.6342030Z  * [new branch]        test/assembly-consumer-boundaries-and-scale -> origin/test/assembly-consumer-boundaries-and-scale
+2026-12-12T02:17:48.6342750Z  * [new branch]        test/assembly-live-instance-custody-20261101 -> origin/test/assembly-live-instance-custody-20261101
+2026-12-12T02:17:48.6343710Z  * [new branch]        test/ci-impact-docs-20261110-232 -> origin/test/ci-impact-docs-20261110-232
+2026-12-12T02:17:48.6344250Z  * [new branch]        test/ci-impact-guide-20261110 -> origin/test/ci-impact-guide-20261110
+2026-12-12T02:17:48.6344710Z  * [new branch]        test/e2e-review-budget-640 -> origin/test/e2e-review-budget-640
+2026-12-12T02:17:48.6345140Z  * [new branch]        test/fixture-growth-source -> origin/test/fixture-growth-source
+2026-12-12T02:17:48.6345620Z  * [new branch]        test/fixture-growth-this-members -> origin/test/fixture-growth-this-members
+2026-12-12T02:17:48.6346200Z  * [new branch]        test/fixture-growth-upstream-diagnostic -> origin/test/fixture-growth-upstream-diagnostic
+2026-12-12T02:17:48.6346870Z  * [new branch]        test/h3-observation-affected-lane-pilot-20261208 -> origin/test/h3-observation-affected-lane-pilot-20261208
+2026-12-12T02:17:48.6347480Z  * [new branch]        test/m1-construction-witness -> origin/test/m1-construction-witness
+2026-12-12T02:17:48.6347910Z  * [new branch]        test/m1-content-closure -> origin/test/m1-content-closure
+2026-12-12T02:17:48.6348320Z  * [new branch]        test/m1-minimum-typescript -> origin/test/m1-minimum-typescript
+2026-12-12T02:17:48.6348740Z  * [new branch]        test/m1-packed-consumers -> origin/test/m1-packed-consumers
+2026-12-12T02:17:48.6349370Z  * [new branch]        test/m1-physical-archive -> origin/test/m1-physical-archive
+2026-12-12T02:17:48.6349900Z  * [new branch]        test/m1-public-resource-boundaries -> origin/test/m1-public-resource-boundaries
+2026-12-12T02:17:48.6350390Z  * [new branch]        test/m1-retained-session -> origin/test/m1-retained-session
+2026-12-12T02:17:48.6350790Z  * [new branch]        test/m2-carrier-oracle  -> origin/test/m2-carrier-oracle
+2026-12-12T02:17:48.6351200Z  * [new branch]        test/m2-declaration-surface -> origin/test/m2-declaration-surface
+2026-12-12T02:17:48.6351640Z  * [new branch]        test/m2-diagnostic-ordering -> origin/test/m2-diagnostic-ordering
+2026-12-12T02:17:48.6352220Z  * [new branch]        test/m2-document-resource-qualification -> origin/test/m2-document-resource-qualification
+2026-12-12T02:17:48.6352810Z  * [new branch]        test/m2-duplicate-record-cases -> origin/test/m2-duplicate-record-cases
+2026-12-12T02:17:48.6353310Z  * [new branch]        test/m2-generation-two-artifacts -> origin/test/m2-generation-two-artifacts
+2026-12-12T02:17:48.6353790Z  * [new branch]        test/m2-invocation-isolation -> origin/test/m2-invocation-isolation
+2026-12-12T02:17:48.6354270Z  * [new branch]        test/m2-invocation-qualification -> origin/test/m2-invocation-qualification
+2026-12-12T02:17:48.6354730Z  * [new branch]        test/m2-packed-harness  -> origin/test/m2-packed-harness
+2026-12-12T02:17:48.6355230Z  * [new branch]        test/m2-raw-invocation-corpus -> origin/test/m2-raw-invocation-corpus
+2026-12-12T02:17:48.6355910Z  * [new branch]        test/m2-retained-candidate-evidence -> origin/test/m2-retained-candidate-evidence
+2026-12-12T02:17:48.6356470Z  * [new branch]        test/m2-retained-descriptor-source -> origin/test/m2-retained-descriptor-source
+2026-12-12T02:17:48.6356960Z  * [new branch]        test/m3-canonical-pack  -> origin/test/m3-canonical-pack
+2026-12-12T02:17:48.6357550Z  * [new branch]        test/m3-closed-construction-recovery -> origin/test/m3-closed-construction-recovery
+2026-12-12T02:17:48.6358060Z  * [new branch]        test/m3-cold-recovery-drill -> origin/test/m3-cold-recovery-drill
+2026-12-12T02:17:48.6358480Z  * [new branch]        test/m3-direct-stage    -> origin/test/m3-direct-stage
+2026-12-12T02:17:48.6358990Z  * [new branch]        test/m3-retained-archive-join -> origin/test/m3-retained-archive-join
+2026-12-12T02:17:48.6359580Z  * [new branch]        test/m3-retained-construction-recovery -> origin/test/m3-retained-construction-recovery
+2026-12-12T02:17:48.6360110Z  * [new branch]        test/m3-retained-parity -> origin/test/m3-retained-parity
+2026-12-12T02:17:48.6360570Z  * [new branch]        test/m3-runtime-edgecases -> origin/test/m3-runtime-edgecases
+2026-12-12T02:17:48.6361290Z  * [new branch]        test/m3-runtime-matrix  -> origin/test/m3-runtime-matrix
+2026-12-12T02:17:48.6361870Z  * [new branch]        test/m3-runtime-p500    -> origin/test/m3-runtime-p500
+2026-12-12T02:17:48.6362350Z  * [new branch]        test/native-readiness-core-probe -> origin/test/native-readiness-core-probe
+2026-12-12T02:17:48.6363500Z  * [new branch]        test/observation-echo-exit-oracle-20261207 -> origin/test/observation-echo-exit-oracle-20261207
+2026-12-12T02:17:48.6364230Z  * [new branch]        test/public-core-runtime-primitives -> origin/test/public-core-runtime-primitives
+2026-12-12T02:17:48.6365930Z  * [new branch]        test/retain-bounded-windows-launch-facts -> origin/test/retain-bounded-windows-launch-facts
+2026-12-12T02:17:48.6377250Z  * [new branch]        test/retain-legacy-provenance-failure-evidence -> origin/test/retain-legacy-provenance-failure-evidence
+2026-12-12T02:17:48.6377990Z  * [new branch]        test/scoped-portable-source-policy -> origin/test/scoped-portable-source-policy
+2026-12-12T02:17:48.6378680Z  * [new branch]        test/sdk-windows-launch-diagnostic-266 -> origin/test/sdk-windows-launch-diagnostic-266
+2026-12-12T02:17:48.6379240Z  * [new branch]        test/static-consumer-composition -> origin/test/static-consumer-composition
+2026-12-12T02:17:48.6380170Z  * [new branch]        test/type-scale-budget  -> origin/test/type-scale-budget
+2026-12-12T02:17:48.6380740Z  * [new branch]        test/windows-node24-timeout-validation-20261126 -> origin/test/windows-node24-timeout-validation-20261126
+2026-12-12T02:17:48.6381450Z  * [new branch]        work/effect-recipes-source-43528145877 -> origin/work/effect-recipes-source-43528145877
+2026-12-12T02:17:48.6382030Z  * [new branch]        work/effect-recipes-source-43529228080 -> origin/work/effect-recipes-source-43529228080
+2026-12-12T02:17:48.6382640Z  * [new branch]        work/effect-recipes-source-43530664576 -> origin/work/effect-recipes-source-43530664576
+2026-12-12T02:17:48.6383250Z  * [new branch]        work/effect-recipes-source-43532905780 -> origin/work/effect-recipes-source-43532905780
+2026-12-12T02:17:48.6383870Z  * [new branch]        work/effect-recipes-source-44093751735 -> origin/work/effect-recipes-source-44093751735
+2026-12-12T02:17:48.6384450Z  * [new branch]        work/effect-recipes-source-44098505187 -> origin/work/effect-recipes-source-44098505187
+2026-12-12T02:17:48.6385010Z  * [new branch]        work/effect-recipes-stage-20261114 -> origin/work/effect-recipes-stage-20261114
+2026-12-12T02:17:48.6385580Z  * [new branch]        work/module-authoring-reference-20261126 -> origin/work/module-authoring-reference-20261126
+2026-12-12T02:17:48.6386870Z [command]/opt/homebrew/bin/git rev-parse --verify --quiet f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed^{object}
+2026-12-12T02:17:48.6387300Z f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:48.6388120Z ##[endgroup]
+2026-12-12T02:17:48.6388400Z ##[group]Determining the checkout info
+2026-12-12T02:17:48.6388710Z ##[endgroup]
+2026-12-12T02:17:48.6388910Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2026-12-12T02:17:48.6389590Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-12T02:17:48.6414640Z ##[group]Checking out the ref
+2026-12-12T02:17:48.6418390Z [command]/opt/homebrew/bin/git checkout --progress --force f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:49.1578410Z HEAD is now at f83823ad fix(tooling): patch the documentation math dependency (#285)
+2026-12-12T02:17:49.1644820Z ##[endgroup]
+2026-12-12T02:17:49.1819220Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2026-12-12T02:17:49.1937310Z f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:49.2018440Z ##[group]Removing auth
+2026-12-12T02:17:49.2023930Z Removing SSH command configuration
+2026-12-12T02:17:49.2058310Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T02:17:49.2116700Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T02:17:49.3317300Z Removing HTTP extra header
+2026-12-12T02:17:49.3317960Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T02:17:49.3380990Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T02:17:49.4420350Z Removing includeIf entries pointing to credentials config files
+2026-12-12T02:17:49.4422440Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T02:17:49.4474640Z includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git.path
+2026-12-12T02:17:49.4483170Z includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git/worktrees/*.path
+2026-12-12T02:17:49.4484720Z includeif.gitdir:/github/workspace/.git.path
+2026-12-12T02:17:49.4485120Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-12T02:17:49.4488100Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git.path
+2026-12-12T02:17:49.4541900Z /Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:49.4563560Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git.path \/Users\/runner\/work\/_temp\/git\-credentials\-ec8d9c82\-27d5\-41cb\-96fe\-0214ae959346\.config
+2026-12-12T02:17:49.4691890Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git/worktrees/*.path
+2026-12-12T02:17:49.4754640Z /Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:49.4761990Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/Users/runner/work/get-modular/get-modular/.git/worktrees/*.path \/Users\/runner\/work\/_temp\/git\-credentials\-ec8d9c82\-27d5\-41cb\-96fe\-0214ae959346\.config
+2026-12-12T02:17:49.4854570Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-12T02:17:49.4949810Z /github/runner_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:49.4957860Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ec8d9c82\-27d5\-41cb\-96fe\-0214ae959346\.config
+2026-12-12T02:17:49.5027630Z [command]/opt/homebrew/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-12T02:17:49.5080380Z /github/runner_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config
+2026-12-12T02:17:49.5089170Z [command]/opt/homebrew/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ec8d9c82\-27d5\-41cb\-96fe\-0214ae959346\.config
+2026-12-12T02:17:49.5234450Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T02:17:49.6356710Z Removing credentials config '/Users/runner/work/_temp/git-credentials-ec8d9c82-27d5-41cb-96fe-0214ae959346.config'
+2026-12-12T02:17:49.6400940Z ##[endgroup]
+2026-12-12T02:17:49.6645840Z ##[group]Run pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9
+2026-12-12T02:17:49.6646210Z with:
+2026-12-12T02:17:49.6646380Z   version: 11.20.0
+2026-12-12T02:17:49.6646530Z   run_install: false
+2026-12-12T02:17:49.6646680Z   dest: ~/setup-pnpm
+2026-12-12T02:17:49.6646870Z   cache: false
+2026-12-12T02:17:49.6647030Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-12T02:17:49.6647240Z   package_json_file: package.json
+2026-12-12T02:17:49.6647420Z   standalone: false
+2026-12-12T02:17:49.6647610Z env:
+2026-12-12T02:17:49.6647740Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:17:49.6647910Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:17:49.6648080Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:17:49.6648270Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:17:49.6648540Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:49.6651730Z   GH_TOKEN: ***
+2026-12-12T02:17:49.6652530Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:17:49.6653590Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:17:49.6655140Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:17:49.6656370Z ##[endgroup]
+2026-12-12T02:17:49.8962850Z ##[group]Running self-installer...
+2026-12-12T02:17:52.4067860Z 
+2026-12-12T02:17:52.4118560Z added 1 package, and audited 2 packages in 2s
+2026-12-12T02:17:52.4119030Z 
+2026-12-12T02:17:52.4119130Z 1 package is looking for funding
+2026-12-12T02:17:52.4119410Z   run `npm fund` for details
+2026-12-12T02:17:52.4197050Z 
+2026-12-12T02:17:52.4198890Z 1 high severity vulnerability
+2026-12-12T02:17:52.4202490Z 
+2026-12-12T02:17:52.4203500Z To address all issues, run:
+2026-12-12T02:17:52.4204740Z   npm audit fix --force
+2026-12-12T02:17:52.4205850Z 
+2026-12-12T02:17:52.4210450Z Run `npm audit` for details.
+2026-12-12T02:17:53.1554560Z Checking for updates...
+2026-12-12T02:17:53.4888160Z Switching pnpm from v11.7.0 to v11.20.0...
+2026-12-12T02:17:54.1607880Z .../.bin/global/v11/798-1a2680ae432      | Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-12T02:17:54.1656570Z .../.bin/global/v11/798-1a2680ae432      |   +1 +
+2026-12-12T02:17:54.7814620Z .../.bin/global/v11/798-1a2680ae432      | Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-12T02:17:54.8356640Z [WARN] Detected a pnpm v10 installation layout at PNPM_HOME. The pnpm shims at PNPM_HOME have been refreshed so the new version is active, but pnpm v11 expects bins in PNPM_HOME/bin. Run "pnpm setup" to migrate your PATH to the v11 layout.
+2026-12-12T02:17:54.8410880Z Successfully updated pnpm to v11.20.0
+2026-12-12T02:17:54.8811110Z ##[endgroup]
+2026-12-12T02:17:54.8812660Z Installation Completed!
+2026-12-12T02:17:54.9174020Z ##[group]Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+2026-12-12T02:17:54.9174500Z with:
+2026-12-12T02:17:54.9174830Z   node-version-file: .node-compat-version
+2026-12-12T02:17:54.9175120Z   check-latest: false
+2026-12-12T02:17:54.9177270Z   token: ***
+2026-12-12T02:17:54.9177510Z   package-manager-cache: true
+2026-12-12T02:17:54.9177770Z env:
+2026-12-12T02:17:54.9178030Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:17:54.9178290Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:17:54.9178610Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:17:54.9178960Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:17:54.9179270Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:17:54.9181490Z   GH_TOKEN: ***
+2026-12-12T02:17:54.9181690Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:17:54.9182170Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:17:54.9182970Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:17:54.9183620Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:17:54.9183950Z ##[endgroup]
+2026-12-12T02:17:55.1317120Z Node version file is not JSON file
+2026-12-12T02:17:55.1318200Z Resolved .node-compat-version as 24.21.0
+2026-12-12T02:17:55.1329130Z Attempting to download 24.21.0...
+2026-12-12T02:17:56.1803240Z Acquiring 24.21.0 - arm64 from https://github.com/actions/node-versions/releases/download/24.21.0-34304089047/node-24.21.0-darwin-arm64.tar.gz
+2026-12-12T02:17:56.9430260Z Extracting ...
+2026-12-12T02:17:56.9697820Z [command]/usr/bin/tar xz --strip 1 -C /Users/runner/work/_temp/5ef90acc-723a-4707-b6a8-6441279ec111 -f /Users/runner/work/_temp/b881e8f0-487b-47f6-b4c5-cd9529bb0633
+2026-12-12T02:17:58.3680170Z Adding to the cache ...
+2026-12-12T02:18:01.6639680Z ##[group]Environment details
+2026-12-12T02:18:02.3023990Z node: v24.21.0
+2026-12-12T02:18:02.3025260Z npm: 11.19.0
+2026-12-12T02:18:02.3026840Z yarn: 1.22.22
+2026-12-12T02:18:02.3029010Z ##[endgroup]
+2026-12-12T02:18:02.3482400Z ##[group]Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+2026-12-12T02:18:02.3483610Z with:
+2026-12-12T02:18:02.3484060Z   bun-version-file: .bun-version
+2026-12-12T02:18:02.3484600Z   no-cache: false
+2026-12-12T02:18:02.3490760Z   token: ***
+2026-12-12T02:18:02.3491610Z env:
+2026-12-12T02:18:02.3491780Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:18:02.3492130Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:18:02.3492300Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:18:02.3492630Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:18:02.3492950Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:18:02.3495260Z   GH_TOKEN: ***
+2026-12-12T02:18:02.3495580Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:18:02.3495980Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:18:02.3496580Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:18:02.3497330Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:18:02.3508610Z ##[endgroup]
+2026-12-12T02:18:02.6331010Z Obtained version 1.4.3 from .bun-version
+2026-12-12T02:18:02.7279650Z Cache hit for: bun-dECtd+GlhYInjL9qt66oPLIV/XU=
+2026-12-12T02:18:03.1964950Z Received 28971323 of 28971323 (100.0%), 69.2 MBs/sec
+2026-12-12T02:18:03.1977520Z Cache Size: ~28 MB (28971323 B)
+2026-12-12T02:18:03.2101120Z [command]/opt/homebrew/bin/gtar -xf /Users/runner/work/_temp/84f1f46a-5ab3-4d8a-9545-fc0cadb2da2d/cache.tzst -P -C /Users/runner/work/get-modular/get-modular --delay-directory-restore --use-compress-program unzstd
+2026-12-12T02:18:03.4752320Z Cache restored successfully
+2026-12-12T02:18:03.4765710Z [command]/Users/runner/.bun/bin/bun --revision
+2026-12-12T02:18:03.5037590Z 1.4.3+c6da4a4d3
+2026-12-12T02:18:03.5045730Z Using a cached version of Bun: 1.4.3+c6da4a4d3
+2026-12-12T02:18:03.5515180Z ##[group]Run node tests/qualification/m3-runtime-matrix.mjs init
+2026-12-12T02:18:03.5516330Z [36;1mnode tests/qualification/m3-runtime-matrix.mjs init[0m
+2026-12-12T02:18:03.5658210Z shell: /bin/bash -e {0}
+2026-12-12T02:18:03.5659450Z env:
+2026-12-12T02:18:03.5660130Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:18:03.5661020Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:18:03.5661360Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:18:03.5661620Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:18:03.5663430Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:18:03.5669340Z   GH_TOKEN: ***
+2026-12-12T02:18:03.5671010Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:18:03.5671720Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:18:03.5672700Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:18:03.5674220Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:18:03.5674600Z ##[endgroup]
+2026-12-12T02:18:03.7807890Z ##[group]Run actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+2026-12-12T02:18:03.7808350Z with:
+2026-12-12T02:18:03.7808540Z   artifact-ids: 16592098405
+2026-12-12T02:18:03.7808730Z   merge-multiple: true
+2026-12-12T02:18:03.7809000Z   path: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47/incoming
+2026-12-12T02:18:03.7809360Z   repository: agent-teams-ai/get-modular
+2026-12-12T02:18:03.7809600Z   run-id: 48916840390
+2026-12-12T02:18:03.7809770Z   skip-decompress: false
+2026-12-12T02:18:03.7809970Z   digest-mismatch: error
+2026-12-12T02:18:03.7810200Z env:
+2026-12-12T02:18:03.7810350Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:18:03.7810530Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:18:03.7810710Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:18:03.7810940Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:18:03.7811200Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:18:03.7813460Z   GH_TOKEN: ***
+2026-12-12T02:18:03.7813680Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:18:03.7814020Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:18:03.7814640Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:18:03.7815180Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:18:03.7815510Z   M3_ROOT: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47
+2026-12-12T02:18:03.7815780Z ##[endgroup]
+2026-12-12T02:18:03.9857950Z Downloading artifacts by ID
+2026-12-12T02:18:04.0898280Z Found 3 artifact(s)
+2026-12-12T02:18:04.0899150Z Preparing to download the following artifacts:
+2026-12-12T02:18:04.0900040Z - m3-generated-archive (ID: 16592098405, Size: 52332, Expected Digest: sha256:fb47c7c3f31d89323f92fce215a8e545aeab64b1a380044f3a0288cba3e78643)
+2026-12-12T02:18:04.2761510Z Redirecting to blob download url: https://productionresultssa14.blob.core.windows.net/actions-results/15462237-1fdf-4429-b2c6-7c74a422103d/workflow-job-run-7fa69e6c-76d7-53df-9fc2-2a56513e5433/artifacts/c5dbb23271b46a5f340406a6b7e193a278a07e5e7d37dcc3467bc6ddb397f123.zip
+2026-12-12T02:18:04.2764010Z Starting download of artifact to: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47/incoming
+2026-12-12T02:18:04.3092920Z (node:2075) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-12T02:18:04.3102360Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-12T02:18:04.3128070Z SHA256 digest of downloaded artifact is fb47c7c3f31d89323f92fce215a8e545aeab64b1a380044f3a0288cba3e78643
+2026-12-12T02:18:04.3130680Z Artifact download completed successfully.
+2026-12-12T02:18:04.3182280Z Total of 1 artifact(s) downloaded
+2026-12-12T02:18:04.3183510Z Download artifact has finished successfully
+2026-12-12T02:18:04.3287120Z ##[group]Run node architecture/tooling/runtime/dev.ts install-node-qualification
+2026-12-12T02:18:04.3288580Z [36;1mnode architecture/tooling/runtime/dev.ts install-node-qualification[0m
+2026-12-12T02:18:04.3347400Z shell: /bin/bash -e {0}
+2026-12-12T02:18:04.3347670Z env:
+2026-12-12T02:18:04.3347940Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:18:04.3348190Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:18:04.3348500Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:18:04.3348820Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:18:04.3349190Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:18:04.3351710Z   GH_TOKEN: ***
+2026-12-12T02:18:04.3352030Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:18:04.3352480Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:18:04.3353240Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:18:04.3353960Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:18:04.3354420Z   M3_ROOT: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47
+2026-12-12T02:18:04.3354820Z ##[endgroup]
+2026-12-12T02:18:06.1391370Z Scope: all 8 workspace projects
+2026-12-12T02:18:06.2015750Z ? Verifying lockfile against supply-chain policies (400 entries)...
+2026-12-12T02:18:06.2046360Z Lockfile is up to date, resolution step is skipped
+2026-12-12T02:18:06.2087930Z ✓ Lockfile passes supply-chain policies (400 entries in 7ms)
+2026-12-12T02:18:06.2493960Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-12T02:18:06.2873350Z Packages: +300
+2026-12-12T02:18:06.2877770Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-12T02:18:07.0778840Z Packages are cloned from the content-addressable store to the virtual store.
+2026-12-12T02:18:07.0782750Z   Content-addressable store is at: /Users/runner/setup-pnpm/node_modules/.bin/store/v11
+2026-12-12T02:18:07.0784860Z   Virtual store is at:             node_modules/.pnpm
+2026-12-12T02:18:07.2565650Z Progress: resolved 300, reused 1, downloaded 6, added 1
+2026-12-12T02:18:08.2578910Z Progress: resolved 300, reused 1, downloaded 57, added 1
+2026-12-12T02:18:09.2629280Z Progress: resolved 300, reused 1, downloaded 92, added 5
+2026-12-12T02:18:10.2619850Z Progress: resolved 300, reused 1, downloaded 180, added 9
+2026-12-12T02:18:11.2631730Z Progress: resolved 300, reused 1, downloaded 299, added 44
+2026-12-12T02:18:12.2710990Z Progress: resolved 300, reused 1, downloaded 299, added 92
+2026-12-12T02:18:13.2167190Z Progress: resolved 300, reused 1, downloaded 299, added 300, done
+2026-12-12T02:18:13.5619510Z 
+2026-12-12T02:18:13.5622670Z devDependencies:
+2026-12-12T02:18:13.5623890Z + @agent-teams/docs-protocol 0.6.6
+2026-12-12T02:18:13.5626070Z + @agent-teams/engineering-foundation 4.2.5
+2026-12-12T02:18:13.5627980Z + @agent-teams/feature-module-standard 0.4.12
+2026-12-12T02:18:13.5630130Z + @agent-teams/release-checks 0.1.0
+2026-12-12T02:18:13.5632070Z + @changesets/cli 3.0.2
+2026-12-12T02:18:13.5638670Z + @get-modular/assembly 0.8.0 <- packages/assembly
+2026-12-12T02:18:13.5639880Z + @get-modular/conformance 0.5.3 <- packages/conformance
+2026-12-12T02:18:13.5652890Z + @get-modular/core 0.8.0 <- packages/core
+2026-12-12T02:18:13.5654820Z + @get-modular/effect 0.1.2 <- packages/effect
+2026-12-12T02:18:13.5658880Z + @get-modular/lifecycle-kernel 0.1.0 <- packages/lifecycle-kernel
+2026-12-12T02:18:13.5660320Z + @get-modular/observation 0.2.2 <- packages/observation
+2026-12-12T02:18:13.5662200Z + @get-modular/resources 0.2.3 <- packages/resources
+2026-12-12T02:18:13.5663270Z + @types/node 24.19.1
+2026-12-12T02:18:13.5663940Z + ajv 8.20.0
+2026-12-12T02:18:13.5665160Z + canonicalize 4.0.0
+2026-12-12T02:18:13.5666130Z + cspell 10.0.1
+2026-12-12T02:18:13.5666850Z + effect 4.1.4
+2026-12-12T02:18:13.5667550Z + json-canonicalize 3.0.0
+2026-12-12T02:18:13.5668850Z + jsonc-parser 3.3.1
+2026-12-12T02:18:13.5669600Z + markdownlint-cli2 0.24.2
+2026-12-12T02:18:13.5674730Z + oxlint 1.83.0
+2026-12-12T02:18:13.5678010Z + oxlint-tsgolint 7.0.2001
+2026-12-12T02:18:13.5685770Z + pnpm 11.20.0
+2026-12-12T02:18:13.5690630Z + stack-toolchain 0.1.1
+2026-12-12T02:18:13.5692980Z + tar 7.5.22
+2026-12-12T02:18:13.5722260Z + typescript 7.0.2
+2026-12-12T02:18:13.5722770Z + typescript-minimum <- typescript 7.0.2
+2026-12-12T02:18:13.5723290Z + yaml 2.9.0
+2026-12-12T02:18:13.5723510Z 
+2026-12-12T02:18:13.6097450Z Done in 7.8s using pnpm v11.20.0
+2026-12-12T02:18:13.8187870Z ##[group]Run node tests/qualification/m3-runtime-matrix.mjs node node-24-macos
+2026-12-12T02:18:13.8190120Z [36;1mnode tests/qualification/m3-runtime-matrix.mjs node node-24-macos[0m
+2026-12-12T02:18:13.8321740Z shell: /bin/bash -e {0}
+2026-12-12T02:18:13.8322080Z env:
+2026-12-12T02:18:13.8322310Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:18:13.8322650Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:18:13.8322950Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:18:13.8323200Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:18:13.8323730Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:18:13.8326310Z   GH_TOKEN: ***
+2026-12-12T02:18:13.8326620Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:18:13.8327040Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:18:13.8327760Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:18:13.8328490Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:18:13.8328870Z   M3_ROOT: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47
+2026-12-12T02:18:13.8329290Z ##[endgroup]
+2026-12-12T02:22:29.9195440Z ##[group]Run actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+2026-12-12T02:22:29.9196070Z with:
+2026-12-12T02:22:29.9196350Z   name: m3-rows-node-24-macos
+2026-12-12T02:22:29.9196820Z   path: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47/rows
+2026-12-12T02:22:29.9197330Z   if-no-files-found: warn
+2026-12-12T02:22:29.9197620Z   compression-level: 6
+2026-12-12T02:22:29.9197970Z   overwrite: false
+2026-12-12T02:22:29.9198320Z   include-hidden-files: false
+2026-12-12T02:22:29.9198550Z   archive: true
+2026-12-12T02:22:29.9199180Z env:
+2026-12-12T02:22:29.9199540Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:22:29.9199810Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:22:29.9200250Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:22:29.9200640Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:22:29.9200930Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:22:29.9203740Z   GH_TOKEN: ***
+2026-12-12T02:22:29.9204180Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:22:29.9204920Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:22:29.9205640Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:22:29.9206410Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:22:29.9206930Z   M3_ROOT: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47
+2026-12-12T02:22:29.9207450Z ##[endgroup]
+2026-12-12T02:22:30.4293920Z With the provided path, there will be 1 file uploaded
+2026-12-12T02:22:30.4298420Z Artifact name is valid!
+2026-12-12T02:22:30.4301230Z Root directory input is valid!
+2026-12-12T02:22:30.6803620Z Uploading artifact: m3-rows-node-24-macos.zip
+2026-12-12T02:22:30.6805480Z Beginning upload of artifact content to blob storage
+2026-12-12T02:22:30.7377060Z Uploaded bytes 578
+2026-12-12T02:22:30.7516940Z Finished uploading artifact content to blob storage!
+2026-12-12T02:22:30.7519140Z SHA256 digest of uploaded artifact is 25d0a25371b9357633c3c873b6403ad18319f030ed882b124e4a936c9af364eb
+2026-12-12T02:22:30.7520550Z Finalizing artifact upload
+2026-12-12T02:22:31.1317980Z Artifact m3-rows-node-24-macos successfully finalized. Artifact ID 16592417808
+2026-12-12T02:22:31.1324330Z Artifact m3-rows-node-24-macos has been successfully uploaded! Final size is 578 bytes. Artifact ID is 16592417808
+2026-12-12T02:22:31.1325420Z Artifact download URL: https://github.com/agent-teams-ai/get-modular/actions/runs/48916840390/artifacts/16592417808
+2026-12-12T02:22:31.1419710Z ##[group]Run actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+2026-12-12T02:22:31.1420170Z with:
+2026-12-12T02:22:31.1420340Z   name: m3-diagnostics-node-24-macos
+2026-12-12T02:22:31.1420700Z   path: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47/diagnostics
+2026-12-12T02:22:31.1421050Z   include-hidden-files: true
+2026-12-12T02:22:31.1421260Z   if-no-files-found: warn
+2026-12-12T02:22:31.1421460Z   compression-level: 6
+2026-12-12T02:22:31.1421640Z   overwrite: false
+2026-12-12T02:22:31.1421800Z   archive: true
+2026-12-12T02:22:31.1421950Z env:
+2026-12-12T02:22:31.1422090Z   GIT_NO_REPLACE_OBJECTS: 1
+2026-12-12T02:22:31.1422310Z   GIT_CONFIG_COUNT: 1
+2026-12-12T02:22:31.1422590Z   GIT_CONFIG_KEY_0: core.autocrlf
+2026-12-12T02:22:31.1422820Z   GIT_CONFIG_VALUE_0: false
+2026-12-12T02:22:31.1423080Z   M3_DISPATCH_SHA: f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed
+2026-12-12T02:22:31.1425320Z   GH_TOKEN: ***
+2026-12-12T02:22:31.1425560Z   M3_ARCHIVE_ARTIFACT_ID: 16592098405
+2026-12-12T02:22:31.1425930Z   M3_ARCHIVE_SHA256: 39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419
+2026-12-12T02:22:31.1426590Z   M3_ARCHIVE_INTEGRITY: sha512-c2zLxvmvSAZPtHXbURkT4LNydqVY2YGRbcoF58hc2tvNe/JzH/6cVZbpO3XEQZXJ2z4W3eBPK9vpN8U9wmXMMQ==
+2026-12-12T02:22:31.1427140Z   PNPM_HOME: /Users/runner/setup-pnpm/node_modules/.bin
+2026-12-12T02:22:31.1427490Z   M3_ROOT: /Users/runner/work/_temp/m3-runtime-matrix-6nLV47
+2026-12-12T02:22:31.1427770Z ##[endgroup]
+2026-12-12T02:22:32.7234120Z With the provided path, there will be 11105 files uploaded
+2026-12-12T02:22:32.7234590Z Artifact name is valid!
+2026-12-12T02:22:32.7234840Z Root directory input is valid!
+2026-12-12T02:22:32.7238320Z Uploading artifact: m3-diagnostics-node-24-macos.zip
+2026-12-12T02:22:32.7238820Z Beginning upload of artifact content to blob storage
+2026-12-12T02:22:39.5415220Z Uploaded bytes 8388608
+2026-12-12T02:22:40.8423220Z Uploaded bytes 12280091
+2026-12-12T02:22:40.8624800Z Finished uploading artifact content to blob storage!
+2026-12-12T02:22:40.8655580Z SHA256 digest of uploaded artifact is a164762a90c50697df10c2b1604e3856f7e3cf859c62c4826f03423871a76097
+2026-12-12T02:22:40.8656240Z Finalizing artifact upload
+2026-12-12T02:22:41.2169070Z Artifact m3-diagnostics-node-24-macos successfully finalized. Artifact ID 16592660763
+2026-12-12T02:22:41.2171700Z Artifact m3-diagnostics-node-24-macos has been successfully uploaded! Final size is 12280091 bytes. Artifact ID is 16592660763
+2026-12-12T02:22:41.2198740Z Artifact download URL: https://github.com/agent-teams-ai/get-modular/actions/runs/48916840390/artifacts/16592660763
+2026-12-12T02:22:41.2730060Z Post job cleanup.
+2026-12-12T02:22:41.6243610Z Post job cleanup.
+2026-12-12T02:22:41.7929220Z Post job cleanup.
+2026-12-12T02:22:41.9526680Z Pruning is unnecessary.
+2026-12-12T02:22:41.9661330Z Post job cleanup.
+2026-12-12T02:22:42.0897220Z [command]/opt/homebrew/bin/git version
+2026-12-12T02:22:42.1016540Z git version 2.56.1
+2026-12-12T02:22:42.1037150Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/52bb00f5-4781-4f49-810c-5dde5fc3418b/.gitconfig'
+2026-12-12T02:22:42.1049210Z Temporarily overriding HOME='/Users/runner/work/_temp/52bb00f5-4781-4f49-810c-5dde5fc3418b' before making global git config changes
+2026-12-12T02:22:42.1051750Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-12T02:22:42.1053990Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/get-modular/get-modular
+2026-12-12T02:22:42.1143280Z Removing SSH command configuration
+2026-12-12T02:22:42.1158650Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T02:22:42.1240400Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T02:22:42.2547260Z Removing HTTP extra header
+2026-12-12T02:22:42.2552760Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T02:22:42.2628380Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T02:22:42.3745820Z Removing includeIf entries pointing to credentials config files
+2026-12-12T02:22:42.3749760Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T02:22:42.3821550Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T02:22:42.5498770Z Cleaning up orphan processes

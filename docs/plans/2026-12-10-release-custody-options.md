@@ -25,8 +25,10 @@ observations remain identified below. The implementation from main `9ead0ae8`,
 including retained-verifier commit `1d41039`, landed through
 [PR284](https://github.com/agent-teams-ai/get-modular/pull/284) at
 `bbf4786a5ec36cfcc73122820910013241da090b`.
-**Feature source `63ac1983` passed hosted CI and M3 with recovery; final-main
-qualification and the release-custody transaction remain pending.** The
+**Actual-main source `f83823ad` passed CI, M3 and ordinary reconciliation.
+Correct-input custody rehearsal then failed at an artifact download before
+candidate creation. The private HTTP correction requires fresh actual-main
+qualification; the release-custody transaction and Exit B remain pending.** The
 [completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
 separates source implementation from those execution results.
 
@@ -294,8 +296,9 @@ On exact feature source `63ac198356612eac92ac79a538c420812b1c4eed`,
 passed all 54 lanes, nine aggregates and three controls; scoped documentation
 was skipped and the static lanes ran full documentation. The attempt retained
 62 successful job records and actually executed four remaining jobs. Attempt 1
-remains failed: Windows packaging reached its 15-minute job deadline and the
-Windows Node26 Effect replay reached its unchanged 120-second child deadline.
+remains failed: Windows Node24 packaging was cancelled at its 15-minute job
+boundary and the Windows Node26 Effect replay reached its unchanged 120-second
+child deadline.
 Neither underlying slowdown cause was established by the later success.
 [M3 run 48900790062, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48900790062)
 passed all six jobs on that feature source. All twelve original ZIPs, totaling
@@ -367,6 +370,152 @@ lines, about 6 configuration lines, 20–60 generated lockfile lines and 40–70
 documentation lines. Engineering judgments before execution: complexity 2/10,
 confidence 9/10 and achievable reliability 8/10. Actual frozen installs and
 hosted checks determine acceptance; these scores are not measured availability.
+
+### Actual-main qualification and ordinary reconciliation, 2026-12-12
+
+[PR285](https://github.com/agent-teams-ai/get-modular/pull/285) delivered the
+documentation dependency correction at actual-main source
+`f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed`. Its
+[CI run 48912531580, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48912531580/attempts/1)
+passed all 67 jobs without skips. Its
+[M3 run 48916840390, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48916840390/attempts/1)
+passed all six jobs. The retained API read-back confirms the complete
+twelve-artifact roster, exact source and producing jobs; all artifacts were
+unexpired at that observation.
+
+The subsequent manual
+[ordinary run 48973257105, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48973257105/attempts/1)
+passed preparation, registry reconciliation, installed consumers and promotion.
+Its actual inputs selected `ordinary` with empty custody fields, so the
+retention job correctly skipped. All seven actual consumer command observations
+passed. Original-byte comparison covered five ZIPs, 35 package archive copies
+and 223 packed inventory members. Both publisher phases reconciled already
+published versions without upload or tag-write attempts. Post-effect registry
+read-back separately verified all seven package coordinates and `latest` tags.
+
+The [retained ordinary record](../../research/releases/ordinary-2026-12-12/README.md)
+preserves original receipts, package archives, API/log observations and the
+fourteen post-effect registry response bodies. Its metadata-recovery record
+explicitly distinguishes the lost temporary M3 ZIP cache from fresh API/log
+recovery; it claims no new archive-byte verification. This ordinary transaction
+does not substitute the custody rehearsal or its later publication transaction.
+
+The ordinary evidence checkpoint at `d794aabe` changed zero production or
+executable test lines. That historical count does not describe the subsequent
+private transport correction or its regression controls.
+
+### Custody download correction and source transition, 2026-12-12
+
+[Run 48993524690, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48993524690/attempts/1)
+was cancelled during dependency installation, before the custody input step;
+its actual form inputs and the cancellation cause are not established.
+[Run 48993567373, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48993567373/attempts/1)
+reached `custody-rehearse` on `f83823ad`, but its M3 run and attempt fields were
+empty. The existing input guard rejected it before source/M3 selection or
+candidate creation. These separate outcomes do not establish the cause of the
+later artifact-download failure.
+
+[Run 48995085142, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48995085142/attempts/1)
+used the correct `custody-rehearse` inputs on exact source
+`f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed`: M3 run `48916840390`, attempt `1`,
+with empty K/D fields. It failed with HTTP 415 while downloading an original
+M3 Actions artifact, before candidate creation, K/D issuance, evidence
+retention or npm effects. The
+[custody preparation record](../../research/releases/custody-preparation-2026-12-12/README.md)
+retains the separate run/attempt observations, original logs and preparation
+diagnostic bytes. It contains no successful custody or publication receipts.
+
+The existing private `npm-release/custody-github.ts` download owner sent a
+binary media type to both API endpoint families. GitHub documents JSON Accept
+for the Actions artifact endpoint and binary Accept for downloading a Release
+asset. The bounded correction requires an explicit closed choice at the three
+existing callers: Actions uses `application/vnd.github+json`; Release asset
+read-back uses `application/octet-stream`. The signed storage hop remains
+binary without API credentials; the existing redirect, source, size and digest
+guards remain in force. No API-version, workflow, publisher or public package
+contract changes are required. [S12, S20]
+
+The strengthened existing Actions fixture first failed against the old owner
+on the incorrect initial Accept value. With the correction, all seven focused
+synthetic controls passed, including direct and redirected Release downloads
+and HTTP 415 rejection without retry or extraction. This is bounded local
+regression evidence. The owning strict native TypeScript check also passed.
+Complete checks and hosted qualification of the repair remain pending; the
+failed hosted rehearsal has not been relabelled.
+
+The previously planned freeze of `f83823ad` is superseded because the observed
+failure requires a source correction before the transaction can proceed:
+
+1. Complete the download correction, bounded CI envelope adjustment and
+   historical evidence in
+   [PR286](https://github.com/agent-teams-ai/get-modular/pull/286), review its
+   exact head, pass the applicable unchanged gates and merge the repair.
+2. Record the resulting actual-main SHA and qualify it with complete CI and a
+   fresh complete M3 run. The earlier CI, M3 and ordinary receipts qualify
+   `f83823ad` only; equal package bytes do not qualify a new source SHA.
+3. Freeze that newly qualified source through `custody-rehearse`, durable
+   six-asset read-back and `custody-publish`. Rehearsal uses the new M3 run and
+   attempt with empty K/D inputs. Only successful retention/read-back supplies
+   the actual key and attestation digest for publication.
+4. Retain and verify that publication's original registry, installed-consumer
+   and promotion receipts in a dependent final evidence PR. The repair must
+   already be on main, so its later execution receipts cannot be appended to
+   the merged PR286. This is the source-to-execution dependency boundary.
+
+Until those effects and final retention execute, Exit B remains pending, with
+public `claim: not-claimed` and `promotion: none`. Accepted ADR0046 and the
+existing budget dispositions are unchanged.
+
+### Windows Node24 packaging envelope correction, 2026-12-12
+
+On feature source `5cd50c997cb587ae40c7378e7e6a26e97a63129f`,
+[CI run 48999785597, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/attempts/1)
+executed PR candidate `54b1af054035642047c662a5176dfa82688c1040`.
+The Windows Node24 packaging job began at 16:48:49 UTC, entered the final
+`lint:typed` command at 17:03:41.184 UTC and logged cancellation at
+17:03:49.775 UTC. The step API records completion exactly 900 seconds after
+job start; the job API includes eight further seconds of cleanup. This
+supports exhaustion of the configured 15-minute job envelope as an inference.
+The log only states that the operation was cancelled; the cancellation actor
+and explicit timeout annotation remain unavailable. This checkpoint records
+the terminal lane outcome; overall CI qualification remains pending. [S21]
+
+| Exact observation | Job elapsed, including cleanup | Final quality command |
+| --- | --- | --- |
+| `5cd50c99`, [Windows Node24 job 150713574192](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574192) | Cancelled, 15 min 08 s | 8.591 s observed before cancellation; no result |
+| `5cd50c99`, [Windows Bun job 150713574347](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574347) | Passed, 12 min 48 s | Passed, 25.004 s |
+| `5cd50c99`, [Windows Node26 job 150713574540](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574540) | Passed, 13 min 33 s | Passed, 26.889 s |
+| `f83823ad`, [main Windows Node24 job 150431316181](https://github.com/agent-teams-ai/get-modular/actions/runs/48912531580/job/150431316181) | Passed, 13 min 44 s | Passed, 30.650 s |
+
+All four compared SDK summaries report 164 passed tests and zero failures.
+The cancelled lane completed its three registry installs in 53.614, 51.930
+and 51.889 seconds, within their unchanged 300-second individual limits.
+Its additional 104.810 seconds before quality, relative to the earlier main
+Node24 lane, accumulated across completed phases. That includes 25.816 seconds
+in preflight/governance and 52.725 seconds in SDK work before registry
+installation. These command-boundary intervals include orchestration; they
+are not isolated benchmarks or runtime-budget evidence. The observed final
+8.591 seconds do not establish a hanging quality tool. [S21]
+
+The earlier failed attempt 1 of run `48883126534` also identifies
+[Windows Node24 packaging job 150329858165](https://github.com/agent-teams-ai/get-modular/actions/runs/48883126534/job/150329858165)
+as the cancelled packaging profile. Its Windows Bun and Node26 packaging jobs
+passed in 11 min 32 s and 9 min 15 s respectively. The separate Node26
+governance/Effect child failure and later successful attempt remain distinct;
+neither establishes the packaging slowdown cause. [S21]
+
+The bounded correction grants **20 minutes only to Windows Node24 packaging**
+in the existing CI job expression. Other profiles and lanes, all payload
+steps and their order, the required roster and aggregate predicates, pins,
+source/digest guards and concurrency policy stay unchanged. The quality
+invocation retains 900000 ms, each Foundation child retains 120000 ms, and
+registry installs retain 300000 ms. Update the existing workflow expectation;
+this introduces no gate skip, runtime or semantic budget waiver. Fresh normal
+CI must qualify the resulting source before merge, followed by complete
+actual-main CI and fresh M3 before the source freeze and custody transaction
+above. The failed attempt is retained, and the larger envelope is not a PASS
+or proof of an underlying cause. Exit B, public claim and promotion remain
+unchanged.
 
 ## 3. Closed private record format
 
@@ -698,7 +847,9 @@ tag. Unsupported or mixed inputs reject. The private runner, existing-workflow
 handoff and installed-consumer receipt integration are implemented. Their
 final-source hosted execution and final documentary retention remain pending.
 Source presence and focused test results do not establish that a hosted
-custody transaction has completed.
+custody transaction has completed. Following the HTTP correction, this order
+applies to the new actual-main source qualified under the
+[source transition](#custody-download-correction-and-source-transition-2026-12-12).
 
 | Order | Action/barrier | Effects |
 | --- | --- | --- |
@@ -778,6 +929,16 @@ the focused custody suite and no-credential rehearsal.
 | Workflow/handoff | Existing M3 and npm-release workflows, `npm-release/run.ts`, private `custody-run.ts`, consumer receipts and final retention. Organization publisher protocol/code unchanged. |
 | Decision/history | Accepted ADR0046; small final `research/releases/custody/<key>/` evidence only after an actual transaction; operator view derived from report. Historical accepted ADRs unchanged. |
 
+The initial estimate for the HTTP Accept correction was **5–12 private P lines
+and 25–50 focused T lines**, with zero runtime/public API P lines. The reviewed
+diff against `d794aabe` is **P +6/−5 (net +1), T +54/−26 (net +28)**. The
+physical T count includes indentation of the existing read-back test body when
+running its direct/redirected cases. Documentation and retained original
+data are excluded. For this
+documented header contract only, expert judgments are **U=9/10, N=9/10,
+C=2/10**, using the definitions below. They do not measure empirical
+availability, qualify the whole workflow or change a budget disposition.
+
 Carrier correction is delivered and excluded from remaining work. The following
 table preserves the **2026-12-10 pre-implementation estimate**; its values are
 not current remaining LOC. Actual source/tool recovery and byte-consuming
@@ -831,7 +992,7 @@ promotion and final receipt retention are execution and documentary gates,
 not a fixed number of source lines still to write. Independent D diagnosis
 and unmeasured daily/promotion cost retain their separate scope.
 
-Current planning judgment: **C=7/10, N=8/10, U=5/10**. C=complexity (higher
+Whole-scope planning judgment: **C=7/10, N=8/10, U=5/10**. C=complexity (higher
 harder), N=expected reliability within this bounded scope, U=confidence in the
 remaining estimate. These are not completion percentages or guarantees. Hosted
 queue/runtime and unknown platform failures prevent a credible completion date.
@@ -898,9 +1059,13 @@ receipts; budget dispositions and limitations. It can state this precise
 custody handoff is complete while retaining broader `not-claimed` status.
 
 PR282 source/M3 qualification, D and budgets retain their separate owners and
-evidence. The newly implemented helpers and focused local checks do not qualify
-a new Git SHA across hosted operating systems. **The full hosted/release E2E
-and completed Exit B transaction are pending.** Report each actual failure,
+evidence. Actual-main CI and M3 passed on `f83823ad`, and its manual ordinary
+reconciliation has retained installed-consumer evidence. The subsequent
+correct-input rehearsal failed before candidate creation; the private HTTP
+repair and bounded Windows CI envelope correction require qualification at
+their new actual-main SHA. **Fresh final-source
+CI/M3, successful custody rehearsal, durable six-asset read-back, its publication
+transaction and completed Exit B remain pending.** Report each actual failure,
 skip, rehearsal, registry reconciliation and retention result separately;
 never substitute the presence of source code or local fixtures for execution.
 
@@ -925,3 +1090,5 @@ never substitute the presence of source code or local fixtures for execution.
 - **S17:** Physical-line census from [frozen source `42f5dcdc`](https://github.com/agent-teams-ai/get-modular/tree/42f5dcdc50b5d1aa2fac0982a05916ccae63204e) against [base `9ead0ae89`](https://github.com/agent-teams-ai/get-modular/tree/9ead0ae89e8907486f75cf55c8da532fbb235db3), using Git blobs only and the unchanged 23-production/52-qualification-path ADR0008 scope. Later source and documentation changes are excluded.
 - **S18:** [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), read 2026-12-11: jobs outside a partial rerun retain their original outputs for dependent jobs; reruns retain the original event source and ref.
 - **S19:** Git for Windows' immutable [compatibility Bash target](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/compat-bash.rc) and [launcher process/environment owner](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/git-wrapper.c); the project's [direct Bash invocation](https://github.com/git-for-windows/build-extra/blob/305dbeb69eb13233d604f78fc1d832cf8dfffbfd/post-install.bat) supplies an explicit `usr/bin` PATH prefix. These sources establish invocation mechanics, not the cause of the observed timeout.
+- **S20:** [Actions artifact download API](https://docs.github.com/en/rest/actions/artifacts#download-an-artifact), read 2026-12-12: JSON Accept for the API request that returns the download redirect. The Release asset binary-download contract remains S12; this media-type distinction does not require changing the pinned API version.
+- **S21:** Official job metadata and timestamped logs for [CI 48999785597, attempt 1](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48999785597/attempts/1/jobs?per_page=100), the [earlier actual-main CI](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48912531580/attempts/1/jobs?per_page=100), and [historical failed attempt 1](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48883126534/attempts/1/jobs?per_page=100), inspected 2026-12-12. The individual job links above identify the exact four log comparisons. Job and step durations use whole-second API timestamps; phase durations use log command boundaries. The current 15-minute boundary supports a capacity inference, while the explicit timeout annotation, cancellation initiator and slowdown cause remain unverified.

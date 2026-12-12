@@ -1,0 +1,571 @@
+{
+  "kind": "get-modular-recovered-prerequisite-metadata",
+  "observedAt": "2026-12-12T12:27:28.944970+00:00",
+  "scope": "Fresh official run/attempt/jobs/artifacts metadata and six decoded original M3 logs only",
+  "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "sourceTree": "b8adfd6374751d17fdddd66c872491af307ca7e0",
+  "mainRefOriginal": {
+    "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/main-ref.json",
+    "bytes": 350,
+    "sha256": "5d1c6df694f284ad5616dc489245680f7ff38117946d7d456c9cff986548fc9f"
+  },
+  "apiOriginals": [
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/run.json",
+      "bytes": 14314,
+      "sha256": "5e08b0b6e23a83dea9b236f40edca042e686c1c153be12725ad987adb266fa69"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/attempt.json",
+      "bytes": 14336,
+      "sha256": "fda6bc6599f1d006b8802ab91d776ac951982730ffe47a60f539a2256b483154"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/jobs.json",
+      "bytes": 25108,
+      "sha256": "29f5433e0ab4d52669b65fd4a1bdecc645bf96d4b62342e41b245cf9ea000d9b"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/artifacts.json",
+      "bytes": 8465,
+      "sha256": "5e770506aeb75af64f816ae5f19b35ba8e925e54da3ec78d29a02d5caa6e24ce"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/ci/run.json",
+      "bytes": 14218,
+      "sha256": "b9694491ee6ecfcc0d37b4d2314e74d5ee3a0da297a7434b4f62be2077d96d8c"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/ci/attempt.json",
+      "bytes": 14240,
+      "sha256": "86bc11643a7af6488f48554be89f2a0f06821b948a5fa70e3cca88a2da899031"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/ci/jobs.json",
+      "bytes": 260575,
+      "sha256": "288eb23cde7cc4ffae4b3ca94511344c9b6e0f25867e44365de93d70b9de2b1c"
+    },
+    {
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/ci/artifacts.json",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+    }
+  ],
+  "m3": {
+    "runId": 48916840390,
+    "attempt": 1,
+    "workflow": ".github/workflows/m3-runtime-matrix.yml",
+    "workflowId": 352229938,
+    "event": "workflow_dispatch",
+    "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "branch": "main",
+    "conclusion": "success",
+    "completeSuccessfulJobs": 6,
+    "completeExpectedRoster": true,
+    "artifactCount": 12,
+    "lastJobCompletedAt": "2026-12-12T02:25:25Z",
+    "jobs": [
+      {
+        "id": 150445834297,
+        "name": "pack",
+        "conclusion": "success"
+      },
+      {
+        "id": 150450053946,
+        "name": "node (macos-15, node-24-macos)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150450053967,
+        "name": "native",
+        "conclusion": "success"
+      },
+      {
+        "id": 150450053980,
+        "name": "node (ubuntu-24.04, node-24-linux)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150450053993,
+        "name": "node (windows-2025, node-24-windows)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150452855720,
+        "name": "collect",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "ci": {
+    "runId": 48912531580,
+    "attempt": 1,
+    "workflow": ".github/workflows/ci.yml",
+    "workflowId": 345400354,
+    "event": "push",
+    "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+    "branch": "main",
+    "conclusion": "success",
+    "completeSuccessfulJobs": 67,
+    "completeExpectedRoster": true,
+    "artifactCount": 0,
+    "lastJobCompletedAt": "2026-12-12T01:52:25Z",
+    "jobs": [
+      {
+        "id": 150431279809,
+        "name": "CI impact contract tests",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431280132,
+        "name": "CI impact selection",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431315959,
+        "name": "check lane (ubuntu-24.04, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431315975,
+        "name": "Node 24 package root compatibility",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431315984,
+        "name": "check lane (ubuntu-24.04, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316011,
+        "name": "check lane (ubuntu-24.04, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316014,
+        "name": "check lane (macos-15, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316031,
+        "name": "check lane (macos-15, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316043,
+        "name": "check lane (ubuntu-24.04, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316046,
+        "name": "check lane (ubuntu-24.04, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316047,
+        "name": "check lane (macos-15, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316056,
+        "name": "check lane (macos-15, Node 24, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316083,
+        "name": "check lane (macos-15, Node 24, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316088,
+        "name": "check lane (macos-15, Node 24, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316103,
+        "name": "check lane (windows-2025, Node 24, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316105,
+        "name": "check lane (ubuntu-24.04, Node 24, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316114,
+        "name": "check lane (ubuntu-24.04, Node 24, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316124,
+        "name": "check lane (macos-15, Node 24, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316133,
+        "name": "check lane (macos-15, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316139,
+        "name": "check lane (macos-15, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316140,
+        "name": "check lane (windows-2025, Node 24, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316156,
+        "name": "check lane (windows-2025, Node 24, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316158,
+        "name": "check lane (windows-2025, Node 24, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316161,
+        "name": "check lane (ubuntu-24.04, Node 24, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316162,
+        "name": "check lane (macos-15, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316166,
+        "name": "check lane (macos-15, Node 26 rollback, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316167,
+        "name": "check lane (ubuntu-24.04, Node 24, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316168,
+        "name": "check lane (macos-15, Node 26 rollback, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316177,
+        "name": "check lane (macos-15, Node 24, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316178,
+        "name": "check lane (macos-15, Node 26 rollback, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316181,
+        "name": "check lane (windows-2025, Node 24, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316183,
+        "name": "check lane (windows-2025, Node 24, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316196,
+        "name": "check lane (ubuntu-24.04, Node 24, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316199,
+        "name": "check lane (macos-15, Node 26 rollback, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316202,
+        "name": "check lane (windows-2025, Node 26 rollback, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316213,
+        "name": "check lane (windows-2025, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316219,
+        "name": "check lane (windows-2025, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316220,
+        "name": "check lane (macos-15, Node 24, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316222,
+        "name": "check lane (ubuntu-24.04, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316224,
+        "name": "check lane (windows-2025, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316229,
+        "name": "check lane (macos-15, Node 26 rollback, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316240,
+        "name": "check lane (ubuntu-24.04, Node 24, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316242,
+        "name": "check lane (windows-2025, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316259,
+        "name": "check lane (windows-2025, Node 26 rollback, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316268,
+        "name": "check lane (windows-2025, Node 26 rollback, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316272,
+        "name": "check lane (windows-2025, Node 26 rollback, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316282,
+        "name": "check lane (windows-2025, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316296,
+        "name": "check lane (windows-2025, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316329,
+        "name": "check lane (macos-15, Node 26 rollback, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316331,
+        "name": "check lane (windows-2025, Node 26 rollback, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316338,
+        "name": "check lane (windows-2025, Node 26 rollback, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316345,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, governance)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316366,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, packaging)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316387,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, assembly)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316399,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, observation)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316411,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, static)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431316425,
+        "name": "check lane (ubuntu-24.04, Node 26 rollback, core)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150431399467,
+        "name": "Scoped docs protocol",
+        "conclusion": "success"
+      },
+      {
+        "id": 150433944374,
+        "name": "check (ubuntu-24.04)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150434190491,
+        "name": "check (ubuntu-24.04, Node 26 rollback)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150434581179,
+        "name": "check (ubuntu-24.04, Node 24)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150436680834,
+        "name": "check (windows-2025, Node 24)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150436893861,
+        "name": "check (windows-2025, Node 26 rollback)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150437684437,
+        "name": "check (windows-2025)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150440236177,
+        "name": "check (macos-15)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150441196592,
+        "name": "check (macos-15, Node 24)",
+        "conclusion": "success"
+      },
+      {
+        "id": 150441686620,
+        "name": "check (macos-15, Node 26 rollback)",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "m3OriginalDecodedLogs": [
+    {
+      "jobId": 150445834297,
+      "jobName": "pack",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150445834297.log",
+      "bytes": 73917,
+      "sha256": "262f3caf9f7da55cad8520730226e44d544958ed13ca14025a3e0a7511a8d08d"
+    },
+    {
+      "jobId": 150450053946,
+      "jobName": "node (macos-15, node-24-macos)",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150450053946.log",
+      "bytes": 75539,
+      "sha256": "93a6517128379824b0dbeb76116ba6bc38e61cd5a53927cb2de920bfa886f03c"
+    },
+    {
+      "jobId": 150450053967,
+      "jobName": "native",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150450053967.log",
+      "bytes": 75494,
+      "sha256": "184831eeebc2f1f24fc56e795d40e208b3911fc1b4daa8972353abeaf4704e95"
+    },
+    {
+      "jobId": 150450053980,
+      "jobName": "node (ubuntu-24.04, node-24-linux)",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150450053980.log",
+      "bytes": 75519,
+      "sha256": "f7d3ae8d8273906fab99d2cfbfc2e37f074840a555e5c9d01f41177bbb33d6a4"
+    },
+    {
+      "jobId": 150450053993,
+      "jobName": "node (windows-2025, node-24-windows)",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150450053993.log",
+      "bytes": 76438,
+      "sha256": "d8d4e7553de1cdd7e8398a92f2f9807c05e56601f854c16c88e07651cb4934fd"
+    },
+    {
+      "jobId": 150452855720,
+      "jobName": "collect",
+      "sourceBoundThroughJobApi": true,
+      "logContainsExactSource": true,
+      "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/job-150452855720.log",
+      "bytes": 90377,
+      "sha256": "37f01e6161cc3bc848db69df08dd5c93ca44a109d738d24b0df49883d1074d2b"
+    }
+  ],
+  "m3ArtifactRoster": {
+    "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/artifact-roster.json",
+    "bytes": 6545,
+    "sha256": "124ec006061018fa5bf8081c6562caa29a0668584cfdb72bd5f6d52a6135c79c"
+  },
+  "m3ArtifactApiOriginal": {
+    "path": "/workspace/scratch/1d9a6a227658/gm-ci-watch/recovered-prerequisites-f83823ad/m3/artifacts.json",
+    "bytes": 8465,
+    "sha256": "5e770506aeb75af64f816ae5f19b35ba8e925e54da3ec78d29a02d5caa6e24ce"
+  },
+  "m3ArtifactApiTotalBytes": 301006415,
+  "m3ArtifactCount": 12,
+  "m3ArtifactsUnexpired": true,
+  "apiSourceRunAttemptAndProducerTimeBindingsVerified": true,
+  "ciRosterComparedToCommittedWorkflow": true,
+  "sourceFiles": [
+    {
+      "repositoryPath": ".github/workflows/ci.yml",
+      "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "bytes": 25178,
+      "sha256": "086663193978a87aa2b7ee87433e4085ca84dd89f4d7fff678753c10919b0362",
+      "localMatchesCommitted": true
+    },
+    {
+      "repositoryPath": ".github/workflows/m3-runtime-matrix.yml",
+      "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "bytes": 9669,
+      "sha256": "ae59c17ee5dbc9bdb907cc38a352d9b1cc8433c1e6d4858f7f5c73c3a6b7d86f",
+      "localMatchesCommitted": true
+    },
+    {
+      "repositoryPath": "tests/qualification/m3-custody-context.ts",
+      "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "bytes": 5135,
+      "sha256": "56d14fd4413554c5a932afdc7499d08fc0895aa653c64a1c80db005e3dc8aeab",
+      "localMatchesCommitted": true
+    },
+    {
+      "repositoryPath": "architecture/tooling/npm-release/policy.ts",
+      "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "bytes": 17362,
+      "sha256": "b07531a981326d48fb52eddc5309fab53ee9173e5328b4a35c1c2c2a2bc9fc23",
+      "localMatchesCommitted": true
+    },
+    {
+      "repositoryPath": "architecture/tooling/npm-release/custody-github.ts",
+      "sourceCommit": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+      "bytes": 27573,
+      "sha256": "4352b9aa97ccb6a0395f73bd70b8f6ea5f490fb692fd0f6a632858d553d910a5",
+      "localMatchesCommitted": true
+    }
+  ],
+  "metadataPrerequisitesRemainSatisfied": true,
+  "newArchiveByteVerification": false,
+  "largeArchivesDownloadedInThisRecovery": false,
+  "archiveInternalProducerContextsRecheckedAfterReset": false,
+  "nativeOrModuleTestsRerun": false,
+  "previousWorkspaceEvidenceUnavailable": true,
+  "releaseTransactionQualified": false,
+  "limitations": [
+    "Former twelve ZIP files and former full byte-verification index were lost in workspace reset and were not recreated.",
+    "API artifact digests and sizes are retained declarations; they are not a new local verification of archive bytes.",
+    "Fresh metadata preserves CI and M3 prerequisite success on unchanged current main; custody rehearsal, six durable assets and publication still require their own checks."
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "kind": "gm-ordinary-post-effect-public-registry-readback",
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "runId": 48973257105,
+  "attempt": 1,
+  "observedFrom": "2026-12-12T12:24:46.059308+00:00",
+  "observedThrough": "2026-12-12T12:25:02.576269+00:00",
+  "sourceManifestSha256": "e677da46e5a0cafd1ac2ae5d70ba5bac03e9c634e94480c91d698b7c266ac51e",
+  "packages": [
+    {
+      "name": "@get-modular/core",
+      "version": "0.8.0",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Fcore/0.8.0",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Fcore/0.8.0",
+        "startedAt": "2026-12-12T12:24:46.062814+00:00",
+        "completedAt": "2026-12-12T12:24:50.794794+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/core-version-original.json",
+        "bytes": 2466,
+        "sha256": "44a6619130408a6e7f4697dca26a6f3d259d22bb34647af9dd7c504ec934a927",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:50 GMT",
+          "content-type": "application/json",
+          "content-length": "2466"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Fcore/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Fcore/dist-tags",
+        "startedAt": "2026-12-12T12:24:50.794920+00:00",
+        "completedAt": "2026-12-12T12:24:54.520252+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/core-tags-original.json",
+        "bytes": 257,
+        "sha256": "4df8e0c9ccd6dd1dbb14d431339e3ca2f454e936184ba3f5562e0d49723f385f",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:54 GMT",
+          "content-type": "application/json",
+          "content-length": "257"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/assembly",
+      "version": "0.8.0",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Fassembly/0.8.0",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Fassembly/0.8.0",
+        "startedAt": "2026-12-12T12:24:46.063460+00:00",
+        "completedAt": "2026-12-12T12:24:50.802224+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/assembly-version-original.json",
+        "bytes": 2611,
+        "sha256": "5c810351bebd7c285b7bb510cf091c2097c447a82e30c7b52106ebc209594878",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:50 GMT",
+          "content-type": "application/json",
+          "content-length": "2611"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Fassembly/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Fassembly/dist-tags",
+        "startedAt": "2026-12-12T12:24:50.802349+00:00",
+        "completedAt": "2026-12-12T12:24:54.470133+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/assembly-tags-original.json",
+        "bytes": 257,
+        "sha256": "4df8e0c9ccd6dd1dbb14d431339e3ca2f454e936184ba3f5562e0d49723f385f",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:54 GMT",
+          "content-type": "application/json",
+          "content-length": "257"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/resources",
+      "version": "0.2.3",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Fresources/0.2.3",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Fresources/0.2.3",
+        "startedAt": "2026-12-12T12:24:46.064068+00:00",
+        "completedAt": "2026-12-12T12:24:50.807470+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/resources-version-original.json",
+        "bytes": 2704,
+        "sha256": "11dfb5ed8dc574db23c85ab1cddb40a4084a1d0926a1036f8f90b3d1625c0c5c",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:50 GMT",
+          "content-type": "application/json",
+          "content-length": "2704"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Fresources/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Fresources/dist-tags",
+        "startedAt": "2026-12-12T12:24:50.807534+00:00",
+        "completedAt": "2026-12-12T12:24:54.489825+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/resources-tags-original.json",
+        "bytes": 190,
+        "sha256": "c10688485be1cad9aadb590fb039b849b709e805a236293a816e0ce3a274c116",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:54 GMT",
+          "content-type": "application/json",
+          "content-length": "190"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/conformance",
+      "version": "0.5.3",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Fconformance/0.5.3",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Fconformance/0.5.3",
+        "startedAt": "2026-12-12T12:24:46.064621+00:00",
+        "completedAt": "2026-12-12T12:24:50.765665+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/conformance-version-original.json",
+        "bytes": 2781,
+        "sha256": "28622529fd4d731b83a7726261b642e3990ea4a3b1e4b9318975571769062aff",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:50 GMT",
+          "content-type": "application/json",
+          "content-length": "2781"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Fconformance/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Fconformance/dist-tags",
+        "startedAt": "2026-12-12T12:24:50.765949+00:00",
+        "completedAt": "2026-12-12T12:24:54.484505+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/conformance-tags-original.json",
+        "bytes": 241,
+        "sha256": "999ac1fe0fd75e04b9ad269340e0c5a20e8ec79813e595e784d9e36269d25b11",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:54 GMT",
+          "content-type": "application/json",
+          "content-length": "241"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/observation",
+      "version": "0.2.2",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Fobservation/0.2.2",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Fobservation/0.2.2",
+        "startedAt": "2026-12-12T12:24:54.474476+00:00",
+        "completedAt": "2026-12-12T12:24:58.040332+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/observation-version-original.json",
+        "bytes": 2906,
+        "sha256": "5e4c26e8c46937fb6d08659ba8c0c54b063b1c30fa43358cbff687ace5048aaf",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:58 GMT",
+          "content-type": "application/json",
+          "content-length": "2906"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Fobservation/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Fobservation/dist-tags",
+        "startedAt": "2026-12-12T12:24:58.040397+00:00",
+        "completedAt": "2026-12-12T12:25:02.534215+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/observation-tags-original.json",
+        "bytes": 164,
+        "sha256": "d6788192d082d6a82ae5fb7301dc0a3e7b28009e38fb886a045b7a8065b3f7f6",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:25:02 GMT",
+          "content-type": "application/json",
+          "content-length": "164"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/effect",
+      "version": "0.1.2",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Feffect/0.1.2",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Feffect/0.1.2",
+        "startedAt": "2026-12-12T12:24:54.485253+00:00",
+        "completedAt": "2026-12-12T12:24:58.039400+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/effect-version-original.json",
+        "bytes": 2880,
+        "sha256": "8713892d9a1331005ba7ccfdd7f9131dc944ffe0e765af1d9de35846a79790f1",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:58 GMT",
+          "content-type": "application/json",
+          "content-length": "2880"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Feffect/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Feffect/dist-tags",
+        "startedAt": "2026-12-12T12:24:58.039591+00:00",
+        "completedAt": "2026-12-12T12:25:02.575359+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/effect-tags-original.json",
+        "bytes": 122,
+        "sha256": "75d69c22d73b542d248f2f0b1d29cfe73d37ddddbd7c2d6211e721b7bcc0ef00",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:25:02 GMT",
+          "content-type": "application/json",
+          "content-length": "122"
+        }
+      }
+    },
+    {
+      "name": "@get-modular/lifecycle-kernel",
+      "version": "0.1.0",
+      "predicates": {
+        "name": true,
+        "version": true,
+        "latest": true,
+        "manifestSha256": true,
+        "manifestSRI": true,
+        "registrySRI": true,
+        "registrySHA1": true
+      },
+      "metadata": {
+        "url": "https://registry.npmjs.org/@get-modular%2Flifecycle-kernel/0.1.0",
+        "finalUrl": "https://registry.npmjs.org/@get-modular%2Flifecycle-kernel/0.1.0",
+        "startedAt": "2026-12-12T12:24:54.490846+00:00",
+        "completedAt": "2026-12-12T12:24:58.037397+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/lifecycle-kernel-version-original.json",
+        "bytes": 2489,
+        "sha256": "9bac849946870b3b7e18944879f344b102a8d70a051169197bc50317c1f198f2",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:24:58 GMT",
+          "content-type": "application/json",
+          "content-length": "2489"
+        }
+      },
+      "tags": {
+        "url": "https://registry.npmjs.org/-/package/@get-modular%2Flifecycle-kernel/dist-tags",
+        "finalUrl": "https://registry.npmjs.org/-/package/@get-modular%2Flifecycle-kernel/dist-tags",
+        "startedAt": "2026-12-12T12:24:58.037766+00:00",
+        "completedAt": "2026-12-12T12:25:02.574700+00:00",
+        "status": 200,
+        "path": "post-effect-registry-readback/lifecycle-kernel-tags-original.json",
+        "bytes": 54,
+        "sha256": "dccf598d17bcae2490c70fee179bc07bc1797404d6cf4c01fb6117710ccfb4b5",
+        "headers": {
+          "date": "Sat, 12 Dec 2026 12:25:02 GMT",
+          "content-type": "application/json",
+          "content-length": "54"
+        }
+      }
+    }
+  ],
+  "packagesVerified": 7,
+  "comparisonsVerified": 49,
+  "custodyQualified": false,
+  "scope": "Post-effect readback of ordinary run only; does not substitute retained custody workflow or later custody transaction readback."
+}

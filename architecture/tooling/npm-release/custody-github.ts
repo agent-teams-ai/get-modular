@@ -151,9 +151,10 @@ export function validateAttempt(attempt: AttemptEvidence): void {
   const expected = run(attempt.run); assertRun(attempt.observed, expected); assertJobs(attempt.jobs, expected);
   if (expected.workflow === ".github/workflows/m3-runtime-matrix.yml") artifactSet(attempt);
 }
-async function download(access: Access, endpoint: string, root: string, path: string, expected: { sha256: string; bytes: number }): Promise<Ref> {
+async function download(access: Access, endpoint: string, accept: "application/vnd.github+json" | "application/octet-stream",
+  root: string, path: string, expected: { sha256: string; bytes: number }): Promise<Ref> {
   assert.ok(expected.bytes > 0 && expected.bytes < limits.asset); hash(expected.sha256);
-  let response = await request(access, `${apiRoot}/${endpoint}`, { headers: headers(access, "application/octet-stream") });
+  let response = await request(access, `${apiRoot}/${endpoint}`, { headers: headers(access, accept) });
   if (response.status === 302) {
     const target = new URL(text(response.headers.get("location"))); await response.body?.cancel();
     assert.ok(target.protocol === "https:" && !target.username && !target.password && !target.port
@@ -215,7 +216,7 @@ export async function downloadM3(options: Access & {
   const archives: Ref[] = [];
   for (const name of m3ArtifactNames) {
     const artifact = artifacts.get(name)!;
-    archives.push(await download(options, `actions/artifacts/${identity(artifact["id"])}/zip`, options.outputDirectory,
+    archives.push(await download(options, `actions/artifacts/${identity(artifact["id"])}/zip`, "application/vnd.github+json", options.outputDirectory,
       `zips/${name}.zip`, { sha256: text(artifact["digest"]).slice(7), bytes: identity(artifact["size_in_bytes"]) }));
   }
   const directories = await replayM3({ attempt: options.attempt, archiveDirectory,
@@ -300,7 +301,7 @@ export async function retainEvidence(options: Access & {
     const destination = join(options.readbackDirectory, phase); await directory(destination);
     for (const row of rows) {
       const wanted = expected.find(item => item.path === row["name"]); assert.ok(wanted);
-      await download(options, `releases/assets/${identity(row["id"])}`, destination, wanted.path, wanted);
+      await download(options, `releases/assets/${identity(row["id"])}`, "application/octet-stream", destination, wanted.path, wanted);
     }
     if (complete) { await verifyAssets(destination, await readFile(join(destination, "attestation.json"))); await options.verifyReadback(destination); }
   };
@@ -366,7 +367,7 @@ export async function downloadEvidence(options: Access & {
     "custody.github-external-attestation-digest");
   for (const row of remote) {
     const wanted = expected.find(item => item.path === row["name"]); assert.ok(wanted);
-    await download(options, `releases/assets/${identity(row["id"])}`, destination, wanted.path, wanted);
+    await download(options, `releases/assets/${identity(row["id"])}`, "application/octet-stream", destination, wanted.path, wanted);
   }
   const bytes = await readFile(join(destination, "attestation.json"));
   assert.equal(sha256(bytes), options.attestationSha256, "custody.github-external-attestation-digest");

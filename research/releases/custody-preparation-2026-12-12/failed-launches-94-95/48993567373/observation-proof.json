@@ -1,0 +1,125 @@
+{
+  "runId": 48993567373,
+  "attempt": 1,
+  "source": "f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed",
+  "branch": "main",
+  "event": "workflow_dispatch",
+  "workflowPath": ".github/workflows/npm-release.yml",
+  "triggeringActor": "777genius",
+  "actor": "777genius",
+  "status": "completed",
+  "conclusion": "failure",
+  "createdAt": "2026-12-12T15:47:39Z",
+  "terminalUpdatedAt": "2026-12-12T15:48:07Z",
+  "observedAt": "2026-12-12T15:50:23Z",
+  "prepareJob": 150693430500,
+  "prepareJobStartedAt": "2026-12-12T15:47:45Z",
+  "prepareJobCompletedAt": "2026-12-12T15:48:06Z",
+  "jobCounts": {
+    "failure": 1,
+    "skipped": 4
+  },
+  "jobs": [
+    {
+      "id": 150693430500,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-12T15:47:45Z",
+      "completed_at": "2026-12-12T15:48:06Z"
+    },
+    {
+      "id": 150693562488,
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T15:48:07Z",
+      "completed_at": "2026-12-12T15:48:06Z"
+    },
+    {
+      "id": 150693562755,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T15:48:07Z",
+      "completed_at": "2026-12-12T15:48:06Z"
+    },
+    {
+      "id": 150693562785,
+      "name": "retain-custody",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T15:48:07Z",
+      "completed_at": "2026-12-12T15:48:06Z"
+    },
+    {
+      "id": 150693563015,
+      "name": "promote",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-12-12T15:48:07Z",
+      "completed_at": "2026-12-12T15:48:06Z"
+    }
+  ],
+  "artifactCount": 0,
+  "inputsObservedInOriginalPrepareLog": {
+    "CUSTODY_MODE": "custody-rehearse",
+    "CUSTODY_M3_RUN_ID": "",
+    "CUSTODY_M3_ATTEMPT": "",
+    "CUSTODY_EVIDENCE_KEY": "",
+    "CUSTODY_ATTESTATION_SHA256": ""
+  },
+  "qualifiedCustodyRehearsal": false,
+  "custodyKeyProduced": null,
+  "attestationDigestProduced": null,
+  "custodyRetentionExecuted": false,
+  "publisherExecuted": false,
+  "installedConsumerVerificationExecuted": false,
+  "promotionExecuted": false,
+  "originals": [
+    {
+      "path": "48993567373/run-original.json",
+      "bytes": 14413,
+      "sha256": "3c1fd934ab9385e37a7141f6c9c0ae533f7c7b2aadbb56323d75647ca2ef2e1c"
+    },
+    {
+      "path": "48993567373/attempt-original.json",
+      "bytes": 14435,
+      "sha256": "b93811f993d1966f2bada4a67faaa5b9427bfe891dab3611894534c626655c76"
+    },
+    {
+      "path": "48993567373/jobs-original.json",
+      "bytes": 7758,
+      "sha256": "a6dcfb14dd22b693dc8801100cbc020e08b9a62896e3651c2e3b1b0976430643"
+    },
+    {
+      "path": "48993567373/artifacts-original.json",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+    },
+    {
+      "path": "48993567373/prepare-job-150693430500.log",
+      "bytes": 66551,
+      "sha256": "f8bb78bf1d272ccad01ecf90bb63c350a7509d4021a6bb953b34df8775f0d8f6"
+    }
+  ],
+  "stoppingStep": {
+    "name": "Require exact source CI and prepare archives once",
+    "status": "completed",
+    "conclusion": "failure",
+    "number": 8,
+    "started_at": "2026-12-12T15:48:04Z",
+    "completed_at": "2026-12-12T15:48:04Z"
+  },
+  "failure": {
+    "kind": "input-validation",
+    "assertion": "CUSTODY_M3_RUN_ID must match /^[1-9][0-9]*$/u",
+    "actualRunId": "",
+    "observedAttempt": "",
+    "firstFailingGuard": "custodyInputs at custody-run.ts:38",
+    "subsequentAttemptGuardReached": false,
+    "exitCode": 1,
+    "keyAndDigestEmptyIsExpectedForRehearsal": true,
+    "position": "custodyInputs is the first statement of runCustody, before output writes, current-source/CI queries, M3 selection, workspace preparation, or any custody publication."
+  }
+}
