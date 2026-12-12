@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { create, extract, Parser } from "tar";
 
 export const limits = { report: 1024 * 1024, attestation: 64 * 1024,
-  index: 16 * 1024 * 1024, asset: 1024 ** 3, expanded: 8 * 1024 ** 3 } as const;
+  index: 16 * 1024 * 1024, capsule: 32 * 1024 * 1024, asset: 1024 ** 3, expanded: 8 * 1024 ** 3 } as const;
 export interface Ref { readonly path: string; readonly sha256: string; readonly bytes: number }
 export interface Member {
   readonly path: string;
@@ -67,11 +67,11 @@ export async function fileRef(root: string, path: string): Promise<Ref> {
 }
 export async function readRef(root: string, expected: Ref, maximum = limits.report): Promise<Buffer> {
   ref(expected);
-  assert.ok(expected.bytes <= maximum, "custody.reference-bound");
+  assert.ok(expected.bytes <= maximum, `custody.reference-bound:${expected.path}:declared=${expected.bytes}:maximum=${maximum}`);
   const path = join(await realpath(root), expected.path), info = await lstat(path);
   assert.ok(info.isFile() && !info.isSymbolicLink(), "custody.regular-reference");
   assert.equal(await realpath(path), path, "custody.reference-no-link-ancestor");
-  assert.ok(info.size <= maximum, "custody.reference-bound");
+  assert.ok(info.size <= maximum, `custody.reference-bound:${expected.path}:actual=${info.size}:maximum=${maximum}`);
   assert.equal(info.size, expected.bytes, "custody.reference-identity");
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {

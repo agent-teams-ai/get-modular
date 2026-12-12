@@ -1,0 +1,17 @@
+{
+  "kind": "existing-owner-inventory-comparison",
+  "result": "PASS",
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "owner": "architecture/tooling/npm-release/custody-transport.ts#containerInventory",
+  "ownerBlob": "20a551abe7914c190f856d57b4ed86cc0fca9694",
+  "node": "v24.24.0",
+  "archive": "m3-recovery-original/recovery.tar.gz",
+  "archiveSha256": "620f0dcbe8a7058d569671b6bb95d8b6d8c18f3eb54f7ae532fec615195eda3e",
+  "allowToolLinks": true,
+  "members": 21413,
+  "serializedPrefixedArrayBytes": 5816749,
+  "rowsSha256": "a794c2ba01539b44a6708975ba118dd47cee32ebbeaa7de962351790d87e0d3a",
+  "allFieldsEqual": true,
+  "durationSeconds": 8.306014162000002,
+  "limitation": "Existing container inventory only; no source/tool execution and no claim that the failed full capsule was retained."
+}

@@ -3,12 +3,14 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import test from "node:test";
+import { gzipSync } from "node:zlib";
+import { Header, Pax } from "tar";
 import {
   downloadEvidence, downloadM3, evidenceAssetNames, fetchAttempt, m3ArtifactNames, replayM3, retainEvidence, validateAttempt,
   type AttemptEvidence, type GitHubRequest,
 } from "../architecture/tooling/npm-release/custody-github.ts";
-import { assetNames, cellIds, evidenceKey, publisher, supportLimits } from "../architecture/tooling/npm-release/custody.ts";
-import { encode, fileRef, packContainer, sha256, type Member, type Ref } from "../architecture/tooling/npm-release/custody-transport.ts";
+import { assetNames, capsule, cellIds, evidenceKey, publisher, supportLimits, verifyAssets } from "../architecture/tooling/npm-release/custody.ts";
+import { containerInventory, encode, fileRef, limits, packContainer, sha256, type Member, type Ref } from "../architecture/tooling/npm-release/custody-transport.ts";
 import { archiveHashes, packageIds, record, repository } from "../architecture/tooling/npm-release/policy.ts";
 import { m3Jobs, type Role } from "./qualification/m3-custody-context.ts";
 
@@ -122,7 +124,7 @@ test("an unsuccessful M3 download stops without retry or extraction", async () =
 
 const reference = (path: string, bytes = Buffer.from(path)): Ref => ({ path, sha256: sha256(bytes), bytes: bytes.length });
 const refs = (root: string, names: string[]) => Object.fromEntries(names.map(name => [name, reference(`${root}/${name}.json`)]));
-async function evidence(root: string): Promise<{ directory: string; key: string; files: Map<string, Buffer> }> {
+async function evidence(root: string, recovery?: Buffer): Promise<{ directory: string; key: string; files: Map<string, Buffer> }> {
   const directory = join(root, "assets"), staging = join(root, "payload"); await mkdir(directory); await mkdir(staging);
   const manifest = { schemaVersion: 1, repository, source, packages: packageIds.map(id => ({ name: `@get-modular/${id}`,
     version: "0.8.0", file: `get-modular-${id}-0.8.0.tgz`, ...archiveHashes(Buffer.from(id)) })) };
@@ -153,7 +155,10 @@ async function evidence(root: string): Promise<{ directory: string; key: string;
       ...manifest.packages.map(item => ({ path: item.file, bytes: Buffer.from(item.name.slice("@get-modular/".length)) }))]
       : [{ path: "fixture.txt", bytes: Buffer.from("synthetic transport\n") }];
     for (const file of contents) await writeFile(join(payload, file.path), file.bytes);
-    const inventory = await packContainer(payload, contents.map(file => file.path).sort(), join(directory, name));
+    const archive = join(directory, name);
+    if (name === "recovery.tar.gz" && recovery) await writeFile(archive, recovery);
+    const inventory = name === "recovery.tar.gz" && recovery ? await containerInventory(archive, true)
+      : await packContainer(payload, contents.map(file => file.path).sort(), archive);
     members.push(...inventory.map(row => ({ ...row, path: `${name}/${row.path}` })));
   }
   await writeFile(join(directory, "capsule.json"), encode({ kind: "gm-core-custody-capsule", schemaVersion: 1, evidenceKey: key,
@@ -238,6 +243,70 @@ for (const redirectDownloads of [false, true]) {
     });
   });
 }
+
+test("complete capsule above16MiB survives retention and publication readback within its own bound", async () => {
+  await temporary(async root => {
+    // Keep the real tar/inventory boundary without creating thousands of filesystem entries.
+    // Synthetic transport only: these empty members do not qualify source restoration.
+    const chunks: Buffer[] = [];
+    const add = (path: string, type: "File" | "Directory") => {
+      const header = new Header({ path, type, mode: type === "File" ? 0o644 : 0o755,
+        uid: 0, gid: 0, size: 0, mtime: new Date(0) });
+      header.encode(); assert.ok(header.block);
+      if (header.needPax) chunks.push(new Pax({ path }).encode());
+      chunks.push(header.block);
+    };
+    add("tools", "Directory");
+    const prefix = `tools/${"x".repeat(140)}`; add(prefix, "Directory");
+    for (let index = 0; index < 44_000; index += 1) {
+      add(`${prefix}/row-${"y".repeat(80)}-${index.toString().padStart(5, "0")}.json`, "File");
+    }
+    const fixture = await evidence(root, gzipSync(Buffer.concat([...chunks, Buffer.alloc(1024)])));
+    const original = fixture.files.get("capsule.json")!, statement = fixture.files.get("attestation.json")!;
+    assert.ok(original.length > 16 * 1024 * 1024);
+    assert.ok(original.length <= 32 * 1024 * 1024);
+    const server = releaseServer(fixture.key, true), barriers: string[] = [];
+    await retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
+      readbackDirectory: join(root, "retained"), token, request: server.request, verifyReadback: async directory => {
+        barriers.push(basename(directory));
+        assert.ok((await readFile(join(directory, "capsule.json"))).equals(original));
+      } });
+    assert.deepEqual(barriers, ["draft", "published"]);
+    const before = server.calls.length;
+    const downloaded = await downloadEvidence({ evidenceKey: fixture.key, sourceCommit: source,
+      attestationSha256: sha256(statement), outputDirectory: join(root, "download"), token, request: server.request });
+    assert.ok(server.calls.slice(before).every(call => call.startsWith("GET")));
+    assert.ok((await readFile(join(downloaded.directory, "capsule.json"))).equals(original));
+
+    const parsed = record(JSON.parse(statement.toString("utf8")));
+    await assert.rejects(verifyAssets(fixture.directory, encode({ ...parsed,
+      capsule: { ...record(parsed["capsule"]), bytes: 32 * 1024 * 1024 + 1 } })), /custody.reference-bound/u);
+    const requestedBefore = server.calls.length;
+    const oversizedMetadata: GitHubRequest = async (url, options) => {
+      const response = await server.request(url, options);
+      if (!url.includes("/releases/77/assets?")) return response;
+      const rows = await response.json() as Record<string, unknown>[];
+      return raw(rows.map(row => row["name"] === "capsule.json" ? { ...row, size: 32 * 1024 * 1024 + 1 } : row));
+    };
+    await assert.rejects(downloadEvidence({ evidenceKey: fixture.key, sourceCommit: source,
+      attestationSha256: sha256(statement), outputDirectory: join(root, "oversized-remote"), token, request: oversizedMetadata }),
+    /custody.github-asset-size/u);
+    assert.ok(server.calls.slice(requestedBefore).every(call => !call.includes("/releases/assets/")),
+      "oversized remote capsule is refused before any asset download");
+
+    const changed = Buffer.from(original); changed[changed.length - 2] = 0x20;
+    await writeFile(join(downloaded.directory, "capsule.json"), changed);
+    await assert.rejects(verifyAssets(downloaded.directory, statement), /custody.reference-identity/u);
+    const oversized = Buffer.alloc(32 * 1024 * 1024 + 1, 0x20);
+    assert.throws(() => capsule(oversized), /custody.json-bound/u);
+    await writeFile(join(fixture.directory, "capsule.json"), oversized);
+    const refused = releaseServer(fixture.key);
+    await assert.rejects(retainEvidence({ directory: fixture.directory, evidenceKey: fixture.key, sourceCommit: source,
+      readbackDirectory: join(root, "oversized"), token, request: refused.request, verifyReadback: async () => {} }), /custody.github-asset-size/u);
+    assert.deepEqual(refused.calls, [], "oversized local capsule cannot cause remote effects");
+    assert.equal(limits.index, 16 * 1024 * 1024, "API JSON and ZIP roster bounds stay separate");
+  });
+});
 
 test("failed semantic readback, stale source, mismatching assets and uncertain upload cannot publish", async () => {
   await temporary(async root => {

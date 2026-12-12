@@ -1,0 +1,263 @@
+{
+  "archive": "npm-custody-49024898695-1-preparation.zip",
+  "memberCount": 51,
+  "fileCount": 51,
+  "expandedBytes": 8327003,
+  "files": [
+    {
+      "member": "npm-release-command-logs/0001-custody-source.json",
+      "bytes": 408,
+      "sha256": "d520dbccfd666b462ea01ab358b11220d4042b19f1ca8d09873bbb85c39d9467"
+    },
+    {
+      "member": "npm-release-command-logs/0002-custody-source.json",
+      "bytes": 424,
+      "sha256": "4e39c4d6bb2cb1349ebfbc5dd38d819825c0434f4ca8ea96c033ab96193659d6"
+    },
+    {
+      "member": "npm-release-command-logs/0003-custody-main.json",
+      "bytes": 752,
+      "sha256": "bade934c09870adb95c7ca4449454c6c26b17bbce33b68c873799d1936ffbb7e"
+    },
+    {
+      "member": "npm-release-command-logs/0004-actions-zip-a82064d3d18e60f1988a19e9138286bbf388e9c942f0c77eb554ee5c83b6c3a1-metadata.json",
+      "bytes": 1118,
+      "sha256": "a217dec3681a9511a7bf82952af52d8548c8b69ef2a17515e168698f244b4445"
+    },
+    {
+      "member": "npm-release-command-logs/0005-actions-zip-a82064d3d18e60f1988a19e9138286bbf388e9c942f0c77eb554ee5c83b6c3a1-names.json",
+      "bytes": 596,
+      "sha256": "a774b4d780d2211aa2144f7729ad7a82c0f94a8a599669de9b00376b32dc68dc"
+    },
+    {
+      "member": "npm-release-command-logs/0006-actions-zip-a82064d3d18e60f1988a19e9138286bbf388e9c942f0c77eb554ee5c83b6c3a1-crc.json",
+      "bytes": 612,
+      "sha256": "8947f6f5b93c6787485a4442ac2dff59b6721f964970abb1b9cbdda9ccc13306"
+    },
+    {
+      "member": "npm-release-command-logs/0007-actions-zip-a82064d3d18e60f1988a19e9138286bbf388e9c942f0c77eb554ee5c83b6c3a1-extract.json",
+      "bytes": 575,
+      "sha256": "713f29628824bcc8d15f05a6a4272edb6c56307b54a57e80922cac47ab8eb343"
+    },
+    {
+      "member": "npm-release-command-logs/0008-actions-zip-449516545e7fbf5a759235a7ba758500f483e55ff814807ca3d3e0c678e14c19-metadata.json",
+      "bytes": 36104,
+      "sha256": "ed073d7402e00ee632ed85d6db5e223b3ee5c09d273fc5b5536f720542f4c73b"
+    },
+    {
+      "member": "npm-release-command-logs/0009-actions-zip-449516545e7fbf5a759235a7ba758500f483e55ff814807ca3d3e0c678e14c19-names.json",
+      "bytes": 17097,
+      "sha256": "b648076564350ca2429ff949bfafa78843a6a5206fd4c3fb10adb80bf82083a8"
+    },
+    {
+      "member": "npm-release-command-logs/0010-actions-zip-449516545e7fbf5a759235a7ba758500f483e55ff814807ca3d3e0c678e14c19-crc.json",
+      "bytes": 606,
+      "sha256": "05b40dac0456d0ec32e3ebd8dbefee4ee4638b0b4362cec31b78960fadcf743e"
+    },
+    {
+      "member": "npm-release-command-logs/0011-actions-zip-449516545e7fbf5a759235a7ba758500f483e55ff814807ca3d3e0c678e14c19-extract.json",
+      "bytes": 569,
+      "sha256": "7d68266ab5ed6ac2b33eb2d202ed42954f74c7a55cf9878df2d2eb5f8e5a4973"
+    },
+    {
+      "member": "npm-release-command-logs/0012-actions-zip-8f91b60aea4e2ca5556254ca0640681a90cb2bcb59e9794e433302d4c8a219cf-metadata.json",
+      "bytes": 1276783,
+      "sha256": "d0db49d3fdc56f5ec3e640e50a024ef65093b41af96e36e66cc4d03840d162b4"
+    },
+    {
+      "member": "npm-release-command-logs/0013-actions-zip-8f91b60aea4e2ca5556254ca0640681a90cb2bcb59e9794e433302d4c8a219cf-names.json",
+      "bytes": 588044,
+      "sha256": "b65ca34001c9b5769cfbd5494141ab3bd1649f84a3990d9934004f1018a13bb3"
+    },
+    {
+      "member": "npm-release-command-logs/0014-actions-zip-8f91b60aea4e2ca5556254ca0640681a90cb2bcb59e9794e433302d4c8a219cf-crc.json",
+      "bytes": 620,
+      "sha256": "5c9484bec267cd0535e4c18ec5d4ffc19a6c2854d3d464b7597e11b16c3c98a5"
+    },
+    {
+      "member": "npm-release-command-logs/0015-actions-zip-8f91b60aea4e2ca5556254ca0640681a90cb2bcb59e9794e433302d4c8a219cf-extract.json",
+      "bytes": 583,
+      "sha256": "96988bbfaae46b128a07fce2d9017b843047b87fe81dd7f1f523d2b7fe539bf5"
+    },
+    {
+      "member": "npm-release-command-logs/0016-actions-zip-46ad63ede444431ea558c9d4e52c71948adf2aafb0783620246af8a71e397987-metadata.json",
+      "bytes": 1277324,
+      "sha256": "cd4e0e35dfdd9ebbed6d20e2230e7b71aacc1ce59b88fd3a0a212d95dfb561c6"
+    },
+    {
+      "member": "npm-release-command-logs/0017-actions-zip-46ad63ede444431ea558c9d4e52c71948adf2aafb0783620246af8a71e397987-names.json",
+      "bytes": 588585,
+      "sha256": "89b038a6996a1d4d6c09c2e730b55bcd35e6d2817af04f5eddbcab87dd249925"
+    },
+    {
+      "member": "npm-release-command-logs/0018-actions-zip-46ad63ede444431ea558c9d4e52c71948adf2aafb0783620246af8a71e397987-crc.json",
+      "bytes": 620,
+      "sha256": "854930b4b20e4d9a89d3f62efc5af6cdac22eb1207d5b27e48aab30e8c76ddd2"
+    },
+    {
+      "member": "npm-release-command-logs/0019-actions-zip-46ad63ede444431ea558c9d4e52c71948adf2aafb0783620246af8a71e397987-extract.json",
+      "bytes": 583,
+      "sha256": "70382912141d71b91ed3e515fb513e71e948357fb9925d9e17576b39a90cc1cb"
+    },
+    {
+      "member": "npm-release-command-logs/0020-actions-zip-09cb722ff1dc9661986da7a6b3f8d1985c8be2a88059de4a4c55abcf98c446d0-metadata.json",
+      "bytes": 1296127,
+      "sha256": "817559fb927415423ecf7db2e00ee9517b88f8fbee3c0b9a5382bfdc93dc830e"
+    },
+    {
+      "member": "npm-release-command-logs/0021-actions-zip-09cb722ff1dc9661986da7a6b3f8d1985c8be2a88059de4a4c55abcf98c446d0-names.json",
+      "bytes": 607448,
+      "sha256": "5e7dc50910a914d5d978536b96048cd9d1c54077bb4a36f3b8c1ad06b1c19a57"
+    },
+    {
+      "member": "npm-release-command-logs/0022-actions-zip-09cb722ff1dc9661986da7a6b3f8d1985c8be2a88059de4a4c55abcf98c446d0-crc.json",
+      "bytes": 624,
+      "sha256": "7a5f7d75e95b7194866d682ac914e9aa70a94d254e63e78205d80222e37f51a3"
+    },
+    {
+      "member": "npm-release-command-logs/0024-actions-zip-b0ad8395cef304add115901a98f951876e02e91ce564248906379b45aaae7887-metadata.json",
+      "bytes": 1760231,
+      "sha256": "351ef52a9a74a27681a76895b4d462e173f444a4634f60cc30c859f17dd075b3"
+    },
+    {
+      "member": "npm-release-command-logs/0023-actions-zip-09cb722ff1dc9661986da7a6b3f8d1985c8be2a88059de4a4c55abcf98c446d0-extract.json",
+      "bytes": 587,
+      "sha256": "dbd429a762c4a4f566c1aab88454b7e6129070436cd75371c6d552fd881c2160"
+    },
+    {
+      "member": "npm-release-command-logs/0025-actions-zip-b0ad8395cef304add115901a98f951876e02e91ce564248906379b45aaae7887-names.json",
+      "bytes": 853942,
+      "sha256": "cf5acc2caab7cf673aa4422aa34637083a7002bc214a49b99973fad64525ced1"
+    },
+    {
+      "member": "npm-release-command-logs/0026-actions-zip-b0ad8395cef304add115901a98f951876e02e91ce564248906379b45aaae7887-crc.json",
+      "bytes": 602,
+      "sha256": "105d0778b36e4d80e73fa8df446a4e6fe775fbb1f712565c6c8af569ea0b87f4"
+    },
+    {
+      "member": "npm-release-command-logs/0027-actions-zip-b0ad8395cef304add115901a98f951876e02e91ce564248906379b45aaae7887-extract.json",
+      "bytes": 565,
+      "sha256": "76c4913ac002a7e6f73ed1598af9b67dc9b3ff428d65a675107c5206e9b312e3"
+    },
+    {
+      "member": "npm-release-command-logs/0028-actions-zip-7248c00547e95d373e5c0fff62262b9d28962da586a8e0bd2cd03efcbb2507ef-metadata.json",
+      "bytes": 763,
+      "sha256": "66f040b7b5311bda297c9944753a5462d4e6ec813944f8c7f665e33c70959e2e"
+    },
+    {
+      "member": "npm-release-command-logs/0029-actions-zip-7248c00547e95d373e5c0fff62262b9d28962da586a8e0bd2cd03efcbb2507ef-names.json",
+      "bytes": 499,
+      "sha256": "1ebcf29bed58d13b99d9895740f8e6c58b414eaf79078cfd5b658e2e5a8895b1"
+    },
+    {
+      "member": "npm-release-command-logs/0030-actions-zip-7248c00547e95d373e5c0fff62262b9d28962da586a8e0bd2cd03efcbb2507ef-crc.json",
+      "bytes": 604,
+      "sha256": "b67afe47ce0c5eefc62619298f711c962a0e3822e60e25582721dd045012280c"
+    },
+    {
+      "member": "npm-release-command-logs/0031-actions-zip-7248c00547e95d373e5c0fff62262b9d28962da586a8e0bd2cd03efcbb2507ef-extract.json",
+      "bytes": 567,
+      "sha256": "8dec62f6ba2e8dbc6180944ab9edee1d7995bb6a98e064e1c74a032bd1556bb9"
+    },
+    {
+      "member": "npm-release-command-logs/0032-actions-zip-6d906491e719c2653f3fa9c3eb80e4c91398fcefab9504f342955bdf45156a07-metadata.json",
+      "bytes": 766,
+      "sha256": "f8339bf35cb767aa93b4158e658bd8377b49b8c1322c2d8af3e8cf7c7695e030"
+    },
+    {
+      "member": "npm-release-command-logs/0033-actions-zip-6d906491e719c2653f3fa9c3eb80e4c91398fcefab9504f342955bdf45156a07-names.json",
+      "bytes": 497,
+      "sha256": "44913a6df99902719f197d87c087bdb812c60400b09dd4216ffb4fcc3000b20b"
+    },
+    {
+      "member": "npm-release-command-logs/0034-actions-zip-6d906491e719c2653f3fa9c3eb80e4c91398fcefab9504f342955bdf45156a07-crc.json",
+      "bytes": 586,
+      "sha256": "f135a53b5ef08736012fb70e70d2345f7b70c48377876aecb906c15977f6b52b"
+    },
+    {
+      "member": "npm-release-command-logs/0035-actions-zip-6d906491e719c2653f3fa9c3eb80e4c91398fcefab9504f342955bdf45156a07-extract.json",
+      "bytes": 549,
+      "sha256": "9345e72c6b7fea636c037228e85be17161b4ec00b5ced682c1a6eeea706ccb1d"
+    },
+    {
+      "member": "npm-release-command-logs/0036-actions-zip-62a366292a46b5601cb29c96920820525129e6e9f5e1ce161930e02c32be1531-metadata.json",
+      "bytes": 947,
+      "sha256": "918f5ca8df59558e3ef5529c7c679cd97ba630ae09d0f65251a6e00799be75b1"
+    },
+    {
+      "member": "npm-release-command-logs/0037-actions-zip-62a366292a46b5601cb29c96920820525129e6e9f5e1ce161930e02c32be1531-names.json",
+      "bytes": 566,
+      "sha256": "f9681c3b5a41beec5d5a6763509520b8d30b00e04e8fd4cd4483298d4fffac94"
+    },
+    {
+      "member": "npm-release-command-logs/0038-actions-zip-62a366292a46b5601cb29c96920820525129e6e9f5e1ce161930e02c32be1531-crc.json",
+      "bytes": 592,
+      "sha256": "d6adcc6ad6a3ccb2a149fd64f6d2599245988a276e2cc1df077f6d2ddb964903"
+    },
+    {
+      "member": "npm-release-command-logs/0040-actions-zip-30e42e5513f12a0079ab82fb0621b3bd277c1fb3c42b7eb3636afa9fa5fae524-metadata.json",
+      "bytes": 770,
+      "sha256": "e3f3f53a378ed28d320913dd736b936684ed323eaba6c20d4bd7a14781992a5c"
+    },
+    {
+      "member": "npm-release-command-logs/0039-actions-zip-62a366292a46b5601cb29c96920820525129e6e9f5e1ce161930e02c32be1531-extract.json",
+      "bytes": 555,
+      "sha256": "c4e5738e031b165af8960a65f8ba764b984a8013dd5322440caee957ab1ec549"
+    },
+    {
+      "member": "npm-release-command-logs/0041-actions-zip-30e42e5513f12a0079ab82fb0621b3bd277c1fb3c42b7eb3636afa9fa5fae524-names.json",
+      "bytes": 510,
+      "sha256": "d1561c6be4bf11f180004df252f82d78292c9ac07a605026d1fc0926b704f50d"
+    },
+    {
+      "member": "npm-release-command-logs/0042-actions-zip-30e42e5513f12a0079ab82fb0621b3bd277c1fb3c42b7eb3636afa9fa5fae524-crc.json",
+      "bytes": 606,
+      "sha256": "a040caf26dbca92bfc07b5aacf6ae8cf8bb895841f432a0e1eda9f4de6332e1f"
+    },
+    {
+      "member": "npm-release-command-logs/0043-actions-zip-30e42e5513f12a0079ab82fb0621b3bd277c1fb3c42b7eb3636afa9fa5fae524-extract.json",
+      "bytes": 569,
+      "sha256": "dbb916500a83c7f2fee6594d0c4c0960fa06f44486daee6ab0d0f97b7e4530de"
+    },
+    {
+      "member": "npm-release-command-logs/0044-actions-zip-aa9380d10ad195a8f1a578827ef0b1c9c1e1cec7d97d185aeb60c7c771d6fe62-metadata.json",
+      "bytes": 770,
+      "sha256": "31a514f4d82c4502acb6cf57dbb47d0ca6d7f059b9f5a4fc8fd8f5a7d172d923"
+    },
+    {
+      "member": "npm-release-command-logs/0045-actions-zip-aa9380d10ad195a8f1a578827ef0b1c9c1e1cec7d97d185aeb60c7c771d6fe62-names.json",
+      "bytes": 510,
+      "sha256": "a33b18c5ee9541cc7b0b644611159f93b823daab0cc50e9ae4f238cc108dbf37"
+    },
+    {
+      "member": "npm-release-command-logs/0046-actions-zip-aa9380d10ad195a8f1a578827ef0b1c9c1e1cec7d97d185aeb60c7c771d6fe62-crc.json",
+      "bytes": 606,
+      "sha256": "54962ae25e400c5a50a9f1d11663945d98871bdd42ab1646b6c69eb662bf9790"
+    },
+    {
+      "member": "npm-release-command-logs/0047-actions-zip-aa9380d10ad195a8f1a578827ef0b1c9c1e1cec7d97d185aeb60c7c771d6fe62-extract.json",
+      "bytes": 569,
+      "sha256": "e8e9f509b6890fa0b92a3de44f4a227a3d9dd9c3fce0fa523989868b1e403233"
+    },
+    {
+      "member": "npm-release-command-logs/0049-actions-zip-82877cb8255194e085d86ecce27589fb48aba0372132ecc4cfd28842a0c671bc-names.json",
+      "bytes": 514,
+      "sha256": "0b82763c48942fd0c0efe0f1fc27e42da1f3157388b509dd11290fe02ead926b"
+    },
+    {
+      "member": "npm-release-command-logs/0050-actions-zip-82877cb8255194e085d86ecce27589fb48aba0372132ecc4cfd28842a0c671bc-crc.json",
+      "bytes": 610,
+      "sha256": "fdb5075ae0054f99cd577c8674f474ad482dcb176b28d8d2b369fcfed92b7997"
+    },
+    {
+      "member": "npm-release-command-logs/0048-actions-zip-82877cb8255194e085d86ecce27589fb48aba0372132ecc4cfd28842a0c671bc-metadata.json",
+      "bytes": 776,
+      "sha256": "d06d707ac99b5761588e7f0c6e8fff20bfc35968f50adeff4d87e67146e9b608"
+    },
+    {
+      "member": "npm-release-command-logs/0051-actions-zip-82877cb8255194e085d86ecce27589fb48aba0372132ecc4cfd28842a0c671bc-extract.json",
+      "bytes": 573,
+      "sha256": "9bacccc4e70b75f7ca84f2bf8441bd95ce9cfaea125c329e8926ca91f62f8429"
+    }
+  ]
+}

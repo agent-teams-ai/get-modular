@@ -1,0 +1,91 @@
+{
+  "kind": "derived-observation-from-original-successful-unzip-names",
+  "artifacts": [
+    {
+      "archive": "m3-diagnostics-collector",
+      "members": 5,
+      "totalNameBytes": 93,
+      "longestNameBytes": 22,
+      "summarySource": "preparation-originals/npm-release-command-logs/0005-actions-zip-a82064d3d18e60f1988a19e9138286bbf388e9c942f0c77eb554ee5c83b6c3a1-names.json"
+    },
+    {
+      "archive": "m3-diagnostics-native",
+      "members": 303,
+      "totalNameBytes": 16001,
+      "longestNameBytes": 184,
+      "summarySource": "preparation-originals/npm-release-command-logs/0009-actions-zip-449516545e7fbf5a759235a7ba758500f483e55ff814807ca3d3e0c678e14c19-names.json"
+    },
+    {
+      "archive": "m3-diagnostics-node-24-linux",
+      "members": 11105,
+      "totalNameBytes": 565337,
+      "longestNameBytes": 208,
+      "summarySource": "preparation-originals/npm-release-command-logs/0013-actions-zip-8f91b60aea4e2ca5556254ca0640681a90cb2bcb59e9794e433302d4c8a219cf-names.json"
+    },
+    {
+      "archive": "m3-diagnostics-node-24-macos",
+      "members": 11105,
+      "totalNameBytes": 565878,
+      "longestNameBytes": 208,
+      "summarySource": "preparation-originals/npm-release-command-logs/0017-actions-zip-46ad63ede444431ea558c9d4e52c71948adf2aafb0783620246af8a71e397987-names.json"
+    },
+    {
+      "archive": "m3-diagnostics-node-24-windows",
+      "members": 11104,
+      "totalNameBytes": 584741,
+      "longestNameBytes": 210,
+      "summarySource": "preparation-originals/npm-release-command-logs/0021-actions-zip-09cb722ff1dc9661986da7a6b3f8d1985c8be2a88059de4a4c55abcf98c446d0-names.json"
+    },
+    {
+      "archive": "m3-diagnostics-pack",
+      "members": 14614,
+      "totalNameBytes": 824226,
+      "longestNameBytes": 213,
+      "summarySource": "preparation-originals/npm-release-command-logs/0025-actions-zip-b0ad8395cef304add115901a98f951876e02e91ce564248906379b45aaae7887-names.json"
+    },
+    {
+      "archive": "m3-generated-archive",
+      "members": 1,
+      "totalNameBytes": 8,
+      "longestNameBytes": 8,
+      "summarySource": "preparation-originals/npm-release-command-logs/0029-actions-zip-7248c00547e95d373e5c0fff62262b9d28962da586a8e0bd2cd03efcbb2507ef-names.json"
+    },
+    {
+      "archive": "m3-recovery",
+      "members": 1,
+      "totalNameBytes": 15,
+      "longestNameBytes": 15,
+      "summarySource": "preparation-originals/npm-release-command-logs/0033-actions-zip-6d906491e719c2653f3fa9c3eb80e4c91398fcefab9504f342955bdf45156a07-names.json"
+    },
+    {
+      "archive": "m3-rows-native",
+      "members": 3,
+      "totalNameBytes": 77,
+      "longestNameBytes": 30,
+      "summarySource": "preparation-originals/npm-release-command-logs/0037-actions-zip-62a366292a46b5601cb29c96920820525129e6e9f5e1ce161930e02c32be1531-names.json"
+    },
+    {
+      "archive": "m3-rows-node-24-linux",
+      "members": 1,
+      "totalNameBytes": 18,
+      "longestNameBytes": 18,
+      "summarySource": "preparation-originals/npm-release-command-logs/0041-actions-zip-30e42e5513f12a0079ab82fb0621b3bd277c1fb3c42b7eb3636afa9fa5fae524-names.json"
+    },
+    {
+      "archive": "m3-rows-node-24-macos",
+      "members": 1,
+      "totalNameBytes": 18,
+      "longestNameBytes": 18,
+      "summarySource": "preparation-originals/npm-release-command-logs/0045-actions-zip-aa9380d10ad195a8f1a578827ef0b1c9c1e1cec7d97d185aeb60c7c771d6fe62-names.json"
+    },
+    {
+      "archive": "m3-rows-node-24-windows",
+      "members": 1,
+      "totalNameBytes": 20,
+      "longestNameBytes": 20,
+      "summarySource": "preparation-originals/npm-release-command-logs/0049-actions-zip-82877cb8255194e085d86ecce27589fb48aba0372132ecc4cfd28842a0c671bc-names.json"
+    }
+  ],
+  "totalMembers": 48244,
+  "totalNameBytes": 2556432
+}

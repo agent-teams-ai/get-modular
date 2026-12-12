@@ -1,0 +1,10 @@
+{
+  "zip": "m3-recovery-16635370537.zip",
+  "member": "recovery.tar.gz",
+  "bytes": 210515249,
+  "sha256": "620f0dcbe8a7058d569671b6bb95d8b6d8c18f3eb54f7ae532fec615195eda3e",
+  "crc32": "db03b1c6",
+  "file": "/workspace/scratch/bd675c79f4c5/continuation-resume/custody-rehearsal/m3-recovery-original/recovery.tar.gz",
+  "zipCRC": "PASS",
+  "method": "copy exact single regular ZIP member; no recovery member extraction/execution"
+}

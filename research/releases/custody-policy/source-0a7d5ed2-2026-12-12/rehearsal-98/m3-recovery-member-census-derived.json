@@ -1,0 +1,86 @@
+{
+  "kind": "independent-read-only-tar-census-not-replacement-for-existing-validator",
+  "archive": "m3-recovery-original/recovery.tar.gz",
+  "members": 21413,
+  "typeCounts": {
+    "file": 19862,
+    "directory": 1549,
+    "symlink": 2
+  },
+  "payloadBytes": 622460368,
+  "serializedRecoveryArrayBytes": 5816749,
+  "rowsSha256": "a794c2ba01539b44a6708975ba118dd47cee32ebbeaa7de962351790d87e0d3a",
+  "durationSeconds": 21.190872877999936,
+  "largestPrefixes": [
+    {
+      "prefix": "store/v11",
+      "members": 14483,
+      "files": 14225,
+      "directories": 258,
+      "symlinks": 0,
+      "payloadBytes": 346078552,
+      "pathBytes": 2299078,
+      "serializedRowBytes": 4292951
+    },
+    {
+      "prefix": "tools/node",
+      "members": 5829,
+      "files": 4744,
+      "directories": 1083,
+      "symlinks": 2,
+      "payloadBytes": 224138545,
+      "pathBytes": 529841,
+      "serializedRowBytes": 1276304
+    },
+    {
+      "prefix": "tools/pnpm",
+      "members": 1097,
+      "files": 891,
+      "directories": 206,
+      "symlinks": 0,
+      "payloadBytes": 36725615,
+      "pathBytes": 85524,
+      "serializedRowBytes": 225539
+    },
+    {
+      "prefix": "source.bundle",
+      "members": 1,
+      "files": 1,
+      "directories": 0,
+      "symlinks": 0,
+      "payloadBytes": 14789168,
+      "pathBytes": 29,
+      "serializedRowBytes": 172
+    },
+    {
+      "prefix": "source.json",
+      "members": 1,
+      "files": 1,
+      "directories": 0,
+      "symlinks": 0,
+      "payloadBytes": 728488,
+      "pathBytes": 27,
+      "serializedRowBytes": 168
+    },
+    {
+      "prefix": "store",
+      "members": 1,
+      "files": 0,
+      "directories": 1,
+      "symlinks": 0,
+      "payloadBytes": 0,
+      "pathBytes": 21,
+      "serializedRowBytes": 100
+    },
+    {
+      "prefix": "tools",
+      "members": 1,
+      "files": 0,
+      "directories": 1,
+      "symlinks": 0,
+      "payloadBytes": 0,
+      "pathBytes": 21,
+      "serializedRowBytes": 100
+    }
+  ]
+}

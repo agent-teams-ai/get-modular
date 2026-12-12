@@ -25,10 +25,13 @@ observations remain identified below. The implementation from main `9ead0ae8`,
 including retained-verifier commit `1d41039`, landed through
 [PR284](https://github.com/agent-teams-ai/get-modular/pull/284) at
 `bbf4786a5ec36cfcc73122820910013241da090b`.
-**Actual-main source `f83823ad` passed CI, M3 and ordinary reconciliation.
-Correct-input custody rehearsal then failed at an artifact download before
-candidate creation. The private HTTP correction requires fresh actual-main
-qualification; the release-custody transaction and Exit B remain pending.** The
+The private HTTP and Windows packaging envelope corrections landed through
+[PR286](https://github.com/agent-teams-ai/get-modular/pull/286) at actual-main
+`0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64`.
+**That source passed all 67 CI jobs and all six M3 jobs. Its correct-input
+custody rehearsal then failed because the generated capsule index exceeded
+the 16 MiB read bound. The capacity correction, fresh source qualification and
+the release-custody transaction remain pending; Exit B is incomplete.** The
 [completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
 separates source implementation from those execution results.
 
@@ -440,11 +443,12 @@ on the incorrect initial Accept value. With the correction, all seven focused
 synthetic controls passed, including direct and redirected Release downloads
 and HTTP 415 rejection without retry or extraction. This is bounded local
 regression evidence. The owning strict native TypeScript check also passed.
-Complete checks and hosted qualification of the repair remain pending; the
-failed hosted rehearsal has not been relabelled.
+At that checkpoint, complete checks and hosted qualification of the repair
+remained pending; the later actual-main result is recorded below. The failed
+hosted rehearsal has not been relabelled.
 
-The previously planned freeze of `f83823ad` is superseded because the observed
-failure requires a source correction before the transaction can proceed:
+The observed failure superseded the previously planned `f83823ad` freeze.
+The transition selected at that checkpoint was:
 
 1. Complete the download correction, bounded CI envelope adjustment and
    historical evidence in
@@ -517,11 +521,80 @@ above. The failed attempt is retained, and the larger envelope is not a PASS
 or proof of an underlying cause. Exit B, public claim and promotion remain
 unchanged.
 
+### Main qualification and capsule capacity correction, 2026-12-12
+
+PR286 merged as `0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64` (`S`).
+[CI 49014155452, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/49014155452/attempts/1)
+passed all 67 jobs with zero skips, and
+[CodeQL 49014155196, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/49014155196/attempts/1)
+passed both jobs. The existing exact-source CI owner qualified the complete
+job roster. [M3 49016097623, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/49016097623/attempts/1)
+passed all six jobs; its twelve original artifact metadata records total
+301,590,251 bytes. These are actual-main observations for S, distinct from the
+earlier feature-head results and source `f83823ad`.
+
+The automatic
+[ordinary run 49018261743, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/49018261743/attempts/1)
+was a successful no-op: all current public versions were already on `latest`.
+Only preparation ran; publication, installed-consumer verification, promotion
+and custody retention were skipped, with no artifacts. It returned before
+archive preparation and cannot serve as custody or publisher reconciliation.
+
+[Custody rehearsal 49024898695, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/49024898695/attempts/1)
+used S, `main`, `custody-rehearse`, M3 `49016097623/1` and empty K/D inputs.
+Its original log qualifies CI with 67 successful jobs and identifies the
+selected original Core SHA256
+`39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419`.
+Preparation then failed at `custody.reference-bound` while `verifyAssets`
+read the generated `capsule.json` during freezing. The source-S call and the
+first `readRef` guard establish that its declared size exceeded 16,777,216
+bytes. The exact failing capsule/attestation bytes were not retained, so this
+record supplies no exact capsule size, digest or candidate key.
+
+The [historical source and failure record](../../research/releases/custody-policy/source-0a7d5ed2-2026-12-12/README.md)
+retains terminal original API bodies, decoded preparation logs and the sole
+551,045-byte preparation ZIP. Its 51 original command records all exited
+successfully: three source/main checks and 48 ZIP transport commands. These
+counts do not count runtime cases. The source control flow places the failure
+after existing M3 semantic/recovery checks and archive preparation, but before
+a successful candidate output or durable read-back. All four downstream jobs
+were skipped; no npm effect occurred in this rehearsal.
+
+Section 6 requires a reviewed storage adjustment for overflow. Inspection of
+the retained recovery archive counted 21,413 members, occupying 5,816,749 bytes
+when serialized as prefixed capsule rows. The retained M3 ZIP name records
+supply another 48,716 expanded file/directory entries with a conservative
+serialized lower bound of 11,800,603 bytes. Their combined lower bound is
+17,617,349 bytes, already 840,133 bytes above 16 MiB, before API, release and
+other metadata. This reconstructs a necessary size floor from original
+inputs; it does not recover the exact missing capsule.
+
+The bounded adjustment admits **32 MiB only for the capsule index**, through
+its parser, local readers and remote asset bounds. The separate API JSON and
+ZIP-roster limits remain 16 MiB. Report/attestation limits, complete membership,
+source binding, digest/path checks, the per-container member-count bound and
+the binary/expanded-data ceilings remain unchanged. Keep all inventory rows
+and source/tool recovery; no backend substitution is introduced. The repair
+requires independent review, an oversized valid-index read-back regression,
+rejecting digest/overflow controls and corrected-source hosted qualification.
+Until those gates execute, the increased capacity is not a successful custody
+transaction.
+
+The S freeze is superseded by the required correction. Complete and review
+that bounded repair, pass applicable checks and merge; qualify its resulting
+actual-main SHA with complete CI and fresh M3. Freeze the new source through
+rehearsal, durable six-asset read-back and publication using the actual K/D.
+Then retain the original registry, installed-consumer and promotion receipts
+in the dependent final evidence PR. The failed S rehearsal and old successful
+CI/M3 remain historical outcomes, not qualification of the corrected source.
+No new version, public API, publisher, plugin or lifecycle owner is introduced.
+Exit B, public claim and conformance-promotion boundaries remain unchanged.
+
 ## 3. Closed private record format
 
 Two semantic records are introduced: `qualification.json` and `attestation.json`.
 Existing source manifests, construction/runtime records and the publisher
-manifest retain their formats. A small `capsule.json` is a transport index only;
+manifest retain their formats. `capsule.json` is a bounded transport index only;
 it owns no support or promotion state. The five-record replacement proposed in
 ADR0011 is not adopted.
 
@@ -765,8 +838,11 @@ escaping links, duplicates and undeclared members. Asset prefixes disambiguate
 member paths. The index excludes itself/attestation to avoid cycles; the
 attestation binds its digest.
 
-Report limit = 1 MiB, attestation = 64 KiB, index = 16 MiB. Each binary asset is
-below 1 GiB; aggregate expanded data is below 8 GiB. Original permission modes
+Report limit = 1 MiB, attestation = 64 KiB, capsule index = 32 MiB. The
+[observed capsule overflow and reviewed capacity adjustment](#main-qualification-and-capsule-capacity-correction-2026-12-12)
+supersede the earlier 16 MiB capsule bound. API JSON and ZIP-roster limits stay
+16 MiB. Each binary asset is below 1 GiB; aggregate expanded data is below
+8 GiB. Original permission modes
 are integers from 0 through 0o777 and preserved exactly. Existing owner-specific per-record limits
 remain. These private transport bounds do not change Core's resource profile.
 Overflow fails retention and requires a reviewed storage adjustment, never
@@ -938,6 +1014,13 @@ data are excluded. For this
 documented header contract only, expert judgments are **U=9/10, N=9/10,
 C=2/10**, using the definitions below. They do not measure empirical
 availability, qualify the whole workflow or change a budget disposition.
+
+The capsule capacity correction is estimated at **about 10 private P lines
+and 80 focused T lines**, with zero runtime/public API P lines. This is a
+bounded repair estimate, not the measured final diff. Documentation and
+retained original data are excluded. Expert judgments for this adjustment
+are **C=2/10, N=9/10, U=8/10**, using the definitions below; actual hosted
+read-back remains required and the wider budget dispositions are unchanged.
 
 Carrier correction is delivered and excluded from remaining work. The following
 table preserves the **2026-12-10 pre-implementation estimate**; its values are

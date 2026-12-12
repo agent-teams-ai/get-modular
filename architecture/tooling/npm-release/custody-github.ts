@@ -15,7 +15,7 @@ interface Access { readonly token?: string; readonly request?: GitHubRequest }
 const apiRoot = `https://api.github.com/repos/${repository}`;
 export const evidenceAssetNames = Object.freeze(["attestation.json", "capsule.json", "evidence.tar.gz", "qualification.json", "recovery.tar.gz", "release.tar.gz"] as const);
 function assetBound(name: string, size: number): void {
-  const maximum = name === "attestation.json" ? limits.attestation : name === "capsule.json" ? limits.index
+  const maximum = name === "attestation.json" ? limits.attestation : name === "capsule.json" ? limits.capsule
     : name === "qualification.json" ? limits.report : limits.asset - 1;
   assert.ok(size > 0 && size <= maximum, "custody.github-asset-size");
 }
