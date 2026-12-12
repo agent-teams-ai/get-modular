@@ -181,8 +181,11 @@ required profile checker verifies the projection, and standalone Foundation
 quality rejects stale input bindings independently. Regenerate explicitly with
 `node architecture/tooling/quality-topology.ts --write` after reviewing either
 input. Generation does not replace the FMS architecture gate or create another
-source classifier. The single 900000 ms invocation budget stays within the
-existing 15-minute CI lane ceiling; each tool retains EF's 120000 ms child cap.
+source classifier. The single 900000 ms invocation budget and each tool's
+120000 ms child cap remain unchanged. CI job ceilings also cover installation
+and preceding checks. The bounded
+[Windows Node 24 packaging correction](../plans/2026-12-10-release-custody-options.md#windows-node24-packaging-envelope-correction-2026-12-12)
+gives only that job 20 minutes; the other profile/lane ceilings are unchanged.
 The preceding 4.2.4 preparation's complete invocation passed locally for both
 isolated manager profiles; the
 [preparation record](../qualification/native-typescript-tooling.md#local-preparation-evidence)

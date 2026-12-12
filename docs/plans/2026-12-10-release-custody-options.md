@@ -296,8 +296,9 @@ On exact feature source `63ac198356612eac92ac79a538c420812b1c4eed`,
 passed all 54 lanes, nine aggregates and three controls; scoped documentation
 was skipped and the static lanes ran full documentation. The attempt retained
 62 successful job records and actually executed four remaining jobs. Attempt 1
-remains failed: Windows packaging reached its 15-minute job deadline and the
-Windows Node26 Effect replay reached its unchanged 120-second child deadline.
+remains failed: Windows Node24 packaging was cancelled at its 15-minute job
+boundary and the Windows Node26 Effect replay reached its unchanged 120-second
+child deadline.
 Neither underlying slowdown cause was established by the later success.
 [M3 run 48900790062, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48900790062)
 passed all six jobs on that feature source. All twelve original ZIPs, totaling
@@ -445,7 +446,8 @@ failed hosted rehearsal has not been relabelled.
 The previously planned freeze of `f83823ad` is superseded because the observed
 failure requires a source correction before the transaction can proceed:
 
-1. Complete the correction and historical evidence in
+1. Complete the download correction, bounded CI envelope adjustment and
+   historical evidence in
    [PR286](https://github.com/agent-teams-ai/get-modular/pull/286), review its
    exact head, pass the applicable unchanged gates and merge the repair.
 2. Record the resulting actual-main SHA and qualify it with complete CI and a
@@ -463,6 +465,57 @@ failure requires a source correction before the transaction can proceed:
 Until those effects and final retention execute, Exit B remains pending, with
 public `claim: not-claimed` and `promotion: none`. Accepted ADR0046 and the
 existing budget dispositions are unchanged.
+
+### Windows Node24 packaging envelope correction, 2026-12-12
+
+On feature source `5cd50c997cb587ae40c7378e7e6a26e97a63129f`,
+[CI run 48999785597, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/attempts/1)
+executed PR candidate `54b1af054035642047c662a5176dfa82688c1040`.
+The Windows Node24 packaging job began at 16:48:49 UTC, entered the final
+`lint:typed` command at 17:03:41.184 UTC and logged cancellation at
+17:03:49.775 UTC. The step API records completion exactly 900 seconds after
+job start; the job API includes eight further seconds of cleanup. This
+supports exhaustion of the configured 15-minute job envelope as an inference.
+The log only states that the operation was cancelled; the cancellation actor
+and explicit timeout annotation remain unavailable. This checkpoint records
+the terminal lane outcome; overall CI qualification remains pending. [S21]
+
+| Exact observation | Job elapsed, including cleanup | Final quality command |
+| --- | --- | --- |
+| `5cd50c99`, [Windows Node24 job 150713574192](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574192) | Cancelled, 15 min 08 s | 8.591 s observed before cancellation; no result |
+| `5cd50c99`, [Windows Bun job 150713574347](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574347) | Passed, 12 min 48 s | Passed, 25.004 s |
+| `5cd50c99`, [Windows Node26 job 150713574540](https://github.com/agent-teams-ai/get-modular/actions/runs/48999785597/job/150713574540) | Passed, 13 min 33 s | Passed, 26.889 s |
+| `f83823ad`, [main Windows Node24 job 150431316181](https://github.com/agent-teams-ai/get-modular/actions/runs/48912531580/job/150431316181) | Passed, 13 min 44 s | Passed, 30.650 s |
+
+All four compared SDK summaries report 164 passed tests and zero failures.
+The cancelled lane completed its three registry installs in 53.614, 51.930
+and 51.889 seconds, within their unchanged 300-second individual limits.
+Its additional 104.810 seconds before quality, relative to the earlier main
+Node24 lane, accumulated across completed phases. That includes 25.816 seconds
+in preflight/governance and 52.725 seconds in SDK work before registry
+installation. These command-boundary intervals include orchestration; they
+are not isolated benchmarks or runtime-budget evidence. The observed final
+8.591 seconds do not establish a hanging quality tool. [S21]
+
+The earlier failed attempt 1 of run `48883126534` also identifies
+[Windows Node24 packaging job 150329858165](https://github.com/agent-teams-ai/get-modular/actions/runs/48883126534/job/150329858165)
+as the cancelled packaging profile. Its Windows Bun and Node26 packaging jobs
+passed in 11 min 32 s and 9 min 15 s respectively. The separate Node26
+governance/Effect child failure and later successful attempt remain distinct;
+neither establishes the packaging slowdown cause. [S21]
+
+The bounded correction grants **20 minutes only to Windows Node24 packaging**
+in the existing CI job expression. Other profiles and lanes, all payload
+steps and their order, the required roster and aggregate predicates, pins,
+source/digest guards and concurrency policy stay unchanged. The quality
+invocation retains 900000 ms, each Foundation child retains 120000 ms, and
+registry installs retain 300000 ms. Update the existing workflow expectation;
+this introduces no gate skip, runtime or semantic budget waiver. Fresh normal
+CI must qualify the resulting source before merge, followed by complete
+actual-main CI and fresh M3 before the source freeze and custody transaction
+above. The failed attempt is retained, and the larger envelope is not a PASS
+or proof of an underlying cause. Exit B, public claim and promotion remain
+unchanged.
 
 ## 3. Closed private record format
 
@@ -1009,7 +1062,8 @@ PR282 source/M3 qualification, D and budgets retain their separate owners and
 evidence. Actual-main CI and M3 passed on `f83823ad`, and its manual ordinary
 reconciliation has retained installed-consumer evidence. The subsequent
 correct-input rehearsal failed before candidate creation; the private HTTP
-repair requires qualification at its new actual-main SHA. **Fresh final-source
+repair and bounded Windows CI envelope correction require qualification at
+their new actual-main SHA. **Fresh final-source
 CI/M3, successful custody rehearsal, durable six-asset read-back, its publication
 transaction and completed Exit B remain pending.** Report each actual failure,
 skip, rehearsal, registry reconciliation and retention result separately;
@@ -1037,3 +1091,4 @@ never substitute the presence of source code or local fixtures for execution.
 - **S18:** [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), read 2026-12-11: jobs outside a partial rerun retain their original outputs for dependent jobs; reruns retain the original event source and ref.
 - **S19:** Git for Windows' immutable [compatibility Bash target](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/compat-bash.rc) and [launcher process/environment owner](https://github.com/git-for-windows/MINGW-packages/blob/1263be20973d5739ce5bb8846dc5b0f57a772f85/mingw-w64-git/git-wrapper.c); the project's [direct Bash invocation](https://github.com/git-for-windows/build-extra/blob/305dbeb69eb13233d604f78fc1d832cf8dfffbfd/post-install.bat) supplies an explicit `usr/bin` PATH prefix. These sources establish invocation mechanics, not the cause of the observed timeout.
 - **S20:** [Actions artifact download API](https://docs.github.com/en/rest/actions/artifacts#download-an-artifact), read 2026-12-12: JSON Accept for the API request that returns the download redirect. The Release asset binary-download contract remains S12; this media-type distinction does not require changing the pinned API version.
+- **S21:** Official job metadata and timestamped logs for [CI 48999785597, attempt 1](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48999785597/attempts/1/jobs?per_page=100), the [earlier actual-main CI](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48912531580/attempts/1/jobs?per_page=100), and [historical failed attempt 1](https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/48883126534/attempts/1/jobs?per_page=100), inspected 2026-12-12. The individual job links above identify the exact four log comparisons. Job and step durations use whole-second API timestamps; phase durations use log command boundaries. The current 15-minute boundary supports a capacity inference, while the explicit timeout annotation, cancellation initiator and slowdown cause remain unverified.

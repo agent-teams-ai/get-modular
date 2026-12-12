@@ -582,8 +582,13 @@ artifact, before candidate creation or retention/npm effects. The
 preserves the separate cancelled and empty-input launches and owns the narrow
 initial Accept correction in the existing private download adapter. Its seven
 focused synthetic controls and owning strict native TypeScript check pass;
-complete checks and hosted repair qualification remain pending. Review and
-merge the repair/history in PR286, then run complete
+complete checks and hosted repair qualification remain pending. The later
+`5cd50c99` Windows Node24 packaging cancellation and the same profile's earlier
+failure support the plan's bounded
+[20-minute job envelope correction](../plans/2026-12-10-release-custody-options.md#windows-node24-packaging-envelope-correction-2026-12-12).
+The timeout cause remains an inference; payloads, child limits and budget
+dispositions remain unchanged. Review and merge the repair/history and CI
+envelope adjustment in PR286, then run complete
 CI and fresh M3 on the new actual-main SHA. Freeze that qualified source for
 rehearsal/retention/publication, and retain the actual final receipts in a
 dependent evidence PR after execution.
