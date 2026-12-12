@@ -26,7 +26,7 @@
   ],
   "overrides": [
     {
-      "filename": "research/releases/{ordinary-2026-12-12/{ordinary,prerequisites},custody-preparation-2026-12-12/{failed-launches-94-95,rehearsal-96}}/**/*.json",
+      "filename": "research/releases/{ordinary-2026-12-12/{ordinary,prerequisites},custody-preparation-2026-12-12/{failed-launches-94-95,rehearsal-96},custody-policy/source-0a7d5ed2-2026-12-12}/**/*.json",
       "words": ["hostedtoolcache", "keyid", "Reexecution", "Илия"],
       "ignoreRegExpList": [
         "/\"(?:node_id|check_suite_node_id|client_id)\"\\s*:\\s*\"[^\"]*\"/g",
@@ -37,6 +37,10 @@
       "filename": "research/releases/custody-preparation-2026-12-12/rehearsal-96/preparation-diagnostic/**/*.json",
       "words": ["fsmonitor"],
       "ignoreRegExpList": ["/REF_kwDOUIHkua9yZWZzL2hlYWRzL21haW4/g"]
+    },
+    {
+      "filename": "research/releases/custody-policy/source-0a7d5ed2-2026-12-12/rehearsal-98/preparation-command-summary-derived.json",
+      "words": ["fsmonitor"]
     },
     {
       "filename": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md",
