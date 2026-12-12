@@ -333,6 +333,14 @@ stable releases; the math extension still requires `katex: ^0.16.0`.
 The bounded candidate is exact `katex@0.19.1`, the latest stable non-deprecated
 release, through the two managers' native override settings. Its compatibility
 must be established by the actual documentation consumer before admission.
+Independent implementation review found that a parent-scoped override makes
+Bun 1.4.3 generate lockfile format 3, while pinned Foundation 4.2.5 requires
+format 2. The existing `foundation:assert-registry` command reproduced that
+failure. Use the flat exact KaTeX override, which covers the sole current
+dependency chain, and regenerate format 2 from the original lock through Bun;
+do not edit the generated format number or weaken its reader. Remove this
+temporary override when the upstream range admits a patched version and both
+manager graphs and consumer gates qualify that replacement.
 Follow the existing [manual dependency-maintenance route](../qualification/dependency-security-2026-11.md):
 
 1. Add the exact root Bun override and the matching pnpm workspace override.

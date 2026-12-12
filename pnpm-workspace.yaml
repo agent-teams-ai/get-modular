@@ -6,7 +6,7 @@ engineStrict: true
 
 # Documentation-only security pin; mirrored by the Bun root override.
 overrides:
-  'micromark-extension-math@3.1.0>katex': 0.19.1
+  katex: 0.19.1
 
 catalogMode: strict
 

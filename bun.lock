@@ -1,5 +1,5 @@
 {
-  "lockfileVersion": 3,
+  "lockfileVersion": 2,
   "configVersion": 1,
   "workspaces": {
     "": {
@@ -90,9 +90,7 @@
     },
   },
   "overrides": {
-    "micromark-extension-math@3.1.0": {
-      "katex": "0.19.1",
-    },
+    "katex": "0.19.1",
   },
   "catalog": {
     "@agent-teams/release-checks": "0.1.0",

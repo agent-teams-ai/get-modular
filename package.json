@@ -132,7 +132,7 @@
     "stack-toolchain": "0.1.1"
   },
   "overrides": {
-    "micromark-extension-math@3.1.0>katex": "0.19.1"
+    "katex": "0.19.1"
   },
   "trustedDependencies": [],
   "workspaces": {
