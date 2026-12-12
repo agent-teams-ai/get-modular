@@ -1,0 +1,58 @@
+{
+  "kind": "conservative-size-lower-bound-from-original-successful-unzip-names",
+  "subject": "only evidence.tar.gz/m3/expanded members and implied directories",
+  "assumptions": "actual mode and byte counts replaced with one-digit zero; SHA256 values replaced with same-length zeros; complete paths/types preserved; excludes other evidence, release, recovery and capsule framing",
+  "membersIncludingImpliedDirectories": 48716,
+  "knownRowAndCommaBytesLowerBound": 11800603,
+  "originalZipMembers": 48244,
+  "sources": [
+    {
+      "artifact": "m3-diagnostics-collector",
+      "originalZipMembers": 5
+    },
+    {
+      "artifact": "m3-diagnostics-native",
+      "originalZipMembers": 303
+    },
+    {
+      "artifact": "m3-diagnostics-node-24-linux",
+      "originalZipMembers": 11105
+    },
+    {
+      "artifact": "m3-diagnostics-node-24-macos",
+      "originalZipMembers": 11105
+    },
+    {
+      "artifact": "m3-diagnostics-node-24-windows",
+      "originalZipMembers": 11104
+    },
+    {
+      "artifact": "m3-diagnostics-pack",
+      "originalZipMembers": 14614
+    },
+    {
+      "artifact": "m3-generated-archive",
+      "originalZipMembers": 1
+    },
+    {
+      "artifact": "m3-recovery",
+      "originalZipMembers": 1
+    },
+    {
+      "artifact": "m3-rows-native",
+      "originalZipMembers": 3
+    },
+    {
+      "artifact": "m3-rows-node-24-linux",
+      "originalZipMembers": 1
+    },
+    {
+      "artifact": "m3-rows-node-24-macos",
+      "originalZipMembers": 1
+    },
+    {
+      "artifact": "m3-rows-node-24-windows",
+      "originalZipMembers": 1
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "kind": "derived-failure-diagnosis",
+  "repository": "agent-teams-ai/get-modular",
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "runId": 49024898695,
+  "attempt": 1,
+  "modeObservedInJobLog": "custody-rehearse",
+  "inputsObservedInJobLog": {
+    "m3_run_id": "49016097623",
+    "m3_attempt": "1",
+    "evidence_key": "",
+    "attestation_sha256": ""
+  },
+  "failedJob": 150795027127,
+  "jobs": [
+    {
+      "id": 150795027127,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 150796339015,
+      "name": "retain-custody",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150796339017,
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150796339059,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 150796339840,
+      "name": "promote",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "failure": {
+    "assertion": "custody.reference-bound",
+    "reader": "architecture/tooling/npm-release/custody-transport.ts:70:10",
+    "caller": "architecture/tooling/npm-release/custody.ts:145:82",
+    "reference": "statement.capsule -> capsule.json",
+    "check": "expected.bytes <= maximum",
+    "maximumName": "limits.index",
+    "maximumBytes": 16777216,
+    "exactFailedCapsuleBytes": "not retained",
+    "exactDiagnosisBasis": "source column82 resolves to second readRef and readRef line70 precedes filesystem read; generated Ref byte count exceeded explicit index limit",
+    "conservativeKnownMembersBytesLowerBound": 17617349,
+    "minimumExcessBytes": 840133,
+    "lowerBoundOmits": "other evidence/API/release rows, complete actual mode/size widths for expanded M3, and capsule framing"
+  },
+  "sequence": {
+    "capturedCommands": 51,
+    "capturedCommandsSuccessful": 51,
+    "unzipObservations": 48,
+    "selectedCoreSha256Observed": "39a20572753b73713b9af8dc52946ed14cef3554e69b489e86956b90578bf419",
+    "reached": "freeze -> verifyAssets",
+    "candidateFilesMayHaveBeenCreatedLocally": true,
+    "candidateArtifactRetained": false,
+    "retentionJobExecuted": false,
+    "registryJobsExecuted": false
+  },
+  "evidence": {
+    "fullDecodedLog": "20261212205748-job-150795027127-decoded.log",
+    "prepareArtifact": {
+      "artifactId": 16637798934,
+      "name": "npm-custody-49024898695-1-preparation",
+      "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+      "runId": 49024898695,
+      "file": "/workspace/scratch/bd675c79f4c5/continuation-resume/custody-rehearsal/npm-custody-49024898695-1-preparation.zip",
+      "bytes": 551045,
+      "sha256": "96bcbe0424cf7318682ed48dec8d0d53276eb7186bc83a6ac73d423e1b330e18",
+      "downloadFileId": "file_0000000067a88210950e57134ff8acce",
+      "sizeAndSha256": "PASS"
+    },
+    "originalCommandInventory": "preparation-originals-inventory.json",
+    "m3RecoveryArchive": "m3-recovery-original/recovery.tar.gz",
+    "m3RecoveryCensus": "m3-recovery-member-census-derived.json",
+    "m3ExpandedLowerBound": "m3-expanded-index-lower-bound-derived.json"
+  },
+  "limits": "Independent Python tar census and size arithmetic are diagnostic; existing containerInventory/semantic owner validation remains authoritative. No recovered code executed, no GitHub rerun/cancel/mutation."
+}

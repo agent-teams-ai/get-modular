@@ -1,0 +1,24 @@
+{
+  "kind": "conservative-encoded-size-envelope-for-known-member-subset",
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "scope": "48244 retained expanded M3 ZIP entries with implied directories plus exact21413 recovery rows",
+  "assumptions": {
+    "modeForM3Rows": 511,
+    "bytesForEveryM3RegularFile": 1073741823,
+    "bytesForM3Directories": 0,
+    "sha256ValueLength": 64,
+    "assetReferenceByteCounts": 1073741823,
+    "actualRecoveryRows": "m3-recovery-members-independent.json"
+  },
+  "m3ExpandedRows": 48716,
+  "m3ExpandedEncodedArrayBytesUpperBound": 12332234,
+  "recoveryRows": 21413,
+  "combinedKnownRows": 70129,
+  "combinedKnownEncodedArrayBytesUpperBound": 18148981,
+  "knownSubsetCapsuleEnvelopeBytesUpperBound": 18149626,
+  "proposedCapsuleLimitBytes": 33554432,
+  "knownSubsetHeadroomBytes": 15404806,
+  "knownSubsetPercentageOfProposedLimit": 54.09010052680969,
+  "excluded": "Additional evidence API/raw ZIP/release-preparation rows, release archive members, and any extra generated fixture files are outside this known subset. This is NOT an upper bound or retained byte count for the complete lost capsule. Actual final capsule remains subject to its bounded reader.",
+  "inputNamesInventory": "m3-expanded-names-census-derived.json"
+}

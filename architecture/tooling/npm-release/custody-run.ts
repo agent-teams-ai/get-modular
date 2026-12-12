@@ -163,7 +163,7 @@ export async function verifyCustody(directory: string, sourceCommit: string, ope
   const qualified = await verifyAssets(directory, statementBytes); assert.equal(qualified.source.commit, sourceCommit);
   const tree = (await operations.command("custody-source-tree", "git", ["rev-parse", `${sourceCommit}^{tree}`], root, {}, 60_000)).trim();
   assert.equal(qualified.source.tree, tree, "custody.exact-source-tree");
-  const statement = attestation(statementBytes), index = capsule(await readRef(directory, statement.capsule, limits.index));
+  const statement = attestation(statementBytes), index = capsule(await readRef(directory, statement.capsule, limits.capsule));
   const originalQualification = await readRef(directory, statement.qualification);
   const workspace = await mkdtemp(join(await realpath(tmpdir()), "gm-custody-readback-"));
   try {

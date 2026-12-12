@@ -110,7 +110,7 @@ export function evidenceKey(qualificationBytes: Buffer, releaseManifestBytes: Bu
   })]));
 }
 export function capsule(bytes: Buffer) {
-  const row = object(parse(bytes, limits.index), ["kind", "schemaVersion", "evidenceKey", "assets", "members"]);
+  const row = object(parse(bytes, limits.capsule), ["kind", "schemaVersion", "evidenceKey", "assets", "members"]);
   assert.equal(row.kind, "gm-core-custody-capsule"); assert.equal(row.schemaVersion, 1); hash(row.evidenceKey);
   const assets = orderedRefs(row.assets); assert.deepEqual(assets.map(item => item.path), assetNames);
   assert.ok(Array.isArray(row.members));
@@ -142,7 +142,7 @@ export function attestation(bytes: Buffer) {
 /** Content verification only. Issuance additionally requires the real semantic and remote barriers. */
 export async function verifyAssets(directory: string, attestationBytes: Buffer): Promise<ReturnType<typeof qualification>> {
   const statement = attestation(attestationBytes);
-  const q = await readRef(directory, statement.qualification), c = capsule(await readRef(directory, statement.capsule, limits.index));
+  const q = await readRef(directory, statement.qualification), c = capsule(await readRef(directory, statement.capsule, limits.capsule));
   assert.equal(c.evidenceKey, statement.evidenceKey);
   const members: Member[] = [];
   for (const asset of c.assets) {

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "failedRun": 49024898695,
+  "attempt": 1,
+  "files": [
+    {
+      "path": "failure-diagnosis-derived.json",
+      "bytes": 3415,
+      "sha256": "5bb01ab22e2f21e7f6af8afccd772b7328eb90408e923bf69e0f0ccd2e8c70da",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "m3-expanded-names-census-derived.json",
+      "bytes": 3772,
+      "sha256": "f4e52c1f5a4ac4cd61e7cce9764c915a939186c66a2698c0a67b644adc489456",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "m3-expanded-index-lower-bound-derived.json",
+      "bytes": 1586,
+      "sha256": "8a45e4c22cd83f196b1f8422500d94df645ede8bd3b48fd746dd7d37891bc876",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "m3-recovery-inner-derived.json",
+      "bytes": 432,
+      "sha256": "906881b2c2f69345e0b6d96ca8351db238eaacf990981e74bbc9a05a843c3b83",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "m3-recovery-member-census-derived.json",
+      "bytes": 1986,
+      "sha256": "94003ba1ff5eb2149200bacc1fef07fc0718f8f8e76a9dcd6bd15fe769899a24",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "m3-recovery-owner-inventory-comparison.json",
+      "bytes": 810,
+      "sha256": "32c49002d2d894d9fbe225ccd6069e947fc45741daea64974ddfb9cdbf919451",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    },
+    {
+      "path": "known-capsule-size-envelope-derived.json",
+      "bytes": 1271,
+      "sha256": "50fbb506cb492ba5906c286c16a162c9452299c50ec12f10d8c172a7420f1fa4",
+      "role": "derived diagnostic or existing-owner comparison; not original failed capsule"
+    }
+  ],
+  "immutableFromHandoff": true
+}

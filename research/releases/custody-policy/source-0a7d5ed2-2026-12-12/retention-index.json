@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "kind": "historical-source-and-failed-rehearsal-retention",
+  "repository": "agent-teams-ai/get-modular",
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "date": "2026-12-12",
+  "files": [
+    {
+      "path": "ci/20261212T194742937Z-run.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49014155452",
+      "bytes": 14949,
+      "sha256": "d17bcecd44747a9056405046ee78cf64735264280ec0c1fd2da78c6e68e5781d"
+    },
+    {
+      "path": "ci/20261212T194742937Z-jobs.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49014155452/attempts/1/jobs?per_page=100",
+      "bytes": 260575,
+      "sha256": "4e2ea36cdd6ee9d324882987384d712c187553a5a3922835c6840ba3d8859c30"
+    },
+    {
+      "path": "ci/20261212T194807503Z-codeql-run.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49014155196",
+      "bytes": 14983,
+      "sha256": "d86066b247084cfbe9f9bc1cf2b8fccd6d66763ff9bd456316b54d53a6d77b5e"
+    },
+    {
+      "path": "ci/20261212T194807503Z-codeql-jobs.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49014155196/attempts/1/jobs?per_page=100",
+      "bytes": 5134,
+      "sha256": "bc13cb871d9fbfca3d76aca77af7b709679691ca47743e0dd56493fadb5eb5c8"
+    },
+    {
+      "path": "m3/run.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49016097623",
+      "bytes": 15045,
+      "sha256": "9a3d1c504ff172ee2c70fd4a99f1915602659bcd7eb6aac21ea572aeffb7dd7f"
+    },
+    {
+      "path": "m3/attempt.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49016097623/attempts/1",
+      "bytes": 15067,
+      "sha256": "af5bf008ef29e4fe6fa7f9e104336ad27e341dba643bd6ffeeac1572ca11eb4a"
+    },
+    {
+      "path": "m3/jobs-1.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49016097623/attempts/1/jobs?per_page=100",
+      "bytes": 25108,
+      "sha256": "4f1b7205a58f4a16d0e8b6d554cedc99eb634450f84e531981e672176987c072"
+    },
+    {
+      "path": "m3/artifacts-1.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49016097623/artifacts?per_page=100",
+      "bytes": 8465,
+      "sha256": "12bad0887b9545c561fbbcabbc81ffe1f1b2163af7b1cb9480b90713e97969b4"
+    },
+    {
+      "path": "m3/metadata-validation-result.json",
+      "representation": "original retained observer-derived validation result",
+      "origin": "readRetainedAttempt -> validateAttempt at source 0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+      "bytes": 759,
+      "sha256": "d80bb564d77ddf18c5196a3604d009abcb65dcf19abc335af15ad9a3efd6a29f"
+    },
+    {
+      "path": "ordinary/20261212T195052949Z-run.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49018261743",
+      "bytes": 15139,
+      "sha256": "cb6d03f5bfd01e059dfbb5f02566befb2a61e00ef2b6f5267af5642f85bc33cb"
+    },
+    {
+      "path": "ordinary/20261212T195052949Z-jobs.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49018261743/attempts/1/jobs?per_page=100",
+      "bytes": 7758,
+      "sha256": "c5263a4da65828382a0b06d4cd1bb0515a859e399ccce97d31a0b5670940bb4c"
+    },
+    {
+      "path": "ordinary/20261212T195115009Z-artifacts.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49018261743/artifacts?per_page=100",
+      "bytes": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c"
+    },
+    {
+      "path": "ordinary/20261212T195115009Z-prepare.log",
+      "representation": "original connector-decoded job log",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/jobs/150773451967/logs",
+      "bytes": 66104,
+      "sha256": "cd83ec2e7abaf90a744201ab31c7cc98f8c5cea1f705b36bd9c9d000413c33c2"
+    },
+    {
+      "path": "ordinary/terminal-proof.json",
+      "representation": "original retained observer-derived proof",
+      "origin": "observer proof bound to the adjacent original API responses and log",
+      "bytes": 3684,
+      "sha256": "461b9a8f5604bf51c185f4287b35877949db515507e3ef48b8a424d5e9287f00"
+    },
+    {
+      "path": "rehearsal-98/20261212205748-run-original.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49024898695",
+      "bytes": 15144,
+      "sha256": "ecde58b373396151565f1ddcc6d454159f3125de76fd389f9a4bab814a53317c"
+    },
+    {
+      "path": "rehearsal-98/20261212205748-attempt-original.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49024898695/attempts/1",
+      "bytes": 15166,
+      "sha256": "941be2f38ea6165ac231c03a8e4e27f27ed72fce46b3398181732e43ef82b8dd"
+    },
+    {
+      "path": "rehearsal-98/20261212205748-jobs-original.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49024898695/attempts/1/jobs?per_page=100",
+      "bytes": 7758,
+      "sha256": "ee2ebf6eca99d8dad97c7158a6ae932fb6a6481db42347dd927dd5a82dafbf2c"
+    },
+    {
+      "path": "rehearsal-98/20261212205748-artifacts-original.json",
+      "representation": "original connector-decoded API response text",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/runs/49024898695/artifacts?per_page=100",
+      "bytes": 749,
+      "sha256": "42f306443aefd923de9bee896566cad11a7d66e33495aaf6630bc426cf282b78"
+    },
+    {
+      "path": "rehearsal-98/20261212205748-job-150795027127-decoded.log",
+      "representation": "original connector-decoded job log",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/jobs/150795027127/logs",
+      "bytes": 68911,
+      "sha256": "d9cda6e7e151e9cdf26df26d9c84b6d49f684d7eb1fa576e32e8d1a4f807dd47"
+    },
+    {
+      "path": "rehearsal-98/npm-custody-49024898695-1-preparation.zip",
+      "representation": "original Actions artifact ZIP bytes",
+      "origin": "https://api.github.com/repos/agent-teams-ai/get-modular/actions/artifacts/16637798934/zip",
+      "bytes": 551045,
+      "sha256": "96bcbe0424cf7318682ed48dec8d0d53276eb7186bc83a6ac73d423e1b330e18"
+    },
+    {
+      "path": "rehearsal-98/preparation-originals-inventory.json",
+      "representation": "original retained observer-derived member inventory",
+      "origin": "byte inspection of the adjacent original preparation ZIP",
+      "bytes": 12912,
+      "sha256": "235e5ecb07107538404c2747d15dda25d536d89a5d0ec5a5eada2abc21c6152f"
+    },
+    {
+      "path": "rehearsal-98/preparation-command-summary-derived.json",
+      "representation": "original retained observer-derived command summary",
+      "origin": "parsed original command records in the adjacent preparation ZIP",
+      "bytes": 33275,
+      "sha256": "f1a90fedface7d09534feb42e93ef203d755ab404b01bf4f7cc68969ec1bb4a8"
+    },
+    {
+      "path": "rehearsal-98/failure-diagnosis-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 3415,
+      "sha256": "5bb01ab22e2f21e7f6af8afccd772b7328eb90408e923bf69e0f0ccd2e8c70da"
+    },
+    {
+      "path": "rehearsal-98/m3-expanded-names-census-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 3772,
+      "sha256": "f4e52c1f5a4ac4cd61e7cce9764c915a939186c66a2698c0a67b644adc489456"
+    },
+    {
+      "path": "rehearsal-98/m3-expanded-index-lower-bound-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 1586,
+      "sha256": "8a45e4c22cd83f196b1f8422500d94df645ede8bd3b48fd746dd7d37891bc876"
+    },
+    {
+      "path": "rehearsal-98/m3-recovery-inner-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 432,
+      "sha256": "906881b2c2f69345e0b6d96ca8351db238eaacf990981e74bbc9a05a843c3b83"
+    },
+    {
+      "path": "rehearsal-98/m3-recovery-member-census-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 1986,
+      "sha256": "94003ba1ff5eb2149200bacc1fef07fc0718f8f8e76a9dcd6bd15fe769899a24"
+    },
+    {
+      "path": "rehearsal-98/m3-recovery-owner-inventory-comparison.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 810,
+      "sha256": "32c49002d2d894d9fbe225ccd6069e947fc45741daea64974ddfb9cdbf919451"
+    },
+    {
+      "path": "rehearsal-98/known-capsule-size-envelope-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 1271,
+      "sha256": "50fbb506cb492ba5906c286c16a162c9452299c50ec12f10d8c172a7420f1fa4"
+    },
+    {
+      "path": "rehearsal-98/m3-recovery-download-derived.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 413,
+      "sha256": "576bde9123f256547a84ed56b2fc52600e71e87d0f4657d441e10a643783ff5e"
+    },
+    {
+      "path": "rehearsal-98/diagnosis-handoff-manifest.json",
+      "representation": "original retained observer-derived measurement or proof",
+      "origin": "read-only diagnosis of original run49024898695/1 preparation and M3 run49016097623/1 recovery inputs",
+      "bytes": 2035,
+      "sha256": "fc5ba7a5ee1783a2e8e417c0113baf14e9c2f3a189074c74bbc65b150b842b49"
+    }
+  ],
+  "observedSummary": {
+    "ci": {
+      "runId": 49014155452,
+      "attempt": 1,
+      "success": 67,
+      "skipped": 0
+    },
+    "codeql": {
+      "runId": 49014155196,
+      "attempt": 1,
+      "success": 2
+    },
+    "m3": {
+      "runId": 49016097623,
+      "attempt": 1,
+      "successfulJobs": 6,
+      "artifacts": 12,
+      "artifactBytes": 301590251
+    },
+    "ordinary": {
+      "runId": 49018261743,
+      "attempt": 1,
+      "mode": "ordinary",
+      "successfulJobs": 1,
+      "skippedJobs": 4,
+      "artifacts": 0,
+      "outcome": "no-op, current public versions already on latest"
+    },
+    "rehearsal": {
+      "runId": 49024898695,
+      "attempt": 1,
+      "mode": "custody-rehearse",
+      "m3RunId": 49016097623,
+      "m3Attempt": 1,
+      "failedJobs": 1,
+      "skippedJobs": 4,
+      "failure": "custody.reference-bound while reading capsule.json",
+      "capsuleBytes": null,
+      "knownLowerBoundExclusive": 16777216,
+      "candidateArtifactProduced": false,
+      "preparationArtifactId": 16637798934,
+      "retainedSuccessfulCommands": 51,
+      "custodyComplete": false,
+      "knownMemberSizeLowerBound": 17617349,
+      "knownMemberMinimumExcessBytes": 840133
+    }
+  },
+  "omissions": [
+    "No historical full CI job logs are copied; terminal original run and complete job roster are retained.",
+    "No twelve original M3 ZIPs or full source/tool recovery archive are copied into this historical record.",
+    "The failing runner did not retain capsule.json or attestation.json; their exact size, digest and candidate key are unavailable.",
+    "Expanded preparation command records are not duplicated; all 51 original files remain in the retained ZIP and are covered by its member inventory.",
+    "No publication, installed-consumer or promotion receipt was produced by the failed rehearsal.",
+    "The 210,515,393-byte original M3 recovery ZIP, its 210,515,249-byte inner tar and 5,816,749-byte independent row inventory are not duplicated here; small retained read-back/census proofs identify their exact hashes and original artifact metadata."
+  ],
+  "representation": "API bodies and logs are connector-decoded original text, not HTTP wire-byte captures. ZIP bytes are original. This retention index and its summary are observer-derived, not runtime custody attestations."
+}

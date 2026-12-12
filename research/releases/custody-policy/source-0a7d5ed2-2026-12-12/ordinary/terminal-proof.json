@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-12T19:51:15.009Z",
+  "repository": "agent-teams-ai/get-modular",
+  "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+  "runId": 49018261743,
+  "attempt": 1,
+  "mode": "ordinary",
+  "event": "workflow_run",
+  "runOutcome": "success",
+  "semanticOutcome": "normal-no-op-current-public-versions-already-on-latest",
+  "jobs": {
+    "total": 5,
+    "successful": 1,
+    "skipped": 4,
+    "rows": [
+      {
+        "id": 150773451967,
+        "name": "prepare",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150773726976,
+        "name": "publish",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 150773727661,
+        "name": "retain-custody",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 150773727980,
+        "name": "promote",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 150773728274,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ]
+  },
+  "observed": {
+    "modeInLog": "ordinary",
+    "ciQualifiedInLog": {
+      "runId": 49014155452,
+      "attempt": 1,
+      "source": "0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64",
+      "successfulJobs": 67
+    },
+    "reason": "Every current public version is already published on latest; manual dispatch remains available for reconciliation",
+    "packageArchivePreparation": "not reached: exact-source early return precedes destination creation and archive preparation",
+    "npmPublishJob": "skipped; no publication pass or upload evidence",
+    "installedConsumerJob": "skipped; no installed-consumer verification",
+    "promotionJob": "skipped; no promotion executed",
+    "custodyRetentionJob": "skipped; this was ordinary mode",
+    "artifactCount": 0,
+    "diagnosticUploadSteps": "steps succeeded with no files found; logs explicitly say no artifacts uploaded",
+    "repositoryDependencyInstall": "executed for the workflow checkout; not a released-package installed-consumer qualification"
+  },
+  "sourceControlFlow": {
+    "path": "architecture/tooling/npm-release/run.ts",
+    "gitBlob": "218bf8666dfbefd7fc9666e1af541d730f4d74d9",
+    "sha256": "99fe3e435c33fb5148103266aa68a8fbc59047927e9296694ddbbc0d495a7ead",
+    "url": "https://github.com/agent-teams-ai/get-modular/blob/0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64/architecture/tooling/npm-release/run.ts",
+    "currentWorkingBytesMatchExactSource": true
+  },
+  "evidence": {
+    "run": "20261212T195052949Z-run.json",
+    "jobsAndOriginalSteps": "20261212T195052949Z-jobs.json",
+    "prepareLog": "20261212T195115009Z-prepare.log",
+    "artifacts": "20261212T195115009Z-artifacts.json"
+  },
+  "positiveLogLines": [
+    "2026-12-12T19:48:02.9854592Z   CUSTODY_MODE: ordinary",
+    "2026-12-12T19:48:08.4996145Z CI qualified: 49014155452, attempt 1, source 0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64, 67 successful jobs",
+    "2026-12-12T19:48:08.6402065Z Every current public version is already published on latest; manual dispatch remains available for reconciliation"
+  ],
+  "limits": "Successful automatic no-op is not publisher reconciliation, installed-consumer evidence, custody rehearsal/publication, or completion of Exit B. Future custody R/P and their originals remain distinct.",
+  "url": "https://github.com/agent-teams-ai/get-modular/actions/runs/49018261743",
+  "representation": "Original API text and job log are connector-decoded; metadata records exact retained UTF-8 size/hash. Steps are retained in the original jobs JSON; no logs are claimed for skipped jobs."
+}
