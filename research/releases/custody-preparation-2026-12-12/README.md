@@ -74,11 +74,34 @@ bytes without rewriting them. The
 [diagnostic manifest](rehearsal-96/preparation-diagnostic/evidence-manifest.json)
 retain their original observation scopes. The terminal proof predates the
 diagnostic download; its original no-download statement remains unchanged.
-Absolute observer paths identify the collection workspace; relative paths and
-digests bind the files within each retained directory. No helper scripts or
-temporary signed download references are included.
+Absolute observer paths identify the collection workspace. Relative paths and
+digests retain their original observation meaning; the three source snapshot
+names resolve through the mapping below. No helper scripts or temporary signed
+download references are included.
 
-[SHA256SUMS](SHA256SUMS) covers every file in this checkpoint except itself.
+### Historical source snapshots
+
+The three source snapshots are retained as inert `.ts.txt` data. Their complete
+bytes are unchanged and equal the immutable source-S
+[download owner](https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/architecture/tooling/npm-release/custody-github.ts)
+and [custody runner](https://github.com/agent-teams-ai/get-modular/blob/f83823ad0f3ef2ed5cebbb1f5dfb34711d9651ed/architecture/tooling/npm-release/custody-run.ts).
+These copies document the historical failure; executable owners remain in
+`architecture/tooling/npm-release/`.
+
+Original JSON manifests and proofs preserve their bytes, hashes and observed
+filenames. Resolve their source-file references using this exact mapping, then
+verify the original byte count and digest against the retained text file. The
+first column is relative to this checkpoint; the second is relative to that
+directory, as recorded by its manifest or proof.
+
+| Evidence directory | Original manifest/proof path | Retained inert file |
+| --- | --- | --- |
+| `failed-launches-94-95/` | `custody-run-owner-source-S.ts` | [custody-run-owner-source-S.ts.txt](failed-launches-94-95/custody-run-owner-source-S.ts.txt) |
+| `rehearsal-96/` | `custody-github-owner-source-S.ts` | [custody-github-owner-source-S.ts.txt](rehearsal-96/custody-github-owner-source-S.ts.txt) |
+| `rehearsal-96/` | `custody-run-owner-source-S.ts` | [custody-run-owner-source-S.ts.txt](rehearsal-96/custody-run-owner-source-S.ts.txt) |
+
+[SHA256SUMS](SHA256SUMS) covers every file in this checkpoint except itself,
+using the retained names above.
 The narrow local attributes preserve original bytes during staging. No
 additional retention index duplicates the nested manifests and checksum list.
 
