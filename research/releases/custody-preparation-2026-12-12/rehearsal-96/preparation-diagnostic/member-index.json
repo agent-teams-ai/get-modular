@@ -1,0 +1,31 @@
+{
+  "artifact_id": 16624474333,
+  "archive_bytes": 1527,
+  "archive_sha256": "a7da926b249f39ebf29ca57607364fbf076f8ff2aa43fe65feac58cca2c74e90",
+  "members": [
+    {
+      "path": "members/npm-release-command-logs/0002-custody-source.json",
+      "archive_member": "npm-release-command-logs/0002-custody-source.json",
+      "bytes": 424,
+      "sha256": "c636f9c3386a818e3caa1de58e069a89abb377a03a9ca5d172307b9d3f9d23fc",
+      "zip_crc32": "a3d1288b",
+      "zip_external_mode": "100600"
+    },
+    {
+      "path": "members/npm-release-command-logs/0003-custody-main.json",
+      "archive_member": "npm-release-command-logs/0003-custody-main.json",
+      "bytes": 752,
+      "sha256": "bfeaa2874bb37ec940c73712f54be2ee64b0397be3638c836299bec7b7cab95e",
+      "zip_crc32": "85ab9220",
+      "zip_external_mode": "100600"
+    },
+    {
+      "path": "members/npm-release-command-logs/0001-custody-source.json",
+      "archive_member": "npm-release-command-logs/0001-custody-source.json",
+      "bytes": 408,
+      "sha256": "98f35aff42885e2a37753ff9dc9d5eb8e96235c8678f111088a7d5d3e6616405",
+      "zip_crc32": "7a009f5a",
+      "zip_external_mode": "100600"
+    }
+  ]
+}

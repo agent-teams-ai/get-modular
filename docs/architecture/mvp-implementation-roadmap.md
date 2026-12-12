@@ -573,7 +573,22 @@ contract; eight custody tests and the strict owner check pass. Fresh hosted
 qualification is required for the correction. The failed automated Review
 Router run is not an approval or a successful review.
 
-**Final-source CI/M3 on `main`, no-credential custody rehearsal, durable
+The 2026-12-12 [actual-main and ordinary checkpoint](../plans/2026-12-10-release-custody-options.md#actual-main-qualification-and-ordinary-reconciliation-2026-12-12)
+records all 67 CI jobs, all six M3 jobs and all seven ordinary installed-consumer
+commands passing on `f83823ad`. The later correct-input custody rehearsal
+`48995085142`, attempt `1`, failed with HTTP 415 while downloading an Actions
+artifact, before candidate creation or retention/npm effects. The
+[source transition](../plans/2026-12-10-release-custody-options.md#custody-download-correction-and-source-transition-2026-12-12)
+preserves the separate cancelled and empty-input launches and owns the narrow
+initial Accept correction in the existing private download adapter. Its seven
+focused synthetic controls and owning strict native TypeScript check pass;
+complete checks and hosted repair qualification remain pending. Review and
+merge the repair/history in PR286, then run complete
+CI and fresh M3 on the new actual-main SHA. Freeze that qualified source for
+rehearsal/retention/publication, and retain the actual final receipts in a
+dependent evidence PR after execution.
+
+**Corrected final-source CI/M3 on `main`, no-credential custody rehearsal, durable
 six-asset read-back and actual registry/installed-consumer/promotion/
 final-receipt closeout remain pending.** New CI/M3 and release receipts must
 name the actual integrated source/run/attempt and required branch; a passing
@@ -587,7 +602,7 @@ LMU, Runtime and other product owners remain outside this increment.
 | --- | --- | --- | --- |
 | D: distinguish and correct Windows #266 | Engineering Foundation owns managed process launch; GM owns its legacy-provenance fixture and failure retention | The published EF 4.2.5/FMS 0.4.12 cohort and installed Windows failure-retention control are qualified at the named #282 source. Issue #266 is administratively closed; its historical intermittent cause remains unresolved. Preserve the original legacy refusal assertion and causal uncertainty. | The controlled producer-to-retention chain passed all three Windows profiles, including retained actual-main packaging executions. Technical resolution still requires an identified cause, focused correction and actual-main evidence. Administrative closure, diagnostics and a green retry do not supply that evidence. |
 | Runtime, archive and complexity budgets | ADR-0008; current direct/generated archives and existing fixtures | Exact archive size, the unchanged scoped census and all 50 fixed canonical-archive workloads are recorded below, with every sample retained. Runtime compliance remains inconclusive. Investigate a repeatable excess before changing code; define a comparable direct-build denominator before claiming daily/promotion ratios. | Archive size delta, runtime/CPU observations with environment and uncertainty, scoped handwritten P/T census, and an explicit owner disposition for any outstanding review trigger. No changed thresholds or invented baseline. |
-| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection; accepted ADR0046 | Canonical carrier qualification remains complete for its named #282 source. Minimum F scope and bounded continuation are accepted; private source, existing-workflow handoff and focused checks are present. Qualify the actual final `main` source and retained archive through the hosted/release gates above, then retain and verify the original final receipts. Fix any newly observed failure within its existing owner. | Exact archive, all applicable evidence, real source/tool recovery, durable read-back and actual registry/consumer/promotion/final-retention receipts. Until these execute, the transaction is pending. No duplicate publisher or artificial version bump. |
+| F: same archive through qualification and publication | Existing npm release preparation, Changesets, shared publisher, M3 pack/parity/collection; accepted ADR0046 | Canonical carrier qualification remains complete for its named #282 source. Review, qualify and merge the bounded HTTP correction with its failure history in PR286. Qualify the new actual `main` SHA with complete CI and fresh M3, freeze that source through rehearsal/read-back/publication, then retain and verify the original final receipts in the dependent evidence PR. Earlier source results do not qualify the repair. | Exact archive, all applicable evidence, real source/tool recovery, durable read-back and actual registry/consumer/promotion/final-retention receipts. Until these execute, the transaction is pending. No duplicate publisher or artificial version bump. |
 | G: accurate consumer navigation | GM informational traceability; consumer owns adoption and product qualification | Informational reconciliation is recorded at Agent Runtime `f231c4df4950e46bcd716cc65f9e8bf8b65a9fe3`, with `observed-scoped-adoption`. Refresh when its profile, cohort or claimed scope changes. Contained-turn, SDK authority and broader production qualification remain consumer-owned. | The source-bound informational record is complete in that scope. It does not authorize a consumer pin migration or establish stable 1.0. |
 
 The integration owner writes shared GM workflow/configuration, lockfiles,

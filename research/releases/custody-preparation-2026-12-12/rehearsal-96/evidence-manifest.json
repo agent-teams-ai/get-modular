@@ -1,0 +1,55 @@
+{
+  "schema": "gm-local-evidence-manifest/v1",
+  "recorded_at_utc": "2026-12-12 16:05:39 UTC",
+  "root": "/workspace/scratch/1d9a6a227658/gm-ci-watch/custody-rehearsal-48995085142",
+  "files": [
+    {
+      "path": "custody-github-owner-source-S.ts",
+      "bytes": 27573,
+      "sha256": "4352b9aa97ccb6a0395f73bd70b8f6ea5f490fb692fd0f6a632858d553d910a5"
+    },
+    {
+      "path": "custody-run-owner-source-S.ts",
+      "bytes": 22052,
+      "sha256": "2fe49dad4cfa6130ee7cabc70eceb0c2d55e88995e197a700464a7538a2901cb"
+    },
+    {
+      "path": "observations/20261212160412-artifacts.json",
+      "bytes": 747,
+      "sha256": "dfcb9c7ef13f8ac5d1be092fd415152934ebedbc67dccd3e5dcb1f141d1a3f25"
+    },
+    {
+      "path": "observations/20261212160412-attempt.json",
+      "bytes": 14435,
+      "sha256": "9e5013fd2a8a1ea33c1d57bd2779f79610d21aaae900e151221150d096cd4bfb"
+    },
+    {
+      "path": "observations/20261212160412-jobs.json",
+      "bytes": 7758,
+      "sha256": "9db228b0c455779e1cfd79e737504337007e6e380403ace12df01d8d7715a211"
+    },
+    {
+      "path": "observations/20261212160412-observation.json",
+      "bytes": 749,
+      "sha256": "0067a6567f6ce07152f29a3308fe127cb130b89cf2281525e4ee3a8be05c4816"
+    },
+    {
+      "path": "observations/20261212160412-run.json",
+      "bytes": 14413,
+      "sha256": "f116b3dbd976c1e0a0045f50c4e8a0e2157ac3a9c33ced336fe3d2f511e87cf8"
+    },
+    {
+      "path": "prepare-job-150698257082.log",
+      "bytes": 67927,
+      "sha256": "92dc14f2f28c7fe7bff7958dff645ff7c9e0e14eeff8dbf8b35276229f53c71e"
+    },
+    {
+      "path": "terminal-proof.json",
+      "bytes": 8987,
+      "sha256": "60f81ac62072327a80f191abffef7afbd9208260dc3fa6471ec58c9c3259f411"
+    }
+  ],
+  "files_count": 9,
+  "total_bytes": 164641,
+  "manifest_excluded_from_own_entries": true
+}

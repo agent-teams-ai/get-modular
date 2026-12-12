@@ -85,7 +85,10 @@ retain the owner identities. These omissions are explicit and do not establish
 the durable six-asset custody barrier. Temporary local files, successful
 ordinary reconciliation and finite Actions references cannot close Exit B.
 
-The remaining transaction requires the actual `custody-rehearse` preparation
-and retention, followed by `custody-publish` on the same source with its real
-evidence key and attestation digest, its own registry/consumer/promotion
-observations, and final original receipt retention in Git.
+The later [custody preparation checkpoint](../custody-preparation-2026-12-12/README.md)
+records the HTTP 415 failure on this source. The transport repair requires a
+new actual-main CI and M3 qualification before `custody-rehearse`. Its retention
+and `custody-publish` must then use that new qualified source and its real
+evidence key and attestation digest, with its own registry/consumer/promotion
+observations and final original receipt retention in Git. These ordinary
+observations remain historical evidence for the source named above.
