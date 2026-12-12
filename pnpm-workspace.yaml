@@ -4,6 +4,10 @@ packages:
 strictPeerDependencies: true
 engineStrict: true
 
+# Documentation-only security pin; mirrored by the Bun root override.
+overrides:
+  katex: 0.19.1
+
 catalogMode: strict
 
 catalog:

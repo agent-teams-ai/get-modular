@@ -14,17 +14,19 @@ related:
 
 # Get Modular — ordinary 0.x minimum F custody
 
-Prepared 2026-12-10; reconciled 2026-12-11 (Europe/Kiev).
+Prepared 2026-12-10; reconciled 2026-12-12 (Europe/Kiev).
 [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md)
 selects Exit B and its bounded continuation. This active plan records that
 decision's implementation and remaining execution evidence; it does not amend
 the accepted ADR or accept proposed ADR0011. The original review inspected
 `f56f396cf66950b184ac776e2fcbb45fb63f0da8` in
 [#282](https://github.com/agent-teams-ai/get-modular/pull/282); those historical
-observations remain identified below. The current implementation continues
-from main `9ead0ae8`, including retained-verifier commit `1d41039`.
-**Hosted M3 with recovery passed on `93f86bf`; final-source qualification and
-the release-custody transaction remain pending.** The
+observations remain identified below. The implementation from main `9ead0ae8`,
+including retained-verifier commit `1d41039`, landed through
+[PR284](https://github.com/agent-teams-ai/get-modular/pull/284) at
+`bbf4786a5ec36cfcc73122820910013241da090b`.
+**Feature source `63ac1983` passed hosted CI and M3 with recovery; final-main
+qualification and the release-custody transaction remain pending.** The
 [completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
 separates source implementation from those execution results.
 
@@ -284,8 +286,23 @@ correction applies the existing ordered-object validator before the unchanged
 publisher-value comparison. The focused regression first failed on the old
 reader, then all eight custody tests and the owning strict TypeScript check
 passed with the correction. The publisher pin and evidence-key format stay
-unchanged. Independent review confirmed this narrow correction; the changed
-source still needs fresh hosted CI and M3 and cannot inherit the `7d8cfd3c` PASS.
+unchanged. Independent review confirmed this narrow correction; its new source
+required fresh hosted CI and M3 rather than inheriting the `7d8cfd3c` PASS.
+
+On exact feature source `63ac198356612eac92ac79a538c420812b1c4eed`,
+[CI run 48883126534, attempt 2](https://github.com/agent-teams-ai/get-modular/actions/runs/48883126534/attempts/2)
+passed all 54 lanes, nine aggregates and three controls; scoped documentation
+was skipped and the static lanes ran full documentation. The attempt retained
+62 successful job records and actually executed four remaining jobs. Attempt 1
+remains failed: Windows packaging reached its 15-minute job deadline and the
+Windows Node26 Effect replay reached its unchanged 120-second child deadline.
+Neither underlying slowdown cause was established by the later success.
+[M3 run 48900790062, attempt 1](https://github.com/agent-teams-ai/get-modular/actions/runs/48900790062)
+passed all six jobs on that feature source. All twelve original ZIPs, totaling
+300,977,663 bytes, matched the API sizes and SHA256 values; restoration verified
+21,149 dependency-closure entries. The Core archive remained the original
+52,202-byte registry archive. PR284 then merged with the same source tree;
+the different actual-main SHA still requires its own qualification.
 
 The automatic [Review Router run 48877052167](https://github.com/agent-teams-ai/get-modular/actions/runs/48877052167)
 failed in provider transport with an unknown gateway effect and unavailable
@@ -298,6 +315,58 @@ admission requires both the exact source and `head_branch: main`; neither this
 feature-branch run nor an equal tree at another SHA substitutes. Complete the
 rehearsal, six-asset read-back, existing registry/consumer/promotion transaction
 and final receipt retention in sections 6–9 before closing Exit B.
+
+### Post-merge documentation dependency correction
+
+The [main security-update run 48904563875](https://github.com/agent-teams-ai/get-modular/actions/runs/48904563875)
+failed before dependency resolution because its npm updater rejected the
+Bun-managed root. Both committed locks actually exist and resolve
+`markdownlint-cli2@0.24.2` → `markdownlint@0.42.2` →
+`micromark-extension-math@3.1.0` → `katex@0.16.47`.
+The [maintainer advisory](https://github.com/KaTeX/KaTeX/security/advisories/GHSA-238p-pmpm-9mq7)
+includes that KaTeX version and identifies `0.18.2` as patched. This is a
+repository documentation dependency; the seven public package runtime closures
+exclude it. No rendered-HTML exposure in those modules is established.
+
+Registry inspection on 2026-12-12 found the three parents already at their latest
+stable releases; the math extension still requires `katex: ^0.16.0`.
+The bounded candidate is exact `katex@0.19.1`, the latest stable non-deprecated
+release, through the two managers' native override settings. Its compatibility
+must be established by the actual documentation consumer before admission.
+Independent implementation review found that a parent-scoped override makes
+Bun 1.4.3 generate lockfile format 3, while pinned Foundation 4.2.5 requires
+format 2. The existing `foundation:assert-registry` command reproduced that
+failure. Use the flat exact KaTeX override, which covers the sole current
+dependency chain, and regenerate format 2 from the original lock through Bun;
+do not edit the generated format number or weaken its reader. Remove this
+temporary override when the upstream range admits a patched version and both
+manager graphs and consumer gates qualify that replacement.
+Follow the existing [manual dependency-maintenance route](../qualification/dependency-security-2026-11.md):
+
+1. Add the exact root Bun override and the matching pnpm workspace override.
+   Regenerate both locks with Bun 1.4.3 and pnpm 11.20.0 in separate manager roots,
+   using the existing Node manifest projection. Inspect every changed resolution;
+   retain unrelated pins and disabled installation scripts.
+2. Run the frozen Bun install, projection/peer checks and full docs protocol gate.
+   After committing the candidate, prepare a clean isolated Node profile, run its
+   frozen install and the same docs gate, inspect the installed dependency chain
+   and verify projected workspace custody. Lock generation is not installation
+   qualification. No new executable tests or parser policy changes are planned.
+3. Complete independent review and the unchanged required checks, merge the
+   reviewed head, then qualify that actual-main SHA with CI and a fresh M3.
+   Only those final-source inputs can enter the existing custody transaction.
+
+The [current GitHub support table](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+still supports Bun version updates but not Bun security updates. Adding a Bun
+configuration with version PRs disabled would not repair that limitation.
+The manual fix does not claim automatic security PR support or remote alert
+closure. Existing security settings and update ownership stay in force.
+
+Estimated delta: zero production/integration lines and zero executable test
+lines, about 6 configuration lines, 20–60 generated lockfile lines and 40–70
+documentation lines. Engineering judgments before execution: complexity 2/10,
+confidence 9/10 and achievable reliability 8/10. Actual frozen installs and
+hosted checks determine acceptance; these scores are not measured availability.
 
 ## 3. Closed private record format
 
