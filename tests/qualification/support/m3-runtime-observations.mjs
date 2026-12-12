@@ -7,7 +7,7 @@ import { jsonBytes, need, retainedLimits, verifyCaseObservations,
 // Small inventories are useful for truthful transport unit tests; the adapter
 // separately requires the complete current 272-case harness inventory.
 export function verifyM3RuntimeObservations({
-  expectedPlan, events, anchor, observationsSha256, contextId, archive, inventory,
+  expectedPlan, events, anchor, observationsSha256, contextId, archive, inventory, runtimePlatform = process.platform,
 }) {
   need(typeof anchor === 'string' && /^[a-f0-9]{64}$/u.test(anchor), 'outside-seal-anchor-required');
   const cases = expectedPlan.cases;
@@ -34,7 +34,7 @@ export function verifyM3RuntimeObservations({
     const start = position;
     while (position < events.length && events[position].caseId === row.id) position += 1;
     need(position > start, `missing-case:${row.id}`);
-    verifyCaseObservations(row, events.slice(start, position), { contextId, archive, inventory });
+    verifyCaseObservations(row, events.slice(start, position), { contextId, archive, inventory, runtimePlatform });
   }
   assert.equal(events.length, position + 1, 'exactly one terminal event follows the complete inventory');
   assert.deepEqual(events[position], {

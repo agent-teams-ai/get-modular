@@ -471,15 +471,20 @@ export function validateEvents(events, cases) {
   assert.ok(events.at(-1).bytes <= MAX_TOTAL);
 }
 
-async function verifyOutcomes(directory, events, cases) {
+export async function verifyOutcomes(directory, events, cases) {
   validateEvents(events, cases);
   assert.deepEqual((await readdir(directory)).sort(), events.slice(1, -1).map(row => row.file));
+  const { verifyRetainedParityCase } = await import('./m3-custody-parity.ts');
+  const native = capabilities(await helpers());
   for (let index = 0; index < cases.length; index += 1) {
     const event = events[index + 1];
     const bytes = await boundedRead(join(directory, event.file));
     assert.equal(bytes.length, event.bytes);
     assert.equal(hash(bytes), event.sha256);
-    validateOutcome(cases[index], JSON.parse(bytes));
+    const result = JSON.parse(bytes);
+    assert.deepEqual(bytes, encode(result), 'canonical complete retained outcome');
+    validateOutcome(cases[index], result);
+    await verifyRetainedParityCase(cases[index], result, native);
   }
 }
 

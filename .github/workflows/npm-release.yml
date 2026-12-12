@@ -6,6 +6,29 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Ordinary release, custody rehearsal, or retained custody publication
+        type: choice
+        required: true
+        default: ordinary
+        options: [ordinary, custody-rehearse, custody-publish]
+      m3_run_id:
+        description: Successful exact-source M3 run ID (rehearsal only)
+        type: string
+        required: false
+      m3_attempt:
+        description: Exact M3 run attempt (rehearsal only)
+        type: string
+        required: false
+      evidence_key:
+        description: Full retained evidence key (custody publication only)
+        type: string
+        required: false
+      attestation_sha256:
+        description: Full independently retained attestation SHA256 (custody publication only)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -22,12 +45,16 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'ordinary' && 90 || 20 }}
     permissions:
       contents: read
       actions: read
     outputs:
       ready: ${{ steps.prepare.outputs.ready }}
+      custody: ${{ steps.prepare.outputs.custody }}
+      evidence_key: ${{ steps.prepare.outputs.evidence_key }}
+      attestation_sha256: ${{ steps.prepare.outputs.attestation_sha256 }}
+      candidate_artifact: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,7 +77,18 @@ jobs:
         name: Require exact source CI and prepare archives once
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node architecture/tooling/npm-release/run.ts prepare "$RUNNER_TEMP/npm-release"
+          CUSTODY_MODE: ${{ inputs.mode || 'ordinary' }}
+          CUSTODY_M3_RUN_ID: ${{ inputs.m3_run_id }}
+          CUSTODY_M3_ATTEMPT: ${{ inputs.m3_attempt }}
+          CUSTODY_EVIDENCE_KEY: ${{ inputs.evidence_key }}
+          CUSTODY_ATTESTATION_SHA256: ${{ inputs.attestation_sha256 }}
+          RELEASE_COMMAND_LOG_DIR: ${{ runner.temp }}/npm-release-command-logs
+        run: |
+          case "$CUSTODY_MODE" in
+            ordinary) node architecture/tooling/npm-release/run.ts prepare "$RUNNER_TEMP/npm-release" ;;
+            custody-rehearse|custody-publish) node architecture/tooling/npm-release/run.ts custody "$RUNNER_TEMP/npm-release" ;;
+            *) echo "Unsupported release mode" >&2; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: steps.prepare.outputs.ready == 'true'
         with:
@@ -58,12 +96,90 @@ jobs:
           path: ${{ runner.temp }}/npm-release
           if-no-files-found: error
           retention-days: 30
+      - name: Retain complete custody rehearsal candidate
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.prepare.outputs.custody == 'true'
+        with:
+          name: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate
+          path: ${{ runner.temp }}/npm-release
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain custody publication readback and command observations
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-preparation
+          path: |
+            ${{ runner.temp }}/npm-release-custody-readback
+            ${{ runner.temp }}/npm-release-command-logs
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Retain current-cohort archive qualification evidence separately
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
           name: npm-release-${{ github.run_id }}-${{ github.run_attempt }}-current-archive-evidence
           path: ${{ runner.temp }}/npm-release-current-archive-evidence
+          if-no-files-found: ignore
+          retention-days: 30
+
+  retain-custody:
+    needs: prepare
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.mode == 'custody-rehearse' &&
+      needs.prepare.outputs.custody == 'true' && needs.prepare.outputs.ready != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      evidence_key: ${{ steps.retain.outputs.evidence_key }}
+      attestation_sha256: ${{ steps.retain.outputs.attestation_sha256 }}
+      evidence_url: ${{ steps.retain.outputs.evidence_url }}
+      retention_receipt_sha256: ${{ steps.retain.outputs.retention_receipt_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - run: node architecture/tooling/runtime/dev.ts install-node-qualification
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.prepare.outputs.candidate_artifact }}
+          path: ${{ runner.temp }}/npm-custody-candidate
+      - id: retain
+        name: Verify six retained assets before and after evidence prerelease publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTODY_MODE: custody-rehearse
+          CUSTODY_EVIDENCE_KEY: ${{ needs.prepare.outputs.evidence_key }}
+          CUSTODY_ATTESTATION_SHA256: ${{ needs.prepare.outputs.attestation_sha256 }}
+          RELEASE_COMMAND_LOG_DIR: ${{ runner.temp }}/npm-custody-retention-commands
+        run: node architecture/tooling/npm-release/run.ts custody-retain "$RUNNER_TEMP/npm-custody-candidate" "$RUNNER_TEMP/npm-custody-retention"
+      - name: Retain evidence publication receipts and actual command observations
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-retention
+          path: |
+            ${{ runner.temp }}/npm-custody-retention/api-*.json
+            ${{ runner.temp }}/npm-custody-retention/retention-receipt.json
+            ${{ runner.temp }}/npm-custody-retention/published/attestation.json
+            ${{ runner.temp }}/npm-custody-retention/published/capsule.json
+            ${{ runner.temp }}/npm-custody-retention/published/qualification.json
+            ${{ runner.temp }}/npm-custody-retention-commands
           if-no-files-found: ignore
           retention-days: 30
 
@@ -87,6 +203,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      consumer_receipt_sha256: ${{ steps.consumers.outputs.consumer_receipt_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,8 +229,17 @@ jobs:
         with:
           name: npm-release-${{ github.run_id }}-${{ github.run_attempt }}-registry
           path: ${{ runner.temp }}/registry
-      - name: Validate receipt and install actual registry archives
-        run: node architecture/tooling/npm-release/run.ts verify "$RUNNER_TEMP/original" "$RUNNER_TEMP/registry"
+      - id: consumers
+        name: Validate receipt and install actual registry archives
+        run: node architecture/tooling/npm-release/run.ts verify "$RUNNER_TEMP/original" "$RUNNER_TEMP/registry" "$RUNNER_TEMP/npm-release-consumer-evidence"
+      - name: Retain installed-consumer receipt and actual command observations
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: npm-release-${{ github.run_id }}-${{ github.run_attempt }}-consumers
+          path: ${{ runner.temp }}/npm-release-consumer-evidence
+          if-no-files-found: ignore
+          retention-days: 30
 
   promote:
     needs: [prepare, verify]

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { closeSync, fstatSync, mkdtempSync, openSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -93,7 +93,8 @@ const validSource = 'export const answer: string = "42";\n';
 const invalidSource = "export const answer: string = 42;\n";
 const identity = {
   // Do not let inherited Git overrides route a TEST operation to another tree.
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    !key.startsWith("GIT_") && key !== "GET_MODULAR_WORKFLOW_COMPILER_TRACE")),
   AGENT_TEAMS_FOUNDATION_NODE_EXECUTABLE: nodeExecutable,
   AGENT_TEAMS_FOUNDATION_BUN_EXECUTABLE: bunExecutable,
   AGENT_TEAMS_FOUNDATION_PNPM_ENTRYPOINT: pnpmEntrypoint,
@@ -176,8 +177,77 @@ function boundedFailureText(value: unknown, limit: number): string | null {
   return typeof value === "string" ? value.slice(0, limit) : null;
 }
 
+interface TraceEvidence {
+  readonly state: "unavailable" | "missing" | "unreadable" | "observed";
+  readonly bytes: number | null;
+  readonly capturedBytes: number;
+  readonly truncated: boolean;
+  readonly invalidLines: number;
+  readonly events: readonly Readonly<Record<string, string | number | null>>[];
+}
+
+function boundedTrace(path: string | undefined, kind: "git" | "compiler"): TraceEvidence {
+  const empty = { bytes: null, capturedBytes: 0, truncated: false, invalidLines: 0, events: [] };
+  if (path === undefined) return { ...empty, state: "unavailable" };
+  let descriptor: number | undefined;
+  try {
+    descriptor = openSync(path, "r");
+    const stat = fstatSync(descriptor);
+    if (!stat.isFile()) return { ...empty, state: "unreadable" };
+    const bytes = stat.size;
+    const buffer = Buffer.alloc(Math.min(bytes, kind === "git" ? 131_072 : 4_096));
+    const capturedBytes = readSync(descriptor, buffer, 0, buffer.length, 0);
+    const captured = buffer.subarray(0, capturedBytes);
+    const completeBytes = captured.lastIndexOf(10) + 1;
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(captured.subarray(0, completeBytes));
+    const events: Record<string, string | number | null>[] = [];
+    const sessions = new Map<string, number>();
+    let truncated = bytes > capturedBytes || capturedBytes !== completeBytes;
+    let invalidLines = 0;
+    for (const line of text.split("\n")) {
+      if (line === "") continue;
+      let value: unknown;
+      try { value = JSON.parse(line); } catch { invalidLines++; continue; }
+      if (!isRecord(value)) { invalidLines++; continue; }
+      const event = value.event;
+      const projected: Record<string, string | number | null> = {};
+      if (kind === "git") {
+        if (event !== "start" && event !== "cmd_name" && event !== "exit" && event !== "atexit") continue;
+        if (typeof value.sid !== "string" || value.sid.length > 512) { invalidLines++; continue; }
+        // Session identifiers, argv, hierarchy, paths, environment and config stay private.
+        if (!sessions.has(value.sid)) sessions.set(value.sid, sessions.size + 1);
+        projected.process = sessions.get(value.sid) ?? 0;
+        if (typeof value.time === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{1,9}Z$/u.test(value.time)) {
+          projected.time = value.time;
+        }
+        if (typeof value.t_abs === "number" && Number.isFinite(value.t_abs) && value.t_abs >= 0) projected.t_abs = value.t_abs;
+        if (typeof value.code === "number" && Number.isInteger(value.code) && value.code >= 0 && value.code <= 255) projected.code = value.code;
+        if (event === "cmd_name") projected.command = typeof value.name === "string" &&
+          ["rev-parse", "check-ref-format", "merge-base", "diff", "ls-files"].includes(value.name) ? value.name : "other";
+      } else {
+        if (event !== "compiler-before" && event !== "compiler-returned") continue;
+        if (typeof value.timeMs === "number" && Number.isSafeInteger(value.timeMs) && value.timeMs >= 0) projected.timeMs = value.timeMs;
+        if (event === "compiler-returned") {
+          projected.status = typeof value.status === "number" && Number.isInteger(value.status) && value.status >= 0 && value.status <= 255 ? value.status : null;
+          projected.signal = typeof value.signal === "string" && /^SIG[A-Z0-9]{1,16}$/u.test(value.signal) ? value.signal : null;
+          projected.errorCode = typeof value.errorCode === "string" && /^[A-Z0-9_]{1,64}$/u.test(value.errorCode) ? value.errorCode : null;
+        }
+      }
+      projected.event = event;
+      if (events.length < 128) events.push(projected);
+      else truncated = true;
+    }
+    return { state: "observed", bytes, capturedBytes, truncated, invalidLines, events };
+  } catch (cause) {
+    return { ...empty, state: isRecord(cause) && cause.code === "ENOENT" ? "missing" : "unreadable" };
+  } finally {
+    if (descriptor !== undefined) try { closeSync(descriptor); } catch { /* Diagnostics cannot replace the subprocess error. */ }
+  }
+}
+
 function changedFailure(
   error: Error, result: SpawnSyncReturns<string>, triggerPath: string | null, elapsedMs: number,
+  traceDirectory?: string,
 ): Error {
   const artifact = process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT;
   let retention = "disabled";
@@ -208,6 +278,11 @@ function changedFailure(
       signal: result.signal,
       stdout: { bytes: stdout === null ? null : Buffer.byteLength(stdout), tail: stdout?.slice(-1024) ?? null },
       stderr: { bytes: stderr === null ? null : Buffer.byteLength(stderr), tail: stderr?.slice(-1024) ?? null },
+      diagnostics: {
+        // Missing or incomplete events are unobserved stages, not proof that a stage never ran.
+        git: boundedTrace(traceDirectory === undefined ? undefined : join(traceDirectory, "git.jsonl"), "git"),
+        compiler: boundedTrace(traceDirectory === undefined ? undefined : join(traceDirectory, "compiler.jsonl"), "compiler"),
+      },
     };
     try {
       // Keep the first failure outside the disposable fixture, whose cleanup is unchanged.
@@ -227,17 +302,30 @@ function changed(root: string, triggerPath: string | null = null): { readonly ex
     { encoding: "utf8", timeout: 10_000 });
   assert.equal(preflight.error, undefined, preflight.stderr);
   assert.equal(preflight.status, 0, preflight.stderr);
-  const started = performance.now();
-  const result = spawnSync(process.execPath, [
-    cli, "agent-workflow", "changed", "--consumer", root,
-    "--base", "refs/heads/main", "--format", "json",
-  ], { env: identity, encoding: "utf8", timeout: 30_000, maxBuffer: 2_000_000 });
-  const elapsedMs = performance.now() - started;
-  assert.equal(result.error, undefined, result.error === undefined ? result.stderr
-    : changedFailure(result.error, result, triggerPath, elapsedMs));
-  const report: unknown = JSON.parse(result.stdout);
-  assert.ok(isReport(report), result.stdout || result.stderr);
-  return { exit: result.status, report };
+  let traceDirectory: string | undefined;
+  if (process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT) {
+    // Each measured invocation owns fresh traces outside the disposable consumer's Git tree.
+    try { traceDirectory = mkdtempSync(join(tmpdir(), "gm-changed-trace-TEST-")); } catch { /* Best effort only. */ }
+  }
+  try {
+    const started = performance.now();
+    const result = spawnSync(process.execPath, [
+      cli, "agent-workflow", "changed", "--consumer", root,
+      "--base", "refs/heads/main", "--format", "json",
+    ], { env: { ...identity,
+      GIT_TRACE2_EVENT: traceDirectory === undefined ? undefined : join(traceDirectory, "git.jsonl"),
+      GET_MODULAR_WORKFLOW_COMPILER_TRACE: traceDirectory === undefined ? undefined : join(traceDirectory, "compiler.jsonl"),
+    }, encoding: "utf8", timeout: 30_000, maxBuffer: 2_000_000 });
+    const elapsedMs = performance.now() - started;
+    assert.equal(result.error, undefined, result.error === undefined ? result.stderr
+      : changedFailure(result.error, result, triggerPath, elapsedMs, traceDirectory));
+    const report: unknown = JSON.parse(result.stdout);
+    assert.ok(isReport(report), result.stdout || result.stderr);
+    return { exit: result.status, report };
+  } finally {
+    // A timed-out Windows descendant may still hold a diagnostic file open.
+    if (traceDirectory !== undefined) try { rmSync(traceDirectory, { recursive: true, force: true }); } catch { /* Best effort only. */ }
+  }
 }
 
 function codeStep(report: ChangedReport): Step {
@@ -246,6 +334,95 @@ function codeStep(report: ChangedReport): Step {
   assert.deepEqual(step.paths, [], "compiler must retain project context");
   return step;
 }
+
+test("changed subprocess diagnostics bound and sanitize failure projection", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "gm-changed-diagnostic-TEST-"));
+  const previousArtifact = process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT;
+  const trace = join(directory, "current");
+  const artifact = join(directory, "failure.json");
+  try {
+    await mkdir(trace);
+    await put(directory, "previous/compiler.jsonl", JSON.stringify({ event: "compiler-returned", status: 0 }) + "\n");
+    assert.equal(boundedTrace(join(trace, "compiler.jsonl"), "compiler").state, "missing");
+    assert.equal(boundedTrace(undefined, "git").state, "unavailable");
+    assert.equal(boundedTrace(directory, "git").state, "unreadable");
+    const secret = "PRIVATE-DIAGNOSTIC-CONTROL";
+    await put(trace, "git.jsonl", [
+      { event: "start", sid: secret, time: "2026-12-11T01:02:03.000000Z", argv: [secret] },
+      { event: "cmd_name", sid: secret, name: "diff", hierarchy: secret, env: secret },
+      { event: "data", sid: secret, key: secret, value: secret },
+      { event: "exit", sid: secret, code: 1, t_abs: 0.25 },
+      { event: "atexit", sid: secret, code: 1 },
+    ].map(row => JSON.stringify(row)).join("\n") + "\ninvalid-json\n{\"partial\":");
+    const gitTrace = boundedTrace(join(trace, "git.jsonl"), "git");
+    assert.equal(gitTrace.truncated, true);
+    assert.equal(gitTrace.invalidLines, 1);
+    assert.deepEqual(gitTrace.events, [
+      { event: "start", process: 1, time: "2026-12-11T01:02:03.000000Z" },
+      { event: "cmd_name", process: 1, command: "diff" },
+      { event: "exit", process: 1, code: 1, t_abs: 0.25 },
+      { event: "atexit", process: 1, code: 1 },
+    ]);
+    await put(trace, "compiler.jsonl", JSON.stringify({ event: "compiler-before", timeMs: 1, argv: secret }) + "\n");
+    const error = Object.assign(new Error("subprocess projection control"), { code: "ETIMEDOUT" });
+    const result: SpawnSyncReturns<string> = { error, pid: 0, output: [null, "", ""], stdout: "", stderr: "", status: null, signal: "SIGTERM" };
+    process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT = artifact;
+    assert.equal(changedFailure(error, result, "src/index.ts", 30_001, trace).cause, error);
+    const retained = await readFile(artifact, "utf8");
+    assert.ok(!retained.includes(secret), "private trace inputs must not be retained");
+    const record: unknown = JSON.parse(retained);
+    assert.ok(isRecord(record) && isRecord(record.diagnostics));
+    assert.deepEqual(record.diagnostics.git, gitTrace);
+    assert.equal(changedFailure(error, result, "another.ts", 30_002, directory).cause, error);
+    assert.equal(await readFile(artifact, "utf8"), retained, "the first failure must not be overwritten");
+    process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT = join(directory, "absent/failure.json");
+    assert.equal(changedFailure(error, result, null, 30_003, directory).cause, error);
+    const row = JSON.stringify({ event: "exit", sid: "private-session", code: 0 }) + "\n";
+    await put(trace, "git.jsonl", row.repeat(130));
+    assert.equal(boundedTrace(join(trace, "git.jsonl"), "git").events.length, 128);
+    assert.equal(boundedTrace(join(trace, "git.jsonl"), "git").truncated, true);
+    await put(trace, "git.jsonl", row + "x".repeat(131_072));
+    const bounded = boundedTrace(join(trace, "git.jsonl"), "git");
+    assert.equal(bounded.capturedBytes, 131_072);
+    assert.equal(bounded.truncated, true);
+    assert.equal(bounded.events.length, 1);
+  } finally {
+    if (previousArtifact === undefined) delete process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT;
+    else process.env.WORKFLOW_SUBPROCESS_FAILURE_ARTIFACT = previousArtifact;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("changed subprocess diagnostics observe real Git and compiler stages", async () => {
+  const trace = await mkdtemp(join(tmpdir(), "gm-changed-diagnostic-TEST-"));
+  try {
+    await fixture(currentPolicy, async root => {
+      const gitResult = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+        cwd: root, env: { ...identity, GIT_TRACE2_EVENT: join(trace, "git.jsonl") }, encoding: "utf8", timeout: 10_000,
+      });
+      assert.equal(gitResult.error, undefined, gitResult.stderr);
+      assert.equal(gitResult.status, 0, gitResult.stderr);
+      const events = boundedTrace(join(trace, "git.jsonl"), "git").events;
+      assert.ok(events.some(event => event.event === "cmd_name" && event.command === "rev-parse"));
+      assert.ok(events.some(event => event.event === "exit" && event.code === 0));
+      for (const path of [join(trace, "compiler.jsonl"), join(trace, "absent/compiler.jsonl")]) {
+        const result = spawnSync(nodeExecutable, [join(root, "check-fast.ts")], {
+          cwd: root, env: { ...identity, GET_MODULAR_WORKFLOW_COMPILER_TRACE: path }, encoding: "utf8", timeout: 30_000,
+        });
+        assert.equal(result.error, undefined, result.stderr);
+        assert.equal(result.status, 1, result.stderr);
+        assert.match(result.stdout, /TS2322/u);
+      }
+      const stages = boundedTrace(join(trace, "compiler.jsonl"), "compiler").events;
+      assert.deepEqual(stages.map(event => event.event), ["compiler-before", "compiler-returned"]);
+      assert.equal(stages[1]?.status, 1);
+      assert.equal(stages[1]?.signal, null);
+      assert.equal(stages[1]?.errorCode, null);
+    }, invalidSource);
+  } finally {
+    await rm(trace, { recursive: true, force: true });
+  }
+});
 
 test("full-scan roots retain Core metadata coverage within the published schema bound", async () => {
   const schema: unknown = JSON.parse(await readFile(

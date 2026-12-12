@@ -199,6 +199,11 @@ function versionAdmissionInput() {
 
 test("runtime policy test roster retains every reviewed test entry", () => {
   const entries = ["tests/tooling-node-policy.test.ts", "tests/npm-release.test.ts",
+    "tests/npm-retained-core.test.ts", "tests/npm-custody-transport.test.ts",
+    "tests/npm-custody-github.test.ts", "tests/npm-custody-zip.test.ts",
+    "tests/npm-custody-report.test.ts", "tests/npm-release-custody.test.ts",
+    "tests/npm-release-custody-mode.test.ts", "tests/m3-custody-recovery.test.ts",
+    "tests/m3-custody-context.test.ts", "tests/m3-custody-semantics.test.ts",
     "tests/repository-runtime.test.ts", "tests/runtime-projection-custody.test.ts",
     "tests/m3-runtime-collection.test.ts", "tests/m3-structural-counters.test.ts", "tests/release-candidate.test.ts"];
   const replay = " && node architecture/tooling/release-candidate/run.ts check-pr";

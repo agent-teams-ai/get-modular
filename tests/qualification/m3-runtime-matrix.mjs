@@ -335,6 +335,16 @@ async function pack(ctx) {
     npm: await scanTree(tools.npmRoot), dependencies: await buildDependencies(dependenciesRoot, repository) };
   await json(join(ctx.diagnostics, 'build-tools-after.json'), buildAfter);
   assert.deepEqual(buildAfter, buildBefore, 'build tooling unchanged');
+  const { captureAndRestore } = await import('./m3-custody-recovery.ts');
+  const custody = await captureAndRestore({
+    repository, sourceCommit: ctx.sourceCommit,
+    subjectPath: join(ctx.diagnostics, 'pack/subject.json'),
+    archive: subject.archive, outputDirectory: join(ctx.diagnostics, 'custody'),
+    run: (name, executable, args, cwd, env, timeout) => logged(ctx, `custody-${name}`, executable, args, cwd, env, timeout),
+  });
+  await mkdir(join(ctx.root, 'recovery-transfer'));
+  await copyFile(join(ctx.diagnostics, 'custody', custody.recovery.path), join(ctx.root, 'recovery-transfer/recovery.tar.gz'));
+  await unlink(join(ctx.diagnostics, 'custody', custody.recovery.path));
   await mkdir(join(ctx.root, 'transfer'));
   const transfer = join(ctx.root, 'transfer/core.tgz');
   await copyFile(subject.archive.path, transfer);
@@ -634,6 +644,8 @@ async function native(ctx) {
       assert.equal(result.exactSourceSHA, expected.sourceCommit);
       assert.equal(result.archiveSha256, expected.archiveIdentity.sha256);
       assert.equal(result.integrity, expected.archiveIdentity.integrity);
+      const { nativeIdentity } = await import('./m3-custody-context.ts');
+      await json(join(ctx.diagnostics, `${kind}-runtime-identity.json`), nativeIdentity(kind, result));
       await archive(ctx, expected);
       assert.deepEqual(await trustedRunner(ctx), trusted);
       for (const closure of installation) {
@@ -649,7 +661,11 @@ async function native(ctx) {
   assert.equal(failures.length, 0, 'native diagnostics incomplete');
 }
 
-async function collect(ctx) {
+/**
+ * @param {{ root: string, sourceCommit: string, diagnostics: string }} ctx
+ * @param {import('./m3-custody-semantics.ts').RetainedMatrixInput | undefined} [retained]
+ */
+export async function collect(ctx, retained = undefined) {
   const trusted = await trustedRunner(ctx);
   await json(join(ctx.diagnostics, 'trusted-runner.json'), trusted);
   const root = join(ctx.root, 'collected');
@@ -668,24 +684,29 @@ async function collect(ctx) {
       records.push({ group, file, record });
     }
   }
-  const expected = expectedIdentity();
+  const expected = retained?.expected ?? expectedIdentity();
+  assert.equal(expected.sourceCommit, ctx.sourceCommit, 'retained collector source binding');
   const summary = collectRows(records, expected);
-  const { verifyM3NativeSupplementInventory } = await import('./support/m3-object-runtime.ts');
   for (const { group, record } of records) {
     const evidenceRoot = join(ctx.root, 'driver-evidence',
       group.replace('m3-rows-', 'm3-diagnostics-'));
     const diagnostic = await readBytes(join(evidenceRoot, record.diagnostic.path));
     assert.equal(digest(diagnostic), record.diagnostic.sha256,
       'downloaded driver evidence differs from row binding');
-    if (!record.runtimeCaseId.startsWith('node-')) {
-      const native = JSON.parse(diagnostic.toString('utf8'));
-      assert.equal(native.exactSourceSHA, expected.sourceCommit);
-      assert.equal(native.archiveSha256, expected.archiveIdentity.sha256);
-      assert.equal(native.integrity, expected.archiveIdentity.integrity);
-      const realms = record.runtimeCaseId === 'chromium-window' ? ['window']
-        : record.runtimeCaseId === 'chromium-dedicated-worker' ? ['worker'] : ['main', 'renderer'];
-      for (const realm of realms) verifyM3NativeSupplementInventory(native.observations[realm]);
-    }
+  }
+  const { createRetainedNativeVerifier } = await import('./m3-custody-semantics.ts');
+  const nativeVerifier = await createRetainedNativeVerifier();
+  const nativeSemantics = [];
+  for (const kind of ['chromium', 'electron']) {
+    const rows = records.filter(({ record }) => record.runtimeCaseId.startsWith(`${kind}-`));
+    assert.equal(rows.length, kind === 'chromium' ? 2 : 1, 'complete retained native rows');
+    assert.equal(new Set(rows.map(({ record }) => record.diagnostic.sha256)).size, 1,
+      'native realms share one complete driver result');
+    nativeSemantics.push(await nativeVerifier.verify({
+      directory: join(ctx.root, 'driver-evidence', 'm3-diagnostics-native'), kind,
+      resultSha256: rows[0].record.diagnostic.sha256,
+      sourceCommit: expected.sourceCommit, archiveIdentity: expected.archiveIdentity,
+    }));
   }
   const parityRoot = join(ctx.root, 'driver-evidence', 'm3-diagnostics-pack', 'retained', 'replay');
   const { verifyRetainedArchiveJoin, verifyRetainedStructuralCounters } = await import('./m3-retained-archive.ts');
@@ -693,9 +714,11 @@ async function collect(ctx) {
   const retainedParity = verifyRetainedArchiveJoin(
     parityInput,
     await readBytes(join(parityRoot, 'result.json'), 1024 * 1024),
-    { ...expected, inputSha256: process.env.M3_PARITY_INPUT_SHA256 ?? '',
-      resultSha256: process.env.M3_PARITY_RESULT_SHA256 ?? '' },
+    { ...expected, inputSha256: retained?.parityInputSha256 ?? process.env.M3_PARITY_INPUT_SHA256 ?? '',
+      resultSha256: retained?.parityResultSha256 ?? process.env.M3_PARITY_RESULT_SHA256 ?? '' },
   );
+  const { verifyRetainedParityOutcomes } = await import('./m3-custody-parity.ts');
+  const retainedParityOutcomes = await verifyRetainedParityOutcomes(parityRoot, parityInput, retainedParity);
   const generatedArchive = await archive(ctx, expected);
   const structuralCounters = await verifyRetainedStructuralCounters(parityRoot, parityInput, retainedParity,
     { nodeVersion: process.version, platform: process.platform, arch: process.arch }, generatedArchive.path);
@@ -707,27 +730,35 @@ async function collect(ctx) {
   const retainedConstruction = verifyRetainedConstructionJoin(
     subjectBytes,
     await readBytes(join(constructionRoot, 'result.json'), 2 * 1024 * 1024),
-    { ...expected, subjectSha256: process.env.M3_CONSTRUCTION_SUBJECT_SHA256 ?? '',
-      resultSha256: process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
+    { ...expected, subjectSha256: retained?.constructionSubjectSha256 ?? process.env.M3_CONSTRUCTION_SUBJECT_SHA256 ?? '',
+      resultSha256: retained?.constructionResultSha256 ?? process.env.M3_CONSTRUCTION_RESULT_SHA256 ?? '' },
   );
   await verifyRetainedConstructionMembers(constructionRoot, retainedConstruction);
-  const nodeRow = records.find(({ record }) => record.runtimeCaseId === 'node-24-linux');
-  assert.ok(nodeRow, 'required packed-consumer Node row');
-  const nodeEvidence = join(ctx.root, 'driver-evidence', 'm3-diagnostics-node-24-linux');
   const { verifyRetainedNodeConsumers } = await import('./m3-retained-archive.ts');
-  const packedTypeConsumers = await verifyRetainedNodeConsumers({
-    captureDirectory: join(nodeEvidence, 'node-24-linux-capture'),
-    executionDirectory: join(nodeEvidence, 'node-24-linux-execution'),
-    summarySha256: nodeRow.record.diagnostic.sha256,
-    sourceCommit: expected.sourceCommit, runnerCommit: trusted.commit,
-    archiveIdentity: expected.archiveIdentity,
-    archiveInventory: JSON.parse(subjectBytes.toString('utf8')).inventory,
-    toolchainEvidencePath: join(nodeEvidence, 'toolchain.json'),
-  });
+  const nodeConsumers = [];
+  for (const runtimeCaseId of ROWS.slice(0, 3)) {
+    const nodeRow = records.find(({ record }) => record.runtimeCaseId === runtimeCaseId);
+    assert.ok(nodeRow, 'required packed-consumer Node row');
+    const nodeEvidence = join(ctx.root, 'driver-evidence', `m3-diagnostics-${runtimeCaseId}`);
+    nodeConsumers.push(await verifyRetainedNodeConsumers({
+      runtimeCaseId,
+      captureDirectory: join(nodeEvidence, `${runtimeCaseId}-capture`),
+      executionDirectory: join(nodeEvidence, `${runtimeCaseId}-execution`),
+      summarySha256: nodeRow.record.diagnostic.sha256,
+      sourceCommit: expected.sourceCommit, runnerCommit: trusted.commit,
+      archiveIdentity: expected.archiveIdentity,
+      archiveInventory: JSON.parse(subjectBytes.toString('utf8')).inventory,
+      toolchainEvidencePath: join(nodeEvidence, 'toolchain.json'),
+    }));
+  }
+  const packedTypeConsumers = nodeConsumers[0];
   assert.deepEqual(await trustedRunner(ctx), trusted);
-  await json(join(ctx.diagnostics, 'collection.json'), {
-    ...summary, retainedParity, retainedConstruction, packedTypeConsumers, structuralCounters,
-  });
+  const collection = {
+    ...summary, retainedParity, retainedParityOutcomes, retainedConstruction,
+    packedTypeConsumers, nodeConsumers, nativeSemantics, structuralCounters,
+  };
+  await json(join(ctx.diagnostics, 'collection.json'), collection);
+  return collection;
 }
 
 async function main() {
@@ -735,6 +766,8 @@ async function main() {
   if (action === 'init') return init();
   const ctx = await context(action);
   try {
+    const { captureProducingContext } = await import('./m3-custody-context.ts');
+    await captureProducingContext(ctx.diagnostics, action === 'node' ? id : action);
     if (action === 'pack') await pack(ctx);
     else if (action === 'node') await node(ctx, id);
     else if (action === 'native') await native(ctx);

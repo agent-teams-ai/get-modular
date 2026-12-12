@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -102,7 +103,7 @@ function validateLanes(value, manifest = packageJson) {
   assert.equal(manifest.scripts["runtime:policy:typecheck"],
     "node architecture/tooling/runtime/projection-check.ts && node architecture/tooling/runtime/command.ts run tooling:native:typecheck && node node_modules/typescript/bin/tsc -p tests/tsconfig.tooling-node-policy.json --noEmit && node node_modules/typescript/bin/tsc -p tests/tsconfig.repository-runtime.json --noEmit", "policy compiler drift");
   assert.equal(manifest.scripts["runtime:policy:test"],
-    "node --test tests/tooling-node-policy.test.ts tests/npm-release.test.ts tests/repository-runtime.test.ts tests/runtime-projection-custody.test.ts tests/m3-runtime-collection.test.ts tests/m3-structural-counters.test.ts tests/release-candidate.test.ts && node architecture/tooling/release-candidate/run.ts check-pr", "policy test drift");
+    "node --test tests/tooling-node-policy.test.ts tests/npm-release.test.ts tests/npm-retained-core.test.ts tests/npm-custody-transport.test.ts tests/npm-custody-github.test.ts tests/npm-custody-zip.test.ts tests/npm-custody-report.test.ts tests/npm-release-custody.test.ts tests/npm-release-custody-mode.test.ts tests/m3-custody-recovery.test.ts tests/m3-custody-context.test.ts tests/m3-custody-semantics.test.ts tests/repository-runtime.test.ts tests/runtime-projection-custody.test.ts tests/m3-runtime-collection.test.ts tests/m3-structural-counters.test.ts tests/release-candidate.test.ts && node architecture/tooling/release-candidate/run.ts check-pr", "policy test drift");
   const selector = value.jobs.impact.steps.find(step => step.id === "select");
   assert.ok(selector, "the trusted-base selector must exist");
   assert.ok(selector.run.includes("write_full_fallback"), "non-PR and untrusted-base paths must emit explicit full decisions");
@@ -284,8 +285,8 @@ async function fixture(run, cleanup = rm) {
   let primary;
   let failed = false;
   try { await run(cwd); } catch (error) { primary = error; failed = true; }
-  // Each synchronous child invocation has returned before cleanup. Retry only bounded
-  // directory removal; never retry the child or hide either failure.
+  // The owned synchronous invocation has returned; this does not prove every
+  // descendant exited. Retry only bounded removal, retaining either failure.
   try { await cleanup(cwd, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }); }
   catch (secondary) {
     if (failed) throw new AggregateError([primary, secondary], "CI fixture failed and owned directory cleanup also failed", { cause: primary });
@@ -295,12 +296,35 @@ async function fixture(run, cleanup = rm) {
 }
 
 function shell(command, cwd, environment) {
-  const bash = process.platform === "win32"
-    ? join(process.env.ProgramFiles, "Git", "bin", "bash.exe") : "bash";
+  // Own the real Bash process; Git's bin/bash.exe is a launcher that starts a child.
+  const bashDirectory = process.platform === "win32"
+    ? join(process.env.ProgramFiles, "Git", "usr", "bin") : null;
+  const bash = bashDirectory === null ? "bash" : join(bashDirectory, "bash.exe");
+  const env = { ...process.env, ROOT_CI_RUNTIME_PROFILE: "bun", ...environment };
+  if (bashDirectory !== null) {
+    const pathKey = Object.keys(env).find(key => key.toUpperCase() === "PATH") ?? "PATH";
+    env[pathKey] = [bashDirectory, env[pathKey] ?? ""].filter(Boolean).join(delimiter);
+  }
+  const started = process.hrtime.bigint();
   const result = spawnSync(bash, ["--noprofile", "--norc", "-e", "-c", command], {
     cwd, encoding: "utf8", timeout: 15_000,
-    env: { ...process.env, ROOT_CI_RUNTIME_PROFILE: "bun", ...environment },
+    env,
   });
+  if (result.error !== undefined) {
+    try {
+      const code = "code" in result.error ? result.error.code : undefined;
+      const stdout = result.stdout ?? ""; const stderr = result.stderr ?? "";
+      writeFileSync(2, `${JSON.stringify({ phase: "ci-aggregate-shell-spawn-failure",
+        elapsedMs: Number(process.hrtime.bigint() - started) / 1_000_000, deadlineMs: 15_000,
+        errorCode: typeof code === "string" && ["ETIMEDOUT", "ENOBUFS", "ENOENT", "EACCES", "EPERM", "ENOMEM", "EAGAIN", "EINVAL", "E2BIG", "EIO"].includes(code) ? code : "UNKNOWN",
+        status: result.status, signal: result.signal,
+        stdout: { bytes: Buffer.byteLength(stdout, "utf8"), tail: stdout.slice(-1024), truncated: stdout.length > 1024 },
+        stderr: { bytes: Buffer.byteLength(stderr, "utf8"), tail: stderr.slice(-1024), truncated: stderr.length > 1024 },
+      })}\n`);
+    } catch {
+      // Diagnostic output must not replace the original subprocess error.
+    }
+  }
   assert.ifError(result.error);
   assert.equal(result.signal, null, result.stderr);
   return result.status;
