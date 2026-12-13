@@ -16,7 +16,8 @@ const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const preload = `
 const { contextBridge } = require('electron');
 contextBridge.exposeInMainWorld('nativeIdentity', { type: process.type, sandboxed: process.sandboxed,
-  contextIsolated: process.contextIsolated, versions: { ...process.versions }, pid: process.pid });
+  contextIsolated: process.contextIsolated, versions: { ...process.versions },
+  os: process.platform, arch: process.arch, pid: process.pid });
 `;
 const main = `
 import assert from 'node:assert/strict';
@@ -46,7 +47,8 @@ async function execute() {
     }
     roots.testing = import.meta.resolve('@get-modular/observation/testing');
     assert.equal(roots.testing, new URL('./node_modules/@get-modular/observation/dist/testing.js', import.meta.url).href);
-    const main = { type: process.type, pid: process.pid, versions: { ...process.versions }, roots,
+    const main = { type: process.type, pid: process.pid, os: process.platform, arch: process.arch,
+      versions: { ...process.versions }, roots,
       observations: await observePortableCohort() };
     save('main.json', main);
     window = new BrowserWindow({ show: false, webPreferences: { sandbox: true, nodeIntegration: false,
@@ -109,11 +111,12 @@ async function installConsumer(out, archives) {
 }
 
 async function run(input) {
-  assert.equal(process.platform, "linux"); assert.ok(process.getuid() > 0);
+  assert.ok(process.platform === "linux" || process.platform === "darwin", "selected native TEST hosts");
+  assert.ok(process.getuid() > 0, "non-root Electron runner required");
   assert.ok(isAbsolute(input.electronExecutable) && isAbsolute(input.outputDirectory));
   assert.match(input.source, /^[a-f0-9]{40}$/u); assert.match(input.expectedElectronVersion, /^\d+\.\d+\.\d+$/u);
-  const out = input.outputDirectory;
-  await mkdir(out);
+  await mkdir(input.outputDirectory);
+  const out = await realpath(input.outputDirectory);
   const { server, archives, fixtureSha256, expectedSha256 } = await material(input);
   const executable = await realpath(input.electronExecutable);
   const executableSha256 = sha256(await readFile(executable));
@@ -126,9 +129,12 @@ async function run(input) {
     await bounded(new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); }), 5000, "HTTP startup");
     const origin = `http://127.0.0.1:${server.address().port}`;
     await writeFile(join(application, "config.json"), json({ out, origin, userData, sessionData, expectedElectronVersion: input.expectedElectronVersion }));
-    await writeFile(join(out, "launch.json"), json({ source: input.source, executable, executableSha256, archives, fixtureSha256, expectedSha256, origin }));
+    const command = process.platform === "linux" ? "/usr/bin/xvfb-run" : executable;
+    const args = process.platform === "linux" ? ["-a", executable, application] : [application];
+    await writeFile(join(out, "launch.json"), json({ source: input.source, executable, executableSha256,
+      os: process.platform, arch: process.arch, command, args, archives, fixtureSha256, expectedSha256, origin }));
     log = await open(join(out, "electron.log"), "wx");
-    child = spawn("/usr/bin/xvfb-run", ["-a", executable, application], { detached: true, cwd: application, env, stdio: ["ignore", log.fd, log.fd] });
+    child = spawn(command, args, { detached: true, cwd: application, env, stdio: ["ignore", log.fd, log.fd] });
     exited = new Promise((resolve, reject) => { child.once("error", reject); child.once("exit", (code, signal) => resolve({ code, signal })); });
     void exited.catch(() => {});
     assert.deepEqual(await bounded(exited, 75000, "Electron execution"), { code: 0, signal: null }, "inspect electron.log and failure.json");
@@ -152,6 +158,8 @@ async function run(input) {
   const observed = { main: JSON.parse(await readFile(join(out, "main.json"), "utf8")), renderer: JSON.parse(await readFile(join(out, "renderer.json"), "utf8")) };
   assert.equal(observed.main.versions.electron, input.expectedElectronVersion);
   assert.equal(observed.main.type, "browser");
+  assert.equal(observed.main.os, process.platform); assert.equal(observed.main.arch, process.arch);
+  assert.ok(Number.isSafeInteger(observed.main.pid) && observed.main.pid > 0);
   assert.deepEqual(observed.main.observations, expectedPortableCohort(true));
   const renderer = observed.renderer;
   assert.equal(renderer.identity.type, "renderer"); assert.equal(renderer.identity.sandboxed, true);
@@ -159,6 +167,8 @@ async function run(input) {
   assert.deepEqual(renderer.preferences, { sandbox: true, nodeIntegration: false, contextIsolation: true });
   for (const flag of ["secureContext", "isolated", "nodeAbsent", "requireAbsent"]) assert.equal(renderer[flag], true, flag);
   assert.notEqual(renderer.hostPid, observed.main.pid);
+  assert.equal(renderer.identity.os, process.platform); assert.equal(renderer.identity.arch, process.arch);
+  if (process.platform === "darwin") assert.equal(renderer.identity.pid, renderer.hostPid);
   assert.deepEqual(renderer.observations, expectedPortableCohort(false));
   await verifyInstalled(application, archives);
   assert.equal(sha256(await readFile(executable)), executableSha256);
