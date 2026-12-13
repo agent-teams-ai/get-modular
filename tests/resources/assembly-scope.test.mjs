@@ -300,3 +300,37 @@ test("initial cancellation and invalid borrowed inputs take precedence over cont
   assert.equal(validators, 1);
   assert.equal(calls, 0);
 });
+
+test("migrating custom module scope names requires explicit Host cleanup-debt path mapping", async () => {
+  const declaration = declare("migration/worker", []);
+  const cause = new Error("temporary cleanup failure");
+  for (const legacy of [true, false]) {
+    const host = createScope({ name: "host" });
+    let attempts = 0;
+    const factory = async (_deps, { resources }) => {
+      const instance = await resources.setup({ name: "connection", setup: () => 1,
+        cleanup: () => { if (++attempts === 1) throw cause; } });
+      return { instance, capabilities: {} };
+    };
+    if (legacy) {
+      // Standalone scoped still admits custom names; the new Assembly binding does not.
+      const product = await scoped("legacy-worker", factory)({}, {
+        scope: host.resources, signal: new AbortController().signal,
+      });
+      assert.equal(product.instance, 1);
+    } else {
+      const entry = implement()(declaration, factory, scoped);
+      const ready = await prepare(assemblyFor(), { profileId: "migration/worker", modules: [entry], roots: { entry } });
+      const outcome = await ready.run({ scope: host.resources });
+      assert.equal(outcome.status, "succeeded");
+      assert.equal(outcome.roots.entry, 1);
+    }
+    const path = ["host", legacy ? "legacy-worker" : declaration.implementationId, "connection"];
+    const report = await host.control.close();
+    assert.deepEqual(report, { complete: false, settled: true, debts: [{ path, state: "failed", cause }] });
+    const alerts = new Map([[JSON.stringify(path), "worker-cleanup"]]);
+    assert.equal(alerts.get(JSON.stringify(report.debts[0].path)), "worker-cleanup");
+    assert.deepEqual(await host.control.close(), { complete: true, settled: true, debts: [] });
+    assert.equal(attempts, 2);
+  }
+});

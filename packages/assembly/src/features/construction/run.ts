@@ -89,7 +89,13 @@ function validateContexts(program: Program, scope: unknown): ContextFailure | un
     const validator = metadata.factory?.[validateScope];
     if (validator === undefined) {continue;}
     try {
-      if (validator(scope) !== scope) {throw new TypeError("Scope validator must return the supplied scope");}
+      const checked = validator(scope);
+      if (checked !== scope) {
+        // A malformed asynchronous validator may reject after this synchronous refusal.
+        // Observe ordinary Promise carriers without awaiting or assimilating arbitrary thenables.
+        void observe(checked).catch(() => {});
+        throw new TypeError("Scope validator must return the supplied scope");
+      }
     } catch (cause) {return { implementationId: metadata.declaration.implementationId, cause };}
   }
   return undefined;

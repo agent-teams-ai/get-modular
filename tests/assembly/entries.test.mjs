@@ -293,3 +293,35 @@ test("captured scope validation rejects malformed adapters and survives authenti
   assert.equal(validations, 2);
   assert.equal(adapterCalls, 1);
 });
+
+test("invalid ordinary Promise validator results are refused without unhandled rejection or delay", { timeout: 10000 }, async () => {
+  const d = declaration("async-context", []);
+  const scope = Object.freeze({});
+  let factoryCalls = 0, thenReads = 0;
+  const pending = Promise.withResolvers();
+  const thenable = { get then() { thenReads++; throw Error("unexpected then read"); } };
+  try {
+    for (const validateRunScope of [
+      async () => { throw Error("invalid async validator"); },
+      () => pending.promise,
+      () => thenable,
+      () => undefined,
+    ]) {
+      const adapter = Object.assign((_name, factory) => factory, { validateRunScope });
+      const entry = implement()(d, async () => {
+        factoryCalls++;
+        return { instance: 1, capabilities: {} };
+      }, adapter);
+      const ready = await assemblyFor().prepare({ profileId: "synthetic/async-context", modules: [entry], roots: { entry } });
+      assert.equal(ready.status, "prepared");
+      const outcome = await ready.prepared.run({ scope });
+      assert.equal(outcome.status, "failed");
+      assert.equal(outcome.phase, "context");
+      assert.equal(outcome.code, "assembly.run.invalid-context");
+      assert.deepEqual(outcome.created, []);
+      assert.equal(factoryCalls, 0);
+    }
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(thenReads, 0);
+  } finally { pending.resolve(scope); }
+});

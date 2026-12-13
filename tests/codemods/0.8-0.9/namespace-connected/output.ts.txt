@@ -1,0 +1,30 @@
+import * as assembly from "@get-modular/assembly";
+import * as lifetime from "@get-modular/resources";
+const owner = { authority: "migration", path: ["nested"] } as const;
+const outer = assembly.declareModule({ moduleId: "migration/outer", implementationId: "migration/outer/default", owner, provides: [], slots: [] });
+const inner = assembly.declareModule({ moduleId: "migration/inner", implementationId: "migration/inner/default", owner, provides: [], slots: [] });
+let outerCalls = 0, innerCalls = 0, released = 0;
+const entry = assembly.implement<{}>()(outer, async (_deps, { resources }) => {
+  outerCalls++;
+  const child = assembly.implement<{}>()(inner, async (_deps, context) => {
+    innerCalls++;
+    const value = await context.resources.setup({ name: "value", setup: () => 7, cleanup: () => { released++; } });
+    return { instance: value, capabilities: {} };
+  }, lifetime.scoped);
+  const ready = await assembly.assemblyFor<{}>().prepare({ profileId: "migration/inner-profile", modules: [child], roots: { child } });
+  if (ready.status !== "prepared") throw Error("inner preparation failed");
+  const outcome = await ready.prepared.run({ scope: resources });
+  if (outcome.status !== "succeeded") throw Error("inner run failed");
+  return { instance: outcome.roots.child, capabilities: {} };
+}, lifetime.scoped);
+const host = lifetime.createScope({ name: "migration" });
+try {
+  const ready = await assembly.assemblyFor<{}>().prepare({ profileId: "migration/outer-profile", modules: [entry], roots: { entry } });
+  if (ready.status !== "prepared") throw Error("outer preparation failed");
+  const outcome = await ready.prepared.run({ scope: host.resources });
+  if (outcome.status !== "succeeded" || outcome.roots.entry !== 7 || outerCalls !== 1 || innerCalls !== 1) throw Error("outer result mismatch");
+} finally {
+  if (!(await host.control.close()).complete) throw Error("incomplete cleanup");
+}
+if (released !== 1) throw Error("resource not released exactly once");
+console.log("namespace-migration:passed");

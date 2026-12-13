@@ -26,7 +26,11 @@ By hand: review custom adapter validation and custom scope names; use
 retain the specific scope type in annotations or infer it. Only explicitly pure
 entries may use `NoScope`. Handle the new context failure in exhaustive outcome
 switches. Keep the qualified peer cohort selected by the checked version plan.
+The canonical adapter uses the implementation ID as the module scope name.
+For previously customized names, review any Host routing, alerting or debt
+report mappings that depend on scope paths. Migrate those mappings before
+switching the binding; do not assume the old paths remain stable.
 
 Check: typecheck, then composition smoke tests with valid, missing, closed and
 foreign-copy scopes. Confirm invalid runs start no factories and valid runs
-release their own resources.
+release their own resources; verify affected Host cleanup-debt paths and alerts.
