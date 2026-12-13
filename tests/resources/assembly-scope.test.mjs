@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compileComposition, defineModule, required } from "@get-modular/core";
-import { assemblyFor, declareModule, defineContract, implement, input } from "@get-modular/assembly";
+import { assemblyFor, declareModule, defineContract, group, implement, input, wrapEntry } from "@get-modular/assembly";
 import { createScope, scoped } from "@get-modular/resources";
 
 // ADR-0030 with ADR-0031: real Core and Assembly from this workspace construct
@@ -48,11 +48,11 @@ test("A1 a failure at module k releases k..1 in reverse; later modules are never
   const api = assemblyFor();
   const log = [];
   const moduleEntries = declarations.map((declaration, index) => implement()(declaration,
-    scoped(declaration.implementationId, async (_deps, { resources }) => {
+    async (_deps, { resources }) => {
       await resources.setup({ name: "r", setup: () => index, cleanup: () => { log.push(`m${index + 1}`); } });
       if (index === 2) throw new Error("m3 failed");
       return { instance: index, capabilities: { [capabilityId(index + 1)]: index } };
-    })));
+    }, scoped));
   const prepared = await prepare(api, { composition, modules: moduleEntries, roots: { root: moduleEntries[4] } });
   const attempt = createScope({ name: "attempt" });
   const outcome = await prepared.run({ scope: attempt.resources });
@@ -67,13 +67,13 @@ test("A2 one prepared assembly, two concurrent runs: closing run 1 never touches
   const api = assemblyFor();
   const released = [];
   const moduleEntries = declarations.map((declaration, index) => implement()(declaration,
-    scoped(declaration.implementationId, async (_deps, { resources }) => {
+    async (_deps, { resources }) => {
       await tick();
       const connection = await resources.setup({
         name: "conn", setup: () => ({ id: "" }), cleanup: value => { released.push(value.id); },
       });
       return { instance: connection, capabilities: { [capabilityId(index + 1)]: connection } };
-    })));
+    }, scoped));
   const prepared = await prepare(api, { composition, modules: moduleEntries, roots: { root: moduleEntries[1] } });
   const one = createScope({ name: "session-1" });
   const two = createScope({ name: "session-2" });
@@ -94,10 +94,10 @@ test("A2 one prepared assembly, two concurrent runs: closing run 1 never touches
   let acquired = 0;
   const strict = assemblyFor();
   const [single] = declarations;
-  const moduleEntry = implement()(single, scoped("m1", async (_deps, { resources }) => {
+  const moduleEntry = implement()(single, async (_deps, { resources }) => {
     await resources.setup({ name: "r", setup: () => { acquired += 1; }, cleanup: () => {} });
     return { instance: 1, capabilities: { [capabilityId(1)]: 1 } };
-  }));
+  }, scoped);
   const alone = await compileComposition({ declarations: [single], profile: profile([single], [moduleId(1)], []) });
   const lone = await prepare(strict, { composition: alone, modules: [moduleEntry], roots: { root: moduleEntry } });
   // The Scope itself instead of scope.resources is the typical Host mistake.
@@ -115,10 +115,10 @@ test("A3 concurrent runs of one prepared assembly never mix inputs, and inputs n
   });
   const api = assemblyFor();
   const inputEntry = input()(inputModule);
-  const storeEntry = implement()(store, scoped("s/store", async (deps) => {
+  const storeEntry = implement()(store, async (deps) => {
     await tick();
     return { instance: deps.id, capabilities: { "s/store": deps.id } };
-  }));
+  }, scoped);
   const prepared = await prepare(api, {
     composition, modules: [storeEntry], roots: { store: storeEntry }, inputs: { session: inputEntry },
   });
@@ -138,7 +138,7 @@ test("A4 cancelling run() reaches a hung setup; the module lifetime is not tied 
   let mode = "hang";
   let captured;
   let nested;
-  const moduleEntry = implement()(declarations[0], scoped("m1", async (_deps, context) => {
+  const moduleEntry = implement()(declarations[0], async (_deps, context) => {
     assert.deepEqual(Object.keys(context).sort(), ["resources", "signal"]);
     nested = context.resources.child({ name: "nested" }).resources;
     await context.resources.setup({ name: "conn", cleanup: () => {}, setup: ({ signal }) => new Promise((resolve, reject) => {
@@ -147,7 +147,7 @@ test("A4 cancelling run() reaches a hung setup; the module lifetime is not tied 
     }) });
     captured = context.resources;
     return { instance: 1, capabilities: { [capabilityId(1)]: 1 } };
-  }));
+  }, scoped);
   const prepared = await prepare(api, { composition, modules: [moduleEntry], roots: { root: moduleEntry } });
   const host = createScope({ name: "host" });
   const attempt = host.resources.child({ name: "attempt" });
@@ -200,10 +200,10 @@ test("A6 a builder fragment bound under its own map runs scoped inside the Host'
   const released = [];
   const team = assemblyFor();
   const host = assemblyFor();
-  const ordersEntry = implement()(orders, scoped(orders.implementationId, async (deps, { resources }) => {
+  const ordersEntry = implement()(orders, async (deps, { resources }) => {
     const count = await resources.setup({ name: "conn", setup: () => deps.db.query(), cleanup: () => { released.push("conn"); } });
     return { instance: count, capabilities: { "acme/orders": { list: () => count } } };
-  }));
+  }, scoped);
   const databaseEntry = implement()(database, async () => ({ instance: 0, capabilities: { "acme/db": { query: () => 42 } } }));
   const prepared = await prepare(host, { composition, modules: [databaseEntry, ordersEntry], roots: { orders: ordersEntry } });
   const attempt = createScope({ name: "attempt" });
@@ -212,4 +212,91 @@ test("A6 a builder fragment bound under its own map runs scoped inside the Host'
   assert.equal(outcome.roots.orders, 42);
   assert.equal((await attempt.control.close()).complete, true);
   assert.deepEqual(released, ["conn"]);
+});
+
+
+test("scope preflight rejects every invalid run before the pure predecessor, and keeps each attempt independent", async () => {
+  const { declarations, composition } = await chain(3);
+  let calls = 0, acquired = 0, released = 0;
+  let closeDuringProvider;
+  const plain = implement()(declarations[0], async () => {
+    calls++;
+    if (closeDuringProvider) await closeDuringProvider();
+    return { instance: 7, capabilities: { "t/c1": 7 } };
+  });
+  const scopedEntry = implement()(declarations[1], async (deps, { resources }) => {
+    calls++;
+    const value = await resources.setup({ name: "value", setup: () => { acquired++; return deps.dep + 1; }, cleanup: () => { released++; } });
+    return { instance: value, capabilities: { "t/c2": value } };
+  }, scoped);
+  const root = implement()(declarations[2], async deps => {
+    calls++;
+    return { instance: deps.dep, capabilities: { "t/c3": deps.dep } };
+  });
+  const nested = group("outer", [group("inner", [wrapEntry(scopedEntry, factory => factory)])]);
+  const api = assemblyFor();
+  const input = { modules: [plain, nested, root], roots: { root } };
+  const closed = createScope({ name: "closed" });
+  await closed.control.close();
+  const host = createScope({ name: "host" });
+  for (const selection of [{ profileId: "t/preflight" }, { composition }]) {
+    const ready = await api.prepare({ ...input, ...selection });
+    assert.equal(ready.status, "prepared");
+    for (const scope of [undefined, {}, host, host.control, { ...host.resources }, closed.resources]) {
+      const before = calls;
+      const outcome = await ready.prepared.run({ scope });
+      assert.equal(outcome.status, "failed");
+      assert.equal(outcome.phase, "context");
+      assert.equal(outcome.code, "assembly.run.invalid-context");
+      assert.equal(outcome.implementationId, "t/m2");
+      assert.deepEqual(outcome.created, []);
+      assert.equal(outcome.returned, undefined);
+      assert.equal(calls, before);
+    }
+    const first = host.resources.child({ name: "first" });
+    const second = host.resources.child({ name: "second" });
+    const [a, b] = await Promise.all([ready.prepared.run({ scope: first.resources }), ready.prepared.run({ scope: second.resources })]);
+    assert.equal(a.status, "succeeded");
+    assert.equal(b.status, "succeeded");
+    assert.equal(a.roots.root, 8);
+    assert.equal(b.roots.root, 8);
+    const beforeRelease = released;
+    assert.equal((await first.control.close()).complete, true);
+    assert.equal(released, beforeRelease + 1);
+    assert.equal(second.resources.signal.aborted, false);
+    const before = calls;
+    assert.equal((await ready.prepared.run({ scope: first.resources })).phase, "context");
+    assert.equal(calls, before);
+    assert.equal((await second.control.close()).complete, true);
+    const closing = host.resources.child({ name: "closing" });
+    closeDuringProvider = () => closing.control.close();
+    const late = await ready.prepared.run({ scope: closing.resources });
+    closeDuringProvider = undefined;
+    assert.equal(late.phase, "factory");
+    assert.equal(late.code, "assembly.run.factory-threw");
+    assert.deepEqual(late.created.map(entry => entry.implementationId), ["t/m1"]);
+    assert.equal(calls, before + 1);
+  }
+  assert.equal(acquired, 4);
+  assert.equal(released, 4);
+  assert.equal((await host.control.close()).complete, true);
+});
+
+test("initial cancellation and invalid borrowed inputs take precedence over context validation", async () => {
+  const inputDeclaration = declare("t/input", ["t/borrowed"]);
+  const rootDeclaration = declare("t/root", [], [["value", "t/borrowed"]]);
+  let calls = 0, validators = 0;
+  const adapter = Object.assign(scoped.bind(undefined), { validateRunScope(scope) { validators++; return scoped.validateRunScope(scope); } });
+  const root = implement()(rootDeclaration, async () => { calls++; return { instance: 1, capabilities: {} }; }, adapter);
+  const borrowed = input()(inputDeclaration);
+  const ready = await assemblyFor().prepare({ profileId: "t/preflight-input", modules: [root], roots: { root }, inputs: { borrowed } });
+  assert.equal(ready.status, "prepared");
+  const controller = new AbortController();
+  controller.abort("stop");
+  assert.equal((await ready.prepared.run({ signal: controller.signal })).status, "cancelled");
+  assert.equal((await ready.prepared.run()).phase, "inputs");
+  assert.equal(validators, 0);
+  assert.equal((await ready.prepared.run({ inputs: { borrowed: { "t/borrowed": 1 } } })).phase, "context");
+  assert.equal(validators, 1);
+  assert.equal(calls, 0);
 });

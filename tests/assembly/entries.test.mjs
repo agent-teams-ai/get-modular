@@ -3,7 +3,7 @@
 // S0 0A: runtime behaviour of the prototype (implement, input, group, entriesOf, prepare({ modules }), smoke, isolate).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assemblyFor, AssemblyBindingError, entriesOf, group, implement, input as inputEntry } from "@get-modular/assembly";
+import { assemblyFor, AssemblyBindingError, entriesOf, group, implement, wrapEntry, input as inputEntry } from "@get-modular/assembly";
 import { isolate, smoke, ConformanceError } from "@get-modular/conformance";
 import { createScope, scoped } from "@get-modular/resources";
 import { binding, declaration, slot, synthetic } from "./fixture.mjs";
@@ -39,11 +39,12 @@ test("implement validates synchronously and calls the adapter once with the impl
   throwsCode(() => implement()(d, product("a"), "nope"), "assembly.bind.invalid-factory");
   throwsCode(() => implement()(d, product("a"), () => null), "assembly.bind.invalid-factory");
   const boom = new Error("boom");
-  assert.throws(() => implement()(d, product("a"), () => { throw boom; }),
+  const throwing = Object.assign(() => { throw boom; }, { validateRunScope: scope => scope });
+  assert.throws(() => implement()(d, product("a"), throwing),
     (error) => error instanceof AssemblyBindingError && error.code === "assembly.bind.invalid-factory" && error.cause === boom);
   throwsCode(() => implement()({ ...d, kind: "other" }, product("a")), "assembly.bind.invalid-declaration");
   const names = [];
-  const adapter = (name, factory) => { names.push(name); return (deps, context) => factory(deps, { ...context, adapted: true }); };
+  const adapter = Object.assign((name, factory) => { names.push(name); return (deps, context) => factory(deps, { ...context, adapted: true }); }, { validateRunScope: scope => scope });
   let seen;
   const entry = implement()(d, async (_deps, context) => { seen = context.adapted; return { instance: {}, capabilities: { "synthetic/a": {} } }; }, adapter);
   assert.deepEqual(names, ["synthetic/a"]);
@@ -263,4 +264,32 @@ test("a contract revision that differs from the consumer's slot is rejected by p
   assert.equal(result.status, "failed");
   assert.equal(result.error.code, "assembly.prepare.core-rejected");
   assert.ok(result.diagnostics.length > 0);
+});
+
+
+test("captured scope validation rejects malformed adapters and survives authentic wrapping", async () => {
+  const d = declaration("context", []);
+  let adapterCalls = 0, getterReads = 0, factoryCalls = 0, validations = 0;
+  const factory = async () => { factoryCalls++; return { instance: 1, capabilities: {} }; };
+  const adapter = (_name, body) => { adapterCalls++; return body; };
+  Object.defineProperty(adapter, "validateRunScope", { get() { getterReads++; return scope => scope; }, configurable: true });
+  throwsCode(() => implement()(d, factory, adapter), "assembly.bind.invalid-factory");
+  throwsCode(() => implement()(d, scoped("context", factory)), "assembly.bind.invalid-factory");
+  assert.equal(getterReads, 0);
+  assert.equal(adapterCalls, 0);
+  const scope = Object.freeze({});
+  Object.defineProperty(adapter, "validateRunScope", { value: value => { validations++; return value === scope ? value : {}; }, configurable: true });
+  const entry = implement()(d, factory, adapter);
+  Object.defineProperty(adapter, "validateRunScope", { value: value => value, configurable: true });
+  throwsCode(() => wrapEntry({ ...entry }, body => body), "assembly.bind.invalid-factory");
+  throwsCode(() => wrapEntry(entry, () => undefined), "assembly.bind.invalid-factory");
+  const wrapped = wrapEntry(entry, body => body);
+  const ready = await assemblyFor().prepare({ profileId: "synthetic/context", modules: [wrapped], roots: { wrapped } });
+  assert.equal(ready.status, "prepared");
+  assert.equal((await ready.prepared.run({ scope: {} })).code, "assembly.run.invalid-context");
+  assert.equal(factoryCalls, 0);
+  assert.equal((await ready.prepared.run({ scope })).status, "succeeded");
+  assert.equal(factoryCalls, 1);
+  assert.equal(validations, 2);
+  assert.equal(adapterCalls, 1);
 });

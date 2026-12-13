@@ -431,3 +431,35 @@ changed plan and its exact subject and limits.
 - [Fixture-first owner direction](../module-communication-2026-10/reconciliation-2026-11-24.md#foundation-work-starts-with-representative-fixtures)
 - [Semantic consumer runner](../../tests/assembly/consumer-fixtures.test.mjs), [packed Conformance consumer](../../packages/conformance/tests/packed-root.test.mjs) and [packed Effect consumer](../../packages/effect/tests/packed-root.test.ts)
 - [Historical Runtime adoption observation; no migration assigned](https://github.com/agent-teams-ai/agent-runtime/blob/f990acc26e1b8071ae22d0b87a2ddd3672be8e2e/docs/architecture/get-modular-adoption.md)
+
+## 2026-12-13 implementation candidate (not an admitted successor)
+
+The fixture-first implementation of option B is now available for review. It
+captures a synchronous validator from the adapter at binding, passes only the
+opaque run scope to that validator before the first factory, and retains the
+existing Resources identity check at acquisition. Pure predecessors must not
+execute if an initially missing, closed, forged or foreign-copy resource facet
+is rejected. Initial cancellation and borrowed-input admission retain priority.
+A scope closed after preflight can still fail a later factory: this check is not
+a lease or a guarantee of subsequent availability.
+
+The Promise entry and prepared result retain an invariant scope requirement;
+unknown or widened entries cannot claim purity. `NoScope` names the explicitly
+pure marker, and `wrapEntry` keeps the captured requirement through Conformance
+smoke. The new failure code is `assembly.run.invalid-context`, phase `context`.
+No new runtime dependencies, native Effect contract, lifecycle authority,
+plugin mechanism or product migration are introduced.
+
+Use `implement()(declaration, factory, scoped)` and pass `scope.resources` on
+run. The mechanical migration recognizes direct prewrapped calls only where
+scope naming is preserved; custom names and erased annotations require review.
+
+The local candidate has passed strict NodeNext and Bundler type projects,
+Assembly (134 tests), Resources (42 tests), Effect (47 tests), focused runtime
+regressions and the independently installed packed Conformance fixture with two
+physical Resources copies. These are local candidate results, not registry or
+required native CI evidence. The proposed ADR creation transaction did not
+complete in the recovered tool environment. Keep this candidate in review until
+the successor is admitted, compatibility decisions are recorded, canonical CMS
+and consumers are aligned, and the complete qualified release route succeeds.
+No published baseline or earlier accepted ADR has been changed.

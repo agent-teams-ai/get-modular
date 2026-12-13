@@ -1,5 +1,5 @@
 import type { AssemblyOutcome, CreatedEntry, FactoryContext, ReturnedProduct, RootInstances, RunErrorCode, RunOptions } from "./types.js";
-import type { CommitCreated, Program } from "./ports.js";
+import { validateScope, type CommitCreated, type Program } from "./ports.js";
 import { SnapshotFault } from "./snapshot.js";
 import { captureWiringInputs, injectionDependencies, snapshotFactoryProduct } from "./wiring-values.js";
 
@@ -83,6 +83,17 @@ async function invokeFactory(step: Program["steps"][number], dependencies: Reado
   if (settlement.kind === "unsupported") {return { kind: "failed", code: "assembly.run.unsupported-carrier", cause: settlement.cause };}
   return { kind: "returned", product: settlement.product };
 }
+type ContextFailure = { readonly implementationId: string; readonly cause: unknown };
+function validateContexts(program: Program, scope: unknown): ContextFailure | undefined {
+  for (const { metadata } of program.steps) {
+    const validator = metadata.factory?.[validateScope];
+    if (validator === undefined) {continue;}
+    try {
+      if (validator(scope) !== scope) {throw new TypeError("Scope validator must return the supplied scope");}
+    } catch (cause) {return { implementationId: metadata.declaration.implementationId, cause };}
+  }
+  return undefined;
+}
 export async function runAttempt<R>(
   program: Program, options: RunOptions | undefined, commit: CommitCreated,
 ): Promise<AssemblyOutcome<R>> {
@@ -91,7 +102,7 @@ export async function runAttempt<R>(
   let signal: AbortSignal | undefined;
   let current: string | undefined;
   let returned: ReturnedProduct | undefined;
-  const failed = (phase: "inputs" | "factory" | "completion" | "internal", code: RunErrorCode, cause: unknown): AssemblyOutcome<R> => Object.freeze({
+  const failed = (phase: "inputs" | "context" | "factory" | "completion" | "internal", code: RunErrorCode, cause: unknown): AssemblyOutcome<R> => Object.freeze({
     status: "failed", phase, code, cause, implementationId: current, returned,
     created: Object.freeze(journal),
     cancellation: signal?.aborted === true ? Object.freeze({ reason: signal.reason as unknown }) : undefined,
@@ -112,6 +123,11 @@ export async function runAttempt<R>(
     if (cancelledBeforeRun !== undefined) {return cancelledBeforeRun;}
     const supplied = admitInputs(program, options?.inputs);
     if (supplied instanceof SnapshotFault) {return failed("inputs", "assembly.run.invalid-inputs", supplied);}
+    const invalidContext = validateContexts(program, context.scope);
+    if (invalidContext !== undefined) {
+      current = invalidContext.implementationId;
+      return failed("context", "assembly.run.invalid-context", invalidContext.cause);
+    }
     for (const step of program.steps) {
       const implementationId = step.metadata.declaration.implementationId;
       current = implementationId;
