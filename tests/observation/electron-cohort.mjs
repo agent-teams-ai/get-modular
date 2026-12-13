@@ -5,7 +5,6 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, open, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { bounded } from "../qualification/support/m3-cdp.mjs";
 import { readPackageArchive } from "../qualification/support/package-archive.mjs";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
