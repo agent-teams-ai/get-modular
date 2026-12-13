@@ -1,4 +1,4 @@
-name: Optional Observation Chromium cohort diagnostic
+name: Optional Observation native cohort diagnostic
 
 # Isolated diagnostic branch, not a required CI or M3 qualification lane.
 on:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   chromium-cohort:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +67,26 @@ jobs:
             expectedBrowserVersion: `Chrome/${match[1]}`, outputDirectory: join(temporary, 'observation-native-result'), archives }), { flag: 'wx' });
           JS
           node tests/observation/chromium-cohort.mjs "$RUNNER_TEMP/observation-native-input.json"
+      - name: Provision the existing pinned Electron version for native diagnostics
+        run: |
+          export electron_config_cache="$RUNNER_TEMP/observation-electron-cache"
+          npm install --prefix "$RUNNER_TEMP/observation-electron-tools" --no-save --ignore-scripts --no-audit --no-fund electron@44.2.0
+          node "$RUNNER_TEMP/observation-electron-tools/node_modules/electron/install.js"
+          node --input-type=module - "$RUNNER_TEMP" <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
+          import { join } from 'node:path';
+          const [temporary] = process.argv.slice(2);
+          const root = join(temporary, 'observation-electron-tools/node_modules/electron');
+          const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+          assert.equal(manifest.name, 'electron'); assert.equal(manifest.version, '44.2.0');
+          const input = JSON.parse(readFileSync(join(temporary, 'observation-native-input.json'), 'utf8'));
+          writeFileSync(join(temporary, 'observation-electron-input.json'), JSON.stringify({ source: input.source,
+            archives: input.archives, electronExecutable: realpathSync(join(root, 'dist/electron')),
+            expectedElectronVersion: '44.2.0', outputDirectory: join(temporary, 'observation-electron-result') }), { flag: 'wx' });
+          JS
+      - name: Execute Electron main and sandboxed renderer without changing host sandbox policy
+        run: node tests/observation/electron-cohort.mjs "$RUNNER_TEMP/observation-electron-input.json"
       - name: Verify tracked source was not changed
         if: always()
         env:
@@ -76,9 +96,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: observation-chromium-${{ github.run_id }}-${{ github.run_attempt }}
+          name: observation-native-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/observation-native-input.json
             ${{ runner.temp }}/observation-native-result/*.json
             ${{ runner.temp }}/observation-native-result/chromium.log
+            ${{ runner.temp }}/observation-electron-input.json
+            ${{ runner.temp }}/observation-electron-result/*.json
+            ${{ runner.temp }}/observation-electron-result/*.log
           if-no-files-found: warn
