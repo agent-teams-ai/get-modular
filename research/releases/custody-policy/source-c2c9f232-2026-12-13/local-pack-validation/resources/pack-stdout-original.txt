@@ -1,0 +1,20 @@
+package: @get-modular/resources@0.2.3
+Tarball Contents
+CHANGELOG.md
+dist/composition/root.d.ts
+dist/composition/root.js
+dist/features/scope/arguments.d.ts
+dist/features/scope/arguments.js
+dist/features/scope/errors.d.ts
+dist/features/scope/errors.js
+dist/features/scope/scope.d.ts
+dist/features/scope/scope.js
+dist/features/scope/types.d.ts
+dist/features/scope/types.js
+dist/index.d.ts
+dist/index.js
+LICENSE
+package.json
+README.md
+Tarball Details
+/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/local-pack-validation/resources/get-modular-resources-0.2.3.tgz

@@ -1,0 +1,160 @@
+{
+  "observedAt": "20261212235607",
+  "polls": 2,
+  "classification": "confirmed-custody-rehearse",
+  "runId": 49042405848,
+  "attempt": 1,
+  "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "event": "workflow_dispatch",
+  "path": ".github/workflows/npm-release.yml",
+  "branch": "main",
+  "status": "completed",
+  "conclusion": "failure",
+  "attemptStatus": "completed",
+  "attemptConclusion": "failure",
+  "createdAt": "2026-12-12T23:51:04Z",
+  "updatedAt": "2026-12-12T23:54:13Z",
+  "jobCount": 5,
+  "jobCounts": {
+    "failure": 1,
+    "skipped": 4
+  },
+  "jobs": [
+    {
+      "id": 150851699370,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "failure",
+      "startedAt": "2026-12-12T23:51:09Z",
+      "completedAt": "2026-12-12T23:54:12Z",
+      "steps": [
+        {
+          "name": "Require exact source CI and prepare archives once",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 8,
+          "started_at": "2026-12-12T23:51:40Z",
+          "completed_at": "2026-12-12T23:54:06Z"
+        }
+      ]
+    },
+    {
+      "id": 150852606282,
+      "name": "retain-custody",
+      "status": "completed",
+      "conclusion": "skipped",
+      "startedAt": "2026-12-12T23:54:12Z",
+      "completedAt": "2026-12-12T23:54:12Z",
+      "steps": []
+    },
+    {
+      "id": 150852606562,
+      "name": "publish",
+      "status": "completed",
+      "conclusion": "skipped",
+      "startedAt": "2026-12-12T23:54:12Z",
+      "completedAt": "2026-12-12T23:54:12Z",
+      "steps": []
+    },
+    {
+      "id": 150852606839,
+      "name": "promote",
+      "status": "completed",
+      "conclusion": "skipped",
+      "startedAt": "2026-12-12T23:54:12Z",
+      "completedAt": "2026-12-12T23:54:12Z",
+      "steps": []
+    },
+    {
+      "id": 150852606855,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "skipped",
+      "startedAt": "2026-12-12T23:54:12Z",
+      "completedAt": "2026-12-12T23:54:12Z",
+      "steps": []
+    }
+  ],
+  "artifactCount": 1,
+  "totalArtifactZipBytes": 550450,
+  "artifacts": [
+    {
+      "id": 16646355109,
+      "name": "npm-custody-49042405848-1-preparation",
+      "bytes": 550450,
+      "digest": "sha256:e15a9d947f50523ce64d8fb82d9dcfa909c335532af3cafc82a7e56a10513866",
+      "expired": false
+    }
+  ],
+  "inputs": {
+    "observedAt": "20261212235607",
+    "prepareJobId": 150851699370,
+    "prepareConclusion": "failure",
+    "sourceLog": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/20261212235607-job150851699370-decoded.log",
+    "observedValues": {
+      "CUSTODY_MODE": [
+        "custody-rehearse"
+      ],
+      "CUSTODY_M3_RUN_ID": [
+        "49039681818"
+      ],
+      "CUSTODY_M3_ATTEMPT": [
+        "1"
+      ],
+      "CUSTODY_EVIDENCE_KEY": [
+        ""
+      ],
+      "CUSTODY_ATTESTATION_SHA256": [
+        ""
+      ]
+    },
+    "evidenceLines": [
+      "2026-12-12T23:51:40.6542477Z   CUSTODY_MODE: custody-rehearse",
+      "2026-12-12T23:51:40.6542772Z   CUSTODY_M3_RUN_ID: 49039681818",
+      "2026-12-12T23:51:40.6543015Z   CUSTODY_M3_ATTEMPT: 1",
+      "2026-12-12T23:51:40.6543233Z   CUSTODY_EVIDENCE_KEY: ",
+      "2026-12-12T23:51:40.6543620Z   CUSTODY_ATTESTATION_SHA256: "
+    ],
+    "modeConfirmed": true,
+    "m3RunConfirmed": true,
+    "m3AttemptConfirmed": true,
+    "emptyEvidenceKeyConfirmed": true,
+    "emptyAttestationDigestConfirmed": true,
+    "matchesRequestedRehearsal": true
+  },
+  "completedLogs": [
+    150851699370
+  ],
+  "failureAlerts": [
+    "150851699370:8"
+  ],
+  "logObservations": [
+    {
+      "jobId": 150851699370,
+      "name": "prepare",
+      "conclusion": "failure",
+      "logPath": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/20261212235607-job150851699370-decoded.log",
+      "errors": [
+        "2026-12-12T23:54:06.2944841Z AssertionError [ERR_ASSERTION]: release.current-archive-payload",
+        "2026-12-12T23:54:06.2957902Z   code: 'ERR_ASSERTION',",
+        "2026-12-12T23:54:06.3222774Z ##[error]Process completed with exit code 1."
+      ],
+      "releaseUrls": [],
+      "evidenceKeys": [],
+      "attestationDigests": [],
+      "signals": [
+        "2026-12-12T23:51:10.8445280Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29",
+        "2026-12-12T23:51:40.6543233Z   CUSTODY_EVIDENCE_KEY: ",
+        "2026-12-12T23:51:40.6543620Z   CUSTODY_ATTESTATION_SHA256: ",
+        "2026-12-12T23:54:06.3299363Z   retention-days: 30",
+        "2026-12-12T23:54:08.3041506Z   retention-days: 30"
+      ]
+    }
+  ],
+  "originalPrefix": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/20261212235607",
+  "pages": {
+    "jobs": 1,
+    "artifacts": 1
+  },
+  "durableRetentionClaimed": false
+}

@@ -26,7 +26,11 @@
   ],
   "overrides": [
     {
-      "filename": "research/releases/{ordinary-2026-12-12/{ordinary,prerequisites},custody-preparation-2026-12-12/{failed-launches-94-95,rehearsal-96},custody-policy/source-0a7d5ed2-2026-12-12}/**/*.json",
+      "filename": "research/releases/custody-policy/source-c2c9f232-2026-12-13/{local-pack-validation/whole-cohort-proof-derived.json,review/{README.md,census-derived.json}}",
+      "words": ["pnpmfile", "splitlines", "textconv", "nonblocking"]
+    },
+    {
+      "filename": "research/releases/{ordinary-2026-12-12/{ordinary,prerequisites},custody-preparation-2026-12-12/{failed-launches-94-95,rehearsal-96},custody-policy/source-{0a7d5ed2-2026-12-12,c2c9f232-2026-12-13}}/**/*.json",
       "words": ["hostedtoolcache", "keyid", "Reexecution", "Илия"],
       "ignoreRegExpList": [
         "/\"(?:node_id|check_suite_node_id|client_id)\"\\s*:\\s*\"[^\"]*\"/g",

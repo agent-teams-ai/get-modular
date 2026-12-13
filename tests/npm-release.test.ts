@@ -17,6 +17,9 @@ import { lanesForTier } from "../architecture/tooling/ci-impact.mjs";
 
 import { registryArchive, registryIdentity, registryVersion } from "../architecture/tooling/npm-release/registry.ts";
 import { sourcePackages } from "../architecture/tooling/npm-release/source-packages.ts";
+import { hooks, packArguments } from "../architecture/tooling/npm-release/pack-manifest.ts";
+import { pinnedPnpmCli } from "./qualification/support/pinned-pnpm.ts";
+import { readPackageArchive } from "./qualification/support/package-archive.mjs";
 import { assertArchivePayload, assertCurrentArchiveSource, currentArchivesFor, currentOriginalArchives,
   metadataCohort, qualifyCurrentArchive, qualifyRegistryArchive } from "../architecture/tooling/npm-release/current-archives.ts";
 import { metadataDecision } from "../architecture/tooling/release-candidate/metadata-authority.ts";
@@ -349,6 +352,62 @@ function archiveFixture(rows: readonly { path: string; bytes: Buffer; mode?: num
   }
   chunks.push(Buffer.alloc(1024)); return gzipSync(Buffer.concat(chunks));
 }
+
+test("release packing stabilizes every workspace completion order while preserving resolved values", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "release-manifest-order-TEST-"));
+  try {
+    for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const) {
+      const authored = { name: "@fixture/ordered", version: "1.0.0", [field]: {
+        "@fixture/a": "workspace:^", "@fixture/b": "workspace:^", "@fixture/c": "workspace:^", effect: "catalog:",
+      } };
+      const original = JSON.stringify(authored); writeFileSync(join(directory, "package.json"), original);
+      const values: Record<string, string> = { effect: "4.1.4", "@fixture/a": "^1.0.0", "@fixture/b": "^2.0.0", "@fixture/c": "^3.0.0" };
+      const expected = JSON.stringify({ ...authored, [field]: values });
+      for (const order of [["a", "b", "c"], ["a", "c", "b"], ["b", "a", "c"], ["b", "c", "a"], ["c", "a", "b"], ["c", "b", "a"]]) {
+        const keys = ["effect", ...order.map(name => `@fixture/${name}`)];
+        const manifest = { ...authored, [field]: Object.fromEntries(keys.map(name => [name, values[name]!])) };
+        assert.equal(JSON.stringify(await hooks.beforePacking(manifest, directory)), expected);
+        assert.deepEqual(Object.keys(record(manifest[field])), keys, "input remains unchanged");
+      }
+      assert.equal(readFileSync(join(directory, "package.json"), "utf8"), original);
+    }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("real pinned pnpm pack uses the release hook after workspace and catalog resolution", async () => {
+  const cli = await pinnedPnpmCli(resolve("."));
+  const directory = mkdtempSync(join(tmpdir(), "release-pnpm-order-TEST-"));
+  try {
+    writeFileSync(join(directory, "package.json"), JSON.stringify({ private: true }));
+    writeFileSync(join(directory, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\ncatalog:\n  effect: 4.1.4\n');
+    for (const [name, version] of [["a", "1.0.0"], ["b", "2.0.0"]]) {
+      const peer = join(directory, "packages", name!); mkdirSync(peer, { recursive: true });
+      writeFileSync(join(peer, "package.json"), JSON.stringify({ name: `@fixture/${name}`, version }));
+    }
+    const subject = join(directory, "packages", "subject"), destination = join(directory, "archives");
+    mkdirSync(subject, { recursive: true }); mkdirSync(destination);
+    for (const name of ["a", "b"]) {
+      cpSync(join(directory, "packages", name), join(subject, "node_modules", "@fixture", name), { recursive: true });
+    }
+    const original = JSON.stringify({ name: "@fixture/subject", version: "1.0.0", files: ["index.js"], peerDependencies: {
+      "@fixture/b": "workspace:^", "@fixture/a": "workspace:^", "z-external": "2.0.0", "a-external": "1.0.0", effect: "catalog:",
+    } });
+    writeFileSync(join(subject, "package.json"), original); writeFileSync(join(subject, "index.js"), "export const value = 1;\n");
+    execFileSync(process.execPath, [cli, ...packArguments(subject, destination)], {
+      cwd: directory, encoding: "utf8", timeout: 60_000, maxBuffer: 1024 * 1024, env: { ...process.env, NODE_OPTIONS: "" },
+    });
+    const bytes = readFileSync(join(destination, "fixture-subject-1.0.0.tgz"));
+    const archive = readPackageArchive(bytes, archiveHashes(bytes)); assert.ok(archive);
+    const manifest = archive.files.get("package.json"); assert.ok(Buffer.isBuffer(manifest));
+    const expected = { ...JSON.parse(original), peerDependencies: {
+      "a-external": "1.0.0", effect: "4.1.4", "z-external": "2.0.0", "@fixture/a": "^1.0.0", "@fixture/b": "^2.0.0",
+    } };
+    assert.equal(manifest.toString("utf8"), JSON.stringify(expected, null, 2));
+    assert.equal(archive.files.get("index.js")?.toString("utf8"), "export const value = 1;\n");
+    assert.equal(readFileSync(join(subject, "package.json"), "utf8"), original);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 const archiveRows = [
   { path: "package/package.json", bytes: Buffer.from(JSON.stringify({ name: "@get-modular/resources", version: "0.2.1" })) },
   { path: "package/dist/index.js", bytes: Buffer.from("export const value = 1;\n") },
@@ -369,6 +428,16 @@ test("current payload comparison rejects content, member modes, manifests, extra
     assert.throws(() => assertArchivePayload("@get-modular/resources", "0.2.1", archiveFixture(rows), original),
       /release.current-archive-|Invalid package archive/u);
   }
+});
+
+test("equal manifest values with different serialized key order still reject archive selection", () => {
+  const manifest = { name: "@get-modular/conformance", version: "0.5.3", peerDependencies: { a: "^1.0.0", b: "^2.0.0" } };
+  const reordered = { ...manifest, peerDependencies: { b: "^2.0.0", a: "^1.0.0" } };
+  assert.deepEqual(manifest, reordered);
+  const pack = (value: unknown) => archiveFixture([{ path: "package/package.json", bytes: Buffer.from(JSON.stringify(value)) }]);
+  const original = pack(manifest), fresh = pack(reordered);
+  assert.throws(() => qualifyRegistryArchive(manifest.name, manifest.version, archiveHashes(original).integrity, fresh, original),
+    /release.current-archive-payload/u);
 });
 
 test("existing registry version uses original bytes only after complete payload and integrity match", () => {

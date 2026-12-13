@@ -37,6 +37,7 @@
     "../architecture/tooling/ci-post-merge-proof.ts",
     "../architecture/tooling/npm-release/policy.ts",
     "../architecture/tooling/npm-release/run.ts",
+    "../architecture/tooling/npm-release/pack-manifest.ts",
     "../architecture/tooling/npm-release/custody.ts",
     "../architecture/tooling/npm-release/custody-transport.ts",
     "../architecture/tooling/npm-release/custody-github.ts",

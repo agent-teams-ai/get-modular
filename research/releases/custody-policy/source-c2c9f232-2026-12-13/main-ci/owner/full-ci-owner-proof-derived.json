@@ -1,0 +1,31 @@
+{
+  "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "runId": 49031276326,
+  "attempt": 1,
+  "owner": "assertQualifiedCi",
+  "expectedRosterOwner": "expectedCiJobNames",
+  "ownerSourceByteEquality": true,
+  "node": "v24.24.0",
+  "result": "PASS",
+  "runCheck": "PASS",
+  "attemptCheck": "PASS",
+  "jobs": 67,
+  "expectedJobs": 67,
+  "scopedDocsConclusion": "success",
+  "originals": [
+    {
+      "path": "ci/20261212222823-49031276326-attempt1-run-original.json",
+      "sha256": "1c2c96fc056cd94095f873aec4dd6d5e4943950d06aeb4cdf48ea875e1683027"
+    },
+    {
+      "path": "ci/20261212222823-49031276326-attempt1-attempt-original.json",
+      "sha256": "4a3099fff8dee13eec9b52ea92325946e45b2370b48eef9f3a9814de17b4ab01"
+    },
+    {
+      "path": "ci/20261212222823-49031276326-attempt1-jobs-page1-original.json",
+      "sha256": "6049a1057828af1323b5e2808a290037fa7a3136d5a285dd98fd34254e4f5c16"
+    }
+  ],
+  "ownerSha256": "b07531a981326d48fb52eddc5309fab53ee9173e5328b4a35c1c2c2a2bc9fc23",
+  "workflowSha256": "4f72edf5bfdeab12aa5eae350e5ea4bfb612d415a7865e5def7139b041eac9bf"
+}

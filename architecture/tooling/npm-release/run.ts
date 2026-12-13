@@ -13,6 +13,7 @@ import {
 import { registryArchive, registryIdentity, registryMetadata, registryVersion } from "./registry.ts";
 import { assertCurrentArchiveSource, currentArchivesFor, prepareCurrentArchive, qualifyRegistryArchive } from "./current-archives.ts";
 import { sourcePackages } from "./source-packages.ts";
+import { packArguments } from "./pack-manifest.ts";
 import { prepareRetainedCore, type RetainedCoreInput } from "./retained-core.ts";
 import { readM3PackageCatalog } from "../../../tests/qualification/support/m3-published-manifest.ts";
 import { fileRef, ref, writeJson, type Ref } from "./custody-transport.ts";
@@ -225,7 +226,7 @@ export async function prepare(destination: string, retained?: RetainedPreparatio
       await copyFile(archive, join(destination, file));
       console.log(`Retained qualified bytes: ${item.name}@${item.version}, package tree ${item.tree}`);
     } else {
-      run("pnpm", ["--pm-on-fail=ignore", "--dir", `packages/${item.id}`, "pack", "--pack-destination", destination]);
+      run("pnpm", packArguments(join(root, "packages", item.id), destination));
       if (currentArchives.some(pin => pin.name === item.name)) {
         const proof = await prepareCurrentArchive(root, source, packages, item.name, join(destination, file), currentEvidence);
         console.log(JSON.stringify({ package: item.name, source, selected: proof.selected, containerBytesEqual: proof.containerBytesEqual }));

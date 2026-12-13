@@ -1,0 +1,118 @@
+{
+  "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "runId": 49042405848,
+  "attempt": 1,
+  "failure": "release.current-archive-payload",
+  "sourceLog": "20261212235607-job150851699370-decoded.log",
+  "sourceLogSha256": "a2359d0a4556f01dff5777519660d525f91ba580e51b5d7ecbc249d5e8f1a137",
+  "package": {
+    "name": "@get-modular/conformance",
+    "version": "0.5.3"
+  },
+  "sourceManifestSha256": "5245983749df73027fab2e0a05406806bb3f7a8ab021a5ccff3fa0ed7f80ba93",
+  "workspaceVersions": {
+    "@get-modular/assembly": "0.8.0",
+    "@get-modular/core": "0.8.0",
+    "@get-modular/resources": "0.2.3"
+  },
+  "reconstructionMethod": "Parse source package.json; replace workspace:^ peers with corresponding workspace ^version; JSON indentation 2, no final LF; enumerate only peer dependency key orders. All other values and ordering retained.",
+  "matchingReconstructions": [
+    {
+      "path": "manifest-order-analysis/registry-order-derived.json",
+      "bytes": 1262,
+      "sha256": "23c101ac9991122f53b80a6590c87a0930b72674ce462017d14e0cac9ec4f586",
+      "peerDependencyKeyOrder": [
+        "@get-modular/assembly",
+        "@get-modular/core",
+        "@get-modular/resources"
+      ],
+      "peerDependencyValues": {
+        "@get-modular/assembly": "^0.8.0",
+        "@get-modular/core": "^0.8.0",
+        "@get-modular/resources": "^0.2.3"
+      },
+      "classification": "Derived reconstruction matching logged SHA256; not downloaded archive bytes"
+    },
+    {
+      "path": "manifest-order-analysis/fresh-order-derived.json",
+      "bytes": 1262,
+      "sha256": "c7f2e88debddab30536e7332d9e15308b3d4824c094d0586084434e3cb41527b",
+      "peerDependencyKeyOrder": [
+        "@get-modular/assembly",
+        "@get-modular/resources",
+        "@get-modular/core"
+      ],
+      "peerDependencyValues": {
+        "@get-modular/assembly": "^0.8.0",
+        "@get-modular/resources": "^0.2.3",
+        "@get-modular/core": "^0.8.0"
+      },
+      "classification": "Derived reconstruction matching logged SHA256; not downloaded archive bytes"
+    }
+  ],
+  "parsedManifestsEqual": true,
+  "observedInventory": {
+    "actualRowsParsed": 40,
+    "expectedRowsParsed": 40,
+    "hasEllipsisInActual": false,
+    "hasEllipsisInExpected": false,
+    "differenceCount": 1,
+    "differences": [
+      {
+        "path": "package.json",
+        "actual": {
+          "path": "package.json",
+          "size": 1262,
+          "mode": 420,
+          "sha256": "c7f2e88debddab30536e7332d9e15308b3d4824c094d0586084434e3cb41527b"
+        },
+        "expected": {
+          "path": "package.json",
+          "size": 1262,
+          "mode": 420,
+          "sha256": "23c101ac9991122f53b80a6590c87a0930b72674ce462017d14e0cac9ec4f586"
+        }
+      }
+    ]
+  },
+  "claimLimit": "These manifest reconstructions are derived evidence tied by exact logged SHA256. They do not replace original preparation observations or registry/fresh tarballs.",
+  "gitSourceBindings": [
+    {
+      "path": "packages/conformance/package.json",
+      "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+      "bytes": 1248,
+      "sha256": "5245983749df73027fab2e0a05406806bb3f7a8ab021a5ccff3fa0ed7f80ba93",
+      "gitBlob": "1a2b3a4f3b24605d076fc3b4920951f1cfdb4f22",
+      "name": "@get-modular/conformance",
+      "version": "0.5.3"
+    },
+    {
+      "path": "packages/assembly/package.json",
+      "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+      "bytes": 1079,
+      "sha256": "54d714e25b2f21ee99763d3b70b41ce23f28ee6ca712840ad4b84d1bd9e92341",
+      "gitBlob": "08b547ce61e1428f97f815dd89763947accd47e8",
+      "name": "@get-modular/assembly",
+      "version": "0.8.0"
+    },
+    {
+      "path": "packages/core/package.json",
+      "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+      "bytes": 3525,
+      "sha256": "90063482e265db7f1f8d0f15f2ed3ca3b50eb644d817a39e2cf552b36d848360",
+      "gitBlob": "c960948db04338992b0d080806a535e84db9a3e3",
+      "name": "@get-modular/core",
+      "version": "0.8.0"
+    },
+    {
+      "path": "packages/resources/package.json",
+      "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+      "bytes": 1147,
+      "sha256": "f4c36e30fb6c71814c2aeae6e413d43e9c66941974c15854f9207bbe876d5a0a",
+      "gitBlob": "994e523797be07a575bececa230d87fa95763ed6",
+      "name": "@get-modular/resources",
+      "version": "0.2.3"
+    }
+  ],
+  "sourceManifestsMatchExactCommit": true
+}

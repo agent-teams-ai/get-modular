@@ -1,0 +1,16 @@
+package: @get-modular/lifecycle-kernel@0.1.0
+Tarball Contents
+CHANGELOG.md
+dist/composition/root.d.ts
+dist/composition/root.js
+dist/features/lifecycle/kernel.d.ts
+dist/features/lifecycle/kernel.js
+dist/features/lifecycle/types.d.ts
+dist/features/lifecycle/types.js
+dist/index.d.ts
+dist/index.js
+LICENSE
+package.json
+README.md
+Tarball Details
+/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/local-pack-validation/lifecycle-kernel/get-modular-lifecycle-kernel-0.1.0.tgz

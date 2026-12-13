@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { parse } from "yaml";
 import { installedConsumerReceipt, releaseCommand, releaseMode, releaseZipCommand } from "../architecture/tooling/npm-release/run.ts";
-import { custodyInputs, readRetainedAttempt } from "../architecture/tooling/npm-release/custody-run.ts";
+import { custodyInputs, readRetainedAttempt, withCustodyWorkspace } from "../architecture/tooling/npm-release/custody-run.ts";
 import { encode, fileRef, type Ref } from "../architecture/tooling/npm-release/custody-transport.ts";
 import { archiveHashes, expectedCiJobNames, list, packageIds, record, repository, type ReleaseManifest } from "../architecture/tooling/npm-release/policy.ts";
 import type { Run } from "../architecture/tooling/npm-release/custody.ts";
@@ -48,6 +48,49 @@ test("ordinary automatic release and explicit custody dispatch have closed mode 
   assert.throws(() => custodyInputs({ ...rehearsal, CUSTODY_EVIDENCE_KEY: digest }), /rehearsal-inputs/u);
   assert.throws(() => custodyInputs({ ...publication, CUSTODY_M3_ATTEMPT: "2" }), /publish-inputs/u);
   assert.throws(() => custodyInputs({ CUSTODY_MODE: "ordinary" }), /explicit-mode/u);
+});
+
+test("custody preparation preserves exact archive evidence after success or failure and removes its workspace", async () => {
+  for (const fails of [false, true]) await temporary(async directory => {
+    const destination = join(directory, "release"), retained = `${destination}-current-archive-evidence`;
+    const originals = new Map([
+      ["fresh-get-modular-conformance-0.5.3.tgz", Buffer.from([0x1f, 0x8b, 0, 0xff, 1])],
+      ["registry-get-modular-conformance-0.5.3.tgz", Buffer.from([0x1f, 0x8b, 0, 0xff, 2])],
+      ["conformance-failure.json", Buffer.from('{"error":"release.current-archive-payload"}\n')],
+    ]);
+    const failure = new Error("release.current-archive-payload"); let workspace = "";
+    const preparation = withCustodyWorkspace(destination, async current => {
+      workspace = current;
+      const evidence = join(current, "release-current-archive-evidence"); await mkdir(evidence);
+      for (const [name, bytes] of originals) await writeFile(join(evidence, name), bytes);
+      if (fails) throw failure;
+    });
+    if (fails) await assert.rejects(preparation, error => error === failure); else await preparation;
+    assert.deepEqual((await readdir(retained)).sort(), [...originals.keys()].sort());
+    for (const [name, bytes] of originals) assert.deepEqual(await readFile(join(retained, name)), bytes, name);
+    await assert.rejects(lstat(workspace), { code: "ENOENT" });
+    await assert.rejects(lstat(destination), { code: "ENOENT" }, "evidence retention does not create a release candidate");
+  });
+});
+
+test("custody evidence absence is allowed but invalid paths and copy failures still reject with workspace cleanup", async () => {
+  for (const mode of ["absent", "file", "collision"] as const) await temporary(async directory => {
+    const destination = join(directory, "release"), retained = `${destination}-current-archive-evidence`;
+    const original = Buffer.from("existing evidence must not be overwritten"); let workspace = "";
+    if (mode === "collision") { await mkdir(retained); await writeFile(join(retained, "fresh.tgz"), original); }
+    const preparation = withCustodyWorkspace(destination, async current => {
+      workspace = current;
+      const evidence = join(current, "release-current-archive-evidence");
+      if (mode === "file") await writeFile(evidence, "not a directory");
+      if (mode === "collision") { await mkdir(evidence); await writeFile(join(evidence, "fresh.tgz"), "different bytes"); }
+    });
+    if (mode === "absent") await preparation;
+    else if (mode === "file") await assert.rejects(preparation, /custody.release-preparation-evidence/u);
+    else await assert.rejects(preparation, { code: "ERR_FS_CP_EEXIST" });
+    await assert.rejects(lstat(workspace), { code: "ENOENT" });
+    if (mode === "collision") assert.deepEqual(await readFile(join(retained, "fresh.tgz")), original);
+    else await assert.rejects(lstat(retained), { code: "ENOENT" });
+  });
 });
 
 test("existing process owner captures actual command outcomes without logging environment values", async () => {
@@ -181,6 +224,10 @@ test("workflow separates read-only custody preparation, evidence retention and t
   assert.equal(record(candidateUpload.with).name, "npm-custody-${{ github.run_id }}-${{ github.run_attempt }}-candidate");
   assert.equal(record(prepare.outputs).candidate_artifact, record(candidateUpload.with).name,
     "the producer output must name its actual candidate upload");
+  const archiveEvidenceUpload = list(prepare.steps).map(record)
+    .find(step => record(step.with ?? {}).path === "${{ runner.temp }}/npm-release-current-archive-evidence");
+  assert.ok(archiveEvidenceUpload); assert.equal(archiveEvidenceUpload.if, "always()");
+  assert.equal(record(archiveEvidenceUpload.with).name, "npm-release-${{ github.run_id }}-${{ github.run_attempt }}-current-archive-evidence");
   const candidateDownload = list(retain.steps).map(record).find(step => String(step.uses).startsWith("actions/download-artifact@"));
   assert.ok(candidateDownload);
   assert.equal(record(candidateDownload.with).name, "${{ needs.prepare.outputs.candidate_artifact }}",

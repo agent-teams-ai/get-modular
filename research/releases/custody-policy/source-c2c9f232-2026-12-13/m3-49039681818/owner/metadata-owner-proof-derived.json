@@ -1,0 +1,147 @@
+{
+  "scope": "GitHub run, exact attempt, complete jobs and artifact metadata admission",
+  "result": "PASS",
+  "readRetainedAttempt": "PASS",
+  "validateAttempt": "PASS",
+  "fullRunAndAttemptValidated": true,
+  "localHead": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "node": "v24.24.0",
+  "ownerSourcesMatchExactSource": true,
+  "run": {
+    "repository": "agent-teams-ai/get-modular",
+    "workflow": ".github/workflows/m3-runtime-matrix.yml",
+    "sourceCommit": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+    "runId": "49039681818",
+    "attempt": 1
+  },
+  "jobCount": 6,
+  "jobNames": [
+    "collect",
+    "native",
+    "node (macos-15, node-24-macos)",
+    "node (ubuntu-24.04, node-24-linux)",
+    "node (windows-2025, node-24-windows)",
+    "pack"
+  ],
+  "jobConclusions": [
+    "success",
+    "success",
+    "success",
+    "success",
+    "success",
+    "success"
+  ],
+  "artifactCount": 12,
+  "allArtifactsUnexpired": true,
+  "totalArtifactZipBytes": 302089448,
+  "artifacts": [
+    {
+      "id": 16645070430,
+      "name": "m3-recovery",
+      "bytes": 210965560,
+      "digest": "sha256:5bc27d6615312e2c6d8da36c0c2e62834c48124622e85727da8dc55648064b73",
+      "expired": false
+    },
+    {
+      "id": 16644253362,
+      "name": "m3-diagnostics-pack",
+      "bytes": 41963194,
+      "digest": "sha256:a91d5015041eb7c0d65830728471440f4b379d5a3cf8874d4a0df963f7931647",
+      "expired": false
+    },
+    {
+      "id": 16644348967,
+      "name": "m3-diagnostics-node-24-windows",
+      "bytes": 12319318,
+      "digest": "sha256:c6fc9c44c9c17c59b9ca5fb517516cb01d58933f9855c0f6fe2d504a028ec9f3",
+      "expired": false
+    },
+    {
+      "id": 16644394796,
+      "name": "m3-diagnostics-node-24-macos",
+      "bytes": 12299186,
+      "digest": "sha256:eb6a85660fa32f1c6abbeb599192083b126d439b0858bdd5db91bb671ba28a24",
+      "expired": false
+    },
+    {
+      "id": 16644813413,
+      "name": "m3-diagnostics-node-24-linux",
+      "bytes": 12282459,
+      "digest": "sha256:3e4415c163548176a2da77ca7b6c7876dfa2ca401355f0c184d82ff2d21bf51d",
+      "expired": false
+    },
+    {
+      "id": 16645175834,
+      "name": "m3-diagnostics-native",
+      "bytes": 12010233,
+      "digest": "sha256:a8c3345c809b6cd2cecf5581030e0324f414183083519dbc2f64be8719cfe1fe",
+      "expired": false
+    },
+    {
+      "id": 16645152262,
+      "name": "m3-diagnostics-collector",
+      "bytes": 193694,
+      "digest": "sha256:80cdb1d32ef5d8870cb634d567eda40509d02505eca2497e4e2bb583c708784b",
+      "expired": false
+    },
+    {
+      "id": 16644647877,
+      "name": "m3-generated-archive",
+      "bytes": 52332,
+      "digest": "sha256:dd8c0afcf64c773eca648ba0c34ef234d1c524c5b875a5ce074a06d315c02d25",
+      "expired": false
+    },
+    {
+      "id": 16645535134,
+      "name": "m3-rows-native",
+      "bytes": 1736,
+      "digest": "sha256:b239d8713bf05935084953677dc1f2907878e0e57616bd6cb41ba464c903c843",
+      "expired": false
+    },
+    {
+      "id": 16644184256,
+      "name": "m3-rows-node-24-windows",
+      "bytes": 584,
+      "digest": "sha256:4ad0f5133761613309de6107183fc1db9d98821354da04ac666ac0b8bf716e1c",
+      "expired": false
+    },
+    {
+      "id": 16645360551,
+      "name": "m3-rows-node-24-macos",
+      "bytes": 577,
+      "digest": "sha256:5a9949025f5ca59c8125b6e57f0a7cf2c59b33c12e9dd72e9ce2f57a2e29526b",
+      "expired": false
+    },
+    {
+      "id": 16644694227,
+      "name": "m3-rows-node-24-linux",
+      "bytes": 575,
+      "digest": "sha256:5e90f5e02cbbfd34b6ba58df3eb4e04360eeccbbace396feea2907000bc54e5b",
+      "expired": false
+    }
+  ],
+  "references": [
+    {
+      "path": "artifacts-1.json",
+      "sha256": "25cd6d4071b8db9ca8b27c8734a6e76e07c00953776b39e08446b0c4500b74f0",
+      "bytes": 8465
+    },
+    {
+      "path": "attempt.json",
+      "sha256": "56faa59ca68d51969dfc2f5557a3e8a686c85559834e0b3154d0a448e3977194",
+      "bytes": 14615
+    },
+    {
+      "path": "jobs-1.json",
+      "sha256": "0820ea825f5f1df1363b0f6c0976046cae7e398087a72dc9584d2afbd6f87e5d",
+      "bytes": 25108
+    },
+    {
+      "path": "run.json",
+      "sha256": "103acce7f30134c8fe6ee73622dc69fa8bad437fb5fe4574779c21589f76ef36",
+      "bytes": 14593
+    }
+  ],
+  "ownerSourceObservation": "owner/source-observation-derived.json",
+  "retainedApiCopyProof": "retained-api-copy-derived.json"
+}

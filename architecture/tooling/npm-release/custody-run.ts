@@ -225,13 +225,32 @@ async function freeze(workspace: string, destination: string, qualificationBytes
   return { key, statement };
 }
 
+async function copyCurrentArchiveEvidence(source: string, destination: string): Promise<void> {
+  const info = await lstat(source).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (!info) return;
+  assert.ok(info.isDirectory() && !info.isSymbolicLink(), "custody.release-preparation-evidence");
+  await cp(source, destination, { recursive: true, errorOnExist: true, force: false });
+}
+
+/** Preserve preparation originals for the existing always-upload step before cleanup, including failure. */
+export async function withCustodyWorkspace(destination: string, operation: (workspace: string) => Promise<void>): Promise<void> {
+  const workspace = await mkdtemp(join(await realpath(tmpdir()), "gm-custody-prepare-"));
+  try { await operation(workspace); }
+  finally {
+    try { await copyCurrentArchiveEvidence(join(workspace, "release-current-archive-evidence"), `${destination}-current-archive-evidence`); }
+    finally { await rm(workspace, { recursive: true, force: true }); }
+  }
+}
+
 export async function runCustody(destination: string, operations: ReleaseOperations): Promise<void> {
   const inputs = custodyInputs(process.env);
   assert.equal(resolve(destination), destination); assert.equal(await realpath(dirname(destination)), dirname(destination));
   await output("ready", "false"); await output("custody", "false");
   const source = await currentSource(operations.command), selectedCi = await currentCi(source, operations);
-  const workspace = await mkdtemp(join(await realpath(tmpdir()), "gm-custody-prepare-"));
-  try {
+  await withCustodyWorkspace(destination, async workspace => {
     if (inputs.mode === "custody-publish") {
       const downloaded = await downloadEvidence({ evidenceKey: inputs.evidenceKey, sourceCommit: source,
         attestationSha256: inputs.attestationSha256, outputDirectory: join(workspace, "download") });
@@ -263,20 +282,14 @@ export async function runCustody(destination: string, operations: ReleaseOperati
     assert.ok(prepared, "custody.release-preparation-required"); assert.equal(prepared.source, source);
     // Re-selecting CI must not silently replace the run retained in this report.
     assert.equal(prepared.ci.runId, ci.run.runId); assert.equal(prepared.ci.attempt, ci.run.attempt);
-    const currentEvidence = join(workspace, "release-current-archive-evidence");
-    try {
-      const info = await lstat(currentEvidence); assert.ok(info.isDirectory() && !info.isSymbolicLink());
-      await cp(currentEvidence, join(workspace, "evidence/release-preparation"), { recursive: true, errorOnExist: true, force: false });
-    } catch (error) {
-      assert.ok(error instanceof Error && "code" in error && error.code === "ENOENT", "custody.release-preparation-evidence");
-    }
+    await copyCurrentArchiveEvidence(join(workspace, "release-current-archive-evidence"), join(workspace, "evidence/release-preparation"));
     const bytes = await makeQualification(workspace, source, ci.run, m3.run,
       [...prefixed("evidence/api/ci", ci.references), ...prefixed("evidence/api/m3", m3.references)]);
     const frozen = await freeze(workspace, destination, bytes);
     await currentSource(operations.command);
     await output("evidence_key", frozen.key); await output("attestation_sha256", frozen.statement.sha256);
     await output("custody", "true");
-  } finally { await rm(workspace, { recursive: true, force: true }); }
+  });
 }
 
 export async function retainCustody(directory: string, readbackDirectory: string, operations: ReadOperations): Promise<void> {

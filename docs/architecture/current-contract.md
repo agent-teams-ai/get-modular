@@ -130,8 +130,11 @@ The [independent original-artifact readback](https://github.com/agent-teams-ai/g
 reproduced the collector and retained the existing partial diagnostic scope,
 `claim: not-claimed` and `custody: not-established`. The
 [execution checkpoint](mvp-implementation-roadmap.md#completion-checkpoint-2026-12-10)
-keeps actual-main/publication results and proposed custody separate from that
-exact-source qualification. The [budget and census record](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559)
+keeps actual-main/publication results separate from that exact-source
+qualification. [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md)
+and the [active minimum custody plan](../plans/2026-12-10-release-custody-options.md)
+own the later bounded custody work; they do not change the historical result
+above. The [budget and census record](https://github.com/agent-teams-ai/get-modular/pull/283#issuecomment-7590354559)
 retains the completed canonical-archive observations and their inconclusive
 runtime-budget result without changing the bounded owner disposition.
 
