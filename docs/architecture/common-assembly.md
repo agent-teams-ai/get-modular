@@ -1161,7 +1161,8 @@ capability id, at any revision (Core still rejects a revision mismatch as
 `assembly.prepare.core-rejected`). Any other slot without a row (`optional`,
 `many`, or `required` with zero or several candidates) fails with
 `assembly.prepare.unresolved-binding` before any factory runs; `error.cause` lists
-every such slot with its candidates and the `groupPath` of its consumer. An
+every such slot with its candidates and the `groupPath` of its consumer within
+the diagnostic allocation ceiling below. An
 `optional` slot always needs a row: `[]` or one provider. Completion does not
 depend on the order or the nesting of `modules`, `roots` or `inputs`. A `"prepared"` result also carries the compiled
 `composition`. Give exactly one of `composition` and `profileId`.

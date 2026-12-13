@@ -295,10 +295,10 @@ test("profile identity sorting preserves Unicode code point order and the origin
   assert.deepEqual(result.profile.bindings, [explicit]);
 });
 
-test("distinct diagnostic candidate arrays have a bounded census while repeated slots share them", async () => {
+test("distinct diagnostic candidate arrays have a bounded census while repeated slots share them", () => {
   const slots = [Value.slot("a", required()), Value.slot("b", required())];
   const ids = Array.from({ length: 513 }, (_, index) => `completion/budget-${String(index).padStart(4, "0")}`);
-  const inventory = (count: number): Map<string, Metadata> => new Map(ids.slice(0, count).map(id =>
+  const inventory = (count: number): Map<string, Metadata> => new Map<string, Metadata>(ids.slice(0, count).map(id =>
     [id, metadata(id, [Value.provide()], slots)]));
   const derive = (byId: ReadonlyMap<string, Metadata>) => deriveProfile({
     profileId: "completion/candidate-budget", bindings: undefined, byId, groupPaths: new Map(), rootModuleIds: [],

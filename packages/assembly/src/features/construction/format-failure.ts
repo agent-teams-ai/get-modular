@@ -43,7 +43,7 @@ const assemblyHints = {
   "assembly.prepare.roots": "Name each selected root once using its supplied module entry.",
   "assembly.prepare.core-rejected": "Correct the Core diagnostics below before running factories.",
   "assembly.prepare.plan-mismatch": "Use the original successful composition with its matching declarations.",
-  "assembly.prepare.input-handles": "Supply authenticated input entries only through input aliases, using the Host\'s Assembly package instance.",
+  "assembly.prepare.input-handles": "Supply authenticated input entries only through input aliases, using the same Assembly package instance as the Host.",
   "assembly.prepare.unresolved-binding": "Add explicit optional/many rows, including [] for absence; choose a provider for ambiguous required slots.",
   "assembly.prepare.duplicate-module": "Remove repeated module entries or input aliases; do not choose an occurrence implicitly.",
 } as const satisfies Record<PreparationErrorCode, string>;

@@ -81,7 +81,8 @@ at any revision; Core still rejects a revision mismatch with
 `assembly.prepare.core-rejected`. Every other slot without a row (`optional`,
 `many`, or `required` with zero or several candidates) fails with
 `assembly.prepare.unresolved-binding` before any factory runs. `error.cause`
-lists every such slot as `UnresolvedBinding` entries with `groupPath` and its
+lists every such slot within the diagnostic allocation ceiling below as
+`UnresolvedBinding` entries with `groupPath` and its
 candidates. `groupPath` is `[]` at top level and otherwise contains the group
 names from `modules` down to the consumer. An `optional` slot always needs a row,
 `[]` or one provider. Completion does not depend on the order of `modules`,

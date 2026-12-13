@@ -44,7 +44,7 @@ gate. Executable plugin admission belongs to the Host and Extension Foundation;
 live replacement needs its own preparation, authority, state, drain and recovery
 evidence. The
 [foundation research route](../README.md#choose-a-task) locates that work.
-Static qualification does not require the private lifecycle kernel.
+Static qualification does not require the optional lifecycle kernel.
 
 ### Portable module authoring reference
 
@@ -164,8 +164,7 @@ adapter, as well as the executor family (ordinary Promise or native Effect).
 For `resources.scoped.invalid-run-scope`, pass the Host's `scope.resources`
 facet from the same Resources package instance, not `scope` or `scope.control`.
 Do not repair identity mismatches with casts or reconstructed entries.
-A reusable GM adapter
-declares its GM imports as peers within a compatible `0.x` minor and exact
+A reusable GM adapter declares its GM imports as peers within a compatible `0.x` minor and exact
 development versions for its own tests; its Host supplies runtime copies.
 Its portable core needs no GM import. Follow the
 [package rules](../architecture/common-assembly.md#module-packages-and-contracts),
