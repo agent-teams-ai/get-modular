@@ -93,6 +93,30 @@ test("custody evidence absence is allowed but invalid paths and copy failures st
   });
 });
 
+test("custody retains both preparation and copy failures without overwriting existing evidence", async () => {
+  for (const primary of [new Error("release.current-archive-payload"), undefined]) await temporary(async directory => {
+    const destination = join(directory, "release"), retained = `${destination}-current-archive-evidence`;
+    const original = Buffer.from("existing evidence must not be overwritten"); let workspace = "";
+    await mkdir(retained); await writeFile(join(retained, "fresh.tgz"), original);
+    const preparation = withCustodyWorkspace(destination, async current => {
+      workspace = current;
+      const evidence = join(current, "release-current-archive-evidence"); await mkdir(evidence);
+      await writeFile(join(evidence, "fresh.tgz"), "different bytes");
+      throw primary;
+    });
+    await assert.rejects(preparation, error => {
+      assert.ok(error instanceof AggregateError); assert.equal(error.errors.length, 2);
+      assert.equal(error.errors[0], primary); assert.equal(error.cause, primary); assert.ok(Object.hasOwn(error, "cause"));
+      const secondary: unknown = error.errors[1]; assert.ok(secondary instanceof Error);
+      assert.ok("code" in secondary); assert.equal(secondary.code, "ERR_FS_CP_EEXIST");
+      return true;
+    });
+    assert.deepEqual(await readFile(join(retained, "fresh.tgz")), original);
+    await assert.rejects(lstat(workspace), { code: "ENOENT" });
+    await assert.rejects(lstat(destination), { code: "ENOENT" });
+  });
+});
+
 test("existing process owner captures actual command outcomes without logging environment values", async () => {
   await temporary(async directory => {
     const secret = "private-environment-value-not-command-output";

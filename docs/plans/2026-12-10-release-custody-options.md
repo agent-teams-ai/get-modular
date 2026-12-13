@@ -1038,6 +1038,17 @@ publisher or archive-comparison exception is introduced. The
 [source-S failure and correction evidence](../../research/releases/custody-policy/source-c2c9f232-2026-12-13/README.md)
 distinguishes original observations, reconstructions and local fixture results.
 
+The [PR288 review](https://github.com/agent-teams-ai/get-modular/pull/288)
+keeps failure diagnostics separate from complete custody evidence. The optional
+always-upload directory can contain partial diagnostics after a copy failure;
+it has no completeness claim and is not a candidate or publisher input. The
+complete in-capsule copy and successful preparation remain required. When
+preparation and diagnostic preservation both fail, a built-in `AggregateError`
+retains both original failures and the preparation failure as its cause.
+Standalone preparation and copy errors keep their original identities;
+workspace cleanup retains its existing behavior. This is a bounded diagnostic
+correction, without a new transfer protocol or publication path.
+
 Complete strict/full gates and independent review, merge this bounded repair,
 then qualify its actual-main SHA with complete CI and fresh M3. Freeze that
 source through rehearsal, six-asset retention and publication with actual K/D.
@@ -1071,8 +1082,9 @@ retained original data are excluded. Expert judgments for this adjustment
 are **C=2/10, N=9/10, U=8/10**, using the definitions below; actual hosted
 read-back remains required and the wider budget dispositions are unchanged.
 
-The deterministic packing/failure-retention repair is estimated at **40–55 net
-private P lines and 100–130 net focused T lines**, with zero runtime/public API
+The deterministic packing/failure-retention repair, including preservation of
+both failures from the review follow-up, is estimated at **45–65 net private P
+lines and 125–155 net focused T lines**, with zero runtime/public API
 P lines. It reuses the existing pnpm hook, preparer, strict archive owner and
 artifact uploader. Expert judgments are **C=3/10, N=9/10, U=9/10** for this
 bounded repair. The principal falsifying check is a real fresh sibling archive

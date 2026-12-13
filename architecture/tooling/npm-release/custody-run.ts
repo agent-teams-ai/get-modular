@@ -238,9 +238,15 @@ async function copyCurrentArchiveEvidence(source: string, destination: string): 
 /** Preserve preparation originals for the existing always-upload step before cleanup, including failure. */
 export async function withCustodyWorkspace(destination: string, operation: (workspace: string) => Promise<void>): Promise<void> {
   const workspace = await mkdtemp(join(await realpath(tmpdir()), "gm-custody-prepare-"));
+  let primary: { error: unknown } | undefined;
   try { await operation(workspace); }
+  catch (error) { primary = { error }; throw error; }
   finally {
     try { await copyCurrentArchiveEvidence(join(workspace, "release-current-archive-evidence"), `${destination}-current-archive-evidence`); }
+    catch (error) {
+      if (primary) throw new AggregateError([primary.error, error], "custody.preparation-and-evidence-copy", { cause: primary.error });
+      throw error;
+    }
     finally { await rm(workspace, { recursive: true, force: true }); }
   }
 }
