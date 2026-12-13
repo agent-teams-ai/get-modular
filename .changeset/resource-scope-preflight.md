@@ -1,0 +1,39 @@
+---
+"@get-modular/core": minor
+"@get-modular/assembly": minor
+"@get-modular/resources": minor
+"@get-modular/conformance": minor
+"@get-modular/observation": minor
+"@get-modular/effect": minor
+---
+
+Candidate for the coordinated Promise resource-scope contract. Admission and
+release qualification remain required. Validate declared scope requirements
+before factories, preserve them in preparation and Conformance wrappers, and
+keep the exact Core/Assembly pair. Observation moves with its Resources peer
+under ADR-0034. Effect moves with its changed Core/Assembly peer minor; native
+Effect construction and the exact Effect runtime peer remain unchanged.
+
+Migration (0.8 -> 0.9)
+
+Better: missing or invalid declared resource scopes fail before factory effects;
+scoped entries retain their required scope type through groups and preparation.
+
+Codemod: `node <absolute-get-modular>/architecture/tooling/codemods/run.mjs 0.8-0.9 <absolute-consumer-repo> --write`.
+
+By hand: review custom adapter validation and custom scope names; use
+`implement()(declaration, factory, scoped)`, pass `scope.resources` to `run`, and
+retain the specific scope type in annotations or infer it. Only explicitly pure
+entries may use `NoScope`. Handle the new context failure in exhaustive outcome
+switches. Keep the qualified peer cohort selected by the checked version plan.
+The canonical adapter uses the implementation ID as the module scope name.
+For previously customized names, review any Host routing, alerting or debt
+report mappings that depend on scope paths. Migrate those mappings before
+switching the binding; do not assume the old paths remain stable.
+The codemod leaves factory-producing expressions (such as calls and property
+reads) for manual review because moving the scope-name read past their
+evaluation could change that name. Preserve evaluation order and verify paths.
+
+Check: typecheck, then composition smoke tests with valid, missing, closed and
+foreign-copy scopes. Confirm invalid runs start no factories and valid runs
+release their own resources; verify affected Host cleanup-debt paths and alerts.

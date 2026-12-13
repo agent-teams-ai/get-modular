@@ -51,7 +51,7 @@ import * as observationTesting from "@get-modular/observation/testing";
 const require = createRequire(import.meta.url);
 for (const [name, namespace, expected] of [
   ["core", core, ["compileComposition", "compileCompositionJson", "defineModule", "many", "optional", "required"]],
-  ["assembly", assembly, ["AssemblyBindingError", "assemblyFor", "captureWiringInputs", "createEntryFamily", "declareModule", "defineContract", "entriesOf", "formatFailure", "group", "implement", "injectionDependencies", "input", "snapshotFactoryProduct"]],
+  ["assembly", assembly, ["AssemblyBindingError", "assemblyFor", "captureWiringInputs", "createEntryFamily", "declareModule", "defineContract", "entriesOf", "formatFailure", "group", "implement", "injectionDependencies", "input", "snapshotFactoryProduct", "wrapEntry"]],
   ["resources", resources, ["CloseIncompleteError", "InvalidArgumentError", "ScopeClosedError", "createScope", "scoped"]],
   ["conformance", conformance, ["ConformanceError", "checkModuleLayout", "checkNamespaces", "checkWiring", "contractSuite", "describeWiring", "guardHandles", "isolate", "runContractSuite", "smoke"]],
   ["observation", observation, ["ObservationError", "createStore"]],
@@ -115,22 +115,32 @@ const composition = await core.compileComposition({
 assert.equal(composition.ok, true, JSON.stringify(composition.diagnostics));
 assert.match(composition.digest, /^gm-plan:v1:sha-256:/u);
 const api = assembly.assemblyFor();
-const providerEntry = assembly.implement()(provider, async () => ({
-  instance: { provider: true }, capabilities: { "smoke/value": 42 },
-}));
+let providerCalls = 0;
+const providerEntry = assembly.implement()(provider, async () => {
+  providerCalls++;
+  return { instance: { provider: true }, capabilities: { "smoke/value": 42 } };
+});
 const released = [];
 const consumerEntry = assembly.implement()(consumer,
   async (dependencies, { resources: scope }) => {
     await scope.setup({ name: "value", setup: () => dependencies.value, cleanup: (value) => { released.push(value); } });
     return { instance: dependencies.value, capabilities: {} };
   }, resources.scoped);
+const wrappedConsumer = assembly.wrapEntry(consumerEntry, factory => factory);
 const preparation = await api.prepare({ composition,
-  modules: [providerEntry, consumerEntry], roots: { consumer: consumerEntry } });
+  modules: [providerEntry, wrappedConsumer], roots: { consumer: wrappedConsumer } });
 assert.equal(preparation.status, "prepared", JSON.stringify(preparation));
+const refused = await preparation.prepared.run();
+assert.equal(refused.status, "failed");
+assert.equal(refused.phase, "context");
+assert.equal(refused.code, "assembly.run.invalid-context");
+assert.deepEqual(refused.created, []);
+assert.equal(providerCalls, 0);
 const attempt = resources.createScope({ name: "attempt" });
 const outcome = await preparation.prepared.run({ scope: attempt.resources });
 assert.equal(outcome.status, "succeeded", JSON.stringify(outcome));
 assert.equal(outcome.roots.consumer, 42);
+assert.equal(providerCalls, 1);
 assert.deepEqual(await attempt.control.close(), { complete: true, settled: true, debts: [] });
 assert.deepEqual(released, [42]);
 const isolated = await conformance.isolate(consumerEntry, { dependencies: { value: 42 } });

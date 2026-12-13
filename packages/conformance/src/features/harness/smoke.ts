@@ -1,6 +1,6 @@
-import { group, implement } from "@get-modular/assembly";
+import { group, wrapEntry } from "@get-modular/assembly";
 import type {
-  Assembly, AssemblyPreparationResult, FactoryContext, InputEntries, RootEntries, RunInputs,
+  Assembly, AssemblyPreparationResult, EntryFactory, FactoryContext, InputEntries, RootEntries, RunInputs, AnyEntry,
 } from "@get-modular/assembly";
 import type { ModuleDeclaration } from "@get-modular/core";
 import { createScope } from "@get-modular/resources";
@@ -72,11 +72,11 @@ function check(plan: Plan, outcome: LooseOutcome, order: readonly string[]): str
  * Runs the production composition root once and then rebuilds it under injected failures and aborts, to
  * show that every attempt releases what its modules registered. It proves nothing about the bindings.
  */
-export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<C> = {}>(
+export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<C> = {}, S = unknown>(
   input: {
     readonly api: Assembly<C>;
     /** The production composition root, written as a function of Assembly. Called once. */
-    readonly compose: (api: Assembly<C>) => Promise<AssemblyPreparationResult<R, N>>;
+    readonly compose: (api: Assembly<C>) => Promise<AssemblyPreparationResult<R, N, S>>;
     readonly inject?: readonly SmokeInjection[] | undefined;
     readonly at?: readonly string[] | undefined;
   } & ({} extends N ? { readonly inputs?: RunInputs<N> | undefined } : { readonly inputs: RunInputs<N> }),
@@ -84,7 +84,7 @@ export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<
   if (typeof (input as unknown) !== "object" || (input as unknown) === null) {
     throw invalid("smoke() requires an input record");
   }
-  const { api, compose, inputs } = input as {
+  const { api, compose, inputs } = input as unknown as {
     readonly api: Assembly<C>;
     readonly compose: (api: Assembly<C>) => Promise<LoosePreparation>;
     readonly inputs: unknown;
@@ -99,7 +99,7 @@ export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<
 
   // Every run gets its own signal; the wrapper reads the plan registered under that signal.
   const plans = new WeakMap<AbortSignal, Plan>();
-  const real = api as LooseAssembly;
+  const real = api as unknown as LooseAssembly;
   const wrap = (declaration: ModuleDeclaration, factory: LooseFactory): LooseFactory =>
     // Never `async`: the carrier of the factory reaches Assembly unchanged, so a synchronous throw or a
     // Promise subclass fails here exactly as it does in production.
@@ -124,16 +124,16 @@ export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<
       }
       return carrier;
     };
-  // Entries and groups are public inert data: rebuild the same tree with every factory wrapped, using the
-  // public `implement` and `group` only. The real `prepare` runs first, so a forged entry fails as in production.
-  const makeEntry: (declaration: ModuleDeclaration, factory: LooseFactory) => unknown = implement() as never;
+  // Wrap authentic entries through Assembly so the resource requirement remains captured.
+  // The real prepare runs first; group rebuilding never grants a new entry identity.
   const makeGroup: (name: string, members: readonly unknown[]) => unknown = group as never;
   const copies = new Map<unknown, unknown>();
   const produced = new WeakSet<object>();
   const rebuild = (member: unknown): unknown => {
     const node = member as { readonly name: string; readonly members: readonly unknown[] } | { readonly declaration: ModuleDeclaration; readonly factory: LooseFactory };
     if ("members" in node) {return makeGroup(node.name, node.members.map(rebuild));}
-    const copy = copies.get(member) ?? makeEntry(node.declaration, wrap(node.declaration, node.factory));
+    const copy = copies.get(member) ?? wrapEntry(node as AnyEntry,
+      factory => wrap(node.declaration, factory as LooseFactory) as EntryFactory);
     copies.set(member, copy);
     return copy;
   };
@@ -152,7 +152,7 @@ export async function smoke<C, R extends RootEntries<C>, N extends InputEntries<
     },
   } satisfies LooseAssembly;
 
-  const preparation = await compose(wrapped as Assembly<C>);
+  const preparation = await compose(wrapped as unknown as Assembly<C>);
   if (!produced.has(preparation)) {
     throw new ConformanceError("conformance.smoke.failed",
       "compose resolved with a preparation its api did not produce, so no injection reaches its factories");

@@ -149,14 +149,20 @@ class ScopeNode {
     return new ScopeNode(checked.name, this, checked.order);
   }
 
-  /** scoped(): a module scope whose setups stop when the run is cancelled, until the factory settles. */
-  static openModule(context: unknown, name: string): { node: ScopeNode; unlink: () => void } {
-    const scope = isRecord(context) ? context.scope : undefined;
+  static requireOpenRunScope(scope: unknown): ScopeNode {
     const parent = isRecord(scope) ? nodes.get(scope) : undefined;
     if (parent === undefined) {
       throw new InvalidArgumentError("resources.scoped.invalid-run-scope",
         "scoped() requires run({ scope }) with the Resources of a scope of this @get-modular/resources copy; pass scope.resources");
     }
+    if (parent.#requested) {throw new ScopeClosedError(parent.path);}
+    return parent;
+  }
+
+  /** scoped(): a module scope whose setups stop when the run is cancelled, until the factory settles. */
+  static openModule(context: unknown, name: string): { node: ScopeNode; unlink: () => void } {
+    const scope = isRecord(context) ? context.scope : undefined;
+    const parent = ScopeNode.requireOpenRunScope(scope);
     const node = parent.#child({ name });
     const runSignal = isRecord(context) ? context.signal : undefined;
     const unlink = isSignal(runSignal) ? follow(runSignal, () => { node.#abortSetups(runSignal.reason); }) : noop;
@@ -511,15 +517,19 @@ export function createScope(options: ScopeOptions): Scope {
  * Opens one module scope per factory call, synchronously, under run({ scope }).
  * The factory receives every other field of the Assembly context unchanged, plus `resources`; never the run scope.
  */
-export function scoped<Deps, R, X extends { readonly signal: AbortSignal; readonly scope: unknown }>(
+type ScopeRequirement = { readonly validateRunScope: (scope: unknown) => Resources };
+function validateRunScope(scope: unknown): Resources {
+  return ScopeNode.requireOpenRunScope(scope).resources;
+}
+function scopedFactory<Deps, R, X extends { readonly signal: AbortSignal; readonly scope: unknown }>(
   name: string,
   factory: (deps: Deps, context: Omit<X, "scope"> & { readonly resources: Resources }) => R,
-): (deps: Deps, context: X) => R {
+): ((deps: Deps, context: X) => R) & ScopeRequirement {
   checkName(name, "scoped()");
   if (typeof factory !== "function") {
     throw invalid("scoped() requires a factory function");
   }
-  return (deps, context) => {
+  const wrapped = (deps: Deps, context: X): R => {
     const { node, unlink } = ScopeNode.openModule(context, name); // coded TypeError before the body
     const { scope: _runScope, ...forwarded } = context;
     const moduleContext: Omit<X, "scope"> & { readonly resources: Resources } = { ...forwarded, resources: node.resources };
@@ -538,4 +548,8 @@ export function scoped<Deps, R, X extends { readonly signal: AbortSignal; readon
     }
     return result;
   };
+  return Object.freeze(Object.assign(wrapped, { validateRunScope }));
 }
+
+/** The same owner validates the scope before construction and again at actual acquisition. */
+export const scoped: typeof scopedFactory & ScopeRequirement = Object.freeze(Object.assign(scopedFactory, { validateRunScope }));

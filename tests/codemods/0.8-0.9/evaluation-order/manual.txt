@@ -1,0 +1,3 @@
+line 8: verify the scope name and migrate the prewrapped factory to implement()(declaration, factory, scoped) by hand; retain existing type arguments
+line 9: verify the scope name and migrate the prewrapped factory to implement()(declaration, factory, scoped) by hand; retain existing type arguments
+line 10: verify the scope name and migrate the prewrapped factory to implement()(declaration, factory, scoped) by hand; retain existing type arguments

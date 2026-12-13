@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assemblyFor, declareModule, defineContract, implement, type AssemblyOutcome, type AssemblyPreparationResult, type CapabilitiesOf } from "@get-modular/assembly";
+import { assemblyFor, declareModule, defineContract, implement, type AssemblyOutcome, type AssemblyPreparationResult, type CapabilitiesOf, type NoScope } from "@get-modular/assembly";
 import { compileComposition, required } from "@get-modular/core";
 
 const Value = defineContract<number>()({ id: "ownership/value", revision: 1 });
@@ -99,7 +99,7 @@ test("preparation captures root aliases before awaiting Core in both modes", asy
         // These ordinary alias names must remain own data, including on a null-prototype map.
         const roots = { ["__proto__"]: first, constructor: second };
         if (nullPrototype) Object.setPrototypeOf(roots, null);
-        const pending: Promise<AssemblyPreparationResult<typeof roots>> = mode === "profile"
+        const pending: Promise<AssemblyPreparationResult<typeof roots, {}, NoScope>> = mode === "profile"
           ? api.prepare({ profileId: "ownership/roots", modules, roots })
           : api.prepare({ composition, modules, roots });
         // Mutate immediately: the caller retains its map while Core resolves its digest.

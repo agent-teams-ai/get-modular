@@ -9,7 +9,7 @@ export function createConstruction<C>(ports: ConstructionPorts): Assembly<C> {
       prepareConstruction<C, R, N, M>(input, ports),
   });
 }
-export { AssemblyBindingError, implement, input } from "./entry.js";
+export { AssemblyBindingError, implement, input, wrapEntry } from "./entry.js";
 export { entriesOf, group } from "./group.js";
 export { declareModule, defineContract } from "./contract.js";
 

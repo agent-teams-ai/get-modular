@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "kind": "consumer-module-standard-diagnostic-bound-review",
+  "previous": {
+    "commit": "cc90c715ef4ebc0284fb61f37ffab0a1e7565f80",
+    "gitBlob": "daa5695bc70bf257721595b936d96f0e9fa54d3c",
+    "sha256": "c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3"
+  },
+  "current": {
+    "commit": "8c6012fc63e3237120db556856a3b979d2450c61",
+    "gitBlob": "8a0c128400f90a65dd7385b9e6153042414bb418",
+    "sha256": "10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c"
+  },
+  "deltaSha256": "d29c153c15766f1231c7316594336259311a113959b442923fa5b989f0739ee1",
+  "classification": "assembly-diagnostic-allocation-bound",
+  "review": "The two-hunk delta documents the diagnostic allocation ceiling and refusal without a partial list. Explicit valid bindings and the selected flat growth composition contract remain unchanged. This candidate requires normal independent review and fresh qualification; it does not qualify earlier observations or activate SDK growth.",
+  "changesSelectedFlatCompositionContract": false,
+  "g1Activation": "hold",
+  "productAdoption": "unchanged"
+}

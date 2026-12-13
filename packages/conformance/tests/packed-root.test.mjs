@@ -46,6 +46,12 @@ test("the archive installs beside its peer archives as one root-only ESM package
       const installed = join(consumer, "node_modules/@get-modular", name);
       await mkdir(installed, { recursive: true });
       run("tar", ["-xzf", archive, "--strip-components=1", "-C", installed], temporary);
+      if (name === "resources") {
+        // A distinct installed copy of the exact same archive, not a forged Resources object.
+        const foreign = join(consumer, "node_modules/foreign-resources");
+        await mkdir(foreign, { recursive: true });
+        run("tar", ["-xzf", archive, "--strip-components=1", "-C", foreign], temporary);
+      }
       sources[name] = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     }
 
@@ -103,10 +109,62 @@ test("the archive installs beside its peer archives as one root-only ESM package
       }
     `);
     run(process.execPath, ["check.mjs"], consumer);
+    await writeFile(join(consumer, "preflight.mjs"), `
+      import assert from 'node:assert/strict';
+      import { assemblyFor, declareModule, defineContract, group, implement } from '@get-modular/assembly';
+      import { required } from '@get-modular/core';
+      import { createScope, scoped } from '@get-modular/resources';
+      import { scoped as foreignScoped } from 'foreign-resources';
+      import { smoke } from '@get-modular/conformance';
+      assert.notEqual(scoped, foreignScoped);
+      const Value = defineContract()({ id: 'acme/value', revision: 1 });
+      const owner = { authority: 'acme', path: ['preflight'] };
+      const provider = declareModule({ moduleId: 'acme/provider', implementationId: 'acme/provider', owner,
+        provides: [Value.provide()], slots: [] });
+      const reader = declareModule({ moduleId: 'acme/reader', implementationId: 'acme/reader', owner,
+        provides: [], slots: [Value.slot('value', required())] });
+      let calls = 0, released = 0;
+      const first = implement()(provider, async (_deps, { resources }) => {
+        calls++;
+        const value = await resources.setup({ name: 'value', setup: () => 7, cleanup: () => { released++; } });
+        return { instance: value, capabilities: { 'acme/value': value } };
+      }, scoped);
+      const make = adapter => implement()(reader, async (deps) => {
+        calls++; return { instance: deps.value + 1, capabilities: {} };
+      }, adapter);
+      const prepare = (api, entry) => api.prepare({ profileId: 'acme/preflight',
+        modules: [first, group('nested', [entry])], roots: { app: entry } });
+      const api = assemblyFor(), local = make(scoped), foreign = make(foreignScoped);
+      const host = createScope({ name: 'host' });
+      const valid = await prepare(api, local), mixed = await prepare(api, foreign);
+      assert.equal(valid.status, 'prepared'); assert.equal(mixed.status, 'prepared');
+      const missing = await valid.prepared.run();
+      const wrongCopy = await mixed.prepared.run({ scope: host.resources });
+      for (const outcome of [missing, wrongCopy]) {
+        assert.equal(outcome.phase, 'context'); assert.equal(outcome.code, 'assembly.run.invalid-context');
+        assert.deepEqual(outcome.created, []);
+      }
+      assert.equal(wrongCopy.implementationId, 'acme/reader');
+      assert.equal(wrongCopy.cause.code, 'resources.scoped.invalid-run-scope');
+      assert.equal(calls, 0);
+      await assert.rejects(smoke({ api, compose: instance => prepare(instance, foreign) }),
+        { code: 'conformance.smoke.failed' });
+      assert.equal(calls, 0, 'smoke must not lose the foreign validator while wrapping');
+      const result = await valid.prepared.run({ scope: host.resources });
+      assert.equal(result.status, 'succeeded'); assert.equal(result.roots.app, 8);
+      assert.equal(calls, 2);
+      assert.equal((await host.control.close()).complete, true);
+      assert.equal(released, 1);
+      const steps = await smoke({ api, compose: instance => prepare(instance, local) });
+      assert.equal(steps.length, 5);
+      assert.ok(steps.every(step => step.report.complete));
+    `);
+    run(process.execPath, ["preflight.mjs"], consumer);
 
     // The published declarations compile with exactly the libraries the README requires.
     await writeFile(join(consumer, "check.ts"), `
-      import { declareModule, defineContract, implement, type CapabilitiesOf } from '@get-modular/assembly';
+      import { assemblyFor, declareModule, defineContract, implement, group, wrapEntry, type CapabilitiesOf } from '@get-modular/assembly';
+      import { createScope, scoped } from '@get-modular/resources';
       import { required } from '@get-modular/core';
       import { contractSuite, isolate, type Isolated } from '@get-modular/conformance';
       type Port = { read(): number };
@@ -125,6 +183,19 @@ test("the archive installs beside its peer archives as one root-only ESM package
       // @ts-expect-error a fake with a renamed method is not the contract's port
       void isolate(entry, { dependencies: { db: { red: () => 1 } } });
       void built;
+      const provider = implement<Capabilities>()(declareModule({ moduleId: 'acme/db', implementationId: 'acme/db/default',
+        owner: { authority: 'acme', path: ['db'] }, provides: [Db.provide()], slots: [] }),
+        async () => ({ instance: 1, capabilities: { 'acme/db': { read: () => 1 } } }), scoped);
+      const ready = await assemblyFor<Capabilities>().prepare({ profileId: 'acme/typed-preflight',
+        modules: [group('provider', [wrapEntry(provider, factory => factory)]), entry], roots: { reader: entry } });
+      if (ready.status === 'prepared') {
+        const scope = createScope({ name: 'host' });
+        void ready.prepared.run({ scope: scope.resources });
+        // @ts-expect-error a scoped non-root inside a group makes scope required
+        void ready.prepared.run();
+        // @ts-expect-error a Scope is not its Resources facet
+        void ready.prepared.run({ scope });
+      }
     `);
     for (const { path: compiler } of await supportedCompilers()) {
       for (const resolution of ["NodeNext", "Bundler"]) {
@@ -139,6 +210,29 @@ test("the archive installs beside its peer archives as one root-only ESM package
         }));
         run(process.execPath, [compiler, "-p", "tsconfig.json"], consumer);
       }
+    }
+
+    // Execute both named and namespace-import migrations against the installed cohort.
+    const codemod = join(workspace, "architecture/tooling/codemods/run.mjs");
+    for (const [fixture, result] of [["nested", "nested-migration:passed"], ["namespace-connected", "namespace-migration:passed"]]) {
+      const migration = join(consumer, fixture);
+      await mkdir(migration);
+      const source = join(workspace, "tests/codemods/0.8-0.9", fixture);
+      await writeFile(join(migration, "entry.ts"), await readFile(join(source, "input.ts.txt")));
+      const migrated = run(process.execPath, [codemod, "0.8-0.9", migration, "--write", "--allow-dirty"], consumer, 180000);
+      assert.match(migrated, /entry\.ts: 2 edits/u);
+      assert.deepEqual(await readFile(join(migration, "entry.ts")), await readFile(join(source, "output.ts.txt")));
+      for (const { path: compiler } of await supportedCompilers()) {
+        for (const [module, moduleResolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]]) {
+          await writeFile(join(migration, "tsconfig.json"), JSON.stringify({ compilerOptions: {
+            target: "ES2024", lib: ["ES2024", "ESNext.Disposable", "DOM"], strict: true, noEmit: true,
+            exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true, skipLibCheck: false, types: [], module, moduleResolution,
+          }, files: ["entry.ts"] }));
+          run(process.execPath, [compiler, "-p", "tsconfig.json"], migration, 180000);
+        }
+      }
+      assert.equal(run(process.execPath, ["entry.ts"], migration, 60000), result);
+      assert.match(run(process.execPath, [codemod, "0.8-0.9", migration, "--check"], consumer, 180000), /0 files would change/u);
     }
 
     // Reuse the four extracted archives for the canonical connected consumer.

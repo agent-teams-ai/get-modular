@@ -1,0 +1,6 @@
+import { implement as entry } from "@get-modular/assembly";
+import { scoped as adapter } from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const value = entry<{}>()(declaration, factory, adapter);
+const standalone = adapter("other", factory);

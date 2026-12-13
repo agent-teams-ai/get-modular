@@ -62,6 +62,11 @@ function candidateIndex(byId: ReadonlyMap<string, Metadata<unknown>>): (consumer
       providers.add(implementationId);
     }
   }
+  // Count the distinct candidate arrays, not repeated references to them from slots.
+  // Base arrays are already bounded by the aggregate declaration-provides census.
+  let snapshotOccurrences = 0;
+  for (const providers of providersOf.values()) {snapshotOccurrences += providers.size;}
+  if (snapshotOccurrences > limits.candidateSnapshotOccurrences) {throw new SnapshotFault("limit");}
   const indexed = new Map([...providersOf].map(([capability, providers]) => [capability, {
     providers, candidates: Object.freeze(sorted([...providers], compareCodePoints)),
     excluding: new Map<string, readonly string[]>(),
@@ -73,6 +78,10 @@ function candidateIndex(byId: ReadonlyMap<string, Metadata<unknown>>): (consumer
     if (!found.providers.has(consumer)) {return found.candidates;}
     let candidates = found.excluding.get(consumer);
     if (candidates === undefined) {
+      // A distinct self-excluding array costs one reference per other provider.
+      // Charge before allocation; a rejected diagnostic never returns a partial list.
+      snapshotOccurrences += found.candidates.length - 1;
+      if (snapshotOccurrences > limits.candidateSnapshotOccurrences) {throw new SnapshotFault("limit");}
       candidates = Object.freeze(found.candidates.filter((id) => id !== consumer));
       found.excluding.set(consumer, candidates);
     }

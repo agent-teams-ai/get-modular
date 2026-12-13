@@ -1,0 +1,109 @@
+---
+id: ADR-0047
+type: adr
+status: proposed
+owner: architecture
+summary: Propose a typed scope requirement and authenticated preflight for Promise entries without changing Core or native Effect.
+related:
+  - ADR-0030
+  - ADR-0031
+  - ADR-0032
+  - ADR-0033
+  - ADR-0036
+  - ADR-0043
+  - ADR-0044
+---
+
+# ADR-0047: Validate declared resource scope before Promise construction
+
+## Context
+
+The accepted ADR-0031 delivers an opaque optional `scope` to Promise factories.
+Resources authenticates the facet at the point where a `scoped` factory is
+invoked. In a valid composition a preceding pure factory can already have
+executed before the later factory rejects a missing scope. The existing
+partial-construction journal remains necessary for failures after acquisition.
+The [resource preflight research](../../research/architecture-guarantees-2026-11/02-resource-preflight.md)
+compares retaining that behavior, a Host-only guard and an automatic typed
+preflight. The owner requested further module corrections and end-to-end work
+on 2026-12-13; the candidate implements the automatic option for review.
+
+## Decision
+
+Proposed bounded successor to ADR-0031 for ordinary Promise Assembly only:
+
+- Capture an adapter's own synchronous `validateRunScope` data property before
+  calling the adapter. Resources alone authenticates its facet and checks that
+  its scope has not started closing. No child scope, listener or acquisition is
+  created during validation. Require the validator to return the supplied facet
+  by identity; it must not transform the scope. Only `scoped` is admitted as a
+  production adapter; other validators in tests qualify the structural boundary.
+- Retain the captured validator on the authentic Promise entry's callable.
+  Generic executor families and native Effect keep their existing contracts.
+  `wrapEntry` authenticates an existing Promise entry and preserves its captured
+  declaration and validator when Conformance wraps the factory. It never
+  reapplies the original adapter or normalizes the factory's carrier.
+- On every run, observe initial cancellation, admit all borrowed inputs, then
+  validate each selected requirement in dependency order before any factory.
+  Reject with phase `context`, code `assembly.run.invalid-context`, original
+  cause and implementation ID, an empty created journal and no returned
+  product. Retain the existing cancellation observations. Acquisition still
+  authenticates the scope; a scope may begin closing after preflight. Never
+  treat validation as a lease or a physical resource guarantee.
+- Preserve the scope requirement in entry, group and prepared-result types.
+  Require the intersection of the selected entries' constraints, while a union
+  within one entry remains a union. Only explicitly pure entries permit
+  omission of scope; widening a known entry cannot confer purity. Required
+  inputs remain independent. Runtime identity checks remain authoritative
+  even if TypeScript accepts a structurally compatible foreign facet.
+- Reject directly identifiable previously wrapped factories at binding; use
+  `implement()(declaration, factory, scoped)`. Standalone `scoped(name, factory)`
+  remains usable outside Assembly. Hidden closures, arbitrary casts and
+  undeclared acquisitions are not covered by this guarantee.
+- Keep Core semantics, canonical bytes, native Effect, Host authority, resource
+  cleanup, LMU and plugin mechanisms unchanged. Do not add a runtime dependency,
+  global registry, general context bag or disposal policy to Assembly.
+
+## Consequences
+
+The candidate changes public Promise types and failure outcomes. Follow the
+existing checked Changesets route for a coordinated pre-1.0 minor release and
+actual dependent propagation. ADR-0033 and ADR-0034 require Conformance and
+Observation minor releases with their changed peers. Select an Effect minor
+for its changed paired peer range as well; retain its exact Effect runtime
+peer and native behavior. The migration codemod handles direct previously wrapped
+calls when their scope name is already the implementation ID; other cases,
+including custom names and widened annotations, require semantic review. The
+accepted Consumer Module Standard, examples and package guides must agree with
+any admitted successor. The actual public API compatibility changes require
+review and the existing authenticated approval route; this proposal does not
+approve a fingerprint or promote a released baseline. The installed Foundation
+4.2.5 comparison against the current released baseline identified one Assembly
+breaking change fingerprint:
+
+`sha256:28510148068c2991fe05c414adba79486a7b0e9ff7f73886d34db83cfbfc3cb2`
+
+Re-observe the final source before admission; do not add this fingerprint to
+the approval list while this decision remains proposed.
+
+The qualification target is a real installed package cohort: missing, closed,
+forged and foreign-copy facets reject before any factory; valid runs preserve
+independent acquisition and cleanup, and Conformance retains the validator.
+Type controls cover pure, nested, widened, mixed and impossible requirements in
+NodeNext and Bundler. Preserve the native Effect-only installed consumer,
+including absence of a Resources import. The existing exact-source CI, review
+and publisher gates remain mandatory. No new product adoption, conformance
+claim or live-update profile is authorized.
+
+## Rejected alternatives
+
+- A Host-only explicit guard: a forgotten call or a different Resources copy
+  can still permit an earlier factory effect. This narrower guarantee remains
+  available to existing consumers under ADR-0031.
+- A required scope for every pure module: needless runtime context and migration
+  cost where the module borrows or computes only.
+- A generic context registry or new resource owner in Assembly: duplicates
+  responsibility and hides dependencies. The validator is one finite captured
+  contract, not an extensible execution service.
+- Bypassing the public API comparison or editing an accepted baseline: neither
+  demonstrates a compatible or authorized migration.

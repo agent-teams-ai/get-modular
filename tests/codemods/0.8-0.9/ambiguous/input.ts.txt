@@ -1,0 +1,6 @@
+import { implement, type PreparedAssembly } from "@get-modular/assembly";
+import { scoped } from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const value = implement<{}>()(declaration, scoped("old-name", factory));
+declare const ready: PreparedAssembly<{}>;
