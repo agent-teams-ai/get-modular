@@ -2,11 +2,11 @@ import type { CompositionPlan, ModuleDeclaration } from "@get-modular/core";
 
 export const limits: Readonly<{
   handles: number; roots: number; bindings: number; providers: number;
-  providerOccurrences: number; provides: number; slots: number;
+  providerOccurrences: number; candidateSnapshotOccurrences: number; provides: number; slots: number;
   aggregateProvides: number; aggregateSlots: number; ownerPath: number; identifierBytes: number;
 }> = Object.freeze({
   handles: 4096, roots: 1024, bindings: 65536, providers: 1024,
-  providerOccurrences: 262144, provides: 64, slots: 128,
+  providerOccurrences: 262144, candidateSnapshotOccurrences: 262144, provides: 64, slots: 128,
   aggregateProvides: 65536, aggregateSlots: 65536, ownerPath: 8, identifierBytes: 128,
 });
 export class SnapshotFault extends Error {

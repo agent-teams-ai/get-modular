@@ -1219,6 +1219,14 @@ entries. Validate alias own-key counts too. These are structural allocation
 ceilings, not another graph engine. No private Core imports. Changes to supported
 Core require rechecking this table against its successful-plan envelope.
 
+Profile completion also bounds the aggregate number of provider references in
+distinct candidate snapshots to 262144, including self-excluding snapshots.
+Repeated slot references to one snapshot do not consume this budget again.
+Exceeding this diagnostic allocation ceiling returns `assembly.prepare.limit`
+before Core or factories, without a partial unresolved-binding list. Explicit
+rows remain governed by the existing carrier limits and do not materialize
+self-excluding diagnostic lists for those slots.
+
 The selected-entry ceiling includes module entries and borrowed input entries
 together. Check it before collecting their metadata or completing a profile.
 The module-tree budget separately counts module entries and group nodes; inputs

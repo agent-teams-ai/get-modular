@@ -89,8 +89,12 @@ names from `modules` down to the consumer. An `optional` slot always needs a row
 carries the compiled `composition`.
 
 Completion counts explicit and inferred rows together before compiling. Repeated
-unresolved slots reuse immutable candidate lists; every slot and candidate is
-still reported, with the same capability and revision rules.
+unresolved slots reuse immutable candidate lists. Distinct candidate snapshots
+(including the lists that exclude the consumer itself) have a separate aggregate
+ceiling of 262144 provider references. Within it, every unresolved slot and
+candidate is reported with the same capability and revision rules; beyond it,
+preparation returns `assembly.prepare.limit` without a partial diagnostic or a
+factory call. Supply explicit binding rows for dense ambiguous compositions.
 
 A Host that compiles a profile itself, such as from bytes or a desired profile,
 compiles with public Core and calls

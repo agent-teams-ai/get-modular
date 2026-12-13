@@ -294,3 +294,62 @@ test("profile identity sorting preserves Unicode code point order and the origin
   assert.deepEqual(result.profile.selections.map(({ implementationId }) => implementationId), [consumerId, "completion/provider", bmp, astral]);
   assert.deepEqual(result.profile.bindings, [explicit]);
 });
+
+test("distinct diagnostic candidate arrays have a bounded census while repeated slots share them", async () => {
+  const slots = [Value.slot("a", required()), Value.slot("b", required())];
+  const ids = Array.from({ length: 513 }, (_, index) => `completion/budget-${String(index).padStart(4, "0")}`);
+  const inventory = (count: number): Map<string, Metadata> => new Map(ids.slice(0, count).map(id =>
+    [id, metadata(id, [Value.provide()], slots)]));
+  const derive = (byId: ReadonlyMap<string, Metadata>) => deriveProfile({
+    profileId: "completion/candidate-budget", bindings: undefined, byId, groupPaths: new Map(), rootModuleIds: [],
+  });
+  const boundary = derive(inventory(512));
+  assert.equal(boundary.ok, false);
+  if (boundary.ok) throw new Error("expected ambiguity at the candidate snapshot boundary");
+  assert.equal(boundary.unresolved.length, 1024);
+  const lists = new Set(boundary.unresolved.map(binding => binding.candidates));
+  assert.equal(lists.size, 512);
+  assert.equal(512 + [...lists].reduce((sum, list) => sum + list.length, 0), 262144);
+  for (const binding of boundary.unresolved) {
+    assert.equal(binding.candidates.length, 511);
+    assert.ok(Object.isFrozen(binding.candidates));
+    assert.ok(!binding.candidates.includes(binding.consumerImplementationId));
+  }
+  const over = inventory(513);
+  const refused = (cause: unknown): boolean => cause instanceof Error && cause.message === "assembly.snapshot.limit";
+  assert.throws(() => derive(over), refused);
+  assert.throws(() => derive(new Map([...over].reverse())), refused);
+});
+
+test("candidate snapshot overflow refuses preparation before Core or factories; explicit rows still prepare", async () => {
+  const ids = Array.from({ length: 513 }, (_, index) => `completion/chain-${String(index).padStart(4, "0")}`);
+  let compileCalls = 0;
+  let factoryCalls = 0;
+  const family = createEntryFamily<() => undefined>({ compileComposition: async request => {
+    compileCalls += 1;
+    return compileComposition(request);
+  } });
+  const entries = ids.map((id, index) => family.capture(declareModule({
+    moduleId: id, implementationId: id, owner: { authority: "completion", path: ["chain"] },
+    provides: [Value.provide()], slots: index === 0 ? [] : [Value.slot("previous", required())],
+  }), () => { factoryCalls += 1; return undefined; }));
+  const root = entries.at(-1);
+  if (root === undefined) throw new Error("expected root");
+  const common = { profileId: "completion/candidate-chain", modules: entries, roots: { root } };
+  const failed = await family.prepare(common);
+  assert.equal(failed.status, "failed");
+  if (failed.status !== "failed") throw new Error("oversized diagnostic prepared");
+  assert.equal(failed.error.code, "assembly.prepare.limit");
+  assert.deepEqual(failed.diagnostics, []);
+  assert.equal(compileCalls, 0);
+  assert.equal(factoryCalls, 0);
+  const bindings = ids.slice(1).map((consumerImplementationId, index) => ({
+    consumerImplementationId, slotId: "previous", providerImplementationIds: [ids[index]!],
+  }));
+  const prepared = await family.prepare({ ...common, bindings });
+  assert.equal(prepared.status, "prepared");
+  if (prepared.status !== "prepared") throw new Error("explicit chain did not prepare");
+  assert.deepEqual(prepared.composition.plan.dependencyOrder, ids);
+  assert.equal(compileCalls, 1);
+  assert.equal(factoryCalls, 0);
+});
