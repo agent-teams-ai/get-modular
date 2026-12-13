@@ -17,10 +17,16 @@ declare const noScopeRequirement: unique symbol;
 /** Explicitly resource-free Promise entry; an erased requirement is not purity. */
 export type NoScope = { readonly [noScopeRequirement]: true };
 type ScopeWitness<S> = { readonly [scopeRequirement]: (scope: S) => S };
-type EntryScope<E> = E extends ScopeWitness<infer S> ? S : unknown;
-type CanonicalScope<S> = [S] extends [never] ? unknown
-  : [Exclude<S, NoScope>] extends [never] ? NoScope : Exclude<S, NoScope>;
-export type RequiredScopeOf<M extends readonly unknown[]> = CanonicalScope<EntryScope<EntriesOf<M[number]>>>;
+// Each selected entry contributes a requirement. Infer the intersection from
+// contravariant positions, preserving a union inside any one entry's requirement.
+type ScopeConstraint<E> = E extends ScopeWitness<infer S>
+  ? [S] extends [never] ? (scope: never) => void
+    : [S] extends [NoScope] ? never : (scope: S) => void
+  : (scope: unknown) => void;
+type CombinedScope<E> = [E] extends [never] ? unknown
+  : [ScopeConstraint<E>] extends [never] ? NoScope
+  : [ScopeConstraint<E>] extends [(scope: infer S) => void] ? S : unknown;
+export type RequiredScopeOf<M extends readonly unknown[]> = CombinedScope<EntriesOf<M[number]>>;
 type PureScope<S> = [S] extends [never] ? false : [S] extends [NoScope] ? true : false;
 
 // Authoring builder (ADR-0032). Only `contract.ts` spells the wire generation; these types keep

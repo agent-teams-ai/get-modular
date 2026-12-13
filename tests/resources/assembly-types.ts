@@ -1,7 +1,7 @@
 import { required } from "@get-modular/core";
 import {
   assemblyFor, declareModule, defineContract, group, implement, wrapEntry,
-  type AnyModuleEntry, type AssemblyPreparationResult, type CapabilitiesOf, type FactoryContext, type ModuleFactory, type NoScope,
+  type AnyModuleEntry, type AssemblyPreparationResult, type CapabilitiesOf, type FactoryContext, type ModuleEntry, type ModuleFactory, type NoScope, type RequiredScopeOf,
 } from "@get-modular/assembly";
 import { createScope, scoped, type ModuleContext, type Resources } from "@get-modular/resources";
 
@@ -81,3 +81,31 @@ async function typeControls(): Promise<void> {
   implement<Capabilities>()(orders, scoped(orders.implementationId, createOrders));
 }
 void typeControls;
+
+// The generic adapter boundary can express different constraints. This is a
+// type-only control, not admission of another production adapter. A union in
+// one entry's scope is intentional; separate entries must all be satisfied.
+type ScopeA = { readonly a: string };
+type ScopeB = { readonly b: number };
+type ScopeEither = ScopeA | { readonly alternate: boolean };
+type EntryA = ModuleEntry<Capabilities, typeof db, number, ScopeA>;
+type EntryB = ModuleEntry<Capabilities, typeof orders, number, ScopeB>;
+type EntryEither = ModuleEntry<Capabilities, typeof db, number, ScopeEither>;
+type Both = RequiredScopeOf<readonly [EntryA, EntryB]>;
+type EitherAndB = RequiredScopeOf<readonly [EntryEither, EntryB]>;
+const both: Both = { a: "ready", b: 1 };
+const alternative: EitherAndB = { alternate: true, b: 1 };
+// @ts-expect-error one selected entry's requirement does not satisfy both
+const onlyA: Both = { a: "ready" };
+// @ts-expect-error the other selected entry's requirement is insufficient too
+const onlyB: Both = { b: 1 };
+// @ts-expect-error a valid alternative still needs the separate B requirement
+const onlyAlternative: EitherAndB = { alternate: true };
+type MixedWithErased = RequiredScopeOf<readonly [typeof resourceEntry, AnyModuleEntry<Capabilities>]>;
+const retained: MixedWithErased = scope.resources;
+// @ts-expect-error widening another entry cannot erase the known Resources requirement
+const lost: MixedWithErased = undefined;
+type Impossible = RequiredScopeOf<readonly [ModuleEntry<Capabilities, typeof db, number, never>]>;
+// @ts-expect-error an impossible requirement is not an explicitly pure entry
+const impossible: Impossible = undefined;
+void [both, alternative, onlyA, onlyB, onlyAlternative, retained, lost, impossible];
