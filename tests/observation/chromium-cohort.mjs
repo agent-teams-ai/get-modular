@@ -61,6 +61,19 @@ export async function material(input) {
   return { server, archives, fixtureSha256: digest(fixture), expectedSha256 };
 }
 
+// Like the M3 native driver, check the whole owned POSIX group, not just its leader.
+// This attests normal teardown only; an external invocation supervisor owns abrupt termination.
+export async function waitForOwnedGroupExit(pid) {
+  assert.ok(Number.isSafeInteger(pid) && pid > 0, "expected an owned process group");
+  const deadline = performance.now() + 5000;
+  for (;;) {
+    try { process.kill(-pid, 0); }
+    catch (cause) { if (cause.code === "ESRCH") return; throw cause; }
+    assert.ok(performance.now() < deadline, "owned native process group teardown timed out");
+    await delay(Math.min(50, Math.max(1, deadline - performance.now())));
+  }
+}
+
 async function run(input) {
   assert.equal(process.platform, "linux", "selected native TEST profile is Linux");
   assert.ok(process.getuid() > 0, "use a non-root sandboxed Chromium runner");
@@ -132,6 +145,7 @@ async function run(input) {
         try { await bounded(exited, 5000, "Chromium cleanup"); }
         catch { kill("SIGKILL"); await bounded(exited, 5000, "Chromium kill"); }
         kill("SIGKILL");
+        await waitForOwnedGroupExit(child.pid);
       }
     } finally {
       try {
@@ -145,7 +159,8 @@ async function run(input) {
     assert.equal(digest(await readFile(archive.path)), archive.sha256, "archive changed during execution");
   }
   // Publish a result only after actual process and server teardown.
-  const result = { status: "passed", claim: "not-claimed", source: input.source, archives, fixtureSha256, expectedSha256, version, observed };
+  const result = { status: "passed", claim: "not-claimed", source: input.source, archives, fixtureSha256, expectedSha256, version, observed,
+    teardown: { ownedProcessGroupGone: true, serverClosed: true } };
   await writeFile(join(out, "result.json"), json(result), { flag: "wx" });
   console.log(json(result));
 }
