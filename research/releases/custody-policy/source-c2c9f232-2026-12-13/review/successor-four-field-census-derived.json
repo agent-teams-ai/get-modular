@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "kind": "successor-working-tree-review-four-field-regression",
+  "observedAt": "2026-12-13T00:23:26.658414+00:00",
+  "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "priorObservation": {
+    "path": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/pack-order-review/census-derived.json",
+    "bytes": 60361,
+    "sha256": "2797def4076564f5b19da6aed303d897a3be1c35e923ddcc440e9d5faa672d45",
+    "gitBlob": "cbe7a89506f6b95a43627d810e678401729caea8",
+    "physicalLines": 1656,
+    "nonblankLines": 1656,
+    "bytesUnchanged": true
+  },
+  "changedSourceFile": {
+    "path": "tests/npm-release.test.ts",
+    "prior": {
+      "bytes": 37563,
+      "sha256": "cf028df40df3400b18dfc9957517f0958d52cf425f3e302a804749cd5bad4957",
+      "gitBlob": "b3546c9f4067cbeede870885f66a0fdf158a38a3",
+      "physicalLines": 549,
+      "nonblankLines": 525
+    },
+    "current": {
+      "bytes": 37682,
+      "sha256": "24ceb5fc8e31db8459ff0dfab8a53bf1cc49b3fb4a162629ea95906e1eb38023",
+      "gitBlob": "aca7606e48ab357dc38e7e6de0617ae6c6436cb9",
+      "physicalLines": 551,
+      "nonblankLines": 527
+    }
+  },
+  "unchangedReviewedFiles": [
+    {
+      "path": "architecture/tooling/npm-release/custody-run.ts",
+      "bytes": 22693,
+      "sha256": "b00d52e17ceb1fcbc98d213e9215e54417ee5b8a663ca1e21bf7a90b8e7e31cd",
+      "gitBlob": "00fbdea594b4677044031e5e3b400a853647ebd6",
+      "physicalLines": 306,
+      "nonblankLines": 297
+    },
+    {
+      "path": "architecture/tooling/npm-release/run.ts",
+      "bytes": 25883,
+      "sha256": "9d06244d08d144eb37582f5be7f78971d57b7429168cbc2a96756646702fd84f",
+      "gitBlob": "bffedb9bb1e8d91e176321efaca193152214a762",
+      "physicalLines": 345,
+      "nonblankLines": 343
+    },
+    {
+      "path": "architecture/tooling/npm-release/pack-manifest.ts",
+      "bytes": 1645,
+      "sha256": "70cc8f434060f5fd6c166eb423bc473c2163bb1f4c9dc8c50cc463d9d6a3b10a",
+      "gitBlob": "2961d39690ab5fbc6c9e8bbd24283cdc1205042c",
+      "physicalLines": 30,
+      "nonblankLines": 26
+    },
+    {
+      "path": "tests/npm-release-custody-mode.test.ts",
+      "bytes": 19996,
+      "sha256": "4d0076ff5cb5269276fc1b218f2b79364c6faf8bfb397286feb8811648a6abcf",
+      "gitBlob": "b1b48f0835bac6450ea5f317a525da1efa509e3a",
+      "physicalLines": 248,
+      "nonblankLines": 239
+    },
+    {
+      "path": "tests/tsconfig.native-tooling.json",
+      "bytes": 4517,
+      "sha256": "3470a9db324fb02254082378f6ac036396724fa46e3b44164f61c3736d686763",
+      "gitBlob": "85f6eed630e2a1a93eb17124e6f65089355b720f",
+      "physicalLines": 99,
+      "nonblankLines": 99
+    }
+  ],
+  "testDifference": {
+    "fieldCases": [
+      "dependencies",
+      "devDependencies",
+      "optionalDependencies",
+      "peerDependencies"
+    ],
+    "workspaceOrdersPerField": 6,
+    "totalUnitCases": 24,
+    "netPhysicalLines": 2,
+    "productionChange": false,
+    "focusedPass": "integration-owner handoff, not rerun by this observer"
+  },
+  "fixedScopeReuse": {
+    "evidence": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/pack-order-review/census-derived.json",
+    "fixedPathCounts": {
+      "production": 23,
+      "qualification": 52
+    },
+    "physicalTotals": {
+      "production": 1210,
+      "qualification": 13361
+    },
+    "prior75ByteChecksReused": true,
+    "currentGitDiffIntersectsFixedPaths": false,
+    "noDenominatorAdditions": true,
+    "immutableOriginalCensusSha256": "2b8c561ede3b945936bb493b76ca51690d5e60bf757a4236114e4029c50278d1"
+  },
+  "repairRelativeToSource": {
+    "private": {
+      "added": 55,
+      "removed": 11,
+      "net": 44,
+      "paths": 3
+    },
+    "qualification": {
+      "added": 118,
+      "removed": 2,
+      "net": 116,
+      "paths": 2
+    },
+    "configuration": {
+      "added": 1,
+      "removed": 0,
+      "net": 1,
+      "paths": 1
+    }
+  },
+  "fBase": "9ead0ae89e8907486f75cf55c8da532fbb235db3",
+  "fTotals": {
+    "privateReleaseIntegration": {
+      "paths": 10,
+      "added": 1806,
+      "removed": 28,
+      "net": 1778
+    },
+    "qualificationHelpersAndOwners": {
+      "paths": 11,
+      "added": 990,
+      "removed": 46,
+      "net": 944
+    },
+    "focusedTests": {
+      "paths": 17,
+      "added": 2747,
+      "removed": 29,
+      "net": 2718
+    },
+    "qualificationTotal": {
+      "paths": 28,
+      "added": 3737,
+      "removed": 75,
+      "net": 3662
+    },
+    "allClassifiedCode": {
+      "paths": 38,
+      "added": 5543,
+      "removed": 103,
+      "net": 5440
+    }
+  },
+  "scopeOverlap": {
+    "fixedQualificationNetFromF": 42,
+    "qualificationNetOutsideFixedScope": 3620
+  },
+  "documentationBindings": [
+    {
+      "path": "docs/plans/2026-12-10-release-custody-options.md",
+      "bytes": 93001,
+      "sha256": "47d461f0fc8d709c10217611b46d209530468be4572efe3aa8a290d57e7541f7",
+      "gitBlob": "73e0bc3fe2b3e6d1c8089cca465256f39a1515af",
+      "physicalLines": 1234,
+      "nonblankLines": 1082,
+      "added": 69,
+      "removed": 12,
+      "net": 57,
+      "classification": "documentation, excluded from source census"
+    },
+    {
+      "path": "docs/architecture/mvp-implementation-roadmap.md",
+      "bytes": 166972,
+      "sha256": "ba5098ab126191140a3398fe44422c05090f87c7d5a4df8bb40617bb56997834",
+      "gitBlob": "5624dbda6b3f7cf001ee1bcba3a08c15469ecd57",
+      "physicalLines": 2445,
+      "nonblankLines": 2168,
+      "added": 13,
+      "removed": 6,
+      "net": 7,
+      "classification": "documentation, excluded from source census"
+    },
+    {
+      "path": "docs/architecture/current-contract.md",
+      "bytes": 38331,
+      "sha256": "ba1cd590f225f01c987e538d3cb90888f86c67f4293cc2b62b36bf1ca035e97a",
+      "gitBlob": "c82e8d4721e625952a49beca7de5a5c890ca27a4",
+      "physicalLines": 596,
+      "nonblankLines": 547,
+      "added": 5,
+      "removed": 2,
+      "net": 3,
+      "classification": "documentation, excluded from source census"
+    }
+  ],
+  "documentationReview": {
+    "logicalBoundaryFindings": [],
+    "disposition": "No factual boundary contradiction found; source-specific CI/M3, failed R, local pack evidence and pending new-source hosted transaction remain distinct. Accepted ADR and historical not-established result preserved.",
+    "referencedEvidenceReadme": {
+      "path": "research/releases/custody-policy/source-c2c9f232-2026-12-13/README.md",
+      "existsAtObservation": false,
+      "actionIfMissing": "Integration owner is assembling evidence; include this referenced README before docs validation/push."
+    }
+  },
+  "wholeCohortProofReadback": {
+    "path": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/local-pack-validation/whole-cohort-proof-derived.json",
+    "bytes": 46302,
+    "sha256": "7703db3b8f99339f562cf3de6d670cdfe9b77b6629baa23cc6e1ad84c90042e6",
+    "gitBlob": "013be31700cc07b662e339f2923996d7e319d7c6",
+    "physicalLines": 1237,
+    "nonblankLines": 1237,
+    "rows": [
+      {
+        "name": "@get-modular/assembly",
+        "version": "0.8.0",
+        "members": 44,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      },
+      {
+        "name": "@get-modular/resources",
+        "version": "0.2.3",
+        "members": 16,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      },
+      {
+        "name": "@get-modular/conformance",
+        "version": "0.5.3",
+        "members": 40,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      },
+      {
+        "name": "@get-modular/observation",
+        "version": "0.2.2",
+        "members": 40,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      },
+      {
+        "name": "@get-modular/effect",
+        "version": "0.1.2",
+        "members": 19,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      },
+      {
+        "name": "@get-modular/lifecycle-kernel",
+        "version": "0.1.0",
+        "members": 12,
+        "commandStatus": 0,
+        "selected": "original-registry-bytes"
+      }
+    ],
+    "totalMembers": 171,
+    "hookMatchesReviewedBytes": true,
+    "scope": "Read and checked existing derivative execution record, did not rerun pack or archive validator."
+  },
+  "limitations": [
+    "Working-tree hashes only, no final commit/tree binding or hosted qualification.",
+    "No repository/HEAD/index/remote mutation and no tests/gates executed for this successor review.",
+    "Existing fixed budget trigger/runtime uncertainty/daily-promotion gaps unchanged."
+  ]
+}

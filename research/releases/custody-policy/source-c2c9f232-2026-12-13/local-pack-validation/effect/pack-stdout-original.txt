@@ -1,0 +1,23 @@
+package: @get-modular/effect@0.1.2
+Tarball Contents
+CHANGELOG.md
+dist/composition/root.d.ts
+dist/composition/root.js
+dist/features/construction/entry.d.ts
+dist/features/construction/entry.js
+dist/features/construction/factory.d.ts
+dist/features/construction/factory.js
+dist/features/construction/inputs.d.ts
+dist/features/construction/inputs.js
+dist/features/construction/lower.d.ts
+dist/features/construction/lower.js
+dist/features/construction/types.d.ts
+dist/features/construction/types.js
+dist/index.d.ts
+dist/index.js
+docs/practices.md
+LICENSE
+package.json
+README.md
+Tarball Details
+/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/local-pack-validation/effect/get-modular-effect-0.1.2.tgz

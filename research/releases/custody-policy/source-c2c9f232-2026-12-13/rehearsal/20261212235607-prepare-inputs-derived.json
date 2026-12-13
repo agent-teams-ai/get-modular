@@ -1,0 +1,36 @@
+{
+  "observedAt": "20261212235607",
+  "prepareJobId": 150851699370,
+  "prepareConclusion": "failure",
+  "sourceLog": "/workspace/scratch/bd675c79f4c5/continuation-resume/source-c2c9f232/rehearsal-49042405848/20261212235607-job150851699370-decoded.log",
+  "observedValues": {
+    "CUSTODY_MODE": [
+      "custody-rehearse"
+    ],
+    "CUSTODY_M3_RUN_ID": [
+      "49039681818"
+    ],
+    "CUSTODY_M3_ATTEMPT": [
+      "1"
+    ],
+    "CUSTODY_EVIDENCE_KEY": [
+      ""
+    ],
+    "CUSTODY_ATTESTATION_SHA256": [
+      ""
+    ]
+  },
+  "evidenceLines": [
+    "2026-12-12T23:51:40.6542477Z   CUSTODY_MODE: custody-rehearse",
+    "2026-12-12T23:51:40.6542772Z   CUSTODY_M3_RUN_ID: 49039681818",
+    "2026-12-12T23:51:40.6543015Z   CUSTODY_M3_ATTEMPT: 1",
+    "2026-12-12T23:51:40.6543233Z   CUSTODY_EVIDENCE_KEY: ",
+    "2026-12-12T23:51:40.6543620Z   CUSTODY_ATTESTATION_SHA256: "
+  ],
+  "modeConfirmed": true,
+  "m3RunConfirmed": true,
+  "m3AttemptConfirmed": true,
+  "emptyEvidenceKeyConfirmed": true,
+  "emptyAttestationDigestConfirmed": true,
+  "matchesRequestedRehearsal": true
+}

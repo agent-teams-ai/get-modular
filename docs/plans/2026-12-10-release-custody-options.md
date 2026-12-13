@@ -14,7 +14,7 @@ related:
 
 # Get Modular — ordinary 0.x minimum F custody
 
-Prepared 2026-12-10; reconciled 2026-12-12 (Europe/Kiev).
+Prepared 2026-12-10; reconciled 2026-12-13 (Europe/Kiev).
 [Accepted ADR0046](../decisions/0046-admit-ordinary-0-x-retained-release-custody.md)
 selects Exit B and its bounded continuation. This active plan records that
 decision's implementation and remaining execution evidence; it does not amend
@@ -28,10 +28,13 @@ including retained-verifier commit `1d41039`, landed through
 The private HTTP and Windows packaging envelope corrections landed through
 [PR286](https://github.com/agent-teams-ai/get-modular/pull/286) at actual-main
 `0a7d5ed2b0a95d517ffcd3dac94373d1164a5f64`.
-**That source passed all 67 CI jobs and all six M3 jobs. Its correct-input
-custody rehearsal then failed because the generated capsule index exceeded
-the 16 MiB read bound. The capacity correction, fresh source qualification and
-the release-custody transaction remain pending; Exit B is incomplete.** The
+The capsule capacity correction landed through
+[PR287](https://github.com/agent-teams-ai/get-modular/pull/287) at actual-main
+`c2c9f2329c35df17568bd61f16798275fe24bf4d`.
+**That source passed all 67 CI jobs and all six fresh M3 jobs. Its correct-input
+rehearsal then rejected a differently ordered packed manifest before candidate
+creation. The producer correction below and its new-source qualification remain
+pending; the release-custody transaction and Exit B are incomplete.** The
 [completion checkpoint](../architecture/mvp-implementation-roadmap.md#custody-implementation-checkpoint-2026-12-11)
 separates source implementation from those execution results.
 
@@ -995,6 +998,63 @@ the focused custody suite and no-credential rehearsal.
 | Post-promotion receipt-retention failure | Publication state honest; custody closeout incomplete until exact retention. |
 | Changing not-claimed to conformance/release-eligible using this report | Reject; Exit C needs real separate promotion authority. |
 
+### Deterministic sibling packing and failure retention, 2026-12-13
+
+PR287 merged as `c2c9f2329c35df17568bd61f16798275fe24bf4d` (`S`).
+[CI 49031276326/1](https://github.com/agent-teams-ai/get-modular/actions/runs/49031276326/attempts/1)
+passed all 67 jobs with no skips;
+[M3 49039681818/1](https://github.com/agent-teams-ai/get-modular/actions/runs/49039681818/attempts/1)
+passed all six jobs and produced twelve artifacts. The complete source-S
+rosters passed their existing metadata owners. These outcomes qualify S only.
+
+[Rehearsal 49042405848/1](https://github.com/agent-teams-ai/get-modular/actions/runs/49042405848/attempts/1)
+used `custody-rehearse`, that M3 attempt and empty K/D fields. It selected the
+same original Core bytes, then failed at `release.current-archive-payload`
+while preparing `@get-modular/conformance@0.5.3`. All 40 archive inventory rows
+matched except the 1,262-byte `package.json`: the three peer ranges had equal
+values but a different key order. The failed runner did not retain those two
+archives. Its full assertion log supplies their exact member hashes; explicitly
+derived reconstructions match both hashes. No successful candidate, durable
+retention, npm publication or consumer/promotion result followed.
+
+The pinned pnpm11.20.0 producer fills dependency objects as asynchronous
+workspace-manifest reads finish. A private `beforePacking` hook in the existing
+release preparer places ordinary/catalog dependencies first, then workspace
+dependencies, with lexical order inside each group. It uses source declarations
+only to classify the groups; pnpm remains the resolver and archive producer.
+All resolved names/values, other manifest fields and source files are preserved.
+The hook is explicit for release packing, without changing installation hooks,
+lockfiles, package versions or the retained M3 Core path. A global alphabetical
+sort would change the published Effect manifest and was rejected.
+
+The local qualification packed all six siblings through the pinned pnpm command
+and passed the unchanged full-payload and registry-integrity owner against all
+six downloaded original registry archives: 171 members in total. Focused tests
+cover every three-workspace-peer ordering, actual workspace/catalog packing,
+continued rejection of equal JSON with different serialized bytes, and evidence
+retention after a failed preparation. The existing always-upload artifact path
+now receives preparation originals before workspace cleanup. No new uploader,
+publisher or archive-comparison exception is introduced. The
+[source-S failure and correction evidence](../../research/releases/custody-policy/source-c2c9f232-2026-12-13/README.md)
+distinguishes original observations, reconstructions and local fixture results.
+
+The [PR288 review](https://github.com/agent-teams-ai/get-modular/pull/288)
+keeps failure diagnostics separate from complete custody evidence. The optional
+always-upload directory can contain partial diagnostics after a copy failure;
+it has no completeness claim and is not a candidate or publisher input. The
+complete in-capsule copy and successful preparation remain required. When
+preparation and diagnostic preservation both fail, a built-in `AggregateError`
+retains both original failures and the preparation failure as its cause.
+Standalone preparation and copy errors keep their original identities;
+workspace cleanup retains its existing behavior. This is a bounded diagnostic
+correction, without a new transfer protocol or publication path.
+
+Complete strict/full gates and independent review, merge this bounded repair,
+then qualify its actual-main SHA with complete CI and fresh M3. Freeze that
+source through rehearsal, six-asset retention and publication with actual K/D.
+Retain final registry, installed-consumer and promotion receipts afterward in
+the dependent evidence PR. Local packing does not close that hosted transaction.
+
 ## 10. Implementation map and whole-scope estimate
 
 | Area | Bounded paths/delta |
@@ -1021,6 +1081,15 @@ bounded repair estimate, not the measured final diff. Documentation and
 retained original data are excluded. Expert judgments for this adjustment
 are **C=2/10, N=9/10, U=8/10**, using the definitions below; actual hosted
 read-back remains required and the wider budget dispositions are unchanged.
+
+The deterministic packing/failure-retention repair, including preservation of
+both failures from the review follow-up, is estimated at **45–65 net private P
+lines and 125–155 net focused T lines**, with zero runtime/public API
+P lines. It reuses the existing pnpm hook, preparer, strict archive owner and
+artifact uploader. Expert judgments are **C=3/10, N=9/10, U=9/10** for this
+bounded repair. The principal falsifying check is a real fresh sibling archive
+failing full comparison with its original registry bytes. Hosted source
+qualification and custody execution remain separate gates.
 
 Carrier correction is delivered and excluded from remaining work. The following
 table preserves the **2026-12-10 pre-implementation estimate**; its values are
@@ -1142,13 +1211,13 @@ receipts; budget dispositions and limitations. It can state this precise
 custody handoff is complete while retaining broader `not-claimed` status.
 
 PR282 source/M3 qualification, D and budgets retain their separate owners and
-evidence. Actual-main CI and M3 passed on `f83823ad`, and its manual ordinary
-reconciliation has retained installed-consumer evidence. The subsequent
-correct-input rehearsal failed before candidate creation; the private HTTP
-repair and bounded Windows CI envelope correction require qualification at
-their new actual-main SHA. **Fresh final-source
-CI/M3, successful custody rehearsal, durable six-asset read-back, its publication
-transaction and completed Exit B remain pending.** Report each actual failure,
+evidence. The historical ordinary reconciliation on `f83823ad` retains its
+installed-consumer evidence. HTTP/envelope and capsule repairs landed through
+PR286/PR287. Actual-main `c2c9f232` passed complete CI and fresh M3; its
+correct-input rehearsal failed at sibling manifest byte comparison. The
+producer correction requires new-source qualification. **Successful custody
+rehearsal, durable six-asset read-back, its publication transaction and completed
+Exit B remain pending.** Report each actual failure,
 skip, rehearsal, registry reconciliation and retention result separately;
 never substitute the presence of source code or local fixtures for execution.
 

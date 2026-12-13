@@ -1,0 +1,1656 @@
+{
+  "schemaVersion": 1,
+  "kind": "working-tree-read-only-pack-order-review-census",
+  "observedAt": "2026-12-13T00:19:08.505924+00:00",
+  "repository": "/workspace/scratch/bd675c79f4c5/get-modular",
+  "source": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "sourceTree": "0f2fbe86c15dd9bbb5d5351b3786a6971126ef70",
+  "workingHead": "c2c9f2329c35df17568bd61f16798275fe24bf4d",
+  "workingTreeIsCommitQualified": false,
+  "method": {
+    "physicalLines": "len(file bytes.splitlines()), including blanks/comments, same convention as prior census",
+    "diff": "git diff --no-ext-diff --no-textconv --no-renames --numstat, untracked newly authored hook counted as all additions",
+    "scope": "Same fixed 23 production / 52 qualification paths; new private hook is outside denominator",
+    "snapshot": "All observed working-file bytes rechecked unchanged at end of observation; no HEAD/index/object writes"
+  },
+  "priorCensus": {
+    "path": "/workspace/scratch/bd675c79f4c5/continuation-resume/pr287-census.json",
+    "bytes": 274677,
+    "sha256": "2b8c561ede3b945936bb493b76ca51690d5e60bf757a4236114e4029c50278d1",
+    "gitBlob": "ad1ddf04354341f95f632bf71de38dc61dd8e5e0",
+    "physicalLines": 7968,
+    "nonblankLines": 7968,
+    "bytesUnchanged": true
+  },
+  "fixedScope": {
+    "totals": {
+      "production": {
+        "paths": 23,
+        "physicalLines": 1210,
+        "nonblankLines": 1123,
+        "allBytesMatchSourceAndPriorCensus": true
+      },
+      "qualification": {
+        "paths": 52,
+        "physicalLines": 13361,
+        "nonblankLines": 12894,
+        "allBytesMatchSourceAndPriorCensus": true
+      }
+    },
+    "rows": {
+      "production": [
+        {
+          "path": "architecture/tooling/build-core.ts",
+          "bytes": 5804,
+          "sha256": "fa3c1782aff1894417bbd78f83338d84ebf3430e59213ca70e81e7ce8defa2c9",
+          "gitBlob": "e292c814448f0bab2c46efd07cade24c65ad7840",
+          "physicalLines": 134,
+          "nonblankLines": 126,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "architecture/tooling/generate-core.ts",
+          "bytes": 13222,
+          "sha256": "c491cd035d303312986e1b6f39393e16699f1c999fe840527e1be5cd050b6a0c",
+          "gitBlob": "be6509b2fc3fa9ef6d76f0a94acdaf8a4273f58a",
+          "physicalLines": 300,
+          "nonblankLines": 283,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "architecture/tooling/typescript-build.ts",
+          "bytes": 1085,
+          "sha256": "fbcfd1253d1c0b5c52a246f5c6e7dac8ca86287385861970278cc8f21317be28",
+          "gitBlob": "56adb84e828074143ebeb2110fc2c626fce9c443",
+          "physicalLines": 27,
+          "nonblankLines": 24,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/allowlist-types.ts",
+          "bytes": 431,
+          "sha256": "ac115a70fc6f971b00de496db18ae4d336f4af83ea5977f6bb4c87e9aaefb9e0",
+          "gitBlob": "83d2104983569096e2fbc4df4e5158c97551be1d",
+          "physicalLines": 11,
+          "nonblankLines": 10,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/allowlist.ts",
+          "bytes": 3310,
+          "sha256": "543394ffdef188fb6c3cae399bce612d58c30edeeccc124a4dcf8e4ae71b284b",
+          "gitBlob": "a34bf20a608a2233093be1fc0ff3687b63ffd5d1",
+          "physicalLines": 36,
+          "nonblankLines": 35,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/emit.ts",
+          "bytes": 11982,
+          "sha256": "cd9d4e5f7958e14fc6b3eebabb2c4546f7e1a2df968462729e6d132f99e5bdf1",
+          "gitBlob": "f2b23ac6094052e1cff17f78f997e8fab7393e76",
+          "physicalLines": 237,
+          "nonblankLines": 222,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/own-profile.ts",
+          "bytes": 2600,
+          "sha256": "44f219cb542b7bd7809d9a89280ed54d57c0d5449001aff6a78f80da94fa1382",
+          "gitBlob": "c4f09ed79afd098f5497273319e1435568e00666",
+          "physicalLines": 36,
+          "nonblankLines": 34,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/composition/stage0.ts",
+          "bytes": 956,
+          "sha256": "7956bc7527fd0c89fb3d66d1055c9b886df9134339c85bbc81ee2d7e387c459c",
+          "gitBlob": "198497a6a01ff4e46eb86491463bc0a5c71e66d9",
+          "physicalLines": 16,
+          "nonblankLines": 14,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/canonicalization/identity.ts",
+          "bytes": 259,
+          "sha256": "c7e29ae51fd8512e884d1c3fe9aae6579844aa19d2443d5a24fbc201eb0047bf",
+          "gitBlob": "c7978a67898c43a299e67350ef1980256a396b2d",
+          "physicalLines": 3,
+          "nonblankLines": 3,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/canonicalization/owned-jcs/declaration.ts",
+          "bytes": 874,
+          "sha256": "11aa551edf14ee9bac4bc6e5ba28951fab6b69d68e510a48ffceb1243a7f2c0e",
+          "gitBlob": "e96230f8faaa6198ddb80224aa3df55484f85266",
+          "physicalLines": 21,
+          "nonblankLines": 19,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/canonicalization/ports.ts",
+          "bytes": 464,
+          "sha256": "3c96aa2318dc97f8c6e019c5bbdb35cb812bdf22d90ecebdef6ab0af60e3feee",
+          "gitBlob": "c8657705f5659f1f035a43bc8548ca6ddc3bf3fa",
+          "physicalLines": 15,
+          "nonblankLines": 13,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/compiler-facade/declaration.ts",
+          "bytes": 1696,
+          "sha256": "3c455b26e85130242599f731298eb142fbbdb9406b84be7c2e2ef731247f66ea",
+          "gitBlob": "7a59936d9e69640280908790616b5e07572349ee",
+          "physicalLines": 24,
+          "nonblankLines": 23,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/compiler-facade/ports.ts",
+          "bytes": 1493,
+          "sha256": "d8ece1ea878686952e6d306678440fd9f1ede7cd3b787b4edec14b4fcb969279",
+          "gitBlob": "ae9216d3dcdceb9940e76d8f200886bfaa0fb9b1",
+          "physicalLines": 31,
+          "nonblankLines": 29,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/composition-semantics/declaration.ts",
+          "bytes": 1436,
+          "sha256": "6f12d2580cd5edbe29e23bb4eaa3cbdfd26de422b0e6dbf7f73033ffc54a6b8d",
+          "gitBlob": "06ad0be1aa40e2d0f0ca7014eb7a7328f9a9282a",
+          "physicalLines": 25,
+          "nonblankLines": 23,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/composition-semantics/ports.ts",
+          "bytes": 1823,
+          "sha256": "306aa1b214a4ffc709fa21b4f224ea3ca0b01dab0bb2ec39fd38b53f8a09ffd0",
+          "gitBlob": "1ce0a17dad24c70efcc490a190881431b2b06e6b",
+          "physicalLines": 44,
+          "nonblankLines": 39,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/input-admission/declaration.ts",
+          "bytes": 1334,
+          "sha256": "fa6c5faae657e581876ff08766adb85d59ebd3ec5e07aa304a0fa14217695d58",
+          "gitBlob": "f59903caf7062363c5eca64e3b2182417aeccac1",
+          "physicalLines": 25,
+          "nonblankLines": 23,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/input-admission/ports.ts",
+          "bytes": 3172,
+          "sha256": "7bbcd12c3aa483c85fcecfb35b3ad7411daaff4111283f7194ad2b5ac79d6572",
+          "gitBlob": "3bf4384c05573159024ab2828f399d164d426850",
+          "physicalLines": 87,
+          "nonblankLines": 78,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/plan-output/declaration.ts",
+          "bytes": 1318,
+          "sha256": "480f079a68305fe8b15f7745e06772621161e1e9febac2d12b207501b5c26054",
+          "gitBlob": "b5ed9259fc5ae690ad11f56ac7bf86c58caaab71",
+          "physicalLines": 25,
+          "nonblankLines": 23,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/plan-output/ports.ts",
+          "bytes": 723,
+          "sha256": "ba6f5eab41e89b057f735e6f37421541dd7e629cd809192d35cbb985abe31f59",
+          "gitBlob": "4c34c46a0a76cab0b7d8692c73c242b7ec8a492f",
+          "physicalLines": 23,
+          "nonblankLines": 18,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/raw-scanner/identity.ts",
+          "bytes": 228,
+          "sha256": "254c750715be11ef4f33896aae7ccfb2de81b1834988d7aba41ea01add18f14d",
+          "gitBlob": "2f08c84c43a02ba1f6675facc563c3d77f3ef31e",
+          "physicalLines": 3,
+          "nonblankLines": 3,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/raw-scanner/owned-iterative/declaration.ts",
+          "bytes": 862,
+          "sha256": "127b8b0965bca8f5e3f757cef3fc722823211b0f83dd285633db94c5fba46a2f",
+          "gitBlob": "f50cb0d3e8d0bf342e16909e1847894bd45d51fa",
+          "physicalLines": 21,
+          "nonblankLines": 19,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/features/raw-scanner/ports.ts",
+          "bytes": 1592,
+          "sha256": "4a449745af4ba72a948974a526de5b286ec465a02494ec733da67333452be8ed",
+          "gitBlob": "9963fb06ee4e5c5ea564b77349570b912c7245f0",
+          "physicalLines": 49,
+          "nonblankLines": 46,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/src/index.ts",
+          "bytes": 877,
+          "sha256": "d2c6d6942ca09987a37ddd7a5b1e61c3d204d5694ff5cf3fbc546650e57a829b",
+          "gitBlob": "38eb09052c2e5e93e6ad934cff513dc3ee9beceb",
+          "physicalLines": 17,
+          "nonblankLines": 16,
+          "matchesSourceAndPriorCensus": true
+        }
+      ],
+      "qualification": [
+        {
+          "path": "architecture/tooling/construction-witness-projection.ts",
+          "bytes": 1804,
+          "sha256": "c108392a21557e04c81c4a994b467f14a9193b2ca5126c3c7a35932f4dc9a097",
+          "gitBlob": "d9f4d9dc6e589f6d06b97ac955bc0fdffe67250d",
+          "physicalLines": 40,
+          "nonblankLines": 37,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/allowlist.variant.ts",
+          "bytes": 822,
+          "sha256": "e68102cab97fc11c43fdc26440dc6f388cfee27154b2a5b9921c2d5ab6f9ab52",
+          "gitBlob": "e52463381485899cad3752d89df4b83fc192c28b",
+          "physicalLines": 11,
+          "nonblankLines": 10,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/own-profile.variant.ts",
+          "bytes": 1365,
+          "sha256": "31bf3d818513dd52dad70168bbac7c4fe68743d6b37120eccb93be12a7989b2e",
+          "gitBlob": "5b57da3d63804472837a0e0e2bacd9164e5980d6",
+          "physicalLines": 22,
+          "nonblankLines": 20,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/stage0-entry.ts",
+          "bytes": 884,
+          "sha256": "2ffa84baa74cf47379a6b31ae394027c36b5a7cae448f8d7e5f306c388e9aff3",
+          "gitBlob": "17147d8d50adc6d897e96434d8846473ca04adc5",
+          "physicalLines": 17,
+          "nonblankLines": 16,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/stage0-entry.variant.ts",
+          "bytes": 878,
+          "sha256": "702fc317093dfe309c0625b0aef78de512b2d9b5d1263244cce657ce53051eea",
+          "gitBlob": "7d8f2460a3bbadd64dd7acd6b4038e10d5ce82a3",
+          "physicalLines": 17,
+          "nonblankLines": 16,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/self-composition/stage0.variant.ts",
+          "bytes": 1055,
+          "sha256": "f20e700dc7825836e1a05951b536a0c55c9ffe49e7301adae70095b801195e55",
+          "gitBlob": "a32f43ed5b6eba912b3451d4f4fee5f1e5192f12",
+          "physicalLines": 16,
+          "nonblankLines": 14,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/package/m3-native-supplement.test.ts",
+          "bytes": 4652,
+          "sha256": "f36a501decaa3e26f36177386a8c87a5fd8da53028c3faca32b6ae8b57780c5c",
+          "gitBlob": "08a38a3e9aaefbf4701a7dcec1a769de4706f9c8",
+          "physicalLines": 79,
+          "nonblankLines": 74,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/package/m3-pack-subject.test.mjs",
+          "bytes": 10520,
+          "sha256": "211dc514ffc7989f086e2316017af1b60afb3c78cdb0b1dd90c048422ec65412",
+          "gitBlob": "a3609a7c1b0ea6dadcb65dc5efa02f6c9f64b059",
+          "physicalLines": 205,
+          "nonblankLines": 195,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/construction-witness.test.ts",
+          "bytes": 59454,
+          "sha256": "dac6b237f0502fa5d95f2570e629a5d49c278ecce4a28c4b04403821f89cf037",
+          "gitBlob": "e0b3958dd29df8d9d785dfb64ea3bac80f06eb03",
+          "physicalLines": 976,
+          "nonblankLines": 923,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/emitter-growth.test.mjs",
+          "bytes": 8380,
+          "sha256": "4ab45a32040e3f7ad21a4398161aab00cea1058c2c55fd106eba510881f3095f",
+          "gitBlob": "bbcebadc717f173801c22d49a3fa384cff09fdd6",
+          "physicalLines": 170,
+          "nonblankLines": 166,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/emitter.test.mjs",
+          "bytes": 14721,
+          "sha256": "1067ebd30350159d090d49e9eb64f2749104b4750c962720c13a76d4032f265a",
+          "gitBlob": "9b6cb7c02947b59adc8f75154b0fc927eb06c42f",
+          "physicalLines": 276,
+          "nonblankLines": 267,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/generated-variant.test.mjs",
+          "bytes": 13238,
+          "sha256": "3c34ac6211037c933c9ac6c5d812cd56eee783e8dccd0a549ada994ec26b0bbb",
+          "gitBlob": "09b43434d3bc9dd09cc7ea44ce2bd546c12387e6",
+          "physicalLines": 266,
+          "nonblankLines": 254,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/own-profile.test.mjs",
+          "bytes": 5962,
+          "sha256": "6111fc0aff5dbd91504f8d9749dbf0c80c88921b894f6a63dfe38bb42c42d123",
+          "gitBlob": "ddd5272f46473656cbd85a7076f8d5fdfd8f5b8c",
+          "physicalLines": 103,
+          "nonblankLines": 99,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "packages/core/tests/qualification/production-generation.test.ts",
+          "bytes": 31930,
+          "sha256": "64ae642fa1b1096b58e2a2cdd33b569baf90cce6e1ec0f797743c44fa43d6299",
+          "gitBlob": "bb09867f12ace9f20740852448bd322342e6f77c",
+          "physicalLines": 709,
+          "nonblankLines": 678,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/construction-witness-projection.test.ts",
+          "bytes": 6335,
+          "sha256": "a3be4810028096a8bf28741a304ce4607adfca1c9e4d1e50620fd15bb55a2d7a",
+          "gitBlob": "1c5948ae294703d57a545c5bb5724ca542c53a37",
+          "physicalLines": 126,
+          "nonblankLines": 118,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/m3-runtime-collection.test.ts",
+          "bytes": 58150,
+          "sha256": "0586534670f4ef3a64e49028b3035f3edf3c356da978a07cb4e16895f5c812f9",
+          "gitBlob": "b02cc12d8e1a1892daffb1813464e65b0d4988e9",
+          "physicalLines": 941,
+          "nonblankLines": 911,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/m3-start.test.mjs",
+          "bytes": 6836,
+          "sha256": "3b1e971ebe3b4b3cd26429b2b1860f5ed7a9f493e46ff51770cd3e06d5d8e991",
+          "gitBlob": "ef571a8186ebe007a809f2698d191dc611acee77",
+          "physicalLines": 131,
+          "nonblankLines": 127,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/m3-structural-counters.test.ts",
+          "bytes": 8013,
+          "sha256": "07aea408aedadda696357987e7bd5cd6b8f386f4fbbdff67462b6f0954a15c93",
+          "gitBlob": "f1199a7dac7b60e8fea31cf1a1d8184292ba4366",
+          "physicalLines": 79,
+          "nonblankLines": 76,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-chromium-consumer.mjs",
+          "bytes": 42802,
+          "sha256": "e8553e179c4115d97b191209776edceaad2aab6a79e8f3bec8e2cca19d39fe0e",
+          "gitBlob": "b69769087e235a7a5dd9e539fb8d36c3cd894ace",
+          "physicalLines": 843,
+          "nonblankLines": 817,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-electron-consumer.mjs",
+          "bytes": 33583,
+          "sha256": "bae20e642c3aa1ae77cb375262e77cb484913237d593d58ec632adda5c621b7e",
+          "gitBlob": "e371d3b4816393e1771529991e9e72246eb6fadd",
+          "physicalLines": 556,
+          "nonblankLines": 543,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-node-row.mjs",
+          "bytes": 8174,
+          "sha256": "3c2023b3c0e07f3d9e07d7485996f4cf82050b56e1e9a2d5b1574305cd86a741",
+          "gitBlob": "40f963aa1753c583a4d99653e97a99bd861581cb",
+          "physicalLines": 178,
+          "nonblankLines": 172,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-pack-subject.mjs",
+          "bytes": 19436,
+          "sha256": "a90c104d64620f99e34c0fe0bfbe91b7ebd929999ef9a5e82193bd4fd44f3fb7",
+          "gitBlob": "8e7e94a2ab923416df3c85f1e7cde1fd9efe4941",
+          "physicalLines": 347,
+          "nonblankLines": 345,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-retained-archive.ts",
+          "bytes": 24443,
+          "sha256": "045a25eb1837a34fe334e47ecc5316928f031403599152f044cde19fc5efb46b",
+          "gitBlob": "7a171325df9a7638c7b08b0f04e9bc07d916cab7",
+          "physicalLines": 401,
+          "nonblankLines": 387,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-retained-construction.ts",
+          "bytes": 31363,
+          "sha256": "13ef6efec140853a787f84d45ecaee942de43770455dc33400df5bf221a1ec53",
+          "gitBlob": "f0511509958e3c24dd64104ec11daf734876b01d",
+          "physicalLines": 508,
+          "nonblankLines": 499,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-retained-parity.mjs",
+          "bytes": 34026,
+          "sha256": "5a84b2fa1694449ea325b06e3774879c76e23da276271032e3a0e52c3ef6400f",
+          "gitBlob": "b3697fb9dd47329951b4ae7889b7f907c5f1b350",
+          "physicalLines": 621,
+          "nonblankLines": 606,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-runtime-matrix.mjs",
+          "bytes": 40718,
+          "sha256": "16d285f2179753788f15451c75b170ff339e3271b4bd6255423ac52b0860cee8",
+          "gitBlob": "11f327093e8d04cb713c904d347a8b6a833d384a",
+          "physicalLines": 787,
+          "nonblankLines": 760,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-runtime-node.mjs",
+          "bytes": 15096,
+          "sha256": "ab7ca7f82132e3680b82f2483181180dd0d807327d1811e3e17d4e3e9dc5a4c3",
+          "gitBlob": "1abe324c4d6ee540857657905c8f71d48d9a488b",
+          "physicalLines": 270,
+          "nonblankLines": 260,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-stage-direct.mjs",
+          "bytes": 11092,
+          "sha256": "a9dc4eef2c9165abb9dac675efd913310ada27b44fad5938d12917430499a12c",
+          "gitBlob": "a20c51764b561132e3412584730d60eee70e15aa",
+          "physicalLines": 250,
+          "nonblankLines": 238,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/m3-structural-counters.ts",
+          "bytes": 32537,
+          "sha256": "1a8fbae62a8ba5e8e02893e94cd584ba1b5ffe465b33cb24f2975d61f27d0908",
+          "gitBlob": "b9e0a900027cb6abf44c91ea2d69b86040ce600c",
+          "physicalLines": 383,
+          "nonblankLines": 379,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/closed-construction-command.ts",
+          "bytes": 7151,
+          "sha256": "f58137316ca94ed14ecbc09b5c1c1e50b7a1ea3d5194d615b1b7f61c5192ddb2",
+          "gitBlob": "d8faa927ba777abdeff7900c77ab4fc8343f7900",
+          "physicalLines": 134,
+          "nonblankLines": 127,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/closed-construction-network.ts",
+          "bytes": 1439,
+          "sha256": "02ebdbf3979b56ffb846f1dccfab41a3ad99e8b46499d0e01ed376bad6c35adf",
+          "gitBlob": "eb1bb26959fe136cdec4fbc172b218b82cce6965",
+          "physicalLines": 28,
+          "nonblankLines": 26,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/closed-construction.ts",
+          "bytes": 15487,
+          "sha256": "96e726348b7c0c0db55a15f15eaf4c0ea722cc8a5e77fa58e4d20c57ddb9a78e",
+          "gitBlob": "1bd1879284b4835ced6f1fb5937b3a966261bf2a",
+          "physicalLines": 345,
+          "nonblankLines": 326,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/construction-witness.ts",
+          "bytes": 38478,
+          "sha256": "1116d33a37b264e60833b10e11e98cb47eeb0cdf1ca10bd63a33f8440713adaa",
+          "gitBlob": "9f426749f23de2142f807d03ac6325cdb81d499b",
+          "physicalLines": 760,
+          "nonblankLines": 748,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-cdp.mjs",
+          "bytes": 3306,
+          "sha256": "5cd385fe777f4304f6fc35e17c80b3fe967a6427f1ec98fe94c8f856e5e1549d",
+          "gitBlob": "704b9b948c5121efc98ee3ae675c5e6643714b96",
+          "physicalLines": 95,
+          "nonblankLines": 94,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-descriptor-runtime-executor.mjs",
+          "bytes": 5056,
+          "sha256": "406005caa8a14122e48f858130b36fdca437af22f656eee329b5e800b9fabd75",
+          "gitBlob": "d91c453b721d0f40271d70e320d919ada2857742",
+          "physicalLines": 104,
+          "nonblankLines": 99,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-descriptor-runtime-fixtures.mjs",
+          "bytes": 2113,
+          "sha256": "14219683c269c72778d3a45cdf8f7355f2816bc064703f2de5e73250bc8ff236",
+          "gitBlob": "30e4e3833877f60de71da25484856f0431572c49",
+          "physicalLines": 51,
+          "nonblankLines": 49,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-descriptor-runtime-materializers.mjs",
+          "bytes": 8876,
+          "sha256": "a71a65155abcd8a3372871cb18e793b3de769af5ba7b13c74ce10b14d4625007",
+          "gitBlob": "c67d9843a59c58057d4bc05aea4cdecf7c038709",
+          "physicalLines": 178,
+          "nonblankLines": 173,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-invocation-runtime-executor.mjs",
+          "bytes": 3715,
+          "sha256": "91862dc96b5da4588701c1b86bc171e97adc941a7eeb35f92025833abf9631b3",
+          "gitBlob": "6ef3695eb76b1fe88f20a0725a659a99d724b010",
+          "physicalLines": 78,
+          "nonblankLines": 75,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-invocation-runtime-fixtures.mjs",
+          "bytes": 1889,
+          "sha256": "e2c43c516e67fa6e7cf093265027be4620b4a073016e10b60a3c389995761cf9",
+          "gitBlob": "ee6e2535fcbedea8485bbecb815263a2a59d1000",
+          "physicalLines": 43,
+          "nonblankLines": 39,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-invocation-runtime-materializers.mjs",
+          "bytes": 17498,
+          "sha256": "8a068d03933558c4e1af7d39ee3e6407040350d28a497aa8b4690ae9765ecc54",
+          "gitBlob": "224b496a993101329b5db2ea2c4b1979d770e47d",
+          "physicalLines": 391,
+          "nonblankLines": 385,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-node-policy.ts",
+          "bytes": 1620,
+          "sha256": "b38676c9bb33711f183250187c183798c836babfbb92384eb6bc3d1d43d5d1b4",
+          "gitBlob": "001fb9daf5528de46d282e9dfb58ada7dcd5b490",
+          "physicalLines": 29,
+          "nonblankLines": 26,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-object-runtime-fixtures.ts",
+          "bytes": 8765,
+          "sha256": "481e9d0c608a57d85973ce052a1ee04443bee49ba9ad1845bb6d05f9ed40b2a0",
+          "gitBlob": "f106e685337998b58743d6e29368b020bcc36e92",
+          "physicalLines": 155,
+          "nonblankLines": 151,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-object-runtime.ts",
+          "bytes": 15366,
+          "sha256": "49cf2c5bc92225dbd66cfe32935188fd269cc139652bce7ad5488ec71b8c30c1",
+          "gitBlob": "ea8572431166c4d8decbe20d3abb22a6ba61c63a",
+          "physicalLines": 278,
+          "nonblankLines": 269,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-p500-runtime-fixtures.mjs",
+          "bytes": 5075,
+          "sha256": "8bb0be7b5bf80fbeae0d837dcf3b39a8d990b906719dc52d14a62e73a2220c93",
+          "gitBlob": "40e4dad326dc335e6879b057da5bd97f7de142c5",
+          "physicalLines": 112,
+          "nonblankLines": 108,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-published-manifest.ts",
+          "bytes": 3049,
+          "sha256": "f7d8edb1751e65a9b4bcdd404ecc81f62711037c61b697fcc8b043765aadd63b",
+          "gitBlob": "c08f270b4d0f953aa0be31442300f645b347cd47",
+          "physicalLines": 57,
+          "nonblankLines": 54,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-runtime-executor.mjs",
+          "bytes": 5118,
+          "sha256": "ebdefa82b5f996fb00afb9865a55215460442719041e251ec1f7364d800d1531",
+          "gitBlob": "143b938632bb3cd31e45dc89281bf02f86633d94",
+          "physicalLines": 124,
+          "nonblankLines": 116,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-runtime-fixture-producer.mjs",
+          "bytes": 1189,
+          "sha256": "94adf014c9fd3abb62d43920c27090867f070d0f099752ca833c8be194847122",
+          "gitBlob": "2fea046ce7d4702ea69bcd693d91cc0cc0c5a813",
+          "physicalLines": 29,
+          "nonblankLines": 27,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-runtime-materializers.mjs",
+          "bytes": 2770,
+          "sha256": "959cbd20d242a37e545c7baab5ea914124d8b3741d126e19d0f41b301121079e",
+          "gitBlob": "accae7c68b7bc12ce4cfd55d984eb8e003e014f0",
+          "physicalLines": 73,
+          "nonblankLines": 71,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-runtime-observations.mjs",
+          "bytes": 3317,
+          "sha256": "d6890e7d524e3b655b1bf924c32bc564a2968a891310d2a8c87fad2b1d5cdbf4",
+          "gitBlob": "b0064616b101473b3fc94cee247153fdc9707b74",
+          "physicalLines": 64,
+          "nonblankLines": 61,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-semantic-runtime-executor.mjs",
+          "bytes": 4763,
+          "sha256": "0981c70c59a1d514296f29d5f85fef3b53d56d250f1941dfbfe19e2b51da5096",
+          "gitBlob": "dea6c2d5d463016ecb62bb9b388036771254db65",
+          "physicalLines": 114,
+          "nonblankLines": 108,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/m3-semantic-runtime-fixtures.mjs",
+          "bytes": 3676,
+          "sha256": "e37c4e016493d73a1f9e6fe6d692c6446962f5951767d84f50b19dfcaacfbe1a",
+          "gitBlob": "053e2ddf76a5a58cfea9888b7a8c7bdf2777fe97",
+          "physicalLines": 87,
+          "nonblankLines": 82,
+          "matchesSourceAndPriorCensus": true
+        },
+        {
+          "path": "tests/qualification/support/production-construction.ts",
+          "bytes": 34967,
+          "sha256": "50e59bbfde9f73088db7ccd0c44ea939d8709d9de45c3ed437d7d3ba03b44c05",
+          "gitBlob": "b8008504d3937ced9ce030318c42f99574ee2fa8",
+          "physicalLines": 704,
+          "nonblankLines": 673,
+          "matchesSourceAndPriorCensus": true
+        }
+      ]
+    },
+    "qualificationToProductionRatio": 11.042148760330578,
+    "addedDenominatorPaths": []
+  },
+  "repairRelativeToSource": {
+    "private": {
+      "added": 55,
+      "removed": 11,
+      "net": 44,
+      "paths": 3,
+      "rows": [
+        {
+          "path": "architecture/tooling/npm-release/custody-run.ts",
+          "base": {
+            "bytes": 22054,
+            "sha256": "14f78548f78e266c75a9739a77f3308e28e15fc4953b18d629b7ad38a3f5c422",
+            "gitBlob": "6395ce80a40c98a202883dbbe562553be19e21d2",
+            "physicalLines": 293,
+            "nonblankLines": 286
+          },
+          "current": {
+            "bytes": 22693,
+            "sha256": "b00d52e17ceb1fcbc98d213e9215e54417ee5b8a663ca1e21bf7a90b8e7e31cd",
+            "gitBlob": "00fbdea594b4677044031e5e3b400a853647ebd6",
+            "physicalLines": 306,
+            "nonblankLines": 297
+          },
+          "added": 23,
+          "removed": 10,
+          "net": 13
+        },
+        {
+          "path": "architecture/tooling/npm-release/run.ts",
+          "base": {
+            "bytes": 25870,
+            "sha256": "99fe3e435c33fb5148103266aa68a8fbc59047927e9296694ddbbc0d495a7ead",
+            "gitBlob": "218bf8666dfbefd7fc9666e1af541d730f4d74d9",
+            "physicalLines": 344,
+            "nonblankLines": 342
+          },
+          "current": {
+            "bytes": 25883,
+            "sha256": "9d06244d08d144eb37582f5be7f78971d57b7429168cbc2a96756646702fd84f",
+            "gitBlob": "bffedb9bb1e8d91e176321efaca193152214a762",
+            "physicalLines": 345,
+            "nonblankLines": 343
+          },
+          "added": 2,
+          "removed": 1,
+          "net": 1
+        },
+        {
+          "path": "architecture/tooling/npm-release/pack-manifest.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 1645,
+            "sha256": "70cc8f434060f5fd6c166eb423bc473c2163bb1f4c9dc8c50cc463d9d6a3b10a",
+            "gitBlob": "2961d39690ab5fbc6c9e8bbd24283cdc1205042c",
+            "physicalLines": 30,
+            "nonblankLines": 26
+          },
+          "added": 30,
+          "removed": 0,
+          "net": 30
+        }
+      ]
+    },
+    "qualification": {
+      "added": 116,
+      "removed": 2,
+      "net": 114,
+      "paths": 2,
+      "rows": [
+        {
+          "path": "tests/npm-release-custody-mode.test.ts",
+          "base": {
+            "bytes": 16606,
+            "sha256": "a329acd7413e5cb7650cedb01b229f604411dfbe82fd523fb8bd13db4ea83040",
+            "gitBlob": "898934493f1e1ecbdcf89a9a6658846f988868f4",
+            "physicalLines": 201,
+            "nonblankLines": 194
+          },
+          "current": {
+            "bytes": 19996,
+            "sha256": "4d0076ff5cb5269276fc1b218f2b79364c6faf8bfb397286feb8811648a6abcf",
+            "gitBlob": "b1b48f0835bac6450ea5f317a525da1efa509e3a",
+            "physicalLines": 248,
+            "nonblankLines": 239
+          },
+          "added": 49,
+          "removed": 2,
+          "net": 47
+        },
+        {
+          "path": "tests/npm-release.test.ts",
+          "base": {
+            "bytes": 32734,
+            "sha256": "5d5695cabe8bc18d20ad571b34333fb9ad91e8b53d1e272394260305628ea3d6",
+            "gitBlob": "c02fbefadac6df7eb39b653f0a3fe122cdb9eab0",
+            "physicalLines": 482,
+            "nonblankLines": 462
+          },
+          "current": {
+            "bytes": 37563,
+            "sha256": "cf028df40df3400b18dfc9957517f0958d52cf425f3e302a804749cd5bad4957",
+            "gitBlob": "b3546c9f4067cbeede870885f66a0fdf158a38a3",
+            "physicalLines": 549,
+            "nonblankLines": 525
+          },
+          "added": 67,
+          "removed": 0,
+          "net": 67
+        }
+      ]
+    },
+    "configuration": {
+      "added": 1,
+      "removed": 0,
+      "net": 1,
+      "paths": 1,
+      "rows": [
+        {
+          "path": "tests/tsconfig.native-tooling.json",
+          "base": {
+            "bytes": 4457,
+            "sha256": "684a7ca384d824f3bee1784377bd650d1c5f701ed341fd3f7d3ed20c4f144e33",
+            "gitBlob": "0486205d6fc6c61c571f3812180b447d6d0e4f4e",
+            "physicalLines": 98,
+            "nonblankLines": 98
+          },
+          "current": {
+            "bytes": 4517,
+            "sha256": "3470a9db324fb02254082378f6ac036396724fa46e3b44164f61c3736d686763",
+            "gitBlob": "85f6eed630e2a1a93eb17124e6f65089355b720f",
+            "physicalLines": 99,
+            "nonblankLines": 99
+          },
+          "added": 1,
+          "removed": 0,
+          "net": 1
+        }
+      ]
+    }
+  },
+  "fBase": "9ead0ae89e8907486f75cf55c8da532fbb235db3",
+  "fBuckets": {
+    "privateReleaseHelpers": {
+      "paths": 8,
+      "added": 1609,
+      "removed": 0,
+      "net": 1609,
+      "rows": [
+        {
+          "path": "architecture/tooling/npm-release/custody-github.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 27712,
+            "sha256": "5703bf88840ffa975c22ceb409f33360f4e0d29c2880a5eae49379442704f7e4",
+            "gitBlob": "e3d664249cfedcc47d0337fd1cf5d7d1988ff4d9",
+            "physicalLines": 381,
+            "nonblankLines": 378
+          },
+          "added": 381,
+          "removed": 0,
+          "net": 381
+        },
+        {
+          "path": "architecture/tooling/npm-release/custody-report.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 16717,
+            "sha256": "c10e31bcad28b3a28c71d0146588777e079024a06d9e141bb2255a9524843884",
+            "gitBlob": "ff26e303d7787d7f4a4591fb4091a4a3ca883945",
+            "physicalLines": 211,
+            "nonblankLines": 209
+          },
+          "added": 211,
+          "removed": 0,
+          "net": 211
+        },
+        {
+          "path": "architecture/tooling/npm-release/custody-run.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 22693,
+            "sha256": "b00d52e17ceb1fcbc98d213e9215e54417ee5b8a663ca1e21bf7a90b8e7e31cd",
+            "gitBlob": "00fbdea594b4677044031e5e3b400a853647ebd6",
+            "physicalLines": 306,
+            "nonblankLines": 297
+          },
+          "added": 306,
+          "removed": 0,
+          "net": 306
+        },
+        {
+          "path": "architecture/tooling/npm-release/custody-transport.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 14245,
+            "sha256": "e0872a819530ed5a229d643c34de7a5c942dbcf9f6010f87b5001af7f818de88",
+            "gitBlob": "45584d3374107291cb2fb32c300e20af36c6a65e",
+            "physicalLines": 264,
+            "nonblankLines": 260
+          },
+          "added": 264,
+          "removed": 0,
+          "net": 264
+        },
+        {
+          "path": "architecture/tooling/npm-release/custody-zip.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 8058,
+            "sha256": "7462818166390bc622a2b665246b993d2008fac051b3ccb204c019af31f10bcf",
+            "gitBlob": "3dbe1be9f358b527a3e06190e886a280d50d8be7",
+            "physicalLines": 129,
+            "nonblankLines": 127
+          },
+          "added": 129,
+          "removed": 0,
+          "net": 129
+        },
+        {
+          "path": "architecture/tooling/npm-release/custody.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 12546,
+            "sha256": "0de8cd33c6cf76121100e4dd886223f84493650fc9cf4310da5ab2fa5cb4234e",
+            "gitBlob": "709c6fa59eb673ebf5bd9586355d86e506f8ea62",
+            "physicalLines": 174,
+            "nonblankLines": 172
+          },
+          "added": 174,
+          "removed": 0,
+          "net": 174
+        },
+        {
+          "path": "architecture/tooling/npm-release/retained-core.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 6366,
+            "sha256": "878faffd12a8711677c349e4a8d0a28531323813fd94c39bd8239f7cb9681ab3",
+            "gitBlob": "55419ffe6c17fc67f7cbaf3200b9a24d85eb65b2",
+            "physicalLines": 114,
+            "nonblankLines": 110
+          },
+          "added": 114,
+          "removed": 0,
+          "net": 114
+        },
+        {
+          "path": "architecture/tooling/npm-release/pack-manifest.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 1645,
+            "sha256": "70cc8f434060f5fd6c166eb423bc473c2163bb1f4c9dc8c50cc463d9d6a3b10a",
+            "gitBlob": "2961d39690ab5fbc6c9e8bbd24283cdc1205042c",
+            "physicalLines": 30,
+            "nonblankLines": 26
+          },
+          "added": 30,
+          "removed": 0,
+          "net": 30
+        }
+      ]
+    },
+    "existingPrivateReleaseOwners": {
+      "paths": 2,
+      "added": 197,
+      "removed": 28,
+      "net": 169,
+      "rows": [
+        {
+          "path": "architecture/tooling/npm-release/run.ts",
+          "base": {
+            "bytes": 15177,
+            "sha256": "73600597a5c98904753c0345666f8f2748c836fad3e65df2d7bc8ed2d0196c71",
+            "gitBlob": "b41cd65c5379acfddd7aea01a785b71e88de74ae",
+            "physicalLines": 211,
+            "nonblankLines": 209
+          },
+          "current": {
+            "bytes": 25883,
+            "sha256": "9d06244d08d144eb37582f5be7f78971d57b7429168cbc2a96756646702fd84f",
+            "gitBlob": "bffedb9bb1e8d91e176321efaca193152214a762",
+            "physicalLines": 345,
+            "nonblankLines": 343
+          },
+          "added": 161,
+          "removed": 27,
+          "net": 134
+        },
+        {
+          "path": "architecture/tooling/release-candidate/baselines.ts",
+          "base": {
+            "bytes": 19818,
+            "sha256": "9cf906200b71246fcdd615c669d4fcdaf904e7e68d606e1d88ecd7e8443e6264",
+            "gitBlob": "314d12efb80bd236fc1b83b4aa611067fef2b15f",
+            "physicalLines": 280,
+            "nonblankLines": 279
+          },
+          "current": {
+            "bytes": 21556,
+            "sha256": "d69b5cfb8e4e546b3b0e124a9b0153643d346cc0e48a4554dfe96c3d51c61221",
+            "gitBlob": "28115e50b2d8cd2d9c90b69eb10b4484d5552208",
+            "physicalLines": 315,
+            "nonblankLines": 314
+          },
+          "added": 36,
+          "removed": 1,
+          "net": 35
+        }
+      ]
+    },
+    "dedicatedQualificationHelpers": {
+      "paths": 4,
+      "added": 900,
+      "removed": 0,
+      "net": 900,
+      "rows": [
+        {
+          "path": "tests/qualification/m3-custody-context.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 5135,
+            "sha256": "56d14fd4413554c5a932afdc7499d08fc0895aa653c64a1c80db005e3dc8aeab",
+            "gitBlob": "e1135ae3b098b08a198753e4b3da65d91983264c",
+            "physicalLines": 89,
+            "nonblankLines": 87
+          },
+          "added": 89,
+          "removed": 0,
+          "net": 89
+        },
+        {
+          "path": "tests/qualification/m3-custody-parity.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 7572,
+            "sha256": "feedc9a1f62865d0ca0c03c0ee88c58767fd14efdc29d25c25c1546f54532b6e",
+            "gitBlob": "11de37c451db52eed3bd8944aa95ff3902e72aa9",
+            "physicalLines": 134,
+            "nonblankLines": 128
+          },
+          "added": 134,
+          "removed": 0,
+          "net": 134
+        },
+        {
+          "path": "tests/qualification/m3-custody-recovery.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 35917,
+            "sha256": "4a58521949005c78f3b068cf81d3abfbf0f8d07b85a0232b3acf598e2dedcfc5",
+            "gitBlob": "5a48ae28a7b68c861bdd4b258d4c4b51f9682881",
+            "physicalLines": 490,
+            "nonblankLines": 475
+          },
+          "added": 490,
+          "removed": 0,
+          "net": 490
+        },
+        {
+          "path": "tests/qualification/m3-custody-semantics.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 11372,
+            "sha256": "8ee9a581bca8e309078b9ad286c81dc70c32698eed4038fa45da07208339df6d",
+            "gitBlob": "065185efa7c7e2fb3c9d0178b876b24ea69bd258",
+            "physicalLines": 187,
+            "nonblankLines": 177
+          },
+          "added": 187,
+          "removed": 0,
+          "net": 187
+        }
+      ]
+    },
+    "existingQualificationOwners": {
+      "paths": 7,
+      "added": 90,
+      "removed": 46,
+      "net": 44,
+      "rows": [
+        {
+          "path": "tests/qualification/m3-chromium-consumer.mjs",
+          "base": {
+            "bytes": 42778,
+            "sha256": "a8f4e7ac500c64bd348b0d993fb1d78f3b7c80dcc55bae5005bebd8ef575dd06",
+            "gitBlob": "e704c8201e7cc092c056096e0323ebdd9fb80b84",
+            "physicalLines": 843,
+            "nonblankLines": 817
+          },
+          "current": {
+            "bytes": 42802,
+            "sha256": "e8553e179c4115d97b191209776edceaad2aab6a79e8f3bec8e2cca19d39fe0e",
+            "gitBlob": "b69769087e235a7a5dd9e539fb8d36c3cd894ace",
+            "physicalLines": 843,
+            "nonblankLines": 817
+          },
+          "added": 2,
+          "removed": 2,
+          "net": 0
+        },
+        {
+          "path": "tests/qualification/m3-electron-consumer.mjs",
+          "base": {
+            "bytes": 33547,
+            "sha256": "c095916fccc5d8ef48840ef6dd74bffc70a04e132fb4563694df1a88084cc7c0",
+            "gitBlob": "af48cc2836189e2200ccdf6c1ef8d82d20b8658a",
+            "physicalLines": 556,
+            "nonblankLines": 543
+          },
+          "current": {
+            "bytes": 33583,
+            "sha256": "bae20e642c3aa1ae77cb375262e77cb484913237d593d58ec632adda5c621b7e",
+            "gitBlob": "e371d3b4816393e1771529991e9e72246eb6fadd",
+            "physicalLines": 556,
+            "nonblankLines": 543
+          },
+          "added": 3,
+          "removed": 3,
+          "net": 0
+        },
+        {
+          "path": "tests/qualification/m3-retained-archive.ts",
+          "base": {
+            "bytes": 23971,
+            "sha256": "f2335adcce15a236f77953bfc26428fd7ccd847795dcfec4cfe52b751bc4b83d",
+            "gitBlob": "8d62443cea2e4f1d96a62132ab8358fb0d7a12f6",
+            "physicalLines": 397,
+            "nonblankLines": 383
+          },
+          "current": {
+            "bytes": 24443,
+            "sha256": "045a25eb1837a34fe334e47ecc5316928f031403599152f044cde19fc5efb46b",
+            "gitBlob": "7a171325df9a7638c7b08b0f04e9bc07d916cab7",
+            "physicalLines": 401,
+            "nonblankLines": 387
+          },
+          "added": 7,
+          "removed": 3,
+          "net": 4
+        },
+        {
+          "path": "tests/qualification/m3-retained-parity.mjs",
+          "base": {
+            "bytes": 33715,
+            "sha256": "f25c79e06b514052c5ee6a388bae862fc343eb4a1d76ebd29537fb4181c35469",
+            "gitBlob": "6500e527f01e23f48d20c21a6bb1d56e3c13b3d5",
+            "physicalLines": 616,
+            "nonblankLines": 601
+          },
+          "current": {
+            "bytes": 34026,
+            "sha256": "5a84b2fa1694449ea325b06e3774879c76e23da276271032e3a0e52c3ef6400f",
+            "gitBlob": "b3697fb9dd47329951b4ae7889b7f907c5f1b350",
+            "physicalLines": 621,
+            "nonblankLines": 606
+          },
+          "added": 7,
+          "removed": 2,
+          "net": 5
+        },
+        {
+          "path": "tests/qualification/m3-runtime-matrix.mjs",
+          "base": {
+            "bytes": 38598,
+            "sha256": "e525a4bbfaed763a557a050901ceb7f6035e696cc93ff8d909a53465e0871d72",
+            "gitBlob": "6a1dd7d77605366ccb884f43122a1cd9bc65254d",
+            "physicalLines": 754,
+            "nonblankLines": 727
+          },
+          "current": {
+            "bytes": 40718,
+            "sha256": "16d285f2179753788f15451c75b170ff339e3271b4bd6255423ac52b0860cee8",
+            "gitBlob": "11f327093e8d04cb713c904d347a8b6a833d384a",
+            "physicalLines": 787,
+            "nonblankLines": 760
+          },
+          "added": 64,
+          "removed": 31,
+          "net": 33
+        },
+        {
+          "path": "tests/qualification/support/m1-retained-observations.mjs",
+          "base": {
+            "bytes": 14982,
+            "sha256": "100b12b81f9b4202b4c67aea0b37c6e32bfad8a259eecc290d1917713dd00dbc",
+            "gitBlob": "6af6b169d008de76aaff60aaa903fb9424c7898f",
+            "physicalLines": 296,
+            "nonblankLines": 295
+          },
+          "current": {
+            "bytes": 15217,
+            "sha256": "3dda5bc1f914cf03c5f5bd80e3310f5440a48ea699534e32ea3856cddd97465d",
+            "gitBlob": "be1e24d96cff8d208eb3b7805178390a032510bd",
+            "physicalLines": 298,
+            "nonblankLines": 297
+          },
+          "added": 5,
+          "removed": 3,
+          "net": 2
+        },
+        {
+          "path": "tests/qualification/support/m3-runtime-observations.mjs",
+          "base": {
+            "bytes": 3264,
+            "sha256": "ecff14ec5c10a46483dbdf0cb8068b7234ad1680dbdf7617e52537aef444e721",
+            "gitBlob": "63f62379a7d1d2cf63eb851c76b5ec0fe9db10b7",
+            "physicalLines": 64,
+            "nonblankLines": 61
+          },
+          "current": {
+            "bytes": 3317,
+            "sha256": "d6890e7d524e3b655b1bf924c32bc564a2968a891310d2a8c87fad2b1d5cdbf4",
+            "gitBlob": "b0064616b101473b3fc94cee247153fdc9707b74",
+            "physicalLines": 64,
+            "nonblankLines": 61
+          },
+          "added": 2,
+          "removed": 2,
+          "net": 0
+        }
+      ]
+    },
+    "newFocusedTestSuites": {
+      "paths": 10,
+      "added": 2423,
+      "removed": 0,
+      "net": 2423,
+      "rows": [
+        {
+          "path": "tests/m3-custody-context.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 8070,
+            "sha256": "0be208420ebb856c4d633aea22e57b62d1a9af9a5b54eb17383e405f1e5ecf9a",
+            "gitBlob": "f0a697cc0d6a276bf4a224e1b3788d745120cf7e",
+            "physicalLines": 136,
+            "nonblankLines": 131
+          },
+          "added": 136,
+          "removed": 0,
+          "net": 136
+        },
+        {
+          "path": "tests/m3-custody-recovery.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 17127,
+            "sha256": "ba032e70b1306b6b3c331e94aa48ceecb8de2c42b3e76402f7cfb7cfaf2ef283",
+            "gitBlob": "dd3ee030083535673f30e899446a376d4f4a3d73",
+            "physicalLines": 237,
+            "nonblankLines": 227
+          },
+          "added": 237,
+          "removed": 0,
+          "net": 237
+        },
+        {
+          "path": "tests/m3-custody-semantics.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 17011,
+            "sha256": "3f2b192af99b2f922c6fd1e58395cdf6bbbb91dcb5816bad77879dd03cefa24d",
+            "gitBlob": "15b4d5dfbff8fab8f9a7ed4a71e444a83d2a3ad4",
+            "physicalLines": 261,
+            "nonblankLines": 250
+          },
+          "added": 261,
+          "removed": 0,
+          "net": 261
+        },
+        {
+          "path": "tests/npm-custody-github.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 26673,
+            "sha256": "beae7550f873bc310977ebb6d5ec4064872fd66e04fefc06158916645c363887",
+            "gitBlob": "f0505806996cabf883a3235813180f05bf6d4d8e",
+            "physicalLines": 344,
+            "nonblankLines": 333
+          },
+          "added": 344,
+          "removed": 0,
+          "net": 344
+        },
+        {
+          "path": "tests/npm-custody-report.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 20677,
+            "sha256": "46706d6b81053d6cbb50d3d6aab38f44f16e9580602ad3862a17573da8c509dd",
+            "gitBlob": "ca82ca1aca31acd7d3e7d86063d9e5cf8549184f",
+            "physicalLines": 265,
+            "nonblankLines": 256
+          },
+          "added": 265,
+          "removed": 0,
+          "net": 265
+        },
+        {
+          "path": "tests/npm-custody-transport.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 17553,
+            "sha256": "3241abc304f06a51f9a16efca9703313d273baa61dcf6768e573551889a0b839",
+            "gitBlob": "7e355bd62c3604f25e33cbae1e354842a98f2197",
+            "physicalLines": 275,
+            "nonblankLines": 266
+          },
+          "added": 275,
+          "removed": 0,
+          "net": 275
+        },
+        {
+          "path": "tests/npm-custody-zip.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 13715,
+            "sha256": "ded092fc67f2a9584598ae50ee7428c1b16ede6f8b26038ab3c525476f165db1",
+            "gitBlob": "47a7c2fe9b172d907cc4fa8a403da09de5f8606d",
+            "physicalLines": 209,
+            "nonblankLines": 200
+          },
+          "added": 209,
+          "removed": 0,
+          "net": 209
+        },
+        {
+          "path": "tests/npm-release-custody-mode.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 19996,
+            "sha256": "4d0076ff5cb5269276fc1b218f2b79364c6faf8bfb397286feb8811648a6abcf",
+            "gitBlob": "b1b48f0835bac6450ea5f317a525da1efa509e3a",
+            "physicalLines": 248,
+            "nonblankLines": 239
+          },
+          "added": 248,
+          "removed": 0,
+          "net": 248
+        },
+        {
+          "path": "tests/npm-release-custody.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 18414,
+            "sha256": "68c6bc311015cd214bc98b24cb073152648c457df053ee9a0eebb1a3dc27f163",
+            "gitBlob": "e267d21c331bda7bc961dfe5c0b2aae379df12e3",
+            "physicalLines": 266,
+            "nonblankLines": 253
+          },
+          "added": 266,
+          "removed": 0,
+          "net": 266
+        },
+        {
+          "path": "tests/npm-retained-core.test.ts",
+          "base": {
+            "present": false,
+            "physicalLines": 0
+          },
+          "current": {
+            "bytes": 10400,
+            "sha256": "f53399efbd7913fa636d444431ae3728971b0e55ac3d272167bd463822463e8d",
+            "gitBlob": "df82a561979254f221a05b1a55859d2c87bae990",
+            "physicalLines": 182,
+            "nonblankLines": 173
+          },
+          "added": 182,
+          "removed": 0,
+          "net": 182
+        }
+      ]
+    },
+    "existingRegressionsAndFixtures": {
+      "paths": 7,
+      "added": 322,
+      "removed": 29,
+      "net": 293,
+      "rows": [
+        {
+          "path": "tests/ci-check-lanes.test.mjs",
+          "base": {
+            "bytes": 50354,
+            "sha256": "49a9b457f881cd205bba7cb4e48fe6163c0cc8b870288c148fe1e038fe3c29c2",
+            "gitBlob": "155e29faf98014bcaffa5dead5b4e0b21e839827",
+            "physicalLines": 824,
+            "nonblankLines": 792
+          },
+          "current": {
+            "bytes": 52276,
+            "sha256": "67426a0ecaf942254e9dbb0fecc45b2af4cdac3eb579567045437931bc8efc0a",
+            "gitBlob": "6ce93139ed78ee0c2cb6a7e803d3c140db2a3ba0",
+            "physicalLines": 850,
+            "nonblankLines": 818
+          },
+          "added": 37,
+          "removed": 11,
+          "net": 26
+        },
+        {
+          "path": "tests/feature-module-standard-profile.test.mjs",
+          "base": {
+            "bytes": 51454,
+            "sha256": "9ff1dc416a393dc55db995595833917f3a94a0afa7de5b7d21239978cacf77e2",
+            "gitBlob": "23dadae67e899b33d35586c4a4b228f9c29f8acc",
+            "physicalLines": 1133,
+            "nonblankLines": 1056
+          },
+          "current": {
+            "bytes": 51843,
+            "sha256": "4042c78afc0c1a4daecdf82e22ebdb84798d5124b3b6a2da4a78c4eba8f0bdf5",
+            "gitBlob": "3a47f4f319042224bc08bcc53d932edf0fed4ff7",
+            "physicalLines": 1138,
+            "nonblankLines": 1061
+          },
+          "added": 5,
+          "removed": 0,
+          "net": 5
+        },
+        {
+          "path": "tests/fixtures/repository-agent-workflow/check-fast.ts",
+          "base": {
+            "bytes": 504,
+            "sha256": "0ccd69073b05d53000916989d2ac924cd57e78f8dc3607f10777120cda0465bd",
+            "gitBlob": "7fed75b57346c6f9a6580f047565e194e8f9634d",
+            "physicalLines": 9,
+            "nonblankLines": 8
+          },
+          "current": {
+            "bytes": 1320,
+            "sha256": "65625ab21920f26b440afa807e14326d84a9ce3ebdd61c733d2b7069051e0846",
+            "gitBlob": "ee33f728f4ffaaa63047bab3a38e96d05b88a3f9",
+            "physicalLines": 24,
+            "nonblankLines": 22
+          },
+          "added": 16,
+          "removed": 1,
+          "net": 15
+        },
+        {
+          "path": "tests/npm-release.test.ts",
+          "base": {
+            "bytes": 32698,
+            "sha256": "a2f2fb7dc5bf141055f7e0fc0ad29b57a83ba60f2b00c7136dc5395c621c373d",
+            "gitBlob": "5ea75969106eed2732ed302fc6911e64a2c0d7cc",
+            "physicalLines": 482,
+            "nonblankLines": 462
+          },
+          "current": {
+            "bytes": 37563,
+            "sha256": "cf028df40df3400b18dfc9957517f0958d52cf425f3e302a804749cd5bad4957",
+            "gitBlob": "b3546c9f4067cbeede870885f66a0fdf158a38a3",
+            "physicalLines": 549,
+            "nonblankLines": 525
+          },
+          "added": 69,
+          "removed": 2,
+          "net": 67
+        },
+        {
+          "path": "tests/ownership-checkpoint.test.mjs",
+          "base": {
+            "bytes": 17821,
+            "sha256": "7d562511d6effb1923d06df56391568446f247bc5b750c3582d70162420564c9",
+            "gitBlob": "854332f43d6981bba54ac9f2517d3ba16de7bf89",
+            "physicalLines": 320,
+            "nonblankLines": 309
+          },
+          "current": {
+            "bytes": 18017,
+            "sha256": "cf4513e331bccdc2b92292548ebf79774d74a5c7585e337df0e96aa042bcfd24",
+            "gitBlob": "e0ec21fa2c916f6aedb532c679649ef579bb3d64",
+            "physicalLines": 321,
+            "nonblankLines": 310
+          },
+          "added": 1,
+          "removed": 0,
+          "net": 1
+        },
+        {
+          "path": "tests/repository-agent-workflow.test.ts",
+          "base": {
+            "bytes": 22526,
+            "sha256": "c24a3ce78386c9a04da12078b7e4e4b99b8f9c76a3517a841af3dcb5c8f99a1c",
+            "gitBlob": "224f50e0d4b752884f2f039a4f1f72290ce089ec",
+            "physicalLines": 435,
+            "nonblankLines": 410
+          },
+          "current": {
+            "bytes": 33396,
+            "sha256": "53c631de9b63e09a46f993f302bc0aca748d2f83f4e0727f0a744ff1499fa355",
+            "gitBlob": "f98758169de8908bdfa6305dbea41c4a731d7708",
+            "physicalLines": 612,
+            "nonblankLines": 583
+          },
+          "added": 190,
+          "removed": 13,
+          "net": 177
+        },
+        {
+          "path": "tests/repository-runtime.test.ts",
+          "base": {
+            "bytes": 34132,
+            "sha256": "694db745ee3ee42f41999c87ef8c4c275f0be019c513a6bf21e858e34ce076b0",
+            "gitBlob": "83a5f7d17b5dd68a35afbd361488a62697192368",
+            "physicalLines": 495,
+            "nonblankLines": 476
+          },
+          "current": {
+            "bytes": 34310,
+            "sha256": "067da2e0895d8b85b6922cb2ea400aef35c896f049f09f39f2c8ef1bbfd77ba2",
+            "gitBlob": "b4ed8b37352b551cedd532b2d9d14807157e3564",
+            "physicalLines": 497,
+            "nonblankLines": 478
+          },
+          "added": 4,
+          "removed": 2,
+          "net": 2
+        }
+      ]
+    }
+  },
+  "fTotals": {
+    "privateReleaseIntegration": {
+      "paths": 10,
+      "added": 1806,
+      "removed": 28,
+      "net": 1778
+    },
+    "qualificationHelpersAndOwners": {
+      "paths": 11,
+      "added": 990,
+      "removed": 46,
+      "net": 944
+    },
+    "focusedTests": {
+      "paths": 17,
+      "added": 2745,
+      "removed": 29,
+      "net": 2716
+    },
+    "qualificationTotal": {
+      "paths": 28,
+      "added": 3735,
+      "removed": 75,
+      "net": 3660
+    },
+    "allClassifiedCode": {
+      "paths": 38,
+      "added": 5541,
+      "removed": 103,
+      "net": 5438
+    }
+  },
+  "overlap": {
+    "fixedQualificationNetFromF": 42,
+    "qualificationNetOutsideFixedScope": 3618
+  },
+  "otherChangedPathsExcluded": [
+    "tests/tsconfig.native-tooling.json"
+  ],
+  "limitations": [
+    "Working-tree snapshot with explicit blob/hash identities, not a committed/review-frozen tree or CI/M3/retention claim.",
+    "Fixed qualification/production ratio still exceeds 2x review trigger; runtime 5% budget inconclusive, daily/promotion budgets remain unmeasured.",
+    "Generated outputs, immutable *.ts.txt/*.mjs.txt, archived data, documentation and configuration are excluded from maintained source categories."
+  ]
+}
