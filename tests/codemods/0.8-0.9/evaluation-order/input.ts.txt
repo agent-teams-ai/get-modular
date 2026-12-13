@@ -20,3 +20,9 @@ function fromParameter(parameter: typeof factory) {
   return implement<{}>()(declaration, scoped(declaration.implementationId, parameter));
 }
 const functionLiteral = implement<{}>()(declaration, scoped(declaration.implementationId, async function () { return { instance: 4, capabilities: {} }; }));
+
+// The conservative codemod does not discover locally bound/aliased calls.
+const bind = implement<{}>();
+const indirect = bind(declaration, scoped(declaration.implementationId, makeFactory()));
+const alias = implement;
+const throughAlias = alias<{}>()(declaration, scoped(declaration.implementationId, factory));
