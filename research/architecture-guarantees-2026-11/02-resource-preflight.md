@@ -463,3 +463,33 @@ complete in the recovered tool environment. Keep this candidate in review until
 the successor is admitted, compatibility decisions are recorded, canonical CMS
 and consumers are aligned, and the complete qualified release route succeeds.
 No published baseline or earlier accepted ADR has been changed.
+
+The [proposed ADR-0047](../../docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md)
+records the bounded successor. The recovered authoring transaction completed;
+acceptance, public API compatibility approval and current-source qualification
+remain separate.
+
+### Follow-up: installed roots, type aggregation and public API comparison
+
+The first hosted candidate failed the installed Node root's old export census
+and the Foundation native API extractor's forgotten-export check. The root now
+exercises an authentic wrapped entry and requires zero predecessor calls on a
+missing scope before its successful run. The type calculation intersects the
+constraints of distinct selected entries, preserves a union within an entry and
+keeps a known requirement when another entry is widened. Its intermediate
+helpers no longer appear as unexported public declaration dependencies.
+
+On the local Node 26.11.1 / TypeScript 7.0.2 build, the installed Node root suite
+passed 3/3, focused Assembly/Resources/packed Conformance passed 27/27 and
+NodeNext/Bundler type controls passed. The installed Foundation 4.2.5 selected
+public API check completed extraction and returned one ordinary violation:
+`package.public-api-compatibility.breaking-change-not-approved`, Assembly,
+`sha256:28510148068c2991fe05c414adba79486a7b0e9ff7f73886d34db83cfbfc3cb2`.
+That result is not a compatibility PASS. No approval or baseline was written.
+The final candidate still needs the admitted decision and full native gates.
+
+Actual Changesets planning identified that implicit peer propagation selects a
+patch for Observation and Effect. The proposed intent selects an explicit
+Observation minor as ADR-0034 requires, and an Effect minor for its changed
+paired peer range. Native Effect and Observation behavior are not changed by
+this release intent. Keep the existing checked version owner and replay.

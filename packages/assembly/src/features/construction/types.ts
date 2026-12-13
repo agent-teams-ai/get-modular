@@ -16,18 +16,19 @@ declare const noScopeRequirement: unique symbol;
 
 /** Explicitly resource-free Promise entry; an erased requirement is not purity. */
 export type NoScope = { readonly [noScopeRequirement]: true };
-type ScopeWitness<S> = { readonly [scopeRequirement]: (scope: S) => S };
-// Each selected entry contributes a requirement. Infer the intersection from
-// contravariant positions, preserving a union inside any one entry's requirement.
-type ScopeConstraint<E> = E extends ScopeWitness<infer S>
-  ? [S] extends [never] ? (scope: never) => void
-    : [S] extends [NoScope] ? never : (scope: S) => void
-  : (scope: unknown) => void;
-type CombinedScope<E> = [E] extends [never] ? unknown
-  : [ScopeConstraint<E>] extends [never] ? NoScope
-  : [ScopeConstraint<E>] extends [(scope: infer S) => void] ? S : unknown;
-export type RequiredScopeOf<M extends readonly unknown[]> = CombinedScope<EntriesOf<M[number]>>;
-type PureScope<S> = [S] extends [never] ? false : [S] extends [NoScope] ? true : false;
+/** Each selected entry contributes a requirement. Infer their intersection from
+ * contravariant positions, preserving a union inside any one entry's requirement.
+ * Keep the calculation on the public type without exporting intermediate helpers. */
+export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E
+  ? [E] extends [never] ? unknown
+    : (E extends { readonly [scopeRequirement]: (scope: never) => infer S }
+      ? [S] extends [never] ? (scope: never) => void
+        : [S] extends [NoScope] ? never : (scope: S) => void
+      : (scope: unknown) => void) extends infer Constraints
+      ? [Constraints] extends [never] ? NoScope
+        : [Constraints] extends [(scope: infer S) => void] ? S : unknown
+      : unknown
+  : unknown;
 
 // Authoring builder (ADR-0032). Only `contract.ts` spells the wire generation; these types keep
 // their arity when the next generation adds revision windows.
@@ -91,7 +92,8 @@ export type UsedMap<C, K extends keyof C> = { readonly [P in K]: C[P] };
 /** The factory an entry holds, after its adapter; dependencies are typed at `implement`. */
 export type EntryFactory = (dependencies: never, context: FactoryContext) => Promise<unknown>;
 /** A module entry: frozen `{ declaration, factory }`, invariant only in the contracts its declaration uses. */
-export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown, S = unknown> = ScopeWitness<S> & {
+export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown, S = unknown> = {
+  readonly [scopeRequirement]: (scope: S) => S;
   readonly [uses]: CapabilityBrand<C, UsedCapability<D> & keyof C>;
   readonly [detail]: { readonly declaration: D; readonly instance: I; readonly used: UsedMap<C, UsedCapability<D> & keyof C> };
   readonly declaration: D;
@@ -244,7 +246,8 @@ export type AssemblyPrepareInput<C, R extends RootEntries<C>, N extends InputEnt
 export type RunOptions<N = {}, S = NoScope> = {
   readonly signal?: AbortSignal | undefined;
   readonly inputs?: RunInputs<N> | undefined;
-} & (PureScope<S> extends true ? { readonly scope?: unknown } : { readonly scope: S });
+} & ([S] extends [never] ? { readonly scope: never }
+  : [S] extends [NoScope] ? { readonly scope?: unknown } : { readonly scope: S });
 export type CreatedEntry = {
   readonly moduleId: string;
   readonly implementationId: string;
@@ -271,9 +274,10 @@ export type AssemblyOutcome<R> =
     readonly cancellation: ObservedCancellation | undefined;
   };
 /** Required inputs and scope survive preparation, including a non-root entry in a group. */
-export type PreparedAssembly<R, N = {}, S = unknown> = ScopeWitness<S> & {
+export type PreparedAssembly<R, N = {}, S = unknown> = {
+  readonly [scopeRequirement]: (scope: S) => S;
   readonly run: (...options: {} extends N
-    ? PureScope<S> extends true ? [options?: RunOptions<N, S>] : [options: RunOptions<N, S>]
+    ? {} extends RunOptions<N, S> ? [options?: RunOptions<N, S>] : [options: RunOptions<N, S>]
     : [options: RunOptions<N, S> & { readonly inputs: RunInputs<N> }]) => Promise<AssemblyOutcome<R>>;
 };
 export type PreparationErrorCode =

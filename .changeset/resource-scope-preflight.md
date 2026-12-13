@@ -3,12 +3,16 @@
 "@get-modular/assembly": minor
 "@get-modular/resources": minor
 "@get-modular/conformance": minor
+"@get-modular/observation": minor
+"@get-modular/effect": minor
 ---
 
 Candidate for the coordinated Promise resource-scope contract. Admission and
 release qualification remain required. Validate declared scope requirements
 before factories, preserve them in preparation and Conformance wrappers, and
-keep the exact Core/Assembly pair. Native Effect construction is unchanged.
+keep the exact Core/Assembly pair. Observation moves with its Resources peer
+under ADR-0034. Effect moves with its changed Core/Assembly peer minor; native
+Effect construction and the exact Effect runtime peer remain unchanged.
 
 Migration (0.8 -> 0.9)
 
