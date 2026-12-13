@@ -56,7 +56,7 @@ Proposed bounded successor to ADR-0031 for ordinary Promise Assembly only:
   omission of scope; widening a known entry cannot confer purity. Required
   inputs remain independent. Runtime identity checks remain authoritative
   even if TypeScript accepts a structurally compatible foreign facet.
-- Reject directly identifiable prewrapped factories at binding; use
+- Reject directly identifiable previously wrapped factories at binding; use
   `implement()(declaration, factory, scoped)`. Standalone `scoped(name, factory)`
   remains usable outside Assembly. Hidden closures, arbitrary casts and
   undeclared acquisitions are not covered by this guarantee.
@@ -71,7 +71,7 @@ existing checked Changesets route for a coordinated pre-1.0 minor release and
 actual dependent propagation. ADR-0033 and ADR-0034 require Conformance and
 Observation minor releases with their changed peers. Select an Effect minor
 for its changed paired peer range as well; retain its exact Effect runtime
-peer and native behavior. The migration codemod handles direct prewrapped
+peer and native behavior. The migration codemod handles direct previously wrapped
 calls when their scope name is already the implementation ID; other cases,
 including custom names and widened annotations, require semantic review. The
 accepted Consumer Module Standard, examples and package guides must agree with
