@@ -212,6 +212,28 @@ test("the archive installs beside its peer archives as one root-only ESM package
       }
     }
 
+    // Run the actual migration in a disposable installed consumer. The nested factory
+    // is not a text-only fixture: typecheck its transformed source and execute its cleanup.
+    const migration = join(consumer, "migration");
+    await mkdir(migration);
+    const nestedFixture = join(workspace, "tests/codemods/0.8-0.9/nested");
+    await writeFile(join(migration, "nested.ts"), await readFile(join(nestedFixture, "input.ts.txt")));
+    const codemod = join(workspace, "architecture/tooling/codemods/run.mjs");
+    const migrated = run(process.execPath, [codemod, "0.8-0.9", migration, "--write", "--allow-dirty"], consumer, 180000);
+    assert.match(migrated, /nested\.ts: 2 edits/u);
+    assert.deepEqual(await readFile(join(migration, "nested.ts")), await readFile(join(nestedFixture, "output.ts.txt")));
+    for (const { path: compiler } of await supportedCompilers()) {
+      for (const [module, moduleResolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]]) {
+        await writeFile(join(migration, "tsconfig.json"), JSON.stringify({ compilerOptions: {
+          target: "ES2024", lib: ["ES2024", "ESNext.Disposable", "DOM"], strict: true,
+          noEmit: true, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true,
+          skipLibCheck: false, types: [], module, moduleResolution,
+        }, files: ["nested.ts"] }));
+        run(process.execPath, [compiler, "-p", "tsconfig.json"], migration, 180000);
+      }
+    }
+    assert.equal(run(process.execPath, ["nested.ts"], migration, 60000), "nested-migration:passed");
+
     // Reuse the four extracted archives for the canonical connected consumer.
     // Its Node declarations are separate from the existing types: [] projects.
     const semantic = join(consumer, "semantic");
