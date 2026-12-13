@@ -31,6 +31,21 @@ async function sameDeclaration(left: syntax.Node, right: syntax.Node): Promise<b
   return declarations.some(declaration => other.includes(declaration));
 }
 
+// Moving the name read past the factory expression is safe only when evaluating
+// that expression cannot run user code. Be conservative about unknown bindings
+// and property reads (which may invoke getters).
+async function inertFactoryExpression(factory: syntax.Node): Promise<boolean> {
+  if (syntax.isArrowFunction(factory) || syntax.isFunctionExpression(factory)) {return true;}
+  if (!syntax.isIdentifier(factory)) {return false;}
+  const declarations = await symbolDeclarations(factory);
+  return declarations.length > 0 && declarations.every(declaration =>
+    declaration.getSourceFile() === factory.getSourceFile()
+    && ((syntax.isVariableDeclaration(declaration) && declaration.initializer !== undefined)
+      || (syntax.isFunctionDeclaration(declaration) && declaration.body !== undefined)
+      || syntax.isParameterDeclaration(declaration) || syntax.isImportSpecifier(declaration)
+      || syntax.isImportClause(declaration)));
+}
+
 // Detect known prewrapped sites independently from safe rewrite eligibility.
 async function prewrappedCalls(file: CodemodFile) {
   const sites: { call: syntax.CallExpression; wrapper: syntax.CallExpression; direct: boolean }[] = [];
@@ -60,7 +75,7 @@ export default async function transform(file: CodemodFile, manual: (message: str
     const [name, factory] = wrapper.arguments;
     const matchingName = name !== undefined && syntax.isPropertyAccessExpression(name)
       && name.name.getText() === "implementationId" && await sameDeclaration(declaration, name.expression);
-    if (!matchingName || wrapper.arguments.length !== 2 || factory === undefined || syntax.isSpreadElement(factory)
+    if (!matchingName || wrapper.arguments.length !== 2 || factory === undefined || !await inertFactoryExpression(factory)
       || wrapper.questionDotToken !== undefined || wrapper.typeArguments?.length
       || (syntax.isPropertyAccessExpression(wrapper.expression) && wrapper.expression.questionDotToken !== undefined)
       || /\/[/\*]/u.test(file.text.slice(wrapper.getStart(), factory.getStart()) + file.text.slice(factory.end, wrapper.end))) {

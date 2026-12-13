@@ -30,6 +30,9 @@ The canonical adapter uses the implementation ID as the module scope name.
 For previously customized names, review any Host routing, alerting or debt
 report mappings that depend on scope paths. Migrate those mappings before
 switching the binding; do not assume the old paths remain stable.
+The codemod leaves factory-producing expressions (such as calls and property
+reads) for manual review because moving the scope-name read past their
+evaluation could change that name. Preserve evaluation order and verify paths.
 
 Check: typecheck, then composition smoke tests with valid, missing, closed and
 foreign-copy scopes. Confirm invalid runs start no factories and valid runs

@@ -1,0 +1,22 @@
+import { implement } from "@get-modular/assembly";
+import { scoped } from "@get-modular/resources";
+const declaration = { implementationId: "migration/before" };
+const factory = async () => ({ instance: 1, capabilities: {} });
+function makeFactory() { declaration.implementationId = "migration/after"; return factory; }
+const source = { get factory() { return makeFactory(); } };
+declare const ambientFactory: typeof factory;
+const dynamic = implement<{}>()(declaration, scoped(declaration.implementationId, makeFactory()));
+const getter = implement<{}>()(declaration, scoped(declaration.implementationId, source.factory));
+const ambient = implement<{}>()(declaration, scoped(declaration.implementationId, ambientFactory));
+const stable = implement<{}>()(declaration, factory, scoped);
+const literal = implement<{}>()(declaration, async () => ({ instance: 2, capabilities: {} }), scoped);
+
+import importedFactory, { namedFactory } from "./factories.js";
+async function declaredFactory() { return { instance: 3, capabilities: {} }; }
+const declared = implement<{}>()(declaration, declaredFactory, scoped);
+const imported = implement<{}>()(declaration, importedFactory, scoped);
+const named = implement<{}>()(declaration, namedFactory, scoped);
+function fromParameter(parameter: typeof factory) {
+  return implement<{}>()(declaration, parameter, scoped);
+}
+const functionLiteral = implement<{}>()(declaration, async function () { return { instance: 4, capabilities: {} }; }, scoped);
