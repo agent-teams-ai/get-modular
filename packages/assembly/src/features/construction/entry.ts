@@ -53,14 +53,14 @@ export function implement<C>(): {
   <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
     factory: ModuleFactory<C, NoInfer<D>, I> & { readonly validateRunScope?: never }): ModuleEntry<C, D, I, NoScope>;
   <const D extends ModuleDeclaration, I, X, S>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
-    factory: ModuleFactory<C, NoInfer<D>, I, X>, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;
+    factory: ModuleFactory<C, NoInfer<D>, I, X> & { readonly validateRunScope?: never }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;
 } {
   function implementEntry(declaration: unknown, factory: unknown, adapter?: unknown): unknown {
     if (typeof factory !== "function") {throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError("Expected a factory function"));}
     if (adapter !== undefined && typeof adapter !== "function") {throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError("Expected an adapter function"));}
     const captured = captureDeclaration(declaration);
     if (Object.hasOwn(factory, "validateRunScope")) {
-      return invalidFactory("Pass scoped as the third argument of implement, not a prewrapped factory");
+      return invalidFactory("Factory property validateRunScope is reserved; pass an unwrapped factory and scoped as the third argument of implement for Resources");
     }
     const validator = adapter === undefined ? undefined : validatorFor(adapter as object);
     let adapted: unknown = factory;

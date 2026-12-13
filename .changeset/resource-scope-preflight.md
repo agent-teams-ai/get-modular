@@ -30,9 +30,15 @@ The canonical adapter uses the implementation ID as the module scope name.
 For previously customized names, review any Host routing, alerting or debt
 report mappings that depend on scope paths. Migrate those mappings before
 switching the binding; do not assume the old paths remain stable.
-The codemod leaves factory-producing expressions (such as calls and property
-reads) for manual review because moving the scope-name read past their
-evaluation could change that name. Preserve evaluation order and verify paths.
+The codemod reports factory-producing expressions (such as calls and property
+reads) at directly recognized `implement()` calls for manual review because
+moving the scope-name read past their evaluation could change that name.
+Bound or locally aliased calls, and prewrapped factories saved in variables,
+can remain unchanged without a diagnostic. Search for those bindings and
+migrate them by hand; preserve evaluation order and verify paths. The own
+factory property `validateRunScope` is reserved for the adapter protocol;
+rename unrelated metadata using that property before binding, including when
+passing the adapter explicitly.
 
 Check: typecheck, then composition smoke tests with valid, missing, closed and
 foreign-copy scopes. Confirm invalid runs start no factories and valid runs

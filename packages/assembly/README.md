@@ -130,9 +130,12 @@ A refusal has phase `"context"`, code `assembly.run.invalid-context`, the
 failing implementation ID, and an empty `created` journal. Validation is not a
 lease: Resources remains responsible for checking the scope at acquisition.
 
-Bind resource-owning factories with the third argument `scoped`; factories
-wrapped before binding are rejected by the proposed successor. Use `wrapEntry` for an authentic entry
-whose factory must be wrapped without losing its validator. Nested groups and
+Bind resource-owning factories with the third argument `scoped`. The own
+factory property `validateRunScope` is reserved for the adapter protocol:
+prewrapped factories and unrelated own metadata using that name are rejected
+in either binding form, without reading getters. Rename unrelated metadata
+before binding. Use `wrapEntry` for an authentic entry whose factory must be
+wrapped without losing its validator. Nested groups and
 prepared assemblies retain their scope requirements. An explicitly pure
 assembly may omit its scope; an erased requirement is not proof of purity.
 Keep exact scope types or infer them rather than widening them to `NoScope`.
