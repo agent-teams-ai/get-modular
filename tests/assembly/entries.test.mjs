@@ -275,6 +275,14 @@ test("captured scope validation rejects malformed adapters and survives authenti
   Object.defineProperty(adapter, "validateRunScope", { get() { getterReads++; return scope => scope; }, configurable: true });
   throwsCode(() => implement()(d, factory, adapter), "assembly.bind.invalid-factory");
   throwsCode(() => implement()(d, scoped("context", factory)), "assembly.bind.invalid-factory");
+  const metadataFactory = Object.assign(() => factory(), { validateRunScope: "unrelated" });
+  const getterFactory = Object.defineProperty(() => factory(), "validateRunScope", {
+    get() { getterReads++; throw Error("reserved factory getter must not run"); },
+  });
+  for (const raw of [metadataFactory, getterFactory, scoped("context", factory)]) {
+    throwsCode(() => implement()(d, raw), "assembly.bind.invalid-factory");
+    throwsCode(() => implement()(d, raw, scoped), "assembly.bind.invalid-factory");
+  }
   assert.equal(getterReads, 0);
   assert.equal(adapterCalls, 0);
   const scope = Object.freeze({});

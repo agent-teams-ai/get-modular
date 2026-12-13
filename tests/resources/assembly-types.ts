@@ -39,6 +39,9 @@ export const createOrders: ModuleFactory<CapabilitiesOf<typeof Db | typeof Order
     return { instance: rows, capabilities: { "acme/orders": { list: () => rows } } };
   };
 implement<Capabilities>()(orders, createOrders, scoped);
+const metadataFactory = Object.assign((...args: Parameters<typeof createOrders>) => createOrders(...args), { validateRunScope: "unrelated" });
+// @ts-expect-error the adapter overload also reserves the raw factory property
+implement<Capabilities>()(orders, metadataFactory, scoped);
 // @ts-expect-error an unwrapped ModuleContext factory cannot bind: FactoryContext has no resources
 implement<Capabilities>()(orders, createOrders);
 const context: FactoryContext = { signal: new AbortController().signal, scope: undefined };
@@ -79,6 +82,8 @@ async function typeControls(): Promise<void> {
   if (pure.status === "prepared") { void pure.prepared.run(); }
   // @ts-expect-error a directly prewrapped factory cannot silently bind as a pure entry
   implement<Capabilities>()(orders, scoped(orders.implementationId, createOrders));
+  // @ts-expect-error passing the adapter cannot make a previously wrapped factory valid
+  implement<Capabilities>()(orders, scoped(orders.implementationId, createOrders), scoped);
 }
 void typeControls;
 
