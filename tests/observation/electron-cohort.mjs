@@ -8,7 +8,7 @@ import { isAbsolute, join } from "node:path";
 import { bounded } from "../qualification/support/m3-cdp.mjs";
 import { readPackageArchive } from "../qualification/support/package-archive.mjs";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
-import { material } from "./chromium-cohort.mjs";
+import { material, waitForOwnedGroupExit } from "./chromium-cohort.mjs";
 import { expectedPortableCohort } from "./portable-cohort-expected.mjs";
 
 const json = value => JSON.stringify(value, null, 2) + "\n";
@@ -147,6 +147,7 @@ async function run(input) {
         try { await bounded(exited, 5000, "Electron cleanup"); }
         catch { kill("SIGKILL"); await bounded(exited, 5000, "Electron kill"); }
         kill("SIGKILL");
+        await waitForOwnedGroupExit(child.pid);
       }
     } finally {
       try {
@@ -172,7 +173,8 @@ async function run(input) {
   assert.deepEqual(renderer.observations, expectedPortableCohort(false));
   await verifyInstalled(application, archives);
   assert.equal(sha256(await readFile(executable)), executableSha256);
-  const result = { status: "passed", claim: "not-claimed", source: input.source, archives, fixtureSha256, expectedSha256, executableSha256, observed };
+  const result = { status: "passed", claim: "not-claimed", source: input.source, archives, fixtureSha256, expectedSha256, executableSha256, observed,
+    teardown: { ownedProcessGroupGone: true, serverClosed: true } };
   await writeFile(join(out, "result.json"), json(result), { flag: "wx" }); console.log(json(result));
 }
 assert.equal(process.argv.length, 3, "supply one absolute JSON input file"); assert.ok(isAbsolute(process.argv[2]));

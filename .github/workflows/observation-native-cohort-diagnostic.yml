@@ -1,0 +1,84 @@
+name: Optional Observation Chromium cohort diagnostic
+
+# Isolated diagnostic branch, not a required CI or M3 qualification lane.
+on:
+  push:
+    branches: [test/observation-electron-macos-20261213]
+
+permissions:
+  contents: read
+
+jobs:
+  chromium-cohort:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Build the exact TEST cohort with the existing frozen installation
+        run: |
+          node architecture/tooling/runtime/dev.ts install-node-qualification
+          node architecture/tooling/runtime/dev.ts peers
+          node architecture/tooling/build-core.ts
+          node architecture/tooling/build-assembly.ts
+          node architecture/tooling/build-leaf-package.ts resources
+          node architecture/tooling/build-leaf-package.ts observation
+          mkdir "$RUNNER_TEMP/observation-native-archives"
+          for package in core assembly resources observation; do
+            pnpm --pm-on-fail=ignore --dir "packages/$package" pack --pack-destination "$RUNNER_TEMP/observation-native-archives"
+          done
+      - name: Observe the host-provisioned Chromium and execute the archived public roots
+        run: |
+          node --input-type=module - "$RUNNER_TEMP" "$(command -v google-chrome)" <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
+          import { join } from 'node:path';
+          const [temporary, executable] = process.argv.slice(2);
+          const chromiumExecutable = realpathSync(executable);
+          const version = execFileSync(chromiumExecutable, ['--version'], { encoding: 'utf8' }).trim();
+          const match = /^Google Chrome (\d+\.\d+\.\d+\.\d+)$/.exec(version);
+          assert.ok(match, version);
+          const source = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          assert.equal(source, process.env.GITHUB_SHA);
+          const archives = {};
+          for (const name of ['core', 'assembly', 'resources', 'observation']) {
+            const manifest = JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8'));
+            const path = join(temporary, 'observation-native-archives', `get-modular-${name}-${manifest.version}.tgz`);
+            const bytes = readFileSync(path);
+            archives[name] = { path, sha256: createHash('sha256').update(bytes).digest('hex'),
+              integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` };
+          }
+          writeFileSync(join(temporary, 'observation-native-input.json'), JSON.stringify({ source, chromiumExecutable,
+            expectedBrowserVersion: `Chrome/${match[1]}`, outputDirectory: join(temporary, 'observation-native-result'), archives }), { flag: 'wx' });
+          JS
+          node tests/observation/chromium-cohort.mjs "$RUNNER_TEMP/observation-native-input.json"
+      - name: Verify tracked source was not changed
+        if: always()
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: node architecture/tooling/runtime/dev.ts verify
+      - name: Retain only the bounded diagnostic records
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: observation-chromium-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/observation-native-input.json
+            ${{ runner.temp }}/observation-native-result/*.json
+            ${{ runner.temp }}/observation-native-result/chromium.log
+          if-no-files-found: warn

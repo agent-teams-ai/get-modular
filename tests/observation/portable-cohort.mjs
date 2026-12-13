@@ -58,13 +58,20 @@ async function observeComposition() {
     const draining = { complete: partial.complete, settled: partial.settled,
       loaderAborted: left.runs[2].signal.aborted, subscriptions: liveSubscriptions(left.facet),
       rightAborted: right.runs[0].signal.aborted, rightSubscriptions: liveSubscriptions(right.facet) };
+    // A patient caller must join the existing drain while the loader is still held.
+    const patientClose = left.scope.control.close();
+    let patientSettled = false;
+    void patientClose.then(() => { patientSettled = true; }, () => { patientSettled = true; });
+    // Cross a task boundary so already-queued promise reactions run before observing the gate.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const patientPending = !patientSettled;
     left.runs[2].resolve("late");
-    const closedLeft = await left.scope.control.close();
+    const closedLeft = await patientClose;
     right.runs[0].resolve("right");
     await settled({ stores: [right.facet] });
     const closedRight = await right.scope.control.close();
     await settled({ stores: [left.facet, right.facet] });
-    return { held, draining, leftRuns: left.runs.map(run => run.region), rightRuns: right.runs.map(run => run.region),
+    return { held, draining, patientPending, leftRuns: left.runs.map(run => run.region), rightRuns: right.runs.map(run => run.region),
       leftResults: left.results, rightResults: right.results, leftWatched: left.watched, rightWatched: right.watched,
       closedLeft, closedRight, leftSubscriptions: liveSubscriptions(left.facet), rightSubscriptions: liveSubscriptions(right.facet), reports };
   } finally {
