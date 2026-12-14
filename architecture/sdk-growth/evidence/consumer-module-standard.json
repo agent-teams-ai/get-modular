@@ -10,9 +10,9 @@
     "sha256": "e6cd8d26b4317bf5f94ddd22f6e36bf25e90548f72265d94808eaf20b947e553"
   },
   "acceptedCurrent": {
-    "commit": "8c6012fc63e3237120db556856a3b979d2450c61",
-    "gitBlob": "8a0c128400f90a65dd7385b9e6153042414bb418",
-    "sha256": "10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c"
+    "commit": "753b97712a110f43fa9993f70b8cb821b109d94a",
+    "gitBlob": "d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787",
+    "sha256": "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317"
   },
   "previousAcceptedCurrent": {
     "commit": "16d096d23d4a0232c4eab46520d42153baa4e338",
@@ -130,5 +130,12 @@
     "productionAdoption": "unchanged",
     "publication": "not-claimed",
     "qualification": "fresh-current-source-required"
+  },
+  "scopePreflightReview": {
+    "documentPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt",
+    "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.diff",
+    "deltaSha256": "a38343469421e26f27766241503622c7a46b1f3f06753414fd43ea795af399af",
+    "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/review.json",
+    "reviewSha256": "34913578f76c2a42f39309c4829d7207225f8944997beebe30b84676be6cdbb7"
   }
 }
