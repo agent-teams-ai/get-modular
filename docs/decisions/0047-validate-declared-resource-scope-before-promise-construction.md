@@ -1,9 +1,11 @@
 ---
 id: ADR-0047
 type: adr
-status: proposed
+status: accepted
 owner: architecture
-summary: Propose a typed scope requirement and authenticated preflight for Promise entries without changing Core or native Effect.
+approved_by: product-owner
+accepted_at: 2026-12-14
+summary: Admit a typed scope requirement and authenticated preflight for Promise entries without changing Core or native Effect.
 related:
   - ADR-0030
   - ADR-0031
@@ -26,11 +28,13 @@ partial-construction journal remains necessary for failures after acquisition.
 The [resource preflight research](../../research/architecture-guarantees-2026-11/02-resource-preflight.md)
 compares retaining that behavior, a Host-only guard and an automatic typed
 preflight. The owner requested further module corrections and end-to-end work
-on 2026-12-13; the candidate implements the automatic option for review.
+on 2026-12-13. The product owner accepted the automatic option and its
+coordinated public API migration on 2026-12-14, with exact-source verification
+and the existing release gates retained.
 
 ## Decision
 
-Proposed bounded successor to ADR-0031 for ordinary Promise Assembly only:
+Accepted bounded successor to ADR-0031 for ordinary Promise Assembly only:
 
 - Capture an adapter's own synchronous `validateRunScope` data property before
   calling the adapter. Resources alone authenticates its facet and checks that
@@ -69,7 +73,7 @@ Proposed bounded successor to ADR-0031 for ordinary Promise Assembly only:
 
 ## Consequences
 
-The candidate changes public Promise types and failure outcomes. Follow the
+This decision changes public Promise types and failure outcomes. Follow the
 existing checked Changesets route for a coordinated pre-1.0 minor release and
 actual dependent propagation. ADR-0033 and ADR-0034 require Conformance and
 Observation minor releases with their changed peers. Select an Effect minor
@@ -81,16 +85,17 @@ aliased calls and stored previously wrapped factories: they can remain unchanged
 without diagnostics. Other cases, including custom names, reserved factory
 metadata and widened annotations, require semantic review. The
 accepted Consumer Module Standard, examples and package guides must agree with
-any admitted successor. The actual public API compatibility changes require
-review and the existing authenticated approval route; this proposal does not
-approve a fingerprint or promote a released baseline. The installed Foundation
+this accepted successor. This decision authorizes only the following observed
+Assembly breaking change, through the existing exact-fingerprint approval
+route. It does not promote a released baseline. The installed Foundation
 4.2.5 comparison against the current released baseline identified one Assembly
 breaking change fingerprint:
 
 `sha256:047f0a9b0d0f1fcecd8ace6a441ef015c9415804b8b388481393e10c3cf2d902`
 
-Re-observe the final source before admission; do not add this fingerprint to
-the approval list while this decision remains proposed.
+Admit this exact fingerprint for Assembly only. Re-observe the final source
+through the ordinary Foundation gate; another fingerprint requires a separate
+review and decision. Keep released baselines owned by the existing publisher.
 
 The qualification target is a real installed package cohort: missing, closed,
 forged and foreign-copy facets reject before any factory; valid runs preserve

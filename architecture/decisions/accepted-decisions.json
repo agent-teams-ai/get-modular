@@ -211,6 +211,11 @@
       "id": "ADR-0046",
       "path": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md",
       "immutableDigest": "sha256:728dfe36f2da95828503afff36eca90f90d63ac310f60b0bd7e0fba3065171bb"
+    },
+    {
+      "id": "ADR-0047",
+      "path": "docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md",
+      "immutableDigest": "sha256:f7c035042588ae63099d5c08467148c7ca542cddcbf7fd1f634924ada91406fc"
     }
   ]
 }
