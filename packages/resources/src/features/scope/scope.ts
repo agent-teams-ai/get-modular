@@ -1,6 +1,7 @@
 import {
   checkCloseOptions, checkName, checkScopeOptions, disposer, follow, invalid, isRecord, isSignal, noop, type Order,
 } from "./arguments.js";
+import { waitForClose } from "./close-wait.js";
 import { CloseIncompleteError, InvalidArgumentError, ScopeClosedError } from "./errors.js";
 import type {
   CleanupContext, CloseOptions, CloseReport, Debt, Resources, Scope, ScopeControl, ScopeOptions, SetupSpec,
@@ -278,22 +279,7 @@ class ScopeNode {
     if (started) {
       this.#start(flight); // after escalate is linked: the first cleanup already sees it
     }
-    if (abandon === undefined) {
-      return flight.done;
-    }
-    if (abandon.aborted) {
-      return Promise.resolve(this.#report(false));
-    }
-    // abandon is per caller: this call resolves with a snapshot, the flight continues in order for everyone else
-    return new Promise<CloseReport>((resolve) => {
-      const onAbandon = (): void => { resolve(this.#report(false)); };
-      abandon.addEventListener("abort", onAbandon, { once: true });
-      void (async () => {
-        const report = await flight.done;
-        abandon.removeEventListener("abort", onAbandon);
-        resolve(report);
-      })();
-    });
+    return waitForClose(flight.done, abandon, () => this.#report(false));
   }
 
   /** Called by the parent's flight: joins or starts this scope's flight; never rejects. */

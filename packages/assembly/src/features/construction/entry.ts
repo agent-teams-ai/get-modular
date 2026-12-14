@@ -62,7 +62,7 @@ export function implement<C>(): {
     if (Object.hasOwn(factory, "validateRunScope")) {
       return invalidFactory("Factory property validateRunScope is reserved; pass an unwrapped factory and scoped as the third argument of implement for Resources");
     }
-    const validator = adapter === undefined ? undefined : validatorFor(adapter as object);
+    const validator = adapter === undefined ? undefined : validatorFor(adapter);
     let adapted: unknown = factory;
     if (adapter !== undefined) {
       try {
