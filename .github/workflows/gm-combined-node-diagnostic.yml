@@ -1,0 +1,78 @@
+name: Optional combined GM Node diagnostic
+# TEST-only diagnostic of the integrated candidate, not release admission.
+on:
+  push:
+    branches: [test/gm-integrated-node-fa313532-20261214]
+permissions:
+  contents: read
+jobs:
+  installed-consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ROOT_CI_RUNTIME_PROFILE: node
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - name: Prepare the standard isolated Node profile
+        run: |
+          node architecture/tooling/runtime/retained-history.ts
+          node architecture/tooling/runtime/ci.ts
+      - name: Install with the frozen dependency and peer policy
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: |
+          node architecture/tooling/runtime/dev.ts install
+          node architecture/tooling/runtime/dev.ts peers
+      - name: Build all seven packages
+        id: build
+        env:
+          LANE_SCRIPTS: assembly:build lifecycle:build resources:build conformance:build observation:build effect:build
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/run-ci-check-lane.mjs
+      - name: Strict compiler and consumer declarations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          LANE_SCRIPTS: tooling:native:typecheck assembly:typecheck lifecycle:typecheck resources:typecheck conformance:typecheck observation:typecheck effect:typecheck
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/run-ci-check-lane.mjs
+      - name: Installed public-root and portable Observation E2E
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node --unhandled-rejections=strict --test tests/node-runtime-compatibility.test.mjs
+      - name: Assembly, Resources and Conformance runtime regression
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          LANE_SCRIPTS: assembly:test resources:test conformance:test
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/run-ci-check-lane.mjs
+      - name: Observation, Effect and lifecycle runtime regression
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          LANE_SCRIPTS: observation:test effect:test lifecycle:test
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/run-ci-check-lane.mjs
+      - name: Migration CLI and SDK growth regression
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: |
+          node --test tests/codemods/codemods.test.mjs
+          node --test tests/sdk-growth.test.mjs
+      - name: Verify exact source and allowed runtime projection
+        if: ${{ always() && env.GM_RUNTIME_CHECKOUT != '' }}
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        working-directory: ${{ env.GM_RUNTIME_CHECKOUT }}
+        run: node architecture/tooling/runtime/dev.ts verify
