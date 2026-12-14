@@ -1,14 +1,15 @@
 // Diagnostic only: the identical archived cohort in Electron main and sandboxed renderer.
 // Requires the selected native Electron distribution and its working platform sandbox.
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, open, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { bounded } from "../qualification/support/m3-cdp.mjs";
 import { readPackageArchive } from "../qualification/support/package-archive.mjs";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
-import { material, waitForOwnedGroupExit } from "./chromium-cohort.mjs";
+import { material } from "./chromium-cohort.mjs";
+import { startOwnedNative } from "./native-process.ts";
 import { expectedPortableCohort } from "./portable-cohort-expected.mjs";
 
 const json = value => JSON.stringify(value, null, 2) + "\n";
@@ -124,7 +125,7 @@ async function run(input) {
   const userData = join(out, "profile"), sessionData = join(out, "session");
   const env = { HOME: join(out, "home"), TMPDIR: join(out, "tmp"), LANG: "C.UTF-8", PATH: "/usr/bin:/bin" };
   for (const path of [userData, sessionData, env.HOME, env.TMPDIR]) await mkdir(path);
-  let child, exited, log;
+  let owner, log;
   try {
     await bounded(new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); }), 5000, "HTTP startup");
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -134,21 +135,11 @@ async function run(input) {
     await writeFile(join(out, "launch.json"), json({ source: input.source, executable, executableSha256,
       os: process.platform, arch: process.arch, command, args, archives, fixtureSha256, expectedSha256, origin }));
     log = await open(join(out, "electron.log"), "wx");
-    child = spawn(command, args, { detached: true, cwd: application, env, stdio: ["ignore", log.fd, log.fd] });
-    exited = new Promise((resolve, reject) => { child.once("error", reject); child.once("exit", (code, signal) => resolve({ code, signal })); });
-    void exited.catch(() => {});
-    assert.deepEqual(await bounded(exited, 75000, "Electron execution"), { code: 0, signal: null }, "inspect electron.log and failure.json");
+    owner = startOwnedNative({ command, args, cwd: application, env }, log.fd);
+    assert.deepEqual(await bounded(owner.exited, 75000, "Electron execution"), { code: 0, signal: null }, "inspect electron.log and failure.json");
   } finally {
     try {
-      if (child?.pid) {
-        // Use only the process group created for this invocation.
-        const kill = signal => { try { process.kill(-child.pid, signal); } catch (cause) { if (cause.code !== "ESRCH") throw cause; } };
-        kill("SIGTERM");
-        try { await bounded(exited, 5000, "Electron cleanup"); }
-        catch { kill("SIGKILL"); await bounded(exited, 5000, "Electron kill"); }
-        kill("SIGKILL");
-        await waitForOwnedGroupExit(child.pid);
-      }
+      await owner?.close();
     } finally {
       try {
         server.closeAllConnections();
