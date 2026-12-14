@@ -52,7 +52,7 @@ implementation ID as the module scope name. Pass one scope per run with
 `prepared.run({ signal, scope: attempt.resources })`. Pass `scope.resources`,
 never the `Scope` itself.
 
-The proposed ADR-0047 successor requires this adapter form for Assembly
+The accepted ADR-0047 successor requires this adapter form for Assembly
 entries. It validates the scope before any factory runs, and Resources checks
 it again at acquisition. Direct `scoped(name, factory)` calls remain available
 outside Assembly. When migrating an old custom scope name, check the actual

@@ -122,7 +122,7 @@ validated result for the prepared program. Changing a caller-supplied compositio
 after calling `prepare` cannot change either that result or execution, and
 preparation does not freeze the caller's original object.
 
-The proposed ADR-0047 successor changes the Promise Assembly contract. An
+The accepted ADR-0047 successor changes the Promise Assembly contract. An
 adapter must provide its own synchronous `validateRunScope` data property.
 Assembly captures that validator and checks every declared scope requirement
 after initial cancellation and input admission, before invoking any factory.

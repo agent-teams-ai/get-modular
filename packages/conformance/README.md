@@ -86,7 +86,7 @@ Write the production composition root as a function of Assembly and pass it as
 `compose`; `smoke` calls it once. It first calls the real `prepare` with the
 input as given and returns any failure unchanged. It then wraps each factory,
 rebuilds every group with `group(name, members)`, remaps roots by identity and
-prepares the rebuilt tree. In the proposed ADR-0047 successor, `smoke` uses
+prepares the rebuilt tree. In the accepted ADR-0047 successor, `smoke` uses
 `wrapEntry(entry, wrap)` to preserve the entry's captured scope validator.
 It must not bind a new entry from only its declaration and factory, which
 would lose that requirement. This describes the candidate, not a change to
