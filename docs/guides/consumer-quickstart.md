@@ -199,8 +199,12 @@ if (preparation.status === "failed") {
 const outcome = await preparation.prepared.run({ signal, scope, inputs: inputValues });
 ```
 
-Write declarations with `defineContract` and `declareModule`; `scope` and `inputs`
-are optional unless the Host uses resources or declares inputs. `inputs` maps
+Write declarations with `defineContract` and `declareModule`. The Promise run
+requires `scope` when selected entries declare the `scoped` adapter; only
+explicitly pure entries permit omission. Use the Resources facet, not its
+control. The scope is validated after cancellation and input admission and before
+any factory; a later close can still prevent acquisition. `inputs` is required
+when the Host declares inputs. `inputs` maps
 aliases to input entries; `inputValues` maps the same aliases to plain
 records keyed by capability ID. A Host that compiles a profile itself, such as from
 bytes, calls `compileComposition` and passes `{ composition, modules, roots }`

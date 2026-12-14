@@ -419,6 +419,41 @@ no proposed runtime API or package E2E and does not inherit the historical revie
 approvals as approval of this changed plan. Independent review must name the
 changed plan and its exact subject and limits.
 
+## Owner admission and remaining research questions (2026-12-14)
+
+The owner accepted the bounded Promise preflight option in
+[ADR-0047](../../docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md).
+The preceding experiments remain historical. Current admission uses the exact
+public API fingerprint and hosted verification; it does not promote an old
+experiment into release evidence.
+
+The following are open research questions, not admitted changes, new
+implementation blockers, or additional work in ADR-0047:
+
+1. **Portable asynchronous Observation feedback.** The installed native cohort
+   exposes a deliberate boundary: Node can detect async feedback using its
+   context mechanism, whereas Chromium and the sandboxed renderer do not have
+   that mechanism. Would explicit delivery provenance at the write boundary
+   produce sufficiently practical parity without implicit global state or a
+   Promise patch? Compare retaining the current behavior, an explicit per-call
+   provenance value, and rejecting ambiguous feedback. A successor would need
+   a real portable consumer, lost and forwarded provenance cases, independent
+   parallel deliveries, stale results, close and drain controls, and measured
+   cost. Do not change the synchronous observation contract merely for symmetry.
+2. **Construction handoff and cleanup debt.** Scope preflight is deliberately
+   not a reservation. A scope may start closing after admission, and a malformed
+   returned product still requires Host-owned custody. Evaluate whether a typed
+   handoff helper could reduce common error-path mistakes compared with the
+   existing journal and scope-control recipe. Keep one resource owner; reject
+   any design that adds a second disposal manager or blocks close indefinitely.
+   Require concrete consumer failure evidence, concurrent close, partial return,
+   cancellation, hot replacement and double-release negative controls before
+   proposing an API change.
+
+No new runtime or product adoption is authorized by this note. Leave both
+questions open for a separate reviewed decision if practical evidence justifies
+a change.
+
 ## Source anchors
 
 - [Current Assembly entry and execution](../../packages/assembly/src/features/construction/run.ts)

@@ -7,8 +7,8 @@
 "@get-modular/effect": minor
 ---
 
-Candidate for the coordinated Promise resource-scope contract. Admission and
-release qualification remain required. Validate declared scope requirements
+Coordinated Promise resource-scope contract accepted in ADR-0047. Exact-source
+release qualification remains required. Validate declared scope requirements
 before factories, preserve them in preparation and Conformance wrappers, and
 keep the exact Core/Assembly pair. Observation moves with its Resources peer
 under ADR-0034. Effect moves with its changed Core/Assembly peer minor; native
