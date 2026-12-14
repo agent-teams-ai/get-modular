@@ -77,7 +77,7 @@ for its changed paired peer range as well; retain its exact Effect runtime
 peer and native behavior. The migration codemod handles directly recognized
 previously wrapped calls when their scope name is already the implementation ID
 and factory expression evaluation preserves it. Search for bound or locally
-aliased calls and stored prewrapped factories: they can remain unchanged
+aliased calls and stored previously wrapped factories: they can remain unchanged
 without diagnostics. Other cases, including custom names, reserved factory
 metadata and widened annotations, require semantic review. The
 accepted Consumer Module Standard, examples and package guides must agree with
@@ -87,7 +87,7 @@ approve a fingerprint or promote a released baseline. The installed Foundation
 4.2.5 comparison against the current released baseline identified one Assembly
 breaking change fingerprint:
 
-`sha256:28510148068c2991fe05c414adba79486a7b0e9ff7f73886d34db83cfbfc3cb2`
+`sha256:047f0a9b0d0f1fcecd8ace6a441ef015c9415804b8b388481393e10c3cf2d902`
 
 Re-observe the final source before admission; do not add this fingerprint to
 the approval list while this decision remains proposed.

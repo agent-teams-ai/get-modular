@@ -33,7 +33,7 @@ switching the binding; do not assume the old paths remain stable.
 The codemod reports factory-producing expressions (such as calls and property
 reads) at directly recognized `implement()` calls for manual review because
 moving the scope-name read past their evaluation could change that name.
-Bound or locally aliased calls, and prewrapped factories saved in variables,
+Bound or locally aliased calls, and previously wrapped factories saved in variables,
 can remain unchanged without a diagnostic. Search for those bindings and
 migrate them by hand; preserve evaluation order and verify paths. The own
 factory property `validateRunScope` is reserved for the adapter protocol;
