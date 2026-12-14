@@ -43,18 +43,20 @@ Keep usage rules in that one packaged guide. This integration does not authorize
 plugin lifecycle work or imply a named product has adopted it.
 For dynamic plugin lifecycle work, read its [lifecycle-kernel decision boundary](docs/architecture/common-assembly.md#optional-dynamic-host-lifecycle-candidate) and the [candidate package contract](packages/lifecycle-kernel/README.md) before selecting a package. Static composition and passive setup do not require this candidate; product adoption and public release remain separate decisions.
 
-CI cadence pilot: ordinary Draft PR pushes run the impact/contract feedback
-without native qualification. Request the actual applicable CI on the frozen
-candidate before moving to Ready with a `ci:full` label (or a fresh
-`ci:full:<request-id>` label if a new qualification is needed). First inspect
-the actual current head/base and existing runs; never relabel a matching
-successful or in-flight candidate merely to restart it. Labels request work,
-not approval or success. Ready does not itself trigger another matrix.
-Non-draft pushes and the release-candidate branch retain automatic applicable
-CI. Deferred jobs have different names from required checks and cannot
-authorize a merge. Require the actual successful current-head/base gates and
-independent review as before. If the hosted request or required status route
-is unavailable, keep the PR unmergeable and use the owning qualified route.
+CI cadence pilot: Draft PR opened, synchronize and reopened events run impact
+and contract feedback without the native matrix. Request the applicable native
+matrix by adding `ci:full` or a fresh `ci:full:<request-id>` label, even while
+Draft. The server-evaluated run name records the PR, head, base and synthetic
+candidate SHA; inspect these identities and the actual run before requesting.
+Do not re-request matching successful or in-flight evidence. This is an
+operator instruction, not a server-side deduplication guarantee. The
+ready-for-review event does not trigger another matrix. Non-draft pushes,
+the release-candidate branch and main retain automatic applicable CI.
+An actual base retarget or unclassified edited event requests qualification;
+known title/body-only edits and unrelated labels do not start native work
+or cancel candidate work. Deferred/unknown evidence is not a required PASS.
+Require successful applicable current-head/base gates and independent review;
+if evidence or the request route is unavailable, keep the PR unmergeable.
 
 Use `bun run check:changed` while editing, `bun run check:fast` before handoff, and
 `bun run check` as the complete gate, including the installed

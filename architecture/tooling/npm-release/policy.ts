@@ -98,6 +98,40 @@ export function requiresRelease(version: string, exact: string | undefined, late
   return exact === undefined || latest !== version;
 }
 
+// Release/main qualification admits only the closed cadence naming contract.
+// Keep the old literal-name route for retained historical workflow evidence.
+const cadenceRequestedOutput = "${{ github.event_name != 'pull_request' || github.event.action == 'labeled' || github.event.action == 'edited' || github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main' }}";
+const cadenceRelevantEvent = "${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
+const cadenceGatePredicate = "needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')";
+const cadenceGateIf = "${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}";
+function canonicalNonMatrixCiName(id: string, name: string, job: Record<string, unknown>, jobs: Record<string, unknown>): string {
+  const match = /^check-(?:(node24|node26)-)?(ubuntu|macos|windows)$/u.exec(id);
+  const expression = name.includes("$" + "{{");
+  if (!match) {
+    assert(!expression, "release.ci-name-expression");
+    return name;
+  }
+  const host = match[2] === "ubuntu" ? "ubuntu-24.04" : match[2] === "macos" ? "macos-15" : "windows-2025";
+  const suffix = match[1] === "node24" ? ", Node 24" : match[1] === "node26" ? ", Node 26 rollback" : "";
+  const canonical = "check (" + host + suffix + ")";
+  // Historical CI has literal aggregate names. A cadence-enabled workflow
+  // must not turn a conditionally skipped job into a required literal check.
+  if (!expression) {
+    const outputs = record(record(jobs.impact).outputs);
+    assert(!Object.hasOwn(outputs, "requested"), "release.ci-cadence-literal-name");
+    assert.equal(name, canonical, "release.ci-name-expression");
+    return canonical;
+  }
+  const expected = "$" + "{{ (" + cadenceGatePredicate + ") && '" + canonical + "' || 'deferred " + canonical + "' }}";
+  assert.equal(name, expected, "release.ci-name-expression");
+  const impact = record(jobs.impact);
+  assert.equal(record(impact.outputs).requested, cadenceRequestedOutput, "release.ci-requested-output");
+  assert.equal(impact.if, cadenceRelevantEvent, "release.ci-relevant-event");
+  assert.equal(job.if, cadenceGateIf, "release.ci-gate-expression");
+  assert(list(job.needs).includes("impact"), "release.ci-gate-impact-dependency");
+  return canonical;
+}
+
 // Expand the actual closed matrices, including the trusted full-lane list used on main.
 export function expectedCiJobNames(workflowSource: string): string[] {
   const workflow = record(parse(workflowSource));
@@ -107,7 +141,7 @@ export function expectedCiJobNames(workflowSource: string): string[] {
   for (const [id, unknownJob] of Object.entries(jobs)) {
     const job = record(unknownJob);
     const name = text(job.name ?? id);
-    if (!job.strategy) { names.push(name); continue; }
+    if (!job.strategy) { names.push(canonicalNonMatrixCiName(id, name, job, jobs)); continue; }
     const matrix = record(record(job.strategy).matrix);
     if (Object.hasOwn(matrix, "lane")) {
       exactKeys(matrix, ["lane"]);
