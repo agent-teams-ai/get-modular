@@ -3,7 +3,7 @@
 // outputDirectory (new absolute path), source commit, archives { core, assembly, resources, observation },
 // each archive { path, sha256, integrity }.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { startOwnedNative } from "./native-process.ts";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, open, readFile, realpath, writeFile } from "node:fs/promises";
@@ -61,19 +61,6 @@ export async function material(input) {
   return { server, archives, fixtureSha256: digest(fixture), expectedSha256 };
 }
 
-// Like the M3 native driver, check the whole owned POSIX group, not just its leader.
-// This attests normal teardown only; an external invocation supervisor owns abrupt termination.
-export async function waitForOwnedGroupExit(pid) {
-  assert.ok(Number.isSafeInteger(pid) && pid > 0, "expected an owned process group");
-  const deadline = performance.now() + 5000;
-  for (;;) {
-    try { process.kill(-pid, 0); }
-    catch (cause) { if (cause.code === "ESRCH") return; throw cause; }
-    assert.ok(performance.now() < deadline, "owned native process group teardown timed out");
-    await delay(Math.min(50, Math.max(1, deadline - performance.now())));
-  }
-}
-
 async function run(input) {
   assert.equal(process.platform, "linux", "selected native TEST profile is Linux");
   assert.ok(process.getuid() > 0, "use a non-root sandboxed Chromium runner");
@@ -87,7 +74,7 @@ async function run(input) {
   const profile = join(out, "profile");
   const env = { HOME: join(out, "home"), TMPDIR: join(out, "tmp"), LANG: "C.UTF-8", PATH: "/usr/bin:/bin" };
   await mkdir(env.HOME); await mkdir(env.TMPDIR);
-  let child, exited, cdp, version, observed, log;
+  let owner, cdp, version, observed, log;
   try {
     await bounded(new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); }), 5000, "HTTP startup");
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -97,9 +84,8 @@ async function run(input) {
       "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "about:blank"];
     await writeFile(join(out, "launch.json"), json({ source: input.source, executable, args, origin, archives, fixtureSha256, expectedSha256 }), { flag: "wx" });
     log = await open(join(out, "chromium.log"), "wx");
-    child = spawn(executable, args, { detached: true, env, cwd: out, stdio: ["ignore", log.fd, log.fd] });
-    exited = new Promise((resolve, reject) => { child.once("error", reject); child.once("exit", (code, signal) => resolve({ code, signal })); });
-    void exited.catch(() => {});
+    owner = startOwnedNative({ command: executable, args, env, cwd: out }, log.fd);
+    const { child, exited } = owner;
     let endpoint;
     const deadline = Date.now() + 30000;
     while (endpoint === undefined && Date.now() < deadline) {
@@ -136,17 +122,7 @@ async function run(input) {
   } finally {
     cdp?.close();
     try {
-      if (child?.pid) {
-        // Only the detached process group created above is owned by this test.
-        const kill = signal => {
-          try { process.kill(-child.pid, signal); } catch (cause) { if (cause.code !== "ESRCH") { throw cause; } }
-        };
-        kill("SIGTERM");
-        try { await bounded(exited, 5000, "Chromium cleanup"); }
-        catch { kill("SIGKILL"); await bounded(exited, 5000, "Chromium kill"); }
-        kill("SIGKILL");
-        await waitForOwnedGroupExit(child.pid);
-      }
+      await owner?.close();
     } finally {
       try {
         server.closeAllConnections();
