@@ -195,6 +195,23 @@ test("disposable installed public roots compile and assemble on the selected Nod
     assert.equal(good.status, 0, `public consumer: ${good.stdout}\n${good.stderr}`);
     assert.match(good.stdout, /public-consumer:passed/u);
 
+    // Exercise the same portable composition against the physically installed cohort.
+    for (const file of ["portable-cohort.mjs", "portable-cohort-expected.mjs"]) {
+      await writeFile(join(consumer, file), await readFile(join(repository, "tests/observation", file)));
+    }
+    await writeFile(join(consumer, "portable-run.mjs"), `
+      import assert from 'node:assert/strict';
+      import { observePortableCohort } from './portable-cohort.mjs';
+      import { expectedPortableCohort } from './portable-cohort-expected.mjs';
+      const observed = await observePortableCohort();
+      assert.deepEqual(observed, expectedPortableCohort(true));
+      console.log(JSON.stringify(observed));
+    `);
+    const portable = run(process.execPath, ["portable-run.mjs"], consumer);
+    assert.equal(portable.status, 0, `installed portable cohort: ${portable.stdout}\n${portable.stderr}`);
+    assert.match(portable.stdout, /"asyncDetection":true/u);
+    console.log(`installed-portable-cohort ${portable.stdout.trim()}`);
+
     // Independent red case: the same consumer must reject a broken installed public entry.
     await writeFile(join(consumer, "node_modules/@get-modular/core/dist/index.js"),
       "export const brokenPublicEntry = true;\n");
