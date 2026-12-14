@@ -1,0 +1,84 @@
+name: Optional Observation macOS Electron diagnostic
+on:
+  push:
+    branches: [test/observation-integrated-fa313532-20261214]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
+        with:
+          version: 11.20.0
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - name: Build and pack the exact TEST cohort
+        run: |
+          node architecture/tooling/runtime/dev.ts install-node-qualification
+          node architecture/tooling/runtime/dev.ts peers
+          node architecture/tooling/build-core.ts
+          node architecture/tooling/build-assembly.ts
+          node architecture/tooling/build-leaf-package.ts resources
+          node architecture/tooling/build-leaf-package.ts observation
+          mkdir "$RUNNER_TEMP/observation-native-archives"
+          for package in core assembly resources observation; do
+            pnpm --pm-on-fail=ignore --dir "packages/$package" pack --pack-destination "$RUNNER_TEMP/observation-native-archives"
+          done
+      - name: Provision the exact Electron TEST distribution without privilege changes
+        run: |
+          export electron_config_cache="$RUNNER_TEMP/observation-electron-cache"
+          npm install --prefix "$RUNNER_TEMP/observation-electron-tools" --no-save --ignore-scripts --no-audit --no-fund electron@44.2.0
+          node "$RUNNER_TEMP/observation-electron-tools/node_modules/electron/install.js"
+          node --input-type=module - "$RUNNER_TEMP" <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync, realpathSync } from 'node:fs';
+          import { join } from 'node:path';
+          const [temporary] = process.argv.slice(2);
+          const root = join(temporary, 'observation-electron-tools/node_modules/electron');
+          const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+          assert.equal(manifest.name, 'electron'); assert.equal(manifest.version, '44.2.0');
+          const source = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          assert.equal(source, process.env.GITHUB_SHA);
+          const archives = {};
+          for (const name of ['core', 'assembly', 'resources', 'observation']) {
+            const pkg = JSON.parse(readFileSync(join('packages', name, 'package.json'), 'utf8'));
+            const path = realpathSync(join(temporary, 'observation-native-archives', 'get-modular-' + name + '-' + pkg.version + '.tgz'));
+            const bytes = readFileSync(path);
+            archives[name] = { path, sha256: createHash('sha256').update(bytes).digest('hex'),
+              integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') };
+          }
+          const electronExecutable = realpathSync(join(root, 'dist/Electron.app/Contents/MacOS/Electron'));
+          writeFileSync(join(temporary, 'observation-electron-input.json'), JSON.stringify({ source, archives, electronExecutable,
+            expectedElectronVersion: '44.2.0', outputDirectory: join(temporary, 'observation-electron-result') }), { flag: 'wx' });
+          JS
+      - name: Execute Electron main and sandboxed renderer
+        run: node tests/observation/electron-cohort.mjs "$RUNNER_TEMP/observation-electron-input.json"
+      - name: Verify tracked source
+        if: always()
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: node architecture/tooling/runtime/dev.ts verify
+      - name: Retain native diagnostic results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: observation-electron-macos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/observation-electron-input.json
+            ${{ runner.temp }}/observation-electron-result/*.json
+            ${{ runner.temp }}/observation-electron-result/*.log
+          if-no-files-found: warn
