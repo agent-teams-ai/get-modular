@@ -127,7 +127,7 @@ lease: Resources remains responsible for checking the scope at acquisition.
 
 Bind resource-owning factories with the third argument `scoped`. The own
 factory property `validateRunScope` is reserved for the adapter protocol:
-prewrapped factories and unrelated own metadata using that name are rejected
+previously wrapped factories and unrelated own metadata using that name are rejected
 in either binding form, without reading getters. Rename unrelated metadata
 before binding. Use `wrapEntry` for an authentic entry whose factory must be
 wrapped without losing its validator. Nested groups and
