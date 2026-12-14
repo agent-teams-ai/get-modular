@@ -43,6 +43,19 @@ Keep usage rules in that one packaged guide. This integration does not authorize
 plugin lifecycle work or imply a named product has adopted it.
 For dynamic plugin lifecycle work, read its [lifecycle-kernel decision boundary](docs/architecture/common-assembly.md#optional-dynamic-host-lifecycle-candidate) and the [candidate package contract](packages/lifecycle-kernel/README.md) before selecting a package. Static composition and passive setup do not require this candidate; product adoption and public release remain separate decisions.
 
+CI cadence pilot: ordinary Draft PR pushes run the impact/contract feedback
+without native qualification. Request the actual applicable CI on the frozen
+candidate before moving to Ready with a `ci:full` label (or a fresh
+`ci:full:<request-id>` label if a new qualification is needed). First inspect
+the actual current head/base and existing runs; never relabel a matching
+successful or in-flight candidate merely to restart it. Labels request work,
+not approval or success. Ready does not itself trigger another matrix.
+Non-draft pushes and the release-candidate branch retain automatic applicable
+CI. Deferred jobs have different names from required checks and cannot
+authorize a merge. Require the actual successful current-head/base gates and
+independent review as before. If the hosted request or required status route
+is unavailable, keep the PR unmergeable and use the owning qualified route.
+
 Use `bun run check:changed` while editing, `bun run check:fast` before handoff, and
 `bun run check` as the complete gate, including the installed
 `architecture.source-dependencies` schema v3 gate (`rootPackage: true` and

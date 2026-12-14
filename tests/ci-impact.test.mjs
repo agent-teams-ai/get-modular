@@ -278,15 +278,28 @@ test("symlinked and executable maintained guides require full CI", (t) => {
 });
 
 
-test("CI supersedes PRs only; preserves each protected main merge run", () => {
+test("draft cadence keeps deferred names separate from required results and preserves native gates", () => {
   const yaml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-  assert.match(yaml, /  pull_request:\n  push:\n    branches: \[main\]/);
-  const group = "group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}";
-  assert.ok(yaml.includes(group), "main must group runs by unique run_id");
-  assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),
-    "only superseded PR CI can be cancelled");
-  assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
+  assert.ok(yaml.includes("types: [opened, synchronize, reopened, labeled]"));
+  assert.ok(!yaml.includes("ready_for_review"), "Ready must not invalidate existing checks");
+  assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}"));
+  assert.ok(yaml.includes("format('ci-unrequested-{0}', github.run_id)"));
+  assert.ok(yaml.includes("github.event.pull_request.number || github.run_id"));
+  assert.ok(yaml.includes("github.event.pull_request.draft == false"));
+  assert.ok(yaml.includes("github.head_ref == 'changeset-release/main'"));
+  assert.ok(yaml.includes("github.event.label.name == 'ci:full'"));
+  assert.ok(yaml.includes("startsWith(github.event.label.name, 'ci:full:')"));
+  for (const os of ["ubuntu-24.04", "macos-15", "windows-2025"]) {
+    for (const suffix of ["", ", Node 24", ", Node 26 rollback"]) {
+      const name = `check (${os}${suffix})`;
+      assert.ok(yaml.includes(`&& '${name}' || 'deferred ${name}'`), name);
+    }
+  }
+  assert.equal(yaml.split("\n").filter(line => line.includes("if: needs.impact.outputs.requested == 'true'")).length, 11);
+  assert.equal(yaml.split("\n").filter(line => line.includes("if: ${{ always() && (github.event_name != 'pull_request'")).length, 9);
+  assert.ok(yaml.includes("Enforce exact CI impact evidence"));
 });
+
 
 function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false, headRef = "fix/probe") {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));

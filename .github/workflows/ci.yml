@@ -6,6 +6,7 @@ run-name: ${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} 
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
 
@@ -13,16 +14,19 @@ permissions:
   contents: read
 
 concurrency:
-  # Only an updated PR supersedes its previous CI; every main merge retains its run.
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A changed PR head supersedes obsolete work. Label requests do not cancel an
+  # existing candidate run, and unrelated labels cannot enter its group.
+  group: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:')) && format('ci-unrequested-{0}', github.run_id) || format('ci-{0}-{1}-{2}', github.workflow, github.event_name, github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
   impact:
     name: CI impact selection
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      requested: ${{ github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main')) }}
       tier: ${{ steps.select.outputs.tier }}
       lanes: ${{ steps.select.outputs.lanes || '["core","assembly","packaging","governance","static","observation"]' }}
       lane_decisions: ${{ steps.select.outputs.lane_decisions }}
@@ -129,6 +133,7 @@ jobs:
 
   ci-impact-tests:
     name: CI impact contract tests
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -143,7 +148,7 @@ jobs:
   docs-protocol:
     name: Scoped docs protocol
     needs: [impact, ci-impact-tests]
-    if: needs.impact.result == 'success' && needs.ci-impact-tests.result == 'success' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request')
+    if: needs.impact.outputs.requested == 'true' && needs.impact.result == 'success' && needs.ci-impact-tests.result == 'success' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -185,7 +190,7 @@ jobs:
   lanes-ubuntu:
     name: check lane (ubuntu-24.04, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -251,7 +256,7 @@ jobs:
   lanes-macos:
     name: check lane (macos-15, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: macos-15
     timeout-minutes: 15
     strategy:
@@ -262,7 +267,7 @@ jobs:
   lanes-windows:
     name: check lane (windows-2025, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: windows-2025
     timeout-minutes: ${{ matrix.lane == 'governance' && 20 || 15 }}
     strategy:
@@ -271,10 +276,10 @@ jobs:
     steps: *check-lane-steps
 
   check-ubuntu:
-    name: check (ubuntu-24.04)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (ubuntu-24.04)' || 'deferred check (ubuntu-24.04)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: &check-aggregate-steps
       - name: Enforce exact CI impact evidence
         shell: bash
@@ -311,24 +316,24 @@ jobs:
           ' <<< "$NEEDS_JSON"
 
   check-macos:
-    name: check (macos-15)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (macos-15)' || 'deferred check (macos-15)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-macos]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   check-windows:
-    name: check (windows-2025)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (windows-2025)' || 'deferred check (windows-2025)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-windows]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   lanes-node24-ubuntu:
     name: check lane (ubuntu-24.04, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env: &node24-root-runtime
@@ -342,7 +347,7 @@ jobs:
   lanes-node24-macos:
     name: check lane (macos-15, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: macos-15
     timeout-minutes: 15
     env: *node24-root-runtime
@@ -354,7 +359,7 @@ jobs:
   lanes-node24-windows:
     name: check lane (windows-2025, Node 24, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: windows-2025
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
     env: *node24-root-runtime
@@ -364,31 +369,31 @@ jobs:
     steps: *check-lane-steps
 
   check-node24-ubuntu:
-    name: check (ubuntu-24.04, Node 24)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (ubuntu-24.04, Node 24)' || 'deferred check (ubuntu-24.04, Node 24)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-ubuntu, node-24-compatibility]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   check-node24-macos:
-    name: check (macos-15, Node 24)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (macos-15, Node 24)' || 'deferred check (macos-15, Node 24)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-macos]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   check-node24-windows:
-    name: check (windows-2025, Node 24)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (windows-2025, Node 24)' || 'deferred check (windows-2025, Node 24)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-windows]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   lanes-node26-ubuntu:
     name: check lane (ubuntu-24.04, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -400,16 +405,16 @@ jobs:
     steps: *check-lane-steps
 
   check-node26-ubuntu:
-    name: check (ubuntu-24.04, Node 26 rollback)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (ubuntu-24.04, Node 26 rollback)' || 'deferred check (ubuntu-24.04, Node 26 rollback)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-ubuntu]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   lanes-node26-macos:
     name: check lane (macos-15, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: macos-15
     timeout-minutes: 15
     env:
@@ -421,16 +426,16 @@ jobs:
     steps: *check-lane-steps
 
   check-node26-macos:
-    name: check (macos-15, Node 26 rollback)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (macos-15, Node 26 rollback)' || 'deferred check (macos-15, Node 26 rollback)' }}
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-macos]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   lanes-node26-windows:
     name: check lane (windows-2025, Node 26 rollback, ${{ matrix.lane }})
     needs: impact
-    if: needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'
+    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
     runs-on: windows-2025
     # Static qualification repeatedly exhausted the 15-minute runner budget.
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
@@ -443,17 +448,17 @@ jobs:
     steps: *check-lane-steps
 
   check-node26-windows:
-    name: check (windows-2025, Node 26 rollback)
+    name: ${{ (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) && 'check (windows-2025, Node 26 rollback)' || 'deferred check (windows-2025, Node 26 rollback)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
     needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-windows]
-    if: always()
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action != 'labeled' && (github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main'))) }}
     steps: *check-aggregate-steps
 
   node-24-compatibility:
     name: Node 24 package root compatibility
     needs: impact
-    if: needs.impact.outputs.tier == 'full'
+    if: needs.impact.outputs.requested == 'true' && needs.impact.outputs.tier == 'full'
     env:
       ROOT_CI_RUNTIME_PROFILE: node
     runs-on: ubuntu-24.04
