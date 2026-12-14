@@ -432,7 +432,7 @@ implementation blockers, or additional work in ADR-0047:
 
 1. **Portable asynchronous Observation feedback.** The installed native cohort
    exposes a deliberate boundary: Node can detect async feedback using its
-   context mechanism, whereas Chromium and the sandboxed renderer do not have
+   context mechanism, whereas Chromium and the isolated Electron renderer do not have
    that mechanism. Would explicit delivery provenance at the write boundary
    produce sufficiently practical parity without implicit global state or a
    Promise patch? Compare retaining the current behavior, an explicit per-call
