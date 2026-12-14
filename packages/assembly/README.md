@@ -82,7 +82,8 @@ at any revision; Core still rejects a revision mismatch with
 `assembly.prepare.core-rejected`. Every other slot without a row (`optional`,
 `many`, or `required` with zero or several candidates) fails with
 `assembly.prepare.unresolved-binding` before any factory runs. `error.cause`
-lists every such slot as `UnresolvedBinding` entries with `groupPath` and its
+lists every such slot within the diagnostic allocation ceiling below as
+`UnresolvedBinding` entries with `groupPath` and its
 candidates. `groupPath` is `[]` at top level and otherwise contains the group
 names from `modules` down to the consumer. An `optional` slot always needs a row,
 `[]` or one provider. Completion does not depend on the order of `modules`,
@@ -90,8 +91,12 @@ names from `modules` down to the consumer. An `optional` slot always needs a row
 carries the compiled `composition`.
 
 Completion counts explicit and inferred rows together before compiling. Repeated
-unresolved slots reuse immutable candidate lists; every slot and candidate is
-still reported, with the same capability and revision rules.
+unresolved slots reuse immutable candidate lists. Distinct candidate snapshots
+(including the lists that exclude the consumer itself) have a separate aggregate
+ceiling of 262144 provider references. Within it, every unresolved slot and
+candidate is reported with the same capability and revision rules; beyond it,
+preparation returns `assembly.prepare.limit` without a partial diagnostic or a
+factory call. Supply explicit binding rows for dense ambiguous compositions.
 
 A Host that compiles a profile itself, such as from bytes or a desired profile,
 compiles with public Core and calls
