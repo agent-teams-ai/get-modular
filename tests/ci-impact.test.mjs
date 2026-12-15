@@ -278,15 +278,33 @@ test("symlinked and executable maintained guides require full CI", (t) => {
 });
 
 
-test("CI supersedes PRs only; preserves each protected main merge run", () => {
+test("draft cadence keeps deferred names separate from required results and preserves native gates", () => {
   const yaml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-  assert.match(yaml, /  pull_request:\n  push:\n    branches: \[main\]/);
-  const group = "group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}";
-  assert.ok(yaml.includes(group), "main must group runs by unique run_id");
-  assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),
-    "only superseded PR CI can be cancelled");
-  assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
+  assert.ok(yaml.includes("types: [opened, synchronize, reopened, labeled, edited]"));
+  assert.ok(!yaml.includes("ready_for_review"), "Ready must not invalidate existing checks");
+  assert.ok(yaml.includes("format('ci-unrequested-{0}', github.event.pull_request.number)"));
+  assert.ok(!yaml.includes("format('ci-unrequested-{0}', github.run_id)"));
+  assert.ok(yaml.includes("github.event.pull_request.number || github.run_id"));
+  const relevant = "${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
+  const requested = "${{ github.event_name != 'pull_request' || github.event.action == 'labeled' || github.event.action == 'edited' || github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main' }}";
+  const aggregate = "needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')";
+  const cancel = "${{ github.event_name == 'pull_request' && (github.event.action == 'synchronize' || (github.event.action == 'edited' && !(github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
+  assert.ok(yaml.includes("cancel-in-progress: " + cancel));
+  assert.equal(yaml.split("\n").filter(line => line === "    if: " + relevant).length, 2);
+  assert.equal(yaml.split("\n").filter(line => line === "      requested: " + requested).length, 1);
+  const expression = "$" + "{{ ";
+  for (const os of ["ubuntu-24.04", "macos-15", "windows-2025"]) {
+    for (const suffix of ["", ", Node 24", ", Node 26 rollback"]) {
+      const name = "check (" + os + suffix + ")";
+      assert.ok(yaml.includes("    name: " + expression + "(" + aggregate + ") && '" + name + "' || 'deferred " + name + "' }}"), name);
+    }
+  }
+  assert.equal(yaml.split("\n").filter(line => line.includes("if: needs.impact.outputs.requested == 'true'")).length, 11);
+  assert.equal(yaml.split("\n").filter(line => line === "    if: " + expression + "always() && (" + aggregate + ") }}").length, 9);
+  assert.ok(yaml.includes('(.impact.outputs.requested == "true") and'));
+  assert.ok(yaml.includes("Enforce exact CI impact evidence"));
 });
+
 
 function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false, headRef = "fix/probe") {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));
