@@ -152,6 +152,26 @@ test("release qualification requires the complete actual CI matrix and successfu
   const invalidDefault = workflow.replace(fullDefault, "'[]'");
   assert.notEqual(invalidDefault, workflow, "full lane fallback must be present in the workflow");
   assert.throws(() => expectedCiJobNames(invalidDefault), /release\.ci-lane-default/u);
+  // Resolve the actual named aggregates only for the closed main/release route.
+  const cadenceName = "${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (ubuntu-24.04)' || 'deferred check (ubuntu-24.04)' }}";
+  const cadenceIf = "${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}";
+  const cadenceOutput = "${{ github.event_name != 'pull_request' || github.event.action == 'labeled' || github.event.action == 'edited' || github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main' }}";
+  const cadenceRelevant = "${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
+  for (const [before, after, reason] of [
+    [cadenceName, cadenceName.replace("deferred check", "check"), /release\.ci-name-expression/u],
+    [cadenceName, "check (ubuntu-24.04)", /release\.ci-cadence-literal-name/u],
+    [cadenceName, cadenceName.replace("requested != 'false'", "requested == 'true'"), /release\.ci-name-expression/u],
+    [cadenceIf, cadenceIf.replace("always()", "success()"), /release\.ci-gate-expression/u],
+    [cadenceOutput, "$" + "{{ false }}", /release\.ci-requested-output/u],
+    [cadenceRelevant, "$" + "{{ false }}", /release\.ci-relevant-event/u],
+    ["needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]", "needs: [ci-impact-tests, docs-protocol, lanes-ubuntu]", /release\.ci-gate-impact-dependency/u],
+  ] as const) {
+    assert.ok(workflow.includes(before), "cadence mutation must change the actual workflow");
+    assert.throws(() => expectedCiJobNames(workflow.replace(before, after)), reason);
+  }
+  const deferred = jobs().map(row => row.name === "check (ubuntu-24.04)" ? { ...row, name: "deferred check (ubuntu-24.04)" } : row);
+  assert.throws(() => assertQualifiedCi(ciRun(), deferred, expected, source), /release\.ci-incomplete-roster/u);
+  assert.throws(() => expectedCiJobNames("name: CI\njobs:\n  arbitrary:\n    name: $" + "{{ github.sha }}\n"), /release\.ci-name-expression/u);
   const staticMatrixFixture = [
     "name: CI",
     "jobs:",
