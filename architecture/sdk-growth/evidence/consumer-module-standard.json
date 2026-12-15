@@ -10,9 +10,9 @@
     "sha256": "e6cd8d26b4317bf5f94ddd22f6e36bf25e90548f72265d94808eaf20b947e553"
   },
   "acceptedCurrent": {
-    "commit": "cc90c715ef4ebc0284fb61f37ffab0a1e7565f80",
-    "gitBlob": "daa5695bc70bf257721595b936d96f0e9fa54d3c",
-    "sha256": "c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3"
+    "commit": "753b97712a110f43fa9993f70b8cb821b109d94a",
+    "gitBlob": "d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787",
+    "sha256": "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317"
   },
   "previousAcceptedCurrent": {
     "commit": "16d096d23d4a0232c4eab46520d42153baa4e338",
@@ -25,6 +25,13 @@
     "deltaSha256": "67036327af3a86b8b08dc176bfd22ec857c58b1f5e5626fbf77efd18a9787684",
     "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/review.json",
     "reviewSha256": "661a2f78cf340ddf198ee2ab3105ad212f33c97f0b3e4a29cae86fe25e597522"
+  },
+  "candidateBoundsReview": {
+    "documentPath": "architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/common-assembly.txt",
+    "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/common-assembly.diff",
+    "deltaSha256": "d29c153c15766f1231c7316594336259311a113959b442923fa5b989f0739ee1",
+    "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/review.json",
+    "reviewSha256": "4fe05991993f76c12263d7852c66ee20d5f59b9af094d67a54d3ae02ffe6bd72"
   },
   "delta": {
     "classification": "external-subscription-acquisition-guidance",
@@ -123,5 +130,12 @@
     "productionAdoption": "unchanged",
     "publication": "not-claimed",
     "qualification": "fresh-current-source-required"
+  },
+  "scopePreflightReview": {
+    "documentPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt",
+    "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.diff",
+    "deltaSha256": "a38343469421e26f27766241503622c7a46b1f3f06753414fd43ea795af399af",
+    "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/review.json",
+    "reviewSha256": "34913578f76c2a42f39309c4829d7207225f8944997beebe30b84676be6cdbb7"
   }
 }

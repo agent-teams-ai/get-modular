@@ -514,12 +514,33 @@ new source bytes. Current-source qualification remains pending and SDK
 activation remains HOLD with the same four external blockers. Preparation,
 native Effect, descriptor, drain, Bun and P0 custody stays intact.
 
-### Current lifecycle publication guidance review
+### Previous lifecycle publication guidance review
 
-The current source checkpoint is `cc90c715ef4ebc0284fb61f37ffab0a1e7565f80`,
+The previous source checkpoint is `cc90c715ef4ebc0284fb61f37ffab0a1e7565f80`,
 CMS blob `daa5695bc70bf257721595b936d96f0e9fa54d3c`, SHA-256
 `c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3`.
 The retained publication review and exact delta are in
 `architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/`.
 They do not change this flat fixture's composition or establish product adoption.
 G1 remains on HOLD and current-source qualification remains pending.
+
+### Historical diagnostic allocation guidance review
+
+The candidate source checkpoint is `8c6012fc63e3237120db556856a3b979d2450c61`,
+CMS blob `8a0c128400f90a65dd7385b9e6153042414bb418`, SHA-256
+`10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c`.
+The exact successor, delta and review record are retained in
+`architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/`.
+The two-hunk change bounds diagnostic candidate allocation, not explicit valid
+bindings or this flat growth fixture's composition. Earlier measurements remain
+historical. The candidate still requires normal independent review and current-source
+qualification; G1 remains on HOLD and production adoption is unchanged.
+
+### Current scope preflight guidance review
+
+The owner accepted ADR-0047 on 2026-12-14. The exact current CMS source is
+`753b97712a110f43fa9993f70b8cb821b109d94a`, blob `d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787`, SHA-256
+`2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`. The retained document, exact delta and scope review are in
+`architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/`. The selected flat pure growth fixture is unchanged; no resource
+requirement, product adoption or G1 activation is inferred. Earlier growth
+measurements remain historical. Current-source verification remains mandatory.

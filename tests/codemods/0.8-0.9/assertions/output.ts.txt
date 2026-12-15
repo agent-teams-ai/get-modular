@@ -1,0 +1,8 @@
+import { implement } from "@get-modular/assembly";
+import { scoped } from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const asserted = implement<{}>()(declaration, scoped(declaration.implementationId, factory) as ReturnType<typeof scoped>);
+const satisfies = implement<{}>()(declaration, scoped(declaration.implementationId, factory) satisfies ReturnType<typeof scoped>);
+const nonNull = implement<{}>()(declaration, scoped(declaration.implementationId, factory)!);
+const angle = implement<{}>()(declaration, <ReturnType<typeof scoped>>scoped(declaration.implementationId, factory));

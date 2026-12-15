@@ -22,4 +22,6 @@ packages:
     nonTypeExports: []
     tsconfigPath: packages/assembly/tsconfig.json
     releasedBaselinePath: architecture/public-api/assembly.json
-    approvedBreakingChanges: []
+    approvedBreakingChanges:
+      - fingerprint: "sha256:047f0a9b0d0f1fcecd8ace6a441ef015c9415804b8b388481393e10c3cf2d902"
+        decisionId: ADR-0047

@@ -1,0 +1,10 @@
+import * as assembly from "@get-modular/assembly";
+import * as resources from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const migrated = assembly.implement<{}>()(declaration, resources.scoped(declaration.implementationId, factory));
+const manual = assembly.implement<{}>()(declaration, (resources.scoped("legacy-name", factory)));
+declare const ready: assembly.PreparedAssembly<{}>;
+function unrelated(assembly: any, resources: any) {
+  return assembly.implement<{}>()(declaration, resources.scoped(declaration.implementationId, factory));
+}

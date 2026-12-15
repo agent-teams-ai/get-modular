@@ -520,6 +520,7 @@ boundaries:
   - id: resources-implementation
     roots:
       - packages/resources/src/features/scope/arguments.ts
+      - packages/resources/src/features/scope/close-wait.ts
       - packages/resources/src/features/scope/scope.ts
     entrypoints:
       - packages/resources/src/features/scope/scope.ts

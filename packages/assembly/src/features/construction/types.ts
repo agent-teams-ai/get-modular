@@ -11,6 +11,24 @@ declare const detail: unique symbol;
 declare const input: unique symbol;
 declare const contractEntry: unique symbol;
 declare const contractValue: unique symbol;
+declare const scopeRequirement: unique symbol;
+declare const noScopeRequirement: unique symbol;
+
+/** Explicitly resource-free Promise entry; an erased requirement is not purity. */
+export type NoScope = { readonly [noScopeRequirement]: true };
+/** Each selected entry contributes a requirement. Infer their intersection from
+ * contravariant positions, preserving a union inside any one entry's requirement.
+ * Keep the calculation on the public type without exporting intermediate helpers. */
+export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E
+  ? [E] extends [never] ? unknown
+    : (E extends { readonly [scopeRequirement]: (scope: never) => infer S }
+      ? [S] extends [never] ? (scope: never) => void
+        : [S] extends [NoScope] ? never : (scope: S) => void
+      : (scope: unknown) => void) extends infer Constraints
+      ? [Constraints] extends [never] ? NoScope
+        : [Constraints] extends [(scope: infer S) => void] ? S : unknown
+      : unknown
+  : unknown;
 
 // Authoring builder (ADR-0032). Only `contract.ts` spells the wire generation; these types keep
 // their arity when the next generation adds revision windows.
@@ -74,7 +92,8 @@ export type UsedMap<C, K extends keyof C> = { readonly [P in K]: C[P] };
 /** The factory an entry holds, after its adapter; dependencies are typed at `implement`. */
 export type EntryFactory = (dependencies: never, context: FactoryContext) => Promise<unknown>;
 /** A module entry: frozen `{ declaration, factory }`, invariant only in the contracts its declaration uses. */
-export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown> = {
+export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown, S = unknown> = {
+  readonly [scopeRequirement]: (scope: S) => S;
   readonly [uses]: CapabilityBrand<C, UsedCapability<D> & keyof C>;
   readonly [detail]: { readonly declaration: D; readonly instance: I; readonly used: UsedMap<C, UsedCapability<D> & keyof C> };
   readonly declaration: D;
@@ -224,11 +243,11 @@ export type AssemblyPrepareInput<C, R extends RootEntries<C>, N extends InputEnt
   | { readonly profileId: string; readonly bindings?: CompositionProfile["bindings"]; readonly composition?: never;
       readonly modules: TupleOnly<M> }
 );
-export type RunOptions<N = {}> = {
+export type RunOptions<N = {}, S = NoScope> = {
   readonly signal?: AbortSignal | undefined;
-  readonly scope?: unknown;
   readonly inputs?: RunInputs<N> | undefined;
-};
+} & ([S] extends [never] ? { readonly scope: never }
+  : [S] extends [NoScope] ? { readonly scope?: unknown } : { readonly scope: S });
 export type CreatedEntry = {
   readonly moduleId: string;
   readonly implementationId: string;
@@ -240,13 +259,13 @@ export type ObservedCancellation = { readonly reason: unknown };
 export type RunErrorCode =
   | "assembly.run.factory-threw" | "assembly.run.unsupported-carrier"
   | "assembly.run.factory-rejected" | "assembly.run.invalid-product" | "assembly.run.internal"
-  | "assembly.run.invalid-inputs";
+  | "assembly.run.invalid-inputs" | "assembly.run.invalid-context";
 export type AssemblyOutcome<R> =
   | { readonly status: "succeeded"; readonly roots: RootInstances<R>; readonly created: readonly CreatedEntry[] }
   | { readonly status: "cancelled"; readonly reason: unknown; readonly created: readonly CreatedEntry[] }
   | {
     readonly status: "failed";
-    readonly phase: "inputs" | "factory" | "completion" | "internal";
+    readonly phase: "inputs" | "context" | "factory" | "completion" | "internal";
     readonly code: RunErrorCode;
     readonly implementationId: string | undefined;
     readonly cause: unknown;
@@ -254,11 +273,12 @@ export type AssemblyOutcome<R> =
     readonly returned: ReturnedProduct | undefined;
     readonly cancellation: ObservedCancellation | undefined;
   };
-/** Options may be omitted unless the assembly declares inputs; then every run supplies them. */
-export type PreparedAssembly<R, N = {}> = {
+/** Required inputs and scope survive preparation, including a non-root entry in a group. */
+export type PreparedAssembly<R, N = {}, S = unknown> = {
+  readonly [scopeRequirement]: (scope: S) => S;
   readonly run: (...options: {} extends N
-    ? [options?: RunOptions<N>]
-    : [options: RunOptions<N> & { readonly inputs: RunInputs<N> }]) => Promise<AssemblyOutcome<R>>;
+    ? {} extends RunOptions<N, S> ? [options?: RunOptions<N, S>] : [options: RunOptions<N, S>]
+    : [options: RunOptions<N, S> & { readonly inputs: RunInputs<N> }]) => Promise<AssemblyOutcome<R>>;
 };
 export type PreparationErrorCode =
   | "assembly.prepare.invalid-input" | "assembly.prepare.limit"
@@ -276,8 +296,8 @@ export type UnresolvedBinding = {
   /** Other entries that provide the capability id at any revision, by code point. */
   readonly candidates: readonly string[];
 };
-export type AssemblyPreparationResult<R, N = {}> =
-  | { readonly status: "prepared"; readonly prepared: PreparedAssembly<R, N>; readonly composition: SuccessfulComposition }
+export type AssemblyPreparationResult<R, N = {}, S = unknown> =
+  | { readonly status: "prepared"; readonly prepared: PreparedAssembly<R, N, S>; readonly composition: SuccessfulComposition }
   | {
     readonly status: "failed";
     readonly error: { readonly code: PreparationErrorCode; readonly cause: unknown };
@@ -291,11 +311,14 @@ export type DuplicateModule = {
   readonly inputs: readonly string[];
 };
 /** Adapts a factory written for another context `X` to one for `FactoryContext`; `scoped` of `@get-modular/resources` is the only admitted one. */
-export type ContextAdapter<X> = <Deps, R>(name: string, factory: (dependencies: Deps, context: X) => R) =>
-  (dependencies: Deps, context: FactoryContext) => R;
+export type ContextAdapter<X, S = unknown> = {
+  <Deps, R>(name: string, factory: (dependencies: Deps, context: X) => R):
+    (dependencies: Deps, context: FactoryContext) => R;
+  readonly validateRunScope: (scope: unknown) => S;
+};
 export type Assembly<C> = {
   readonly prepare: <const R extends RootEntries<C>, const N extends InputEntries<C> = {},
     const M extends readonly ModuleItem<C>[] = readonly ModuleItem<C>[]>(
     input: AssemblyPrepareInput<C, R, N, M>,
-  ) => Promise<AssemblyPreparationResult<R, N>>;
+  ) => Promise<AssemblyPreparationResult<R, N, RequiredScopeOf<M>>>;
 };

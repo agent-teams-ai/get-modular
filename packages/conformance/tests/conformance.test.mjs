@@ -289,7 +289,7 @@ function chain({ onCleanup = () => {}, onStart = () => {}, onDone = () => {}, wa
   const compose = async api => {
     calls.compose += 1;
     const handles = declarations.map((declaration, position) => implement()(declaration,
-      scoped(declaration.implementationId, (_deps, { resources, signal }) => {
+      (_deps, { resources, signal }) => {
         if (throws && position === 2) { throw new Error("synchronous failure"); }
         const body = (async () => {
           onStart(declaration.implementationId);
@@ -301,7 +301,7 @@ function chain({ onCleanup = () => {}, onStart = () => {}, onDone = () => {}, wa
           return { instance: position, capabilities: { [`t/c${String(position + 1)}`]: position } };
         })();
         return carrier && position === 2 ? carrier(body) : body;
-      })));
+      }, scoped));
     return api.prepare({ composition: await compileChain(declarations), modules: handles, roots: { root: handles[4] } });
   };
   return { calls, compose };
@@ -555,7 +555,7 @@ test("S4 run inputs are passed to every attempt, and a root that needs them fail
   });
   const compose = async api => {
     const inputEntry = input()(sessionModule);
-    const handle = implement()(store, scoped("t/store", async deps => product(deps.session)));
+    const handle = implement()(store, async deps => product(deps.session), scoped);
     return api.prepare({ composition, modules: [handle], roots: { store: handle }, inputs: { session: inputEntry } });
   };
   const steps = await smoke({ api: assemblyFor(), compose, inputs: { session: { "t/session": "s1" } } });

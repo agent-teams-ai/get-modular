@@ -893,6 +893,13 @@ disposer of a subscription in your own scope; running work is not a resource (dr
 it before closing, or make each operation a `child()`). The thirteen rules are the
 [CMS module author rules](../architecture/common-assembly.md#module-resource-scopes).
 
+For the admitted Promise adapter contract in [ADR-0047](../decisions/0047-validate-declared-resource-scope-before-promise-construction.md),
+keep the raw factory and `scoped` adapter separate. Preserve the inferred scope
+requirement through groups and prepared values. The Host supplies an authentic
+run scope; a missing or invalid scope rejects before any selected factory. This
+preflight does not replace the authentication at acquisition or give the module
+cleanup authority over borrowed dependencies.
+
 If `resources` is missing from the context, TypeScript reports TS2339 "Property
 'resources' does not exist on type 'FactoryContext'": the adapter is missing.
 

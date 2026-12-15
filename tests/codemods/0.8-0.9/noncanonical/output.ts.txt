@@ -1,0 +1,7 @@
+import { implement } from "@get-modular/assembly";
+import { scoped } from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const factories = [factory] as const;
+const optional = implement<{}>()(declaration, scoped?.(declaration.implementationId, factory));
+const spread = implement<{}>()(declaration, scoped(declaration.implementationId, ...factories));

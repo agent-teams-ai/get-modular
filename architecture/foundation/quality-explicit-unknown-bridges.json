@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "bridges": [
+    {
+      "path": "packages/assembly/src/features/construction/prepare.ts",
+      "start": 9307,
+      "end": 9472,
+      "sha256": "16b8079a364e38292ad5d7ebc261c714b7ceb155e0e533a67a84bd74ad436280",
+      "rationale": "Verified preparation owns the authentic selected entries. The invariant scope witness is type only; runAttempt still validates all actual inputs and resource facets before factories. Missing or forged scope must reject.",
+      "rejectingTest": "tests/resources/assembly-scope.test.mjs"
+    },
+    {
+      "path": "packages/conformance/src/features/harness/smoke.ts",
+      "start": 4440,
+      "end": 4597,
+      "sha256": "e0023d4ff6cedb756fc7dc7b68aa2c31b63d393a3c9f4f9a0dcc78b283024816",
+      "rationale": "The public smoke signature retains the caller map and scope type; the private test harness erases those types only for its checked invocation. Invalid input and incorrect composition must fail.",
+      "rejectingTest": "packages/conformance/tests/conformance.test.mjs"
+    },
+    {
+      "path": "packages/conformance/src/features/harness/smoke.ts",
+      "start": 5205,
+      "end": 5236,
+      "sha256": "f60502bb4d01e4ad5d23c846e35390953570d7d9d03cf21fcc7c09740bab348f",
+      "rationale": "The private harness forwards the actual prepare arguments to the authentic Assembly first; it never creates a successful plan from unverified entries. Real preparation and failure injection tests enforce the boundary.",
+      "rejectingTest": "packages/conformance/tests/conformance.test.mjs"
+    },
+    {
+      "path": "packages/conformance/src/features/harness/smoke.ts",
+      "start": 7660,
+      "end": 7693,
+      "sha256": "3797a38e74b17bb351eb64d49e8d7879783023c6202c83f6941775819bf4e859",
+      "rationale": "The wrapper delegates both preparations to real Assembly, preserves captured entry requirements through wrapEntry and verifies returned preparation identity before running. A preparation produced outside the wrapper must fail.",
+      "rejectingTest": "packages/conformance/tests/conformance.test.mjs"
+    }
+  ]
+}

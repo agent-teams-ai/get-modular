@@ -16,7 +16,7 @@ const read = (path: string) => readFile(join(root, path));
 // after the real release baselines have been promoted to native snapshots.
 const historicalFixtureRead = (path: string) => read(
   path === "architecture/public-api/core.json" ? `${inputDirectory}/baseline-core.json`
-    : path === "architecture/public-api/assembly.json" ? `${inputDirectory}/baseline-assembly.json` : path,
+    : path === "architecture/public-api/assembly.json" ? `${inputDirectory}/baseline-assembly.json` : path === "architecture/foundation/public-api-compatibility.yaml" ? "tests/fixtures/native-public-api-historical-policy.yaml" : path,
 );
 const request = record(JSON.parse((await read(`${inputDirectory}/request.json`)).toString("utf8")));
 const review = record(request["review"]);

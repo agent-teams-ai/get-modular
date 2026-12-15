@@ -1,5 +1,5 @@
 export { assemblyFor, createEntryFamily } from "./composition/root.js";
-export { AssemblyBindingError, captureWiringInputs, declareModule, defineContract, entriesOf, group, implement, injectionDependencies, input, snapshotFactoryProduct } from "./features/construction/factory.js";
+export { AssemblyBindingError, captureWiringInputs, declareModule, defineContract, entriesOf, group, implement, injectionDependencies, input, snapshotFactoryProduct, wrapEntry } from "./features/construction/factory.js";
 export { formatFailure } from "./features/construction/format-failure.js";
 export type {
   AnyContract, AnyEntry, AnyInputEntry, AnyModuleEntry, Assembly, AssemblyOutcome, AssemblyPreparationResult,
@@ -9,7 +9,7 @@ export type {
   FactoryProduct, InputEntries, InputEntry, InstanceOf, KnownCapabilities, ModuleEntry, ModuleFactory,
   ModuleGroup, ModuleItem, ObservedCancellation, PreparationErrorCode, PreparedAssembly, ProvidedEntry,
   ReturnedProduct, RootEntries, RootInstances, RunErrorCode, RunInputs, RunOptions, SlotEntry, SuccessfulComposition,
-  TupleOnly, UnresolvedBinding, UsedCapability, UsedKeysOf, UsedMap, IsUnion, ValidDeclaration,
+  NoScope, RequiredScopeOf, TupleOnly, UnresolvedBinding, UsedCapability, UsedKeysOf, UsedMap, IsUnion, ValidDeclaration,
 } from "./features/construction/types.js";
 export type {
   EntryFamily, FamilyEntriesOf, FamilyEntry, FamilyGroup, FamilyItem, Wiring, WiringInjection,

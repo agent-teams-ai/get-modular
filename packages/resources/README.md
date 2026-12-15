@@ -46,10 +46,18 @@ export async function createOrders(deps: { db: Db }, { resources }: ModuleContex
 }
 ```
 
-The Host wraps the factory with `scoped(implementationId, factory)` when it
-binds it, and passes one scope per run:
-`prepared.run({ signal, scope: attempt.resources })` with Assembly 0.3.0 or
-later. Pass `scope.resources`, never the `Scope` itself.
+The Host binds an owning factory with the `scoped` adapter:
+`implement<C>()(declaration, factory, scoped)`. Assembly supplies the
+implementation ID as the module scope name. Pass one scope per run with
+`prepared.run({ signal, scope: attempt.resources })`. Pass `scope.resources`,
+never the `Scope` itself.
+
+The accepted ADR-0047 successor requires this adapter form for Assembly
+entries. It validates the scope before any factory runs, and Resources checks
+it again at acquisition. Direct `scoped(name, factory)` calls remain available
+outside Assembly. When migrating an old custom scope name, check the actual
+cleanup debt paths and update Host alert and routing rules to use the new
+implementation ID. The proposal does not change the selected released cohort.
 
 ## The two facets
 

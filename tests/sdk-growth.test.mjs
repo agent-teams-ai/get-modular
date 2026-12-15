@@ -197,10 +197,16 @@ test("CMS guidance authenticates migrated inputs without promoting pending adopt
   await t.test("previous current pin is stale", () => rejectCms(model => {
     model.cmsReview.acceptedCurrent = { ...model.cmsReview.delta.fromAcceptedCurrent };
   }, /current CMS pin/u));
+  await t.test("diagnostic bound review identity cannot drift", () => rejectCms(model => {
+    model.cmsReview.candidateBoundsReview.reviewSha256 = "0".repeat(64);
+  }, /CMS diagnostic bound review/u));
+  await t.test("scope preflight review identity cannot drift", () => rejectCms(model => {
+    model.cmsReview.scopePreflightReview.reviewSha256 = "0".repeat(64);
+  }, /CMS scope preflight review/u));
   await t.test("subscription custody guidance cannot claim a new composition contract", () => rejectCms(model => {
     model.cmsReview.delta.changesGetModularCompositionContract = true;
   }, /CMS delta review/u));
-  for (const field of ["cmsBytes", "cmsPublicationBytes", "cmsPublicationDeltaBytes", "cmsPublicationReviewBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
+  for (const field of ["cmsBytes", "cmsPublicationBytes", "cmsPublicationDeltaBytes", "cmsPublicationReviewBytes", "cmsCandidateBoundsBytes", "cmsCandidateBoundsDeltaBytes", "cmsCandidateBoundsReviewBytes", "cmsScopePreflightBytes", "cmsScopePreflightDeltaBytes", "cmsScopePreflightReviewBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
     "cmsHistoricalDeltaBytes", "cmsP0ReviewBytes", "cms300eBytes", "cmsBunDeltaBytes", "cmsBunReviewBytes",
     "cmsGrowthPreviousBytes", "cmsGrowthDeltaBytes", "cmsGrowthReviewBytes",
     "cmsDrainPreviousBytes", "cmsDrainDeltaBytes", "cmsDrainReviewBytes", "cmsDrainGrowthPreviousBytes",
@@ -282,6 +288,8 @@ test("CMS evidence loading rejects absent current and historical inputs", async 
   validateCmsGuidance(await loadSdkGrowthModel(root));
   const review = JSON.parse(await readFile("architecture/sdk-growth/evidence/consumer-module-standard.json", "utf8"));
   for (const path of new Set([review.publicationReview.documentPath, review.publicationReview.deltaPath, review.publicationReview.reviewPath,
+    review.candidateBoundsReview.documentPath, review.candidateBoundsReview.deltaPath, review.candidateBoundsReview.reviewPath,
+    review.scopePreflightReview.documentPath, review.scopePreflightReview.deltaPath, review.scopePreflightReview.reviewPath,
     review.retainedEvidence.currentDocumentPath, review.retainedEvidence.previousDocumentPath, review.retainedEvidence.deltaPath,
     review.retainedEvidence.previousReviewPath, review.retainedEvidence.growthPreviousDocumentPath,
     review.retainedEvidence.growthDeltaPath, review.retainedEvidence.growthPreviousReviewPath,

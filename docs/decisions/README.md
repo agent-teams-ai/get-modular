@@ -17,6 +17,8 @@ summary: Index of Get Modular architecture decisions.
 
 ## Accepted decisions
 
+- [ADR-0047: Validate declared resource scope before Promise construction](0047-validate-declared-resource-scope-before-promise-construction.md)
+
 - [ADR-0046: Admit ordinary 0.x retained release custody](0046-admit-ordinary-0-x-retained-release-custody.md)
 
 - [ADR-0045: Admit public lifecycle kernel releases](0045-admit-public-lifecycle-kernel-releases.md)

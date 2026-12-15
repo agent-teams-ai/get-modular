@@ -25,7 +25,8 @@ declarations remain valid.
 and `input<C>()` creates the `{ declaration }` entry for a slot-free input. The
 factory receives its typed dependencies and `{ signal, scope }`, and returns an
 ordinary current-realm Promise fulfilling with `{ instance, capabilities }`.
-Assembly never reads, awaits, freezes or disposes `scope`. A module package names
+In the released 0.8 contract, Assembly does not read, await, freeze or dispose
+`scope`. A module package names
 the callback type as `ModuleFactory<C, typeof declaration, Instance>`, with its
 own map as `C`. The optional third argument is a `ContextAdapter`, such as
 `scoped` from `@get-modular/resources`; it runs once with the implementation ID
@@ -53,7 +54,7 @@ runtime behavior and does not require migration of arbitrary hand-written maps
 with additional properties or map-level polymorphic `this`.
 
 An entry is a frozen null-prototype `{ declaration, factory }` pair and is
-invariant only in the capabilities its declaration uses. Teams create entries
+invariant in the capabilities its declaration uses. Teams create entries
 under their own maps, and a Host prepares them together when every capability an
 entry uses has the identical contract in the preparing map. `group(name, members)`
 creates a frozen static group and records the union of its members' used keys.
@@ -81,7 +82,8 @@ at any revision; Core still rejects a revision mismatch with
 `assembly.prepare.core-rejected`. Every other slot without a row (`optional`,
 `many`, or `required` with zero or several candidates) fails with
 `assembly.prepare.unresolved-binding` before any factory runs. `error.cause`
-lists every such slot as `UnresolvedBinding` entries with `groupPath` and its
+lists every such slot within the diagnostic allocation ceiling below as
+`UnresolvedBinding` entries with `groupPath` and its
 candidates. `groupPath` is `[]` at top level and otherwise contains the group
 names from `modules` down to the consumer. An `optional` slot always needs a row,
 `[]` or one provider. Completion does not depend on the order of `modules`,
@@ -89,8 +91,12 @@ names from `modules` down to the consumer. An `optional` slot always needs a row
 carries the compiled `composition`.
 
 Completion counts explicit and inferred rows together before compiling. Repeated
-unresolved slots reuse immutable candidate lists; every slot and candidate is
-still reported, with the same capability and revision rules.
+unresolved slots reuse immutable candidate lists. Distinct candidate snapshots
+(including the lists that exclude the consumer itself) have a separate aggregate
+ceiling of 262144 provider references. Within it, every unresolved slot and
+candidate is reported with the same capability and revision rules; beyond it,
+preparation returns `assembly.prepare.limit` without a partial diagnostic or a
+factory call. Supply explicit binding rows for dense ambiguous compositions.
 
 A Host that compiles a profile itself, such as from bytes or a desired profile,
 compiles with public Core and calls
@@ -103,8 +109,9 @@ module, and an input is never a root. Duplicate implementation IDs fail with
 `assembly.prepare.duplicate-module` before any factory runs. Its `cause` has one
 `DuplicateModule` per ID, sorted by ID, with every module occurrence in `paths`
 and every input alias in `inputs`; there is no deduplication. A `"prepared"`
-result exposes `prepared.run({ signal, scope, inputs })`. Every option may be
-omitted or `undefined`, except that an assembly prepared with inputs needs one
+result exposes `prepared.run({ signal, scope, inputs })`. In the released 0.8
+contract every option may be omitted or `undefined`, except that an assembly
+prepared with inputs needs one
 capability record per input alias on every run. An omitted signal gets a fresh
 signal for that attempt. Invalid inputs fail with phase `"inputs"` and code
 `assembly.run.invalid-inputs` before any factory runs; inputs are borrowed and
@@ -114,6 +121,26 @@ cause, and separate Core `diagnostics`. The returned `composition` is the owned,
 validated result for the prepared program. Changing a caller-supplied composition
 after calling `prepare` cannot change either that result or execution, and
 preparation does not freeze the caller's original object.
+
+The accepted ADR-0047 successor changes the Promise Assembly contract. An
+adapter must provide its own synchronous `validateRunScope` data property.
+Assembly captures that validator and checks every declared scope requirement
+after initial cancellation and input admission, before invoking any factory.
+A refusal has phase `"context"`, code `assembly.run.invalid-context`, the
+failing implementation ID, and an empty `created` journal. Validation is not a
+lease: Resources remains responsible for checking the scope at acquisition.
+
+Bind resource-owning factories with the third argument `scoped`. The own
+factory property `validateRunScope` is reserved for the adapter protocol:
+previously wrapped factories and unrelated own metadata using that name are rejected
+in either binding form, without reading getters. Rename unrelated metadata
+before binding. Use `wrapEntry` for an authentic entry whose factory must be
+wrapped without losing its validator. Nested groups and
+prepared assemblies retain their scope requirements. An explicitly pure
+assembly may omit its scope; an erased requirement is not proof of purity.
+Keep exact scope types or infer them rather than widening them to `NoScope`.
+Handle the new failure in exhaustive outcome switches. This proposal does not
+approve the API change or change any consumer's released package pin.
 
 Run outcomes have status `"succeeded"`, `"failed"` or `"cancelled"`. Successful
 `roots.app` has the instance type inferred from `appEntry`. Every outcome has
