@@ -5,8 +5,8 @@ import { isSupportedToolingNodeVersion } from "../../architecture/checks/node-ve
 const capabilityId = "package.public-api-compatibility";
 const limit = 32 * 1024;
 const producer = {
-  package: "@agent-teams/engineering-foundation", version: "4.2.5",
-  integrity: "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==",
+  package: "@agent-teams/engineering-foundation", version: "4.4.0",
+  integrity: "sha512-Bw1Y/ELTB/fkkI/niclyS+G6FtqAZCzvlQn7sZrYwRQeMSHF4/iY1TbNTmFkVFop0mcCbwMAGY5yAgVpKuw9tA==",
 };
 // Whole-message privacy admission for passive evidence, never a parsed API or
 // a success condition. The seven status spellings are reviewed in EF #534;

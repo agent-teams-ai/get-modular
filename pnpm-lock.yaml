@@ -69,11 +69,11 @@ importers:
         specifier: 0.6.6
         version: 0.6.6
       '@agent-teams/engineering-foundation':
-        specifier: 4.2.5
-        version: 4.2.5
+        specifier: 4.4.0
+        version: 4.4.0
       '@agent-teams/feature-module-standard':
         specifier: 0.4.12
-        version: 0.4.12(@agent-teams/engineering-foundation@4.2.5)
+        version: 0.4.12(@agent-teams/engineering-foundation@4.4.0)
       '@agent-teams/release-checks':
         specifier: 'catalog:'
         version: 0.1.0
@@ -229,8 +229,8 @@ packages:
     resolution: {integrity: sha512-9oy6ojzGSq2KWcot3QBBkNItzXQ3S8kZjcCTZ163dtJ966vGWKRbfpSuwTasnXz/3jpQjbStILMhorvaLX4xsA==}
     engines: {node: ^24.18.0 || ^26.0.0, pnpm: '>=11.17.0 <12'}
 
-  '@agent-teams/engineering-foundation@4.2.5':
-    resolution: {integrity: sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw==}
+  '@agent-teams/engineering-foundation@4.4.0':
+    resolution: {integrity: sha512-Bw1Y/ELTB/fkkI/niclyS+G6FtqAZCzvlQn7sZrYwRQeMSHF4/iY1TbNTmFkVFop0mcCbwMAGY5yAgVpKuw9tA==}
     engines: {node: ^24.18.0 || ^26.0.0, pnpm: '>=11.17.0 <12'}
     hasBin: true
 
@@ -1981,7 +1981,7 @@ snapshots:
       ajv: 8.20.0
       yaml: 2.9.0
 
-  '@agent-teams/engineering-foundation@4.2.5':
+  '@agent-teams/engineering-foundation@4.4.0':
     dependencies:
       '@agent-teams/document-authoring': 0.3.10
       '@agent-teams/repository-mutation': 0.5.2
@@ -1997,9 +1997,9 @@ snapshots:
       typescript: 7.0.2
       yaml: 2.9.0
 
-  '@agent-teams/feature-module-standard@0.4.12(@agent-teams/engineering-foundation@4.2.5)':
+  '@agent-teams/feature-module-standard@0.4.12(@agent-teams/engineering-foundation@4.4.0)':
     optionalDependencies:
-      '@agent-teams/engineering-foundation': 4.2.5
+      '@agent-teams/engineering-foundation': 4.4.0
 
   '@agent-teams/release-checks@0.1.0': {}
 
