@@ -43,7 +43,15 @@ Keep usage rules in that one packaged guide. This integration does not authorize
 plugin lifecycle work or imply a named product has adopted it.
 For dynamic plugin lifecycle work, read its [lifecycle-kernel decision boundary](docs/architecture/common-assembly.md#optional-dynamic-host-lifecycle-candidate) and the [candidate package contract](packages/lifecycle-kernel/README.md) before selecting a package. Static composition and passive setup do not require this candidate; product adoption and public release remain separate decisions.
 
-CI cadence pilot: Draft PR opened, synchronize and reopened events run impact
+CI cadence is declared in `architecture/foundation/ci-workflows.yaml`; installed
+Foundation owns the shared event, concurrency and qualification guard rules.
+After changing that declaration, render with
+`node architecture/tooling/runtime/command.ts tool agent-teams-foundation ci render ci --consumer .` and review
+the output before updating `.github/workflows/ci.yml`. The ordinary Foundation
+gate rejects drift. Keep the repository's impact selector, lane payloads,
+runtime profiles and release checks in their existing owners.
+
+Draft PR opened, synchronize and reopened events run impact
 and contract feedback without the native matrix. Request the applicable native
 matrix by adding `ci:full` or a fresh `ci:full:<request-id>` label, even while
 Draft. The server-evaluated run name records the PR, head, base and synthetic

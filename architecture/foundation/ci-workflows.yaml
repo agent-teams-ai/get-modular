@@ -1,0 +1,144 @@
+schemaVersion: 1
+workflows:
+  - id: ci
+    path: .github/workflows/ci.yml
+    mode: deferred
+    runName: CI
+    request:
+      job: impact
+    feedbackJobs: [ci-impact-tests]
+    releaseBranches:
+      - head: changeset-release/main
+    jobs:
+      - id: docs-protocol
+        role: selective
+        needs: [impact, ci-impact-tests]
+        selection:
+          job: impact
+          output: tier
+          values: [docs]
+          includeNonPullRequest: true
+      - id: lanes-ubuntu
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-macos
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-windows
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node24-ubuntu
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node24-macos
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node24-windows
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node26-ubuntu
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node26-macos
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: lanes-node26-windows
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full, observation]
+      - id: node-24-compatibility
+        role: selective
+        needs: [impact]
+        selection:
+          job: impact
+          output: tier
+          values: [full]
+      - id: check-ubuntu
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (ubuntu-24.04)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]
+      - id: check-macos
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (macos-15)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-macos]
+      - id: check-windows
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (windows-2025)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-windows]
+      - id: check-node24-ubuntu
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (ubuntu-24.04, Node 24)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-ubuntu, node-24-compatibility]
+      - id: check-node24-macos
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (macos-15, Node 24)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-macos]
+      - id: check-node24-windows
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (windows-2025, Node 24)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-windows]
+      - id: check-node26-ubuntu
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (ubuntu-24.04, Node 26 rollback)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-ubuntu]
+      - id: check-node26-macos
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (macos-15, Node 26 rollback)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-macos]
+      - id: check-node26-windows
+        role: aggregate
+        guard:
+          results: [ci-impact-tests]
+        name: check (windows-2025, Node 26 rollback)
+        needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-windows]

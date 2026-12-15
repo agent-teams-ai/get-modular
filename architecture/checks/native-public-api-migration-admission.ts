@@ -9,7 +9,7 @@ export const capabilityInventory = [
   ["architecture.source-dependencies", 3], ["documentation.local-references", 1],
   ["governance.architecture-decisions", 1], ["package.public-api-compatibility", 1],
   ["quality.source-coverage", 5], ["quality.suppression-governance", 1],
-  ["repository.agent-workflow", 2], ["workspace.dependency-declarations", 2],
+  ["repository.agent-workflow", 2], ["repository.ci-workflow", 1], ["workspace.dependency-declarations", 2],
 ];
 export interface InvocationResult { readonly stdout: string; readonly stderr: string; readonly exitCode: number }
 export interface InputPins {
@@ -32,7 +32,7 @@ function sortedInventory(rows: readonly Record<string, unknown>[]) {
 function capabilities(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) {fail("missing full capability inventory");}
   const rows = value.map(record);
-  if (!isDeepStrictEqual(sortedInventory(rows), capabilityInventory)) {fail("full eight-capability inventory differs");}
+  if (!isDeepStrictEqual(sortedInventory(rows), capabilityInventory)) {fail("full selected capability inventory differs");}
   return rows;
 }
 /** Called only after the installed public report schema accepts the full JSON. */
