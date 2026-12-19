@@ -38,12 +38,12 @@ const coreHints = {
 } as const satisfies Record<DiagnosticCode, string>;
 const assemblyHints = {
   "assembly.prepare.invalid-input": "Check the preparation input's supported data-only shape.",
-  "assembly.prepare.limit": "Reduce preparation input sizes to the supported envelope.",
-  "assembly.prepare.handles": "Supply exactly the selected authenticated module entries.",
+  "assembly.prepare.limit": "Reduce preparation input sizes to the supported envelope; for a dense ambiguous profile, add explicit binding rows.",
+  "assembly.prepare.handles": "Supply exactly the selected authenticated module entries. Check that the entries and Host use the same Assembly package instance and executor family.",
   "assembly.prepare.roots": "Name each selected root once using its supplied module entry.",
   "assembly.prepare.core-rejected": "Correct the Core diagnostics below before running factories.",
   "assembly.prepare.plan-mismatch": "Use the original successful composition with its matching declarations.",
-  "assembly.prepare.input-handles": "Supply authenticated input entries only through input aliases.",
+  "assembly.prepare.input-handles": "Supply authenticated input entries only through input aliases, using the same Assembly package instance as the Host.",
   "assembly.prepare.unresolved-binding": "Add explicit optional/many rows, including [] for absence; choose a provider for ambiguous required slots.",
   "assembly.prepare.duplicate-module": "Remove repeated module entries or input aliases; do not choose an occurrence implicitly.",
 } as const satisfies Record<PreparationErrorCode, string>;
