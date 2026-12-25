@@ -288,7 +288,7 @@ async function verify(original: string, registry: string, evidenceDirectory: str
   try {
     const effectPeerPath = join(root, "node_modules/effect");
     const peer = record(json(await readFile(join(effectPeerPath, "package.json"), "utf8")));
-    assert.equal(peer.version, "4.1.4", "release.effect-peer-version");
+    assert.equal(peer.version, "4.2.2", "release.effect-peer-version");
     for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
       assert.deepEqual(peer[field] ?? {}, {}, "release.effect-peer-closure");
     }

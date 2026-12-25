@@ -2,7 +2,7 @@
 
 The native package and its
 public API are implemented under [ADR-0043](https://github.com/agent-teams-ai/get-modular/blob/main/docs/decisions/0043-plan-optional-native-effect-composition.md).
-The initial release uses **Effect 4.1.4** and matched Core/Assembly 0.8.0;
+The current release line uses **Effect 4.2.2** and matched Core/Assembly 0.8;
 the package README explains the source candidate and version requirements.
 The current [Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard)
 owns GM authoring policy. Native and Promise construction retain different
@@ -883,7 +883,7 @@ TypeScript **7.0.2**. The first three use disposable FileHandles; the other two
 use controlled finalizer failure and caller References. They are integration
 counterexamples, not reported OpenCode defects or proof of a complete GM mapper.
 See [receipts][gm-spikes]. The production mapper now has separate maintained
-Effect **4.1.4** tests for typed variants, two local compositions borrowing one
+Effect **4.2.2** tests for typed variants, two local compositions borrowing one
 real FileHandle, fail-fast interruption, early stream completion, observed worker
 failure and dependent asynchronous finalizers using a still-open provider. Its
 archive qualification repeats those cases through installed public package roots.

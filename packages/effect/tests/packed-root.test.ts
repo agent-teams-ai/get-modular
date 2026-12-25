@@ -64,7 +64,7 @@ test("matched public archives preserve native execution, portable types and neut
         }
       } else {
         assert.deepEqual(manifest.peerDependencies, {
-          "@get-modular/assembly": `^${versions.assembly}`, "@get-modular/core": `^${versions.core}`, effect: "4.1.4",
+          "@get-modular/assembly": `^${versions.assembly}`, "@get-modular/core": `^${versions.core}`, effect: "4.2.2",
         });
         const entries = run("tar", ["-tzf", archive], temporary).split(/\r?\n/u).map(entry => entry.replace(/^package\//u, ""));
         assert.deepEqual(entries.filter(entry => !entry.startsWith("dist/")).sort(),
@@ -108,7 +108,7 @@ test("matched public archives preserve native execution, portable types and neut
     // Copy the exact frozen-install peer closure; this Effect release has no runtime dependencies.
     const effectRoot = dirname(require.resolve("effect/package.json"));
     const effect = JSON.parse(await readFile(join(effectRoot, "package.json"), "utf8"));
-    assert.equal(effect.version, "4.1.4");
+    assert.equal(effect.version, "4.2.2");
     for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) assert.deepEqual(effect[field] ?? {}, {});
     await cp(effectRoot, join(consumer, "node_modules/effect"), { recursive: true });
     await writeFile(join(consumer, "readme.ts"), readmeExample);

@@ -112,7 +112,7 @@ npm install --save-exact @get-modular/core@0.8.0 @get-modular/assembly@0.8.0
 For native Effect construction, install the integration and its qualified peer:
 
 ```sh
-npm install --save-exact @get-modular/effect@0.1.1 effect@4.1.4
+npm install --save-exact @get-modular/effect@0.2.0 effect@4.2.2
 ```
 
 These are selected exact versions. Use the
