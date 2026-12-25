@@ -5,7 +5,8 @@ import test from "node:test";
 
 import { validateLeafPackageAdmission } from "../architecture/checks/leaf-package-admission.mjs";
 import {
-  assertLeafPackageTable, expectedLeafExports, expectedLeafImporter, expectedPeerDependencies, LEAF_PACKAGES,
+  assertLeafPackageTable, expectedLeafExports, expectedLeafImporter, expectedPeerDependencies, expectedPeerDependenciesMeta,
+  LEAF_PACKAGES,
   leafBuildOutputs, leafEntrySources, leafFiles, leafImportPeers, leafManifestPath, leafPackageById, leafSubpaths, PRIVATE_CANDIDATE,
   PUBLIC, PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "../architecture/checks/leaf-packages.ts";
@@ -108,10 +109,11 @@ const rootExport = () => ({ ".": {
 // The valid manifest of each publication class.
 const manifestFor = leaf => leaf.publication === PUBLIC
   ? {
-    name: leaf.name, type: "module", exports: leaf.id === "observation" ? twoEntryExports() : rootExport(),
+    name: leaf.name, type: "module", exports: leaf.id === "observation" || leaf.id === "effect" ? twoEntryExports() : rootExport(),
     files: leafFiles(leaf),
     publishConfig: { ...PUBLIC_PUBLISH_CONFIG }, repository: publicRepository(leaf),
     ...expectedPeerDependencies(leaf) === undefined ? {} : { peerDependencies: expectedPeerDependencies(leaf) },
+    ...expectedPeerDependenciesMeta(leaf) === undefined ? {} : { peerDependenciesMeta: expectedPeerDependenciesMeta(leaf) },
   }
   : { name: leaf.name, private: true, type: "module", exports: rootExport(), files: ["dist", "README.md", "LICENSE"] };
 
@@ -135,8 +137,8 @@ function fixture(leaf) {
   const sourcePath = `${leaf.root}/src/index.ts`;
   const sources = new Map([[sourcePath, substantiveSource]]);
   const admitted = [leafManifestPath(leaf), sourcePath, ...leaf.requiredTests];
-  if (leaf.id === "observation") {
-    const testingPath = "packages/observation/src/testing.ts";
+  if (leaf.id === "observation" || leaf.id === "effect") {
+    const testingPath = `${leaf.root}/src/testing.ts`;
     sources.set(testingPath, "export {};\n");
     admitted.splice(2, 0, testingPath);
   }

@@ -17,6 +17,8 @@ export interface LeafPackage {
   readonly commands: Readonly<Record<string, string>>;
   readonly gate: string;
   readonly peers?: readonly string[];
+  /** Earlier public rows declared as optional peers, only for additional subpaths. */
+  readonly optionalPeers?: readonly string[];
   /** Qualified registry peers, declared through the exact workspace catalog. */
   readonly externalPeers?: Readonly<Record<string, string>>;
   /** Additional source documentation shipped in this row's archive. */
@@ -199,7 +201,10 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     publication: PUBLIC,
     version: /^0\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u,
     peers: Object.freeze(["@get-modular/assembly", "@get-modular/core"]),
+    optionalPeers: Object.freeze(["@get-modular/conformance"]),
     externalPeers: Object.freeze({ effect: "4.2.2" }),
+    // ADR-0049 is the ADR-0012 successor decision for this row's second subpath.
+    subpaths: Object.freeze([".", "./testing"]),
     documentation: Object.freeze(["docs/practices.md"]),
     decision: Object.freeze({
       id: "ADR-0043",
@@ -213,6 +218,7 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     }),
     requiredTests: Object.freeze([
       "packages/effect/tests/construction.test.ts",
+      "packages/effect/tests/testing.test.ts",
       "packages/effect/tests/consumer.test.ts",
       "packages/effect/tests/lifecycle.test.ts",
       "packages/effect/tests/communication.test.ts",
@@ -225,7 +231,7 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
         "node node_modules/typescript/bin/tsc -p packages/effect/tsconfig.json --noEmit"
         + " && node architecture/tooling/test-assembly-types.mjs --projects packages/effect/tsconfig.types.json"
         + " packages/effect/tsconfig.types.bundler.json packages/effect/tsconfig.test-tooling.json",
-      "effect:test": "node --test packages/effect/tests/construction.test.ts packages/effect/tests/consumer.test.ts packages/effect/tests/lifecycle.test.ts packages/effect/tests/communication.test.ts packages/effect/tests/communication-load.test.ts tests/effect-communication.test.ts tests/effect-admission.test.ts",
+      "effect:test": "node --test packages/effect/tests/construction.test.ts packages/effect/tests/testing.test.ts packages/effect/tests/consumer.test.ts packages/effect/tests/lifecycle.test.ts packages/effect/tests/communication.test.ts packages/effect/tests/communication-load.test.ts tests/effect-communication.test.ts tests/effect-admission.test.ts",
       "effect:pack": "node --test packages/effect/tests/packed-root.test.ts",
       "effect:check": "node architecture/tooling/runtime/command.ts run effect:build && node architecture/tooling/runtime/command.ts run effect:typecheck && node architecture/tooling/runtime/command.ts run effect:test && node architecture/tooling/runtime/command.ts run effect:pack",
     }),
@@ -240,7 +246,10 @@ const BASE_PEERS = Object.freeze(["@get-modular/core", "@get-modular/assembly"])
 // is Core, Assembly or an earlier public row, so row order is also gate order.
 export const leafPeers = (leaf: LeafPackage): readonly string[] => leaf.peers ?? [];
 export const leafExternalPeers = (leaf: LeafPackage): Readonly<Record<string, string>> => leaf.externalPeers ?? {};
-export const leafImportPeers = (leaf: LeafPackage): readonly string[] => [...leafPeers(leaf), ...Object.keys(leafExternalPeers(leaf))];
+export const leafOptionalPeers = (leaf: LeafPackage): readonly string[] => leaf.optionalPeers ?? [];
+const leafWorkspacePeers = (leaf: LeafPackage): readonly string[] => [...leafPeers(leaf), ...leafOptionalPeers(leaf)];
+export const leafImportPeers = (leaf: LeafPackage): readonly string[] =>
+  [...leafWorkspacePeers(leaf), ...Object.keys(leafExternalPeers(leaf))];
 export const leafFiles = (leaf: LeafPackage): readonly string[] => [...PUBLIC_FILES, ...(leaf.documentation ?? [])];
 
 // Each admitted subpath has one source entry and one ESM carrier.
@@ -266,9 +275,15 @@ export const expectedPeerDependencies = (leaf: LeafPackage) =>
   leafImportPeers(leaf).length === 0
     ? undefined
     : Object.fromEntries([
-      ...leafPeers(leaf).map(name => [name, PEER_SPECIFIER]),
+      ...leafWorkspacePeers(leaf).map(name => [name, PEER_SPECIFIER]),
       ...Object.keys(leafExternalPeers(leaf)).map(name => [name, "catalog:"]),
     ].toSorted(([left], [right]) => left!.localeCompare(right!)));
+
+// Exactly the row's optional peers, and no metadata for a row without them.
+export const expectedPeerDependenciesMeta = (leaf: LeafPackage) =>
+  leafOptionalPeers(leaf).length === 0
+    ? undefined
+    : Object.fromEntries(leafOptionalPeers(leaf).map(name => [name, { optional: true }]));
 
 // The lock importer is empty without peers. Each declared GM peer is a workspace
 // link; each qualified registry peer is its exact catalog version.
@@ -277,7 +292,7 @@ export const expectedLeafImporter = (leaf: LeafPackage) =>
     ? {}
     : {
       dependencies: Object.fromEntries([
-        ...leafPeers(leaf).map(name => [name, {
+        ...leafWorkspacePeers(leaf).toSorted().map(name => [name, {
           specifier: PEER_SPECIFIER, version: `link:../${name.slice("@get-modular/".length)}`,
         }]),
         ...Object.entries(leafExternalPeers(leaf)).map(([name, version]) => [name, {
@@ -285,6 +300,15 @@ export const expectedLeafImporter = (leaf: LeafPackage) =>
         }]),
       ]),
     };
+
+function optionalPeerProblem(leaf: LeafPackage, rows: readonly LeafPackage[], index: number): string | undefined {
+  if (leaf.optionalPeers === undefined) return undefined;
+  const peers = leaf.optionalPeers;
+  if (!Array.isArray(peers) || peers.length === 0 || leaf.publication !== PUBLIC
+    || new Set(peers).size !== peers.length || leafSubpaths(leaf).length === 1) return "optionalPeers";
+  const earlier = rows.slice(0, index).filter(row => row.publication === PUBLIC).map(row => row.name);
+  return peers.every(name => earlier.includes(name) && !leafPeers(leaf).includes(name)) ? undefined : "optionalPeers";
+}
 
 function externalPeerProblem(leaf: LeafPackage): string | undefined {
   if (leaf.externalPeers === undefined) return undefined;
@@ -337,7 +361,8 @@ function identityProblem(leaf: LeafPackage, rows: readonly LeafPackage[], index:
     || rows.findIndex(other => other.decision?.id === decision.id
       || other.decision?.path === decision.path) !== index) return "decision";
   if (leaf.extension?.authority !== decision.path) return "extension";
-  return peerProblem(leaf, rows, index) ?? externalPeerProblem(leaf) ?? documentationProblem(leaf);
+  return peerProblem(leaf, rows, index) ?? optionalPeerProblem(leaf, rows, index)
+    ?? externalPeerProblem(leaf) ?? documentationProblem(leaf);
 }
 
 // Every command belongs to the row's namespace, its gate runs exactly the other

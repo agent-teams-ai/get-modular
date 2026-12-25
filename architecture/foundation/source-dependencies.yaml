@@ -365,14 +365,34 @@ boundaries:
         - effect
       builtins: []
       runtimeReferences: []
-  - id: effect-composition
+  - id: effect-testing
     roots:
-      - packages/effect/src/composition/root.ts
+      - packages/effect/src/features/testing
     entrypoints:
-      - packages/effect/src/composition/root.ts
+      - packages/effect/src/features/testing/isolate.ts
+      - packages/effect/src/features/testing/smoke.ts
+      - packages/effect/src/features/testing/types.ts
     allow:
       boundaries:
         - effect-construction
+      packages:
+        - "@get-modular/assembly"
+        - "@get-modular/conformance"
+        - "@get-modular/core"
+        - effect
+      builtins: []
+      runtimeReferences: []
+  - id: effect-composition
+    roots:
+      - packages/effect/src/composition/root.ts
+      - packages/effect/src/composition/testing.ts
+    entrypoints:
+      - packages/effect/src/composition/root.ts
+      - packages/effect/src/composition/testing.ts
+    allow:
+      boundaries:
+        - effect-construction
+        - effect-testing
       packages: []
       builtins: []
       runtimeReferences: []
@@ -391,6 +411,20 @@ boundaries:
         - "@get-modular/assembly"
       builtins: []
       runtimeReferences: []
+  - id: effect-testing-entrypoint
+    packageExports:
+      - "./testing"
+    roots:
+      - packages/effect/src/testing.ts
+    entrypoints:
+      - packages/effect/src/testing.ts
+    allow:
+      boundaries:
+        - effect-composition
+        - effect-testing
+      packages: []
+      builtins: []
+      runtimeReferences: []
   - id: effect-development
     dependencyMode: development
     roots:
@@ -403,6 +437,9 @@ boundaries:
       - packages/effect/tests/packed-root.test.ts
       - packages/effect/tests/portable.ts
       - packages/effect/tests/support.ts
+      - packages/effect/tests/testing-bad-modules.ts
+      - packages/effect/tests/testing.test.ts
+      - packages/effect/tests/types-testing.ts
       - packages/effect/tests/types.ts
     allow:
       boundaries:
@@ -631,10 +668,12 @@ boundaries:
       runtimeReferences: []
   - id: conformance-harness
     roots:
+      - packages/conformance/src/features/harness/fakes.ts
       - packages/conformance/src/features/harness/types.ts
       - packages/conformance/src/features/harness/isolate.ts
       - packages/conformance/src/features/harness/smoke.ts
     entrypoints:
+      - packages/conformance/src/features/harness/fakes.ts
       - packages/conformance/src/features/harness/types.ts
       - packages/conformance/src/features/harness/isolate.ts
       - packages/conformance/src/features/harness/smoke.ts
@@ -728,6 +767,7 @@ boundaries:
     allow:
       boundaries:
         - conformance-harness
+        - conformance-ports
         - conformance-suites
         - conformance-handles
         - conformance-namespaces

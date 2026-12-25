@@ -103,6 +103,25 @@ ambient requirements. A merged fake Layer cannot rewrite an already closed GM
 binding. Shared application resources with local sessions and explicit startup
 ordering are application recipes in the guide, not a cache or lifecycle runtime.
 
+## Testing
+
+`@get-modular/effect/testing` has `isolate` for one native module and `smoke` for
+the production composition root. It needs the optional peer
+`@get-modular/conformance`, whose peers include `@get-modular/resources`; both are
+test-only dependencies and the root entry imports neither.
+
+```ts
+import { isolate, smoke } from "@get-modular/effect/testing";
+
+const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb } });
+yield* smoke({ compose: composeProduction, live: () => openResources() });
+```
+
+The harness cannot see a fiber without an owner that holds no Node handle, a
+swallowed cleanup error that leaves nothing alive, or any leftover for which the
+test gave no `live`. [Testing practices](docs/practices.md#testing) has complete
+examples.
+
 ## Compatibility and migration
 
 - Native consumers opt in; ordinary `assemblyFor().prepare().run()` signatures,

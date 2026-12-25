@@ -21,12 +21,15 @@ async function manifest(path: string): Promise<Record<string, unknown>> {
 }
 
 test("native Effect admission binds only its explicit catalog peer and paired GM roots", () => {
-  assert.deepEqual(leafImportPeers(effect), ["@get-modular/assembly", "@get-modular/core", "effect"]);
+  assert.deepEqual(leafImportPeers(effect),
+    ["@get-modular/assembly", "@get-modular/core", "@get-modular/conformance", "effect"]);
   assert.deepEqual(expectedPeerDependencies(effect), {
-    "@get-modular/assembly": "workspace:^", "@get-modular/core": "workspace:^", effect: "catalog:",
+    "@get-modular/assembly": "workspace:^", "@get-modular/conformance": "workspace:^",
+    "@get-modular/core": "workspace:^", effect: "catalog:",
   });
   assert.deepEqual(expectedLeafImporter(effect), { dependencies: {
     "@get-modular/assembly": { specifier: "workspace:^", version: "link:../assembly" },
+    "@get-modular/conformance": { specifier: "workspace:^", version: "link:../conformance" },
     "@get-modular/core": { specifier: "workspace:^", version: "link:../core" },
     effect: { specifier: "catalog:", version: "4.2.2" },
   } });
@@ -68,7 +71,7 @@ test("the native package cannot make its registry peer optional or replace its c
     [{ dependencies: { effect: "catalog:" } }, /dependencies must be absent or empty/u],
     [{ peerDependencies: { ...expectedPeerDependencies(effect), effect: "^4.2.2" } }, /exactly its row peers/u],
     [{ peerDependencies: { "@get-modular/core": "workspace:^", effect: "catalog:" } }, /exactly its row peers/u],
-    [{ peerDependenciesMeta: { effect: { optional: true } } }, /must not declare optional peers/u],
+    [{ peerDependenciesMeta: { effect: { optional: true } } }, /optional peers exactly as its row/u],
     [{ files: [...PUBLIC_FILES] }, /requires the exact files list/u],
     [{ files: [...PUBLIC_FILES, "docs/**"] }, /requires the exact files list/u],
   ];
