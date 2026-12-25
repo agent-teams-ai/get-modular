@@ -119,6 +119,7 @@ switch (reason) {
   case "conformance.suite.case-failed":
   case "conformance.handles.leaked":
   case "conformance.handles.unsupported-runtime":
+  case "conformance.cleanup.incomplete":
     break;
   default: {
     const exhaustive: never = reason;
