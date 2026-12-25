@@ -39,6 +39,13 @@ export type EffectRootInstances<R> = {
 };
 export type EffectErrorsOf<E> = E extends { readonly [detail]: { readonly error: infer Error } } ? Error : never;
 export type EffectRequirementsOf<E> = E extends { readonly [detail]: { readonly requirements: infer R } } ? R : never;
+export type EffectDependenciesOf<E> = E extends {
+  readonly declaration: infer D extends ModuleDeclaration; readonly [detail]: { readonly used: infer U };
+} ? FactoryDependencies<U, D> : never;
+export type EffectCapabilitiesOf<E> = E extends {
+  readonly declaration: infer D extends ModuleDeclaration; readonly [detail]: { readonly used: infer U };
+} ? FactoryCapabilities<U, D> : never;
+export type EffectInstanceOf<E> = E extends { readonly [detail]: { readonly instance: infer I } } ? I : never;
 type UsedKeys<E> = E extends { readonly [detail]: { readonly used: infer U } } ? keyof U : never;
 type KnownCapabilities<C, M extends readonly unknown[], N> = [Exclude<
   UsedKeys<FamilyEntriesOf<M[number]>> | UsedKeysOf<N[keyof N]>, keyof C

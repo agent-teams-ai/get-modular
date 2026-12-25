@@ -66,12 +66,16 @@
     },
     "packages/effect": {
       "name": "@get-modular/effect",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "peerDependencies": {
         "@get-modular/assembly": "workspace:^",
+        "@get-modular/conformance": "workspace:^",
         "@get-modular/core": "workspace:^",
         "effect": "catalog:",
       },
+      "optionalPeers": [
+        "@get-modular/conformance",
+      ],
     },
     "packages/lifecycle-kernel": {
       "name": "@get-modular/lifecycle-kernel",
