@@ -59,7 +59,7 @@ candidate cannot be published beside Assembly 0.7.1.
 5. The credential-free `verify` job validates both manifests, hashes and the
    receipt's source and run ID, then installs the registry archives outside the
    source workspace. It runs the existing installed public-root consumer and a
-   strict TypeScript 7 consumer using the six packages and Effect 4.1.4.
+   strict TypeScript 7 consumer using the six packages and Effect 4.2.2.
    The latter also executes native Effect acquisition and finalization, typed Assembly wiring, observation,
    module scope closure and a Conformance-isolated module. No consumer repacks.
 6. Only successful consumer verification allows the shared `promote` phase to

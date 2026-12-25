@@ -122,14 +122,16 @@ production. The first production package must atomically:
 - change the admission state to `source-admitted`;
 - enable Engineering Foundation's `architecture.source-dependencies`
   capability at `architecture/foundation/source-dependencies.yaml`; and
-- execute the pinned `@agent-teams/engineering-foundation` `4.2.5` command
+- execute the pinned `@agent-teams/engineering-foundation` `4.4.0` command
   through `node architecture/tooling/runtime/command.ts tool agent-teams-foundation check`
   in both the complete and fast gates.
 
-The current tooling pins Foundation `4.2.5`, Feature Module Standard `0.4.12`,
+The current tooling pins Foundation `4.4.0`, Feature Module Standard `0.4.12`,
 Stack Toolchain `0.1.1` and Docs Protocol `0.6.6` as exact registry development
-dependencies. The published EF/FMS pair includes the reviewed diagnostic change;
-its archive identity and source-bound consumer qualification are recorded in the
+dependencies. Foundation 4.4.0 supplies the opt-in declarative CI workflow
+capability; its cadence declaration remains consumer-owned. The earlier
+Foundation 4.2.5/FMS 0.4.12 diagnostic cohort retains its original archive identity
+and source-bound consumer qualification in the
 [published diagnostic cohort](../qualification/native-typescript-tooling.md#published-diagnostic-cohort-2026-12-10).
 The FMS
 package update does not change this repository's adopted FMS v1 authority.
@@ -147,14 +149,14 @@ workflow without a managed adapter or cohort binding.
 
 The earlier native Foundation 1.10.0 binding followed the retained 1.7.4 and
 1.7.2 records. Those archive, compiler and CLI observations remain historical
-evidence under their original identities. The current Foundation 4.2.5 binding
+evidence under their original identities. The current Foundation 4.4.0 binding
 keeps the immutable Feature Module Standard authority and the separately reviewed
 Consumer Module Standard chain. Neither publication nor a tooling pin confers
 SDK authority or completes composition qualification.
 SDK status stays pending, activation stays on hold and release eligibility stays
 false.
 
-The current tooling selects the published Foundation 4.2.5 and FMS
+The current tooling selects the published Foundation 4.4.0 and FMS
 0.4.12 archives while retaining Stack Toolchain 0.1.1 and Docs Protocol 0.6.6.
 FMS declares its optional `^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0` Foundation peer;
 the immutable FMS v1 adoption and selected v1.1 identities remain unchanged.

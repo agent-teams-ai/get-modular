@@ -5,12 +5,15 @@ modules and their exact local bindings; Effect builds and finalizes their native
 resources. The application owns the work using those resources.
 
 `@get-modular/effect` is published on npm starting with **0.1.0**. The release
-is qualified against **Effect 4.1.4** and requires matched Core/Assembly 0.8.0.
+is qualified against **Effect 4.2.2** and requires matched Core/Assembly 0.8.0.
 Assembly 0.7.1 lacks the preparation exports needed by this package. Ordinary
 Core/Assembly users need no Effect installation or migration.
+The Effect 4.2.2 peer starts with `@get-modular/effect` 0.2.0; the 0.1 line stays
+on Effect 4.1.4. The peer is exact because the package is qualified against one
+Effect release at a time.
 
 ```sh
-npm install @get-modular/effect effect@4.1.4
+npm install @get-modular/effect effect@4.2.2
 ```
 
 Read [Effect integration practices](docs/practices.md) before using this package.

@@ -1078,6 +1078,7 @@ boundaries:
       - tests/build-custody-contract.test.ts
       - tests/ci-check-lanes.test.mjs
       - tests/ci-impact.test.mjs
+      - tests/ci-workflow.test.ts
       - tests/codemods
       - tests/compiler-engineer-examples.test.mjs
       - tests/compiler-floor.test.ts
