@@ -5,7 +5,7 @@ import * as ts from "typescript/unstable/ast";
 import { parseTypeScript } from "../../tests/qualification/support/typescript-project.ts";
 import { GENERATED_PRODUCTION_PATH } from "./generated-production-source.ts";
 import {
-  assertLeafPackageTable, expectedLeafExports, expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, optionalPeerViolation, leafEntrySources,
+  assertLeafPackageTable, expectedLeafExports, expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, leafEntrySources,
   leafFiles, leafImportPeers, leafManifestPath, leafSubpaths, PUBLIC,
   PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "./leaf-packages.ts";
@@ -148,7 +148,7 @@ async function assertLeafManifest(leaf, readPackageManifest) {
   assert.deepEqual(manifest.peerDependencies, expectedPeerDependencies(leaf),
     `${leaf.name} must declare exactly its row peers with workspace or catalog specifiers`);
   assert.deepEqual(manifest.peerDependenciesMeta, expectedPeerDependenciesMeta(leaf),
-    optionalPeerViolation(leaf));
+    `${leaf.name} must not declare optional peers that differ from its row`);
   assert(manifest.scripts === undefined || record(manifest.scripts),
     `${leaf.name} scripts must be an object`);
   for (const script of Object.keys(manifest.scripts ?? {})) {

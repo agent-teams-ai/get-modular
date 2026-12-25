@@ -71,7 +71,7 @@ test("the native package cannot make its registry peer optional or replace its c
     [{ dependencies: { effect: "catalog:" } }, /dependencies must be absent or empty/u],
     [{ peerDependencies: { ...expectedPeerDependencies(effect), effect: "^4.2.2" } }, /exactly its row peers/u],
     [{ peerDependencies: { "@get-modular/core": "workspace:^", effect: "catalog:" } }, /exactly its row peers/u],
-    [{ peerDependenciesMeta: { effect: { optional: true } } }, /optional peers exactly as its row/u],
+    [{ peerDependenciesMeta: { effect: { optional: true } } }, /must not declare optional peers/u],
     [{ files: [...PUBLIC_FILES] }, /requires the exact files list/u],
     [{ files: [...PUBLIC_FILES, "docs/**"] }, /requires the exact files list/u],
   ];

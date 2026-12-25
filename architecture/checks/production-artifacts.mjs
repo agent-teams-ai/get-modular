@@ -4,7 +4,7 @@ import { posix, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import {
-  expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, optionalPeerViolation, leafFiles, leafManifestPath, leafSubpaths, PRIVATE_CANDIDATE, PUBLIC,
+  expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, leafFiles, leafManifestPath, leafSubpaths, PRIVATE_CANDIDATE, PUBLIC,
   PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "./leaf-packages.ts";
 import {
@@ -314,7 +314,7 @@ export function leafManifestViolations(manifest) {
     violations.push(`${leaf.name} peerDependencies must be exactly its row peers with workspace or catalog specifiers`);
   }
   if (!isDeepStrictEqual(manifest.peerDependenciesMeta, expectedPeerDependenciesMeta(leaf))) {
-    violations.push(optionalPeerViolation(leaf));
+    violations.push(`${leaf.name} must not declare optional peers that differ from its row`);
   }
   return violations;
 }
