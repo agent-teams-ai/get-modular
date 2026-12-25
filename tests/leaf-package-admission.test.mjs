@@ -316,6 +316,7 @@ test("the observation row binds the reviewed peer, two entries and complete gate
     /test-assembly-types\.mjs --projects packages\/observation\/tsconfig\.types\.json packages\/observation\/tsconfig\.types\.bundler\.json/u);
   assert.match(observation.commands["observation:test"], /tests\/observation\/assembly-integration\.test\.mjs/u);
   assert.match(observation.commands["observation:test"], /tests\/observation\/readme-examples\.test\.mjs/u);
+  assert.match(observation.commands["observation:test"], /tests\/observation\/native-process\.test\.ts/u);
   assert.equal(observation.gate, "observation:check");
   assert.ok(LEAF_PACKAGES.indexOf(leafPackageById("resources")) < LEAF_PACKAGES.indexOf(observation));
   for (const version of ["0.0.0", "0.1.0", "0.12.3"]) assert.match(version, observation.version);

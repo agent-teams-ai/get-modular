@@ -185,7 +185,7 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
         + " packages/observation/tests/review-regressions.test.ts"
         + " packages/observation/tests/deep-values.test.ts"
         + " tests/observation/assembly-integration.test.mjs"
-        + " tests/observation/readme-examples.test.mjs",
+        + " tests/observation/readme-examples.test.mjs tests/observation/native-process.test.ts",
       "observation:evidence":
         "node --test packages/observation/tests/mutations.test.mjs packages/observation/tests/writer-gate.test.ts",
       "observation:pack": "node --test packages/observation/tests/packed-root.test.mjs",
