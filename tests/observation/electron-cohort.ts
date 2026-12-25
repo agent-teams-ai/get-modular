@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, open, readFile, realpath, writeFile, type FileHandle } from "node:fs/promises";
-import type { AddressInfo } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { bounded } from "../qualification/support/m3-cdp.mjs";
 import { readPackageArchive } from "../qualification/support/package-archive.mjs";
@@ -131,7 +130,7 @@ async function run(input: ElectronInput) {
   let owner: ReturnType<typeof startOwnedNative> | undefined, log: FileHandle | undefined;
   try {
     await bounded(new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", () => resolve()); }), 5000, "HTTP startup");
-    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     await writeFile(join(application, "config.json"), json({ out, origin, userData, sessionData, expectedElectronVersion: input.expectedElectronVersion }));
     const command = process.platform === "linux" ? "/usr/bin/xvfb-run" : executable;
     const args = process.platform === "linux" ? ["-a", executable, application] : [application];

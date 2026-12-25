@@ -8,7 +8,6 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, open, readFile, realpath, writeFile, type FileHandle } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { bounded, connectCDP } from "../qualification/support/m3-cdp.mjs";
@@ -87,7 +86,7 @@ async function run(input: ChromiumInput) {
   let version: { product: string } | undefined, observed: unknown, log: FileHandle | undefined;
   try {
     await bounded(new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", () => resolve()); }), 5000, "HTTP startup");
-    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     const args = ["--headless=new", "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
       `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
       "--disable-component-update", "--disable-sync", "--disable-extensions", "--no-proxy-server",
