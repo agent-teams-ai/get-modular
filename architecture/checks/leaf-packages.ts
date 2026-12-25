@@ -285,6 +285,10 @@ export const expectedPeerDependenciesMeta = (leaf: LeafPackage) =>
     ? undefined
     : Object.fromEntries(leafOptionalPeers(leaf).map(name => [name, { optional: true }]));
 
+export const optionalPeerViolation = (leaf: LeafPackage): string => leafOptionalPeers(leaf).length === 0
+  ? `${leaf.name} must not declare optional peers`
+  : `${leaf.name} must declare optional peers exactly as its row does`;
+
 // The lock importer is empty without peers. Each declared GM peer is a workspace
 // link; each qualified registry peer is its exact catalog version.
 export const expectedLeafImporter = (leaf: LeafPackage) =>
