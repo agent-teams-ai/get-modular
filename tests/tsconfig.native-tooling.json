@@ -35,6 +35,8 @@
     "../packages/resources/tests/support/compilers.ts",
     "native-tooling.test.ts",
     "../architecture/tooling/ci-post-merge-proof.ts",
+    "../architecture/tooling/ci-workflow.ts",
+    "ci-workflow.test.ts",
     "../architecture/tooling/npm-release/policy.ts",
     "../architecture/tooling/npm-release/run.ts",
     "../architecture/tooling/npm-release/pack-manifest.ts",

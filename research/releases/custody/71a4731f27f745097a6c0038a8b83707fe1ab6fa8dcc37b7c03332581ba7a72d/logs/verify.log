@@ -1,0 +1,398 @@
+﻿2026-12-14T15:24:54.7346989Z Current runner version: '2.338.2'
+2026-12-14T15:24:54.7368378Z ##[group]Runner Image Provisioner
+2026-12-14T15:24:54.7369065Z Hosted Compute Agent
+2026-12-14T15:24:54.7369658Z Version: 20261111.635
+2026-12-14T15:24:54.7370231Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-14T15:24:54.7370868Z Build Date: 2026-11-11T01:49:01Z
+2026-12-14T15:24:54.7371452Z Worker ID: {32a8b153-5ae0-4163-99ee-8590100c6ce4}
+2026-12-14T15:24:54.7372046Z Region: westus3
+2026-12-14T15:24:54.7372609Z Cloud: Azure
+2026-12-14T15:24:54.7373115Z ##[endgroup]
+2026-12-14T15:24:54.7374212Z ##[group]Operating System
+2026-12-14T15:24:54.7375081Z Ubuntu
+2026-12-14T15:24:54.7375541Z 24.04.5
+2026-12-14T15:24:54.7376037Z LTS
+2026-12-14T15:24:54.7376514Z ##[endgroup]
+2026-12-14T15:24:54.7377279Z ##[group]Runner Image
+2026-12-14T15:24:54.7377863Z Image: ubuntu-24.04
+2026-12-14T15:24:54.7378398Z Version: 20261129.29.1
+2026-12-14T15:24:54.7379534Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-14T15:24:54.7380793Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-14T15:24:54.7381651Z ##[endgroup]
+2026-12-14T15:24:54.7382649Z ##[group]GITHUB_TOKEN Permissions
+2026-12-14T15:24:54.7384435Z Actions: read
+2026-12-14T15:24:54.7385043Z Contents: read
+2026-12-14T15:24:54.7385590Z Metadata: read
+2026-12-14T15:24:54.7386061Z ##[endgroup]
+2026-12-14T15:24:54.7387810Z Secret source: Actions
+2026-12-14T15:24:54.7388688Z Cache mode: write
+2026-12-14T15:24:54.7389294Z Prepare workflow directory
+2026-12-14T15:24:54.7657742Z Prepare all required actions
+2026-12-14T15:24:54.7696339Z Getting action download info
+2026-12-14T15:24:55.3042446Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-14T15:24:55.4458379Z Download action repository 'pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9' (SHA:008330803749db0355799c700092d9a85fd074e9)
+2026-12-14T15:24:55.9314941Z Download action repository 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020' (SHA:820762786026740c76f36085b0efc47a31fe5020)
+2026-12-14T15:24:56.0419794Z Download action repository 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6' (SHA:0c5077e51419868618aeaa5fe8019c62421857d6)
+2026-12-14T15:24:56.6342309Z Download action repository 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333' (SHA:9000827ccba6bdab643e8b6fd33ac0654aef8333)
+2026-12-14T15:24:57.2570750Z Download action repository 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a' (SHA:043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)
+2026-12-14T15:24:57.4541061Z Complete job name: verify
+2026-12-14T15:24:57.5223506Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-14T15:24:57.5224140Z with:
+2026-12-14T15:24:57.5224594Z   ref: f2810bdea9f98e6896313cfe105f8a5653654067
+2026-12-14T15:24:57.5224957Z   persist-credentials: false
+2026-12-14T15:24:57.5225305Z   repository: agent-teams-ai/get-modular
+2026-12-14T15:24:57.5227457Z   token: ***
+2026-12-14T15:24:57.5227722Z   ssh-strict: true
+2026-12-14T15:24:57.5228001Z   ssh-user: git
+2026-12-14T15:24:57.5228259Z   clean: true
+2026-12-14T15:24:57.5228538Z   sparse-checkout-cone-mode: true
+2026-12-14T15:24:57.5228846Z   fetch-depth: 1
+2026-12-14T15:24:57.5229106Z   fetch-tags: false
+2026-12-14T15:24:57.5229375Z   show-progress: true
+2026-12-14T15:24:57.5229635Z   lfs: false
+2026-12-14T15:24:57.5229879Z   submodules: false
+2026-12-14T15:24:57.5299124Z   set-safe-directory: true
+2026-12-14T15:24:57.5299733Z   allow-unsafe-pr-checkout: false
+2026-12-14T15:24:57.5302535Z ##[endgroup]
+2026-12-14T15:24:57.7571121Z Syncing repository: agent-teams-ai/get-modular
+2026-12-14T15:24:57.7572555Z ##[group]Getting Git version info
+2026-12-14T15:24:57.7572983Z Working directory is '/home/runner/work/get-modular/get-modular'
+2026-12-14T15:24:57.7573624Z [command]/usr/bin/git version
+2026-12-14T15:24:57.7629302Z git version 2.56.1
+2026-12-14T15:24:57.7648095Z ##[endgroup]
+2026-12-14T15:24:57.7657859Z Temporarily overriding HOME='/home/runner/work/_temp/d4a7e309-96fd-4c13-8ccb-c8140ddf4cfe' before making global git config changes
+2026-12-14T15:24:57.7659071Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T15:24:57.7662178Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/get-modular/get-modular
+2026-12-14T15:24:57.7709268Z Deleting the contents of '/home/runner/work/get-modular/get-modular'
+2026-12-14T15:24:57.7712530Z ##[group]Determining repository object format
+2026-12-14T15:24:57.7713871Z ##[endgroup]
+2026-12-14T15:24:57.7714653Z ##[group]Initializing the repository
+2026-12-14T15:24:57.7718236Z [command]/usr/bin/git init /home/runner/work/get-modular/get-modular
+2026-12-14T15:24:57.7801487Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T15:24:57.7803562Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T15:24:57.7804761Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T15:24:57.7805562Z hint: call:
+2026-12-14T15:24:57.7806086Z hint:
+2026-12-14T15:24:57.7806708Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T15:24:57.7807415Z hint:
+2026-12-14T15:24:57.7808084Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T15:24:57.7809054Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T15:24:57.7809889Z hint:
+2026-12-14T15:24:57.7810400Z hint: 	git branch -m <name>
+2026-12-14T15:24:57.7810973Z hint:
+2026-12-14T15:24:57.7811817Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T15:24:57.7812856Z Initialized empty Git repository in /home/runner/work/get-modular/get-modular/.git/
+2026-12-14T15:24:57.7841780Z [command]/usr/bin/git remote add origin https://github.com/agent-teams-ai/get-modular
+2026-12-14T15:24:57.7892322Z ##[endgroup]
+2026-12-14T15:24:57.7893307Z ##[group]Disabling automatic garbage collection
+2026-12-14T15:24:57.7919200Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T15:24:57.7941987Z ##[endgroup]
+2026-12-14T15:24:57.7942902Z ##[group]Setting up auth
+2026-12-14T15:24:57.7943625Z Removing SSH command configuration
+2026-12-14T15:24:57.7955132Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T15:24:57.8006192Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T15:24:57.8474918Z Removing HTTP extra header
+2026-12-14T15:24:57.8476165Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T15:24:57.8500934Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T15:24:57.8706222Z Removing includeIf entries pointing to credentials config files
+2026-12-14T15:24:57.8719083Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T15:24:57.8756759Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T15:24:57.8967162Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T15:24:57.9009646Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/get-modular/get-modular/.git.path /home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:57.9045000Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/get-modular/get-modular/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:57.9081231Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:57.9118285Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:57.9153829Z ##[endgroup]
+2026-12-14T15:24:57.9154507Z ##[group]Fetching the repository
+2026-12-14T15:24:57.9159335Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin f2810bdea9f98e6896313cfe105f8a5653654067
+2026-12-14T15:24:59.6209872Z From https://github.com/agent-teams-ai/get-modular
+2026-12-14T15:24:59.6210351Z  * branch            f2810bdea9f98e6896313cfe105f8a5653654067 -> FETCH_HEAD
+2026-12-14T15:24:59.6218632Z [command]/usr/bin/git rev-parse --verify --quiet f2810bdea9f98e6896313cfe105f8a5653654067^{object}
+2026-12-14T15:24:59.6251389Z f2810bdea9f98e6896313cfe105f8a5653654067
+2026-12-14T15:24:59.6255496Z ##[endgroup]
+2026-12-14T15:24:59.6256056Z ##[group]Determining the checkout info
+2026-12-14T15:24:59.6256559Z ##[endgroup]
+2026-12-14T15:24:59.6260969Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T15:24:59.6319671Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T15:24:59.6357590Z ##[group]Checking out the ref
+2026-12-14T15:24:59.6361619Z [command]/usr/bin/git checkout --progress --force f2810bdea9f98e6896313cfe105f8a5653654067
+2026-12-14T15:24:59.8465064Z Note: switching to 'f2810bdea9f98e6896313cfe105f8a5653654067'.
+2026-12-14T15:24:59.8465446Z 
+2026-12-14T15:24:59.8465746Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-14T15:24:59.8466302Z changes and commit them, and you can discard any commits you make in this
+2026-12-14T15:24:59.8466917Z state without impacting any branches by switching back to a branch.
+2026-12-14T15:24:59.8467273Z 
+2026-12-14T15:24:59.8467499Z If you want to create a new branch to retain commits you create, you may
+2026-12-14T15:24:59.8468037Z do so (now or later) by using -c with the switch command. Example:
+2026-12-14T15:24:59.8468375Z 
+2026-12-14T15:24:59.8468500Z   git switch -c <new-branch-name>
+2026-12-14T15:24:59.8468745Z 
+2026-12-14T15:24:59.8468873Z Or undo this operation with:
+2026-12-14T15:24:59.8469071Z 
+2026-12-14T15:24:59.8469178Z   git switch -
+2026-12-14T15:24:59.8469325Z 
+2026-12-14T15:24:59.8469593Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-14T15:24:59.8469957Z 
+2026-12-14T15:24:59.8470473Z HEAD is now at f2810bd fix(release): stabilize sibling archive manifests (#288)
+2026-12-14T15:24:59.8494560Z ##[endgroup]
+2026-12-14T15:24:59.8547727Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T15:24:59.8581341Z f2810bdea9f98e6896313cfe105f8a5653654067
+2026-12-14T15:24:59.8588576Z ##[group]Removing auth
+2026-12-14T15:24:59.8589026Z Removing SSH command configuration
+2026-12-14T15:24:59.8591401Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T15:24:59.8629844Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T15:24:59.8838263Z Removing HTTP extra header
+2026-12-14T15:24:59.8841596Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T15:24:59.8879993Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T15:24:59.9088388Z Removing includeIf entries pointing to credentials config files
+2026-12-14T15:24:59.9091521Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T15:24:59.9123460Z includeif.gitdir:/home/runner/work/get-modular/get-modular/.git.path
+2026-12-14T15:24:59.9124133Z includeif.gitdir:/home/runner/work/get-modular/get-modular/.git/worktrees/*.path
+2026-12-14T15:24:59.9124703Z includeif.gitdir:/github/workspace/.git.path
+2026-12-14T15:24:59.9125017Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-14T15:24:59.9132795Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/get-modular/get-modular/.git.path
+2026-12-14T15:24:59.9164458Z /home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:59.9173737Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/get-modular/get-modular/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-0e9b927f\-5bfc\-48b5\-8574\-80f968f618a2\.config
+2026-12-14T15:24:59.9479531Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/get-modular/get-modular/.git/worktrees/*.path
+2026-12-14T15:24:59.9511538Z /home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:24:59.9520263Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/get-modular/get-modular/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-0e9b927f\-5bfc\-48b5\-8574\-80f968f618a2\.config
+2026-12-14T15:24:59.9975971Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-14T15:25:00.0015755Z /github/runner_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:25:00.0022848Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-0e9b927f\-5bfc\-48b5\-8574\-80f968f618a2\.config
+2026-12-14T15:25:00.0438448Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-14T15:25:00.0473058Z /github/runner_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config
+2026-12-14T15:25:00.0479573Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-0e9b927f\-5bfc\-48b5\-8574\-80f968f618a2\.config
+2026-12-14T15:25:00.0934900Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T15:25:00.1155067Z Removing credentials config '/home/runner/work/_temp/git-credentials-0e9b927f-5bfc-48b5-8574-80f968f618a2.config'
+2026-12-14T15:25:00.1193109Z ##[endgroup]
+2026-12-14T15:25:00.1429484Z ##[group]Run pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9
+2026-12-14T15:25:00.1429798Z with:
+2026-12-14T15:25:00.1429958Z   version: 11.20.0
+2026-12-14T15:25:00.1430135Z   run_install: false
+2026-12-14T15:25:00.1430310Z   dest: ~/setup-pnpm
+2026-12-14T15:25:00.1430493Z   cache: false
+2026-12-14T15:25:00.1430677Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-14T15:25:00.1430908Z   package_json_file: package.json
+2026-12-14T15:25:00.1431132Z   standalone: false
+2026-12-14T15:25:00.1431322Z ##[endgroup]
+2026-12-14T15:25:00.2792438Z ##[group]Running self-installer...
+2026-12-14T15:25:01.5590497Z 
+2026-12-14T15:25:01.5591042Z added 1 package, and audited 2 packages in 925ms
+2026-12-14T15:25:01.5591295Z 
+2026-12-14T15:25:01.5591392Z 1 package is looking for funding
+2026-12-14T15:25:01.5591645Z   run `npm fund` for details
+2026-12-14T15:25:01.5682927Z 
+2026-12-14T15:25:01.5683412Z 1 high severity vulnerability
+2026-12-14T15:25:01.5683709Z 
+2026-12-14T15:25:01.5683946Z To address all issues, run:
+2026-12-14T15:25:01.5684470Z   npm audit fix --force
+2026-12-14T15:25:01.5684660Z 
+2026-12-14T15:25:01.5684793Z Run `npm audit` for details.
+2026-12-14T15:25:02.1056430Z Checking for updates...
+2026-12-14T15:25:02.2714801Z Switching pnpm from v11.7.0 to v11.20.0...
+2026-12-14T15:25:02.8367112Z .../.bin/global/v11/8d6-1a275284371      | Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-14T15:25:02.8379703Z .../.bin/global/v11/8d6-1a275284371      |   +1 +
+2026-12-14T15:25:03.1315830Z .../.bin/global/v11/8d6-1a275284371      | Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-14T15:25:03.1607819Z [WARN] Detected a pnpm v10 installation layout at PNPM_HOME. The pnpm shims at PNPM_HOME have been refreshed so the new version is active, but pnpm v11 expects bins in PNPM_HOME/bin. Run "pnpm setup" to migrate your PATH to the v11 layout.
+2026-12-14T15:25:03.1649434Z Successfully updated pnpm to v11.20.0
+2026-12-14T15:25:03.4081772Z ##[endgroup]
+2026-12-14T15:25:03.4082160Z Installation Completed!
+2026-12-14T15:25:03.4278023Z ##[group]Run actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+2026-12-14T15:25:03.4278334Z with:
+2026-12-14T15:25:03.4278510Z   node-version-file: .node-version
+2026-12-14T15:25:03.4278725Z   check-latest: false
+2026-12-14T15:25:03.4280638Z   token: ***
+2026-12-14T15:25:03.4280823Z   package-manager-cache: true
+2026-12-14T15:25:03.4281025Z env:
+2026-12-14T15:25:03.4281229Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:03.4281502Z ##[endgroup]
+2026-12-14T15:25:03.5304733Z Node version file is not JSON file
+2026-12-14T15:25:03.5306091Z Resolved .node-version as 26.11.1
+2026-12-14T15:25:03.5318867Z Attempting to download 26.11.1...
+2026-12-14T15:25:04.6243182Z Acquiring 26.11.1 - x64 from https://github.com/actions/node-versions/releases/download/26.11.1-37718106145/node-26.11.1-linux-x64.tar.gz
+2026-12-14T15:25:05.1784447Z Extracting ...
+2026-12-14T15:25:05.1896409Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/5192b07e-5109-4737-bb40-6c4da6ae2310 -f /home/runner/work/_temp/2ca1112b-0a67-4794-8904-db7af01ee191
+2026-12-14T15:25:06.3398284Z Adding to the cache ...
+2026-12-14T15:25:08.4759555Z ##[group]Environment details
+2026-12-14T15:25:08.6880758Z node: v26.11.1
+2026-12-14T15:25:08.6881002Z npm: 11.20.0
+2026-12-14T15:25:08.6881166Z yarn: 1.22.22
+2026-12-14T15:25:08.6881743Z ##[endgroup]
+2026-12-14T15:25:08.7062153Z ##[group]Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+2026-12-14T15:25:08.7062469Z with:
+2026-12-14T15:25:08.7062638Z   bun-version-file: .bun-version
+2026-12-14T15:25:08.7062847Z   no-cache: false
+2026-12-14T15:25:08.7065127Z   token: ***
+2026-12-14T15:25:08.7065291Z env:
+2026-12-14T15:25:08.7065492Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:08.7065742Z ##[endgroup]
+2026-12-14T15:25:08.8425914Z Obtained version 1.4.3 from .bun-version
+2026-12-14T15:25:09.1286883Z Cache hit for: bun-+NUKu9E/U4apAe78eSCZvQ/GSdc=
+2026-12-14T15:25:10.4340492Z Received 33554432 of 41001440 (81.8%), 32.0 MBs/sec
+2026-12-14T15:25:10.4922066Z Received 41001440 of 41001440 (100.0%), 37.0 MBs/sec
+2026-12-14T15:25:10.4923913Z Cache Size: ~39 MB (41001440 B)
+2026-12-14T15:25:10.4957078Z [command]/usr/bin/tar -xf /home/runner/work/_temp/c07ecf51-28d4-4bb8-a5e8-a31791375795/cache.tzst -P -C /home/runner/work/get-modular/get-modular --use-compress-program unzstd
+2026-12-14T15:25:10.6194454Z Cache restored successfully
+2026-12-14T15:25:10.6219231Z [command]/home/runner/.bun/bin/bun --revision
+2026-12-14T15:25:10.6275250Z 1.4.3+c6da4a4d3
+2026-12-14T15:25:10.6280419Z Using a cached version of Bun: 1.4.3+c6da4a4d3
+2026-12-14T15:25:10.6421723Z ##[group]Run node architecture/tooling/runtime/dev.ts install-node-qualification
+2026-12-14T15:25:10.6422277Z [36;1mnode architecture/tooling/runtime/dev.ts install-node-qualification[0m
+2026-12-14T15:25:10.6464010Z shell: /usr/bin/bash -e {0}
+2026-12-14T15:25:10.6464401Z env:
+2026-12-14T15:25:10.6464624Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:10.6464915Z ##[endgroup]
+2026-12-14T15:25:11.8432047Z Scope: all 8 workspace projects
+2026-12-14T15:25:11.8844701Z ? Verifying lockfile against supply-chain policies (400 entries)...
+2026-12-14T15:25:11.8874589Z Lockfile is up to date, resolution step is skipped
+2026-12-14T15:25:11.8902683Z ✓ Lockfile passes supply-chain policies (400 entries in 5ms)
+2026-12-14T15:25:11.9229093Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-14T15:25:11.9583347Z Packages: +300
+2026-12-14T15:25:11.9595999Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-14T15:25:12.3960372Z Packages are hard linked from the content-addressable store to the virtual store.
+2026-12-14T15:25:12.4046427Z   Content-addressable store is at: /home/runner/setup-pnpm/node_modules/.bin/store/v11
+2026-12-14T15:25:12.4047316Z   Virtual store is at:             node_modules/.pnpm
+2026-12-14T15:25:12.9234163Z Progress: resolved 300, reused 1, downloaded 94, added 5
+2026-12-14T15:25:13.8266872Z Progress: resolved 300, reused 1, downloaded 299, added 300, done
+2026-12-14T15:25:14.2752720Z 
+2026-12-14T15:25:14.2753373Z devDependencies:
+2026-12-14T15:25:14.2753861Z + @agent-teams/docs-protocol 0.6.6
+2026-12-14T15:25:14.2754185Z + @agent-teams/engineering-foundation 4.2.5
+2026-12-14T15:25:14.2754724Z + @agent-teams/feature-module-standard 0.4.12
+2026-12-14T15:25:14.2755017Z + @agent-teams/release-checks 0.1.0
+2026-12-14T15:25:14.2755273Z + @changesets/cli 3.0.2
+2026-12-14T15:25:14.2755577Z + @get-modular/assembly 0.8.0 <- packages/assembly
+2026-12-14T15:25:14.2755940Z + @get-modular/conformance 0.5.3 <- packages/conformance
+2026-12-14T15:25:14.2756294Z + @get-modular/core 0.8.0 <- packages/core
+2026-12-14T15:25:14.2756578Z + @get-modular/effect 0.1.2 <- packages/effect
+2026-12-14T15:25:14.2756946Z + @get-modular/lifecycle-kernel 0.1.0 <- packages/lifecycle-kernel
+2026-12-14T15:25:14.2757324Z + @get-modular/observation 0.2.2 <- packages/observation
+2026-12-14T15:25:14.2757655Z + @get-modular/resources 0.2.3 <- packages/resources
+2026-12-14T15:25:14.2757935Z + @types/node 24.19.1
+2026-12-14T15:25:14.2758160Z + ajv 8.20.0
+2026-12-14T15:25:14.2758467Z + canonicalize 4.0.0
+2026-12-14T15:25:14.2758733Z + cspell 10.0.1
+2026-12-14T15:25:14.2758980Z + effect 4.1.4
+2026-12-14T15:25:14.2759219Z + json-canonicalize 3.0.0
+2026-12-14T15:25:14.2759436Z + jsonc-parser 3.3.1
+2026-12-14T15:25:14.2759656Z + markdownlint-cli2 0.24.2
+2026-12-14T15:25:14.2759868Z + oxlint 1.83.0
+2026-12-14T15:25:14.2760053Z + oxlint-tsgolint 7.0.2001
+2026-12-14T15:25:14.2760251Z + pnpm 11.20.0
+2026-12-14T15:25:14.2760431Z + stack-toolchain 0.1.1
+2026-12-14T15:25:14.2760614Z + tar 7.5.22
+2026-12-14T15:25:14.2760784Z + typescript 7.0.2
+2026-12-14T15:25:14.2761017Z + typescript-minimum <- typescript 7.0.2
+2026-12-14T15:25:14.2761239Z + yaml 2.9.0
+2026-12-14T15:25:14.2761335Z 
+2026-12-14T15:25:14.3021550Z Done in 2.7s using pnpm v11.20.0
+2026-12-14T15:25:14.4298189Z ##[group]Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+2026-12-14T15:25:14.4298543Z with:
+2026-12-14T15:25:14.4298721Z   name: npm-release-49320187804-1
+2026-12-14T15:25:14.4298951Z   path: /home/runner/work/_temp/original
+2026-12-14T15:25:14.4299190Z   merge-multiple: false
+2026-12-14T15:25:14.4299400Z   repository: agent-teams-ai/get-modular
+2026-12-14T15:25:14.4299618Z   run-id: 49320187804
+2026-12-14T15:25:14.4299801Z   skip-decompress: false
+2026-12-14T15:25:14.4300010Z   digest-mismatch: error
+2026-12-14T15:25:14.4300189Z env:
+2026-12-14T15:25:14.4300387Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:14.4300639Z ##[endgroup]
+2026-12-14T15:25:14.5449764Z Downloading single artifact
+2026-12-14T15:25:14.8383765Z Preparing to download the following artifacts:
+2026-12-14T15:25:14.8385261Z - npm-release-49320187804-1 (ID: 16773380555, Size: 223623, Expected Digest: sha256:943880b4b56c41cbcc4c428eface1561f3e88158b7b9406382488c4a38846cd5)
+2026-12-14T15:25:15.3894521Z Redirecting to blob download url: https://productionresultssa31.blob.core.windows.net/actions-results/b5e77cc4-0954-4783-9af9-18837c4530df/workflow-job-run-db6c1e82-e563-5d87-8161-b2165a468d82/artifacts/24c919dc32dfa8585c54030d15d2401f6f02bc7d1230dd161105e6d63f5504ac.zip
+2026-12-14T15:25:15.3896202Z Starting download of artifact to: /home/runner/work/_temp/original
+2026-12-14T15:25:15.6443938Z (node:2381) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-14T15:25:15.6445484Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T15:25:15.7757753Z SHA256 digest of downloaded artifact is 943880b4b56c41cbcc4c428eface1561f3e88158b7b9406382488c4a38846cd5
+2026-12-14T15:25:15.7758550Z Artifact download completed successfully.
+2026-12-14T15:25:15.7759010Z Total of 1 artifact(s) downloaded
+2026-12-14T15:25:15.7761382Z Download artifact has finished successfully
+2026-12-14T15:25:15.7918723Z ##[group]Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+2026-12-14T15:25:15.7919283Z with:
+2026-12-14T15:25:15.7919577Z   name: npm-release-49320187804-1-registry
+2026-12-14T15:25:15.7919984Z   path: /home/runner/work/_temp/registry
+2026-12-14T15:25:15.7920363Z   merge-multiple: false
+2026-12-14T15:25:15.7920686Z   repository: agent-teams-ai/get-modular
+2026-12-14T15:25:15.7921054Z   run-id: 49320187804
+2026-12-14T15:25:15.7921371Z   skip-decompress: false
+2026-12-14T15:25:15.7921668Z   digest-mismatch: error
+2026-12-14T15:25:15.7921955Z env:
+2026-12-14T15:25:15.7922276Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:15.7922695Z ##[endgroup]
+2026-12-14T15:25:15.9060197Z Downloading single artifact
+2026-12-14T15:25:16.1581541Z Preparing to download the following artifacts:
+2026-12-14T15:25:16.1582831Z - npm-release-49320187804-1-registry (ID: 16773195945, Size: 231325, Expected Digest: sha256:4579dff7c67d109586fcf8b31a32716ccb2ac927486653f70f15a9f6ed8792e5)
+2026-12-14T15:25:16.7055158Z Redirecting to blob download url: https://productionresultssa31.blob.core.windows.net/actions-results/b5e77cc4-0954-4783-9af9-18837c4530df/workflow-job-run-304ed7c0-1201-5bc6-b1ee-4a07aeee1ca4/artifacts/d7b6ec809fc3c7c9a8b3f78731f39021adc1bbe593b32355940847c992274e6f.zip
+2026-12-14T15:25:16.7056350Z Starting download of artifact to: /home/runner/work/_temp/registry
+2026-12-14T15:25:16.9202213Z (node:2396) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-12-14T15:25:16.9203468Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T15:25:17.0983058Z SHA256 digest of downloaded artifact is 4579dff7c67d109586fcf8b31a32716ccb2ac927486653f70f15a9f6ed8792e5
+2026-12-14T15:25:17.0984111Z Artifact download completed successfully.
+2026-12-14T15:25:17.0984796Z Total of 1 artifact(s) downloaded
+2026-12-14T15:25:17.0989184Z Download artifact has finished successfully
+2026-12-14T15:25:17.1757232Z ##[group]Run node architecture/tooling/npm-release/run.ts verify "$RUNNER_TEMP/original" "$RUNNER_TEMP/registry" "$RUNNER_TEMP/npm-release-consumer-evidence"
+2026-12-14T15:25:17.1758181Z [36;1mnode architecture/tooling/npm-release/run.ts verify "$RUNNER_TEMP/original" "$RUNNER_TEMP/registry" "$RUNNER_TEMP/npm-release-consumer-evidence"[0m
+2026-12-14T15:25:17.1796982Z shell: /usr/bin/bash -e {0}
+2026-12-14T15:25:17.1797221Z env:
+2026-12-14T15:25:17.1797454Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:17.1797733Z ##[endgroup]
+2026-12-14T15:25:18.0680962Z ✔ disposable installed public roots compile and assemble on the selected Node runtime (597.900232ms)
+2026-12-14T15:25:18.0681764Z ℹ tests 1
+2026-12-14T15:25:18.0682016Z ℹ suites 0
+2026-12-14T15:25:18.0682205Z ℹ pass 1
+2026-12-14T15:25:18.0682388Z ℹ fail 0
+2026-12-14T15:25:18.0682579Z ℹ cancelled 0
+2026-12-14T15:25:18.0683032Z ℹ skipped 0
+2026-12-14T15:25:18.0683285Z ℹ todo 0
+2026-12-14T15:25:18.0683658Z ℹ duration_ms 706.097531
+2026-12-14T15:25:18.0683850Z 
+2026-12-14T15:25:19.8204934Z Downloaded registry archives: installed consumer runtime and strict public types passed
+2026-12-14T15:25:19.8422293Z ##[group]Run actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+2026-12-14T15:25:19.8422648Z with:
+2026-12-14T15:25:19.8422846Z   name: npm-release-49320187804-1-consumers
+2026-12-14T15:25:19.8423333Z   path: /home/runner/work/_temp/npm-release-consumer-evidence
+2026-12-14T15:25:19.8423627Z   if-no-files-found: ignore
+2026-12-14T15:25:19.8423847Z   retention-days: 30
+2026-12-14T15:25:19.8424049Z   compression-level: 6
+2026-12-14T15:25:19.8424439Z   overwrite: false
+2026-12-14T15:25:19.8424683Z   include-hidden-files: false
+2026-12-14T15:25:19.8424894Z   archive: true
+2026-12-14T15:25:19.8425077Z env:
+2026-12-14T15:25:19.8425286Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-14T15:25:19.8425557Z ##[endgroup]
+2026-12-14T15:25:19.9634516Z With the provided path, there will be 11 files uploaded
+2026-12-14T15:25:19.9639942Z Artifact name is valid!
+2026-12-14T15:25:19.9640384Z Root directory input is valid!
+2026-12-14T15:25:20.3056953Z Uploading artifact: npm-release-49320187804-1-consumers.zip
+2026-12-14T15:25:20.3086793Z Beginning upload of artifact content to blob storage
+2026-12-14T15:25:20.5611329Z Uploaded bytes 9258
+2026-12-14T15:25:20.6199285Z Finished uploading artifact content to blob storage!
+2026-12-14T15:25:20.6200244Z SHA256 digest of uploaded artifact is fb3400da6c1e8e252759620d90965c1025074506514432c7418713e1ed7db67b
+2026-12-14T15:25:20.6201018Z Finalizing artifact upload
+2026-12-14T15:25:21.1742193Z Artifact npm-release-49320187804-1-consumers successfully finalized. Artifact ID 16774035772
+2026-12-14T15:25:21.1743070Z Artifact npm-release-49320187804-1-consumers has been successfully uploaded! Final size is 9258 bytes. Artifact ID is 16774035772
+2026-12-14T15:25:21.1745860Z Artifact download URL: https://github.com/agent-teams-ai/get-modular/actions/runs/49320187804/artifacts/16774035772
+2026-12-14T15:25:21.1897624Z Post job cleanup.
+2026-12-14T15:25:21.3293618Z Post job cleanup.
+2026-12-14T15:25:21.4462311Z Post job cleanup.
+2026-12-14T15:25:21.5659827Z Pruning is unnecessary.
+2026-12-14T15:25:21.5799508Z Post job cleanup.
+2026-12-14T15:25:21.6641703Z [command]/usr/bin/git version
+2026-12-14T15:25:21.6679722Z git version 2.56.1
+2026-12-14T15:25:21.6711056Z Temporarily overriding HOME='/home/runner/work/_temp/e2335619-f853-4213-9c58-1306852d1b1a' before making global git config changes
+2026-12-14T15:25:21.6712420Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T15:25:21.6716486Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/get-modular/get-modular
+2026-12-14T15:25:21.6754449Z Removing SSH command configuration
+2026-12-14T15:25:21.6759838Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T15:25:21.6794080Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T15:25:21.7021003Z Removing HTTP extra header
+2026-12-14T15:25:21.7027049Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T15:25:21.7060431Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T15:25:21.7296919Z Removing includeIf entries pointing to credentials config files
+2026-12-14T15:25:21.7303649Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T15:25:21.7343951Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T15:25:21.7719312Z Evaluate and set job outputs
+2026-12-14T15:25:21.7724700Z Set output 'consumer_receipt_sha256'
+2026-12-14T15:25:21.7726244Z Cleaning up orphan processes

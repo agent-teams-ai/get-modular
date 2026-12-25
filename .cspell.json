@@ -26,6 +26,10 @@
   ],
   "overrides": [
     {
+      "filename": "research/releases/custody/71a4731f27f745097a6c0038a8b83707fe1ab6fa8dcc37b7c03332581ba7a72d/consumers/000*-installed-*.json",
+      "words": ["hostedtoolcache", "Xqwn"]
+    },
+    {
       "filename": "research/releases/custody-policy/source-c2c9f232-2026-12-13/{local-pack-validation/whole-cohort-proof-derived.json,review/{README.md,census-derived.json}}",
       "words": ["pnpmfile", "splitlines", "textconv", "nonblocking"]
     },

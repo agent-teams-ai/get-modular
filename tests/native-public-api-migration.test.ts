@@ -13,9 +13,10 @@ import { acquireHistoricalData, invoke, parseReportArguments, reportDestination,
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFile(join(root, path));
 // Synthetic old-tool mismatch scenarios use the immutable reviewed B, even
-// after the real release baselines have been promoted to native snapshots.
+// after the real baselines and Foundation configuration have moved forward.
 const historicalFixtureRead = (path: string) => read(
-  path === "architecture/public-api/core.json" ? `${inputDirectory}/baseline-core.json`
+  path === "foundation.config.yaml" ? "tests/fixtures/native-public-api-foundation-v2.yaml"
+    : path === "architecture/public-api/core.json" ? `${inputDirectory}/baseline-core.json`
     : path === "architecture/public-api/assembly.json" ? `${inputDirectory}/baseline-assembly.json` : path,
 );
 const request = record(JSON.parse((await read(`${inputDirectory}/request.json`)).toString("utf8")));
@@ -28,7 +29,7 @@ function ordinary(passed = false) {
     location: { path: `architecture/public-api/${name}.json` }, relatedLocations: [], evidence: [],
     remediation: "Regenerate the released baseline only through the release workflow after reviewing the tool upgrade.", requiresArchitectureReview: true,
   }));
-  const names = ["architecture.source-dependencies", "documentation.local-references", "governance.architecture-decisions", "package.public-api-compatibility", "quality.source-coverage", "quality.suppression-governance", "repository.agent-workflow", "workspace.dependency-declarations"];
+  const names = ["architecture.source-dependencies", "documentation.local-references", "governance.architecture-decisions", "package.public-api-compatibility", "quality.source-coverage", "quality.suppression-governance", "repository.agent-workflow", "repository.ci-workflow", "workspace.dependency-declarations"];
   const report = {
     reportSchemaVersion: 1, foundationVersion: "fixture-native", coverage: "full", outcome: passed ? "passed" : "violations",
     summary: passed ? empty : { ...empty, errors: 2 },
@@ -85,14 +86,16 @@ await test("unrelated errors, inventory changes and malformed mismatch fields ne
   for (const [name, mutate] of [
     ["unrelated diagnostic", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 0).diagnostics.push({ ...diagnostic(r), ruleId: "unrelated" }); }],
     ["missing capability", (r: ReturnType<typeof ordinary>["report"]) => { r.capabilities.pop(); }],
+    ["missing CI workflow capability", (r: ReturnType<typeof ordinary>["report"]) => { r.capabilities.splice(7, 1); }],
+    ["unknown CI workflow schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 7).capabilityConfigSchemaVersion = 2; }],
     ["duplicate capability", (r: ReturnType<typeof ordinary>["report"]) => { r.capabilities.push(capability(r, 0)); }],
     ["obsolete quality configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 4; }],
     ["legacy quality report value", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 1; }],
     ["unknown quality configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 4).capabilityConfigSchemaVersion = 6; }],
     ["legacy workflow schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 6).capabilityConfigSchemaVersion = 1; }],
     ["unknown workflow schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 6).capabilityConfigSchemaVersion = 3; }],
-    ["legacy workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 7).capabilityConfigSchemaVersion = 1; }],
-    ["unknown workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 7).capabilityConfigSchemaVersion = 3; }],
+    ["legacy workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 8).capabilityConfigSchemaVersion = 1; }],
+    ["unknown workspace configuration schema", (r: ReturnType<typeof ordinary>["report"]) => { capability(r, 8).capabilityConfigSchemaVersion = 3; }],
     ["selected coverage", (r: ReturnType<typeof ordinary>["report"]) => { r.coverage = "selected"; }],
     ["wrong anchor", (r: ReturnType<typeof ordinary>["report"]) => { diagnostic(r).location.path = "other.json"; }],
   ] as const) {await t.test(name, async () => {

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import { parse } from "yaml";
+import { assertCiWorkflow } from "../architecture/tooling/ci-workflow.ts";
 import { validateFeatureModuleStandardProfile } from "../architecture/checks/feature-module-standard-profile.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -25,9 +26,9 @@ const hosts = {
   "node26-macos": "macos-15",
   "node26-windows": "windows-2025",
 };
-// Independent closed oracle: dependency keys are opaque; only every result's
-// exact success value and a nonempty collection can admit the aggregate.
-const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (.impact.result == \"success\") and\n  (.[ \"ci-impact-tests\" ].result == \"success\") and\n  (\n    (.[ \"impact\" ].outputs.lane_decisions | fromjson) as $decisions |\n    (.[ \"impact\" ].outputs.lanes | fromjson) as $lanes |\n    ($decisions | length == 6) and\n    ($decisions | map(.lane) == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"]) and\n    ($decisions | all(.[]; (.decision == \"selected\" or .decision == \"not-affected\" or .decision == \"not-selected\") and (.reason | type == \"string\") and (.reason | length > 0))) and\n    (if $tier == \"full\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"selected\"))\n     elif $tier == \"docs\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"not-selected\"))\n     elif $tier == \"observation\"\n      then $lanes == [\"packaging\",\"observation\"] and ($decisions | all(.[]; if .lane == \"packaging\" or .lane == \"observation\" then .decision == \"selected\" else .decision == \"not-affected\" end))\n     else false end)\n  ) and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
+// Independent closed oracle: selected execution requires an explicit true request;
+// every applicable dependency result and the complete lane proof must agree.
+const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TIER\" --arg event \"$CI_EVENT_NAME\" '\n  (\n    (.[ \"impact\" ].outputs.lane_decisions | fromjson) as $decisions |\n    (.[ \"impact\" ].outputs.lanes | fromjson) as $lanes |\n    ($decisions | length == 6) and\n    ($decisions | map(.lane) == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"]) and\n    ($decisions | all(.[]; (.decision == \"selected\" or .decision == \"not-affected\" or .decision == \"not-selected\") and (.reason | type == \"string\") and (.reason | length > 0))) and\n    (if $tier == \"full\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"selected\"))\n     elif $tier == \"docs\"\n      then $lanes == [\"core\", \"assembly\", \"packaging\", \"governance\", \"static\", \"observation\"] and ($decisions | all(.[]; .decision == \"not-selected\"))\n     elif $tier == \"observation\"\n      then $lanes == [\"packaging\",\"observation\"] and ($decisions | all(.[]; if .lane == \"packaging\" or .lane == \"observation\" then .decision == \"selected\" else .decision == \"not-affected\" end))\n     else false end)\n  ) and\n  (if $tier == \"docs\" or ($tier == \"full\" and $event != \"pull_request\")\n    then .[\"docs-protocol\"].result == \"success\"\n   elif ($tier == \"full\" or $tier == \"observation\") and $event == \"pull_request\"\n    then .[\"docs-protocol\"].result == \"skipped\"\n   else false end) and\n  (to_entries | map(select(.key != \"impact\" and .key != \"ci-impact-tests\" and .key != \"docs-protocol\"))\n   | length > 0 and all(if .key == \"node-24-compatibility\" then .value.result == (if $tier == \"full\" then \"success\" else \"skipped\" end) else .value.result == (if $tier == \"full\" or $tier == \"observation\" then \"success\" else \"skipped\" end) end))\n' <<< \"$NEEDS_JSON\"\n";
 
 // Independent oracle retains every check/precheck obligation at 0a81957c
 // and adds the explicit root peer and runtime policy gates. Never derive it
@@ -90,8 +91,9 @@ const aggregate = (value, host) => value.jobs[`check-${host}`];
 const runner = job => job.steps.find(step => step.env?.LANE_SCRIPTS);
 
 function validateLanes(value, manifest = packageJson) {
+  assertCiWorkflow(value);
   assert.equal(value.name, "CI");
-  assert.equal(value["run-name"], "${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || 'CI' }}", "PR run provenance must bind the tested synthetic merge SHA");
+  assert.match(value["run-name"], /HEAD=\{1\} BASE=\{2\} CANDIDATE=\{3\} TARGET=\{4\}/u, "PR run provenance must bind the tested synthetic merge SHA");
   assert.equal(value.defaults?.run?.shell, undefined, "payload needs the platform default shell");
   assert.equal(manifest.scripts.precheck, "node architecture/tooling/runtime/command.ts run ownership:checkpoint:test", "precheck drift");
   assert.equal(manifest.scripts.check, baseline.map(script => `node architecture/tooling/runtime/command.ts run ${script}`).join(" && "), "check chain drift");
@@ -149,16 +151,15 @@ function validateLanes(value, manifest = packageJson) {
           ? "${{ matrix.lane == 'governance' && 20 || 15 }}"
           : 15);
     assert.equal(job.strategy["fail-fast"], false);
-    assert.equal(job.needs, "impact", "every lane waits for the trusted scope selection");
-    assert.equal(job.if, "needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'",
-      "full runs all lanes; the only narrowed tier is the exact observation test-only pilot");
+    assert.deepEqual(job.needs, ["impact"], "every lane waits for the trusted scope selection");
     assert.equal(job["continue-on-error"], undefined);
     assert.equal(job.defaults?.run?.shell, undefined, "payload needs the platform default shell");
     assert.deepEqual(Object.keys(job.strategy.matrix), ["lane"]);
     assert.equal(job.strategy.matrix.lane, "${{ fromJSON(needs.impact.outputs.lanes) }}");
     const rows = laneRows;
     assert.deepEqual(rows.map(row => row.lane).sort(), Object.keys(primary).sort(), "lane inventory");
-    assert.deepEqual(value.jobs.impact.outputs, {
+    const { requested: _requested, ...selectorOutputs } = value.jobs.impact.outputs;
+    assert.deepEqual(selectorOutputs, {
       tier: "${{ steps.select.outputs.tier }}",
       lanes: "${{ steps.select.outputs.lanes || '[\"core\",\"assembly\",\"packaging\",\"governance\",\"static\",\"observation\"]' }}",
       lane_decisions: "${{ steps.select.outputs.lane_decisions }}",
@@ -264,21 +265,21 @@ function validateLanes(value, manifest = packageJson) {
     }
     const gate = aggregate(value, host);
     assert(gate, `${host}: missing aggregate`);
-    assert.equal(gate.name, node24 ? `check (${os}, Node 24)` : rollback ? `check (${os}, Node 26 rollback)` : `check (${os})`, "required context");
+    const requiredName = node24 ? `check (${os}, Node 24)` : rollback ? `check (${os}, Node 26 rollback)` : `check (${os})`;
+    assert.ok(gate.name.includes(requiredName), "canonical host context remains declared");
     // Only the lanes themselves require the qualified OS. Every result
     // gate uses the exact same jq/bash completeness proof on Linux.
     assert.equal(gate["runs-on"], "ubuntu-24.04", "aggregate runner");
     assert.deepEqual(gate.needs, ["impact", "ci-impact-tests", "docs-protocol", `lanes-${host}`, ...(host === "node24-ubuntu" ? ["node-24-compatibility"] : [])], "aggregate dependency omission");
-    assert.equal(gate.if, "always()", "aggregate must run after failures/skips");
     assert.equal(gate["continue-on-error"], undefined);
-    assert.equal(gate.steps.length, 1);
-    assert.equal(gate.steps[0].shell, "bash");
-    assert.equal(gate.steps[0].env.NEEDS_JSON, "${{ toJSON(needs) }}");
-    assert.equal(gate.steps[0].env.IMPACT_TIER, "${{ needs.impact.outputs.tier }}");
-    assert.equal(gate.steps[0].env.CI_EVENT_NAME, "${{ github.event_name }}");
-    assert.equal(gate.steps[0].run, canonicalAggregateBody, `${host}: scope-qualified aggregate body drift`);
-    assert.equal(gate.steps[0].if, undefined);
-    assert.equal(gate.steps[0]["continue-on-error"], undefined);
+    assert.equal(gate.steps.length, 2);
+    assert.equal(gate.steps[1].shell, "bash");
+    assert.equal(gate.steps[1].env.NEEDS_JSON, "${{ toJSON(needs) }}");
+    assert.equal(gate.steps[1].env.IMPACT_TIER, "${{ needs.impact.outputs.tier }}");
+    assert.equal(gate.steps[1].env.CI_EVENT_NAME, "${{ github.event_name }}");
+    assert.equal(gate.steps[1].run, canonicalAggregateBody, `${host}: scope-qualified aggregate body drift`);
+    assert.equal(gate.steps[1].if, undefined);
+    assert.equal(gate.steps[1]["continue-on-error"], undefined);
   }
 }
 
@@ -378,6 +379,7 @@ function impactEvidence(tier) {
   return {
     result: "success",
     outputs: {
+      requested: "true",
       lanes: JSON.stringify(tier === "observation" ? ["packaging", "observation"] : lanes),
       lane_decisions: JSON.stringify(decisions),
     },
@@ -391,18 +393,27 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     "docs-protocol": { result: "skipped" },
     ...Object.fromEntries(dependencies.map(key => [key, { result: "success" }])),
   };
-  const status = (needs, tier, phase) => {
+  const status = (needs, tier, phase, event = "pull_request") => {
     try {
       return shell(step.run, cwd, {
         NEEDS_JSON: typeof needs === "string" ? needs : JSON.stringify(needs),
         IMPACT_TIER: tier,
-        CI_EVENT_NAME: "pull_request",
+        CI_EVENT_NAME: event,
+        FOUNDATION_REQUEST_RESULT: needs?.impact?.result ?? "",
+        FOUNDATION_REQUESTED: needs?.impact?.outputs?.requested ?? "",
+        FOUNDATION_RESULT_0: needs?.["ci-impact-tests"]?.result ?? "",
       });
     } catch (cause) {
       throw new Error(`Aggregate shell for ${context} (${phase}) failed`, { cause });
     }
   };
   assert.equal(status(successNeeds, "full", "full success"), 0);
+  for (const requested of [undefined, "false", "", "unknown", null]) {
+    const needs = { ...successNeeds, impact: { ...successNeeds.impact,
+      outputs: { ...successNeeds.impact.outputs, requested } } };
+    assert.notEqual(status(needs, "full", `reject unrequested or malformed ${String(requested)}`), 0,
+      "deferred or malformed evidence cannot qualify a required context");
+  }
   const observationNeeds = {
     ...successNeeds,
     impact: impactEvidence("observation"),
@@ -448,7 +459,7 @@ function assertAggregate(step, cwd, dependencies, context = dependencies.join(",
     ...Object.fromEntries(dependencies.map(key => [key, { result: "skipped" }])),
   };
   assert.equal(status(docsNeeds, "docs", "docs success"), 0);
-  assert.equal(shell(step.run, cwd, { NEEDS_JSON: JSON.stringify({ ...successNeeds, "docs-protocol": { result: "success" } }), IMPACT_TIER: "full", CI_EVENT_NAME: "push" }), 0, "main must include docs proof");
+  assert.equal(status({ ...successNeeds, "docs-protocol": { result: "success" } }, "full", "main docs proof", "push"), 0, "main must include docs proof");
   for (const result of ["failure", "cancelled", "skipped", "unknown", null]) {
     assert.notEqual(status({ ...successNeeds, [dependencies[0]]: { result } }, "full", `reject full ${result}`), 0,
       `must reject ${result} in full`);
@@ -511,18 +522,16 @@ test("post-merge proof runs read-only in the existing main docs job without chan
   assert.ok(job.steps.indexOf(observe) < job.steps.indexOf(verify));
   assert.equal(job["continue-on-error"], undefined);
   assert.equal(workflow.jobs.impact.outputs.reuse, undefined, "shadow evidence must not authorize omission");
-  for (const host of Object.keys(hosts)) {
-    assert.equal(laneJob(workflow, host).if, "needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation'");
-  }
+  assertCiWorkflow(workflow);
 });
 
 test("rejects absent or head-only PR run provenance", () => {
   const absent = clone(workflow);
   delete absent["run-name"];
-  assert.throws(() => validateLanes(absent), /PR run provenance/u);
+  assert.throws(() => validateLanes(absent), /ci-workflow\.contract/u);
   const headOnly = clone(workflow);
   headOnly["run-name"] = headOnly["run-name"].replace("github.sha, github.base_ref", "github.event.pull_request.head.sha, github.base_ref");
-  assert.throws(() => validateLanes(headOnly), /PR run provenance/u);
+  assert.throws(() => validateLanes(headOnly), /ci-workflow\.contract/u);
 });
 
 function validateGrowthDiagnostic(value) {
@@ -629,6 +638,7 @@ test("rejects missing, duplicate, unknown and reordered obligations on any OS", 
     mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("core:test", "unknown:check"); });
     mutate(job => { runner(job).env.LANE_SCRIPTS = runner(job).env.LANE_SCRIPTS.replace("runtime:preflight governance:check", "governance:check runtime:preflight"); });
     mutate(job => { job.strategy.matrix.lane = '["unknown"]'; });
+    mutate(job => { job.if = "needs.impact.outputs.tier == 'full'"; });
     mutate(job => { job.steps[6].if = "false"; });
     mutate(job => { job.steps[6].run = "bun install"; });
     mutate(job => { job.steps[7].run = "pnpm peers check"; });
@@ -700,8 +710,10 @@ test("rejects an omitted dependency, skipped aggregate or renamed required conte
       gate => { gate.needs = ["lanes-ubuntu", "lanes-macos"]; },
       gate => { gate.if = "success()"; },
       gate => { gate.name = "other"; },
+      gate => { gate.name = gate.name.replace("deferred check", "check"); },
+      gate => { gate.if = "always()"; },
       gate => { gate["runs-on"] = "macos-15"; },
-      gate => { gate.steps[0].if = "false"; },
+      gate => { gate.steps[1].if = "false"; },
     ]) {
       const value = clone(workflow);
       change(aggregate(value, host));
@@ -719,7 +731,8 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
     // Exercise the complete exit matrix once per exact qualified body here.
     const bodies = new Map();
     for (const host of Object.keys(hosts)) {
-      const step = aggregate(workflow, host).steps[0];
+      const gate = aggregate(workflow, host);
+      const step = { run: gate.steps.map(step => step.run).join("\n") };
       if (!bodies.has(step.run)) bodies.set(step.run, { step, dependencies: [] });
       const keys = [`lanes-${host}`, ...(host === "node24-ubuntu" ? ["node-24-compatibility"] : [])];
       if (host === "node24-ubuntu") bodies.get(step.run).dependencies = keys;
@@ -729,7 +742,7 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
       assertAggregate(step, cwd, dependencies, dependencies.join(", "));
     }
     // Demonstrates rejection of the credible regression: treating skipped as green.
-    const original = aggregate(workflow, "ubuntu").steps[0].run;
+    const original = aggregate(workflow, "ubuntu").steps.map(step => step.run).join("\n");
     const permissive = {
       run: original.replace(
         'else .value.result == (if $tier == "full" or $tier == "observation" then "success" else "skipped" end)',
@@ -744,7 +757,7 @@ test("the actual aggregate shell fails closed for failure, cancellation, skips a
 test("all aggregate definitions reject an identically hardcoded dependency-key predicate", () => {
   const changed = clone(workflow);
   for (const host of Object.keys(hosts)) {
-    aggregate(changed, host).steps[0].run = "jq -e '.[\"lanes-ubuntu\"].result == \"success\"' <<< \"$NEEDS_JSON\"\n";
+    aggregate(changed, host).steps[1].run = "jq -e '.[\"lanes-ubuntu\"].result == \"success\"' <<< \"$NEEDS_JSON\"\n";
   }
   assert.throws(() => validateLanes(changed), /scope-qualified aggregate body drift/u);
 });
@@ -818,9 +831,11 @@ test("the feature profile rejects removing parity tests from the complete gate",
     docsIndex: await read("docs/README.md"), agentInstructions: await read("AGENTS.md"), packageJson,
   };
   assert.doesNotThrow(() => validateFeatureModuleStandardProfile(inputs));
-  const omitted = clone(packageJson);
-  omitted.scripts["governance:test"] = omitted.scripts["governance:test"].replace(" tests/ci-check-lanes.test.mjs", "");
-  assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: omitted }), /governance:test/u);
+  for (const path of ["tests/ci-check-lanes.test.mjs", "tests/ci-workflow.test.ts"]) {
+    const omitted = clone(packageJson);
+    omitted.scripts["governance:test"] = omitted.scripts["governance:test"].replace(` ${path}`, "");
+    assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: omitted }), /governance:test/u);
+  }
 });
 
 test("M3 setup preserves the Node 24 proof cells separately from the default controller pin", async () => {
@@ -844,7 +859,6 @@ test("Windows result-only gates are Linux-hosted without changing native matrice
     assert.equal(native["runs-on"], "windows-2025");
     assert.equal(gate["runs-on"], "ubuntu-24.04");
     assert.equal(gate.needs.includes("lanes-" + host), true);
-    assert.equal(gate.if, "always()");
-    assert.equal(gate.steps[0].run, canonicalAggregateBody);
+    assert.equal(gate.steps[1].run, canonicalAggregateBody);
   }
 });

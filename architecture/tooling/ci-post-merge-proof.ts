@@ -16,6 +16,7 @@ const workflow = ".github/workflows/ci.yml";
 const policyPaths = [workflow, ".github/workflows/commit-author-identity.yml",
   "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs",
   "architecture/tooling/ci-post-merge-proof.ts", "architecture/tooling/npm-release/policy.ts",
+  "architecture/tooling/ci-workflow.ts", "architecture/foundation/ci-workflows.yaml",
   "architecture/tooling/runtime/ci.ts", "architecture/tooling/runtime/dev.ts",
   "architecture/tooling/runtime/command.ts", "architecture/tooling/runtime/policy.ts",
   "architecture/tooling/runtime/admission.ts", "architecture/tooling/runtime/projection-custody.ts",

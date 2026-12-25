@@ -278,15 +278,18 @@ test("symlinked and executable maintained guides require full CI", (t) => {
 });
 
 
-test("CI supersedes PRs only; preserves each protected main merge run", () => {
+test("Draft feedback retains a dependency-free trusted selector and shared-policy declaration", () => {
   const yaml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-  assert.match(yaml, /  pull_request:\n  push:\n    branches: \[main\]/);
-  const group = "group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}";
-  assert.ok(yaml.includes(group), "main must group runs by unique run_id");
-  assert.ok(yaml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"),
-    "only superseded PR CI can be cancelled");
-  assert.doesNotMatch(yaml, /cancel-in-progress:\s*true/);
+  const policy = readFileSync(new URL("../architecture/foundation/ci-workflows.yaml", import.meta.url), "utf8");
+  assert.ok(!yaml.includes("ready_for_review"), "Ready alone must not invalidate qualification");
+  assert.ok(yaml.includes("node --test tests/ci-impact.test.mjs"), "Draft contracts remain dependency-free");
+  assert.match(policy, /^schemaVersion: 1\n/u);
+  assert.match(policy, /request:\n      job: impact/u);
+  assert.match(policy, /feedbackJobs: \[ci-impact-tests\]/u);
+  assert.match(policy, /head: changeset-release\/main/u);
+  assert.ok(yaml.includes("Enforce exact CI impact evidence"));
 });
+
 
 function assertTrustedSelectorWrapper(candidateOutput, candidateSummary, expectedTier, exits = false, headRef = "fix/probe") {
   const cwd = mkdtempSync(join(tmpdir(), "get-modular-selector-compat-"));
@@ -428,7 +431,8 @@ function proofFixture() {
   const tree = "e".repeat(40), baseTree = "f".repeat(40), source = "1".repeat(40);
   const paths = [".github/workflows/ci.yml", ".github/workflows/commit-author-identity.yml",
     "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs", "architecture/tooling/ci-post-merge-proof.ts",
-    "architecture/tooling/npm-release/policy.ts", "architecture/tooling/runtime/ci.ts",
+    "architecture/tooling/npm-release/policy.ts", "architecture/tooling/ci-workflow.ts",
+    "architecture/foundation/ci-workflows.yaml", "architecture/tooling/runtime/ci.ts",
     "architecture/tooling/runtime/dev.ts", "architecture/tooling/runtime/command.ts",
     "architecture/tooling/runtime/policy.ts", "architecture/tooling/runtime/admission.ts",
     "architecture/tooling/runtime/projection-custody.ts", "architecture/tooling/runtime/retained-history.ts",

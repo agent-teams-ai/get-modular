@@ -6,7 +6,7 @@
       "name": "@get-modular/repository",
       "devDependencies": {
         "@agent-teams/docs-protocol": "0.6.6",
-        "@agent-teams/engineering-foundation": "4.2.5",
+        "@agent-teams/engineering-foundation": "4.4.0",
         "@agent-teams/feature-module-standard": "0.4.12",
         "@agent-teams/release-checks": "catalog:",
         "@changesets/cli": "catalog:",
@@ -99,7 +99,7 @@
     "ajv": "8.20.0",
     "canonicalize": "4.0.0",
     "cspell": "10.0.1",
-    "effect": "4.1.4",
+    "effect": "4.2.2",
     "json-canonicalize": "3.0.0",
     "jsonc-parser": "3.3.1",
     "markdownlint-cli2": "0.24.2",
@@ -116,7 +116,7 @@
 
     "@agent-teams/document-authoring": ["@agent-teams/document-authoring@0.3.6", "", { "dependencies": { "@agent-teams/repository-mutation": "0.4.2", "ajv": "8.20.0", "yaml": "2.9.0" } }, "sha512-9oy6ojzGSq2KWcot3QBBkNItzXQ3S8kZjcCTZ163dtJ966vGWKRbfpSuwTasnXz/3jpQjbStILMhorvaLX4xsA=="],
 
-    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@4.2.5", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.10", "@agent-teams/repository-mutation": "0.5.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "@types/node": "24.13.3", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.5", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-uWzNwvVOwEZS89h9RfvdeBV+di0T4uCS+I2q7BD11nRr4woApK3563xUIRfgTrYNgW+zaguZuHGqcOLkEfFxHw=="],
+    "@agent-teams/engineering-foundation": ["@agent-teams/engineering-foundation@4.4.0", "", { "dependencies": { "@agent-teams/document-authoring": "0.3.10", "@agent-teams/repository-mutation": "0.5.2", "@microsoft/api-extractor-model": "7.33.10", "@microsoft/tsdoc": "0.16.0", "@types/node": "24.13.3", "ajv": "8.20.0", "ajv-formats": "3.0.1", "jsonc-parser": "3.3.1", "node-or-bun": "0.2.5", "oxc-parser": "0.142.0", "proper-lockfile": "4.1.2", "typescript": "7.0.2", "yaml": "2.9.0" }, "bin": { "agent-teams-node-test": "dist/node-test-cli.js", "agent-teams-foundation": "dist/cli.js" } }, "sha512-Bw1Y/ELTB/fkkI/niclyS+G6FtqAZCzvlQn7sZrYwRQeMSHF4/iY1TbNTmFkVFop0mcCbwMAGY5yAgVpKuw9tA=="],
 
     "@agent-teams/feature-module-standard": ["@agent-teams/feature-module-standard@0.4.12", "", { "peerDependencies": { "@agent-teams/engineering-foundation": "^1.8.0 || ^2.0.0 || ^3.0.0 || ^4.0.0" }, "optionalPeers": ["@agent-teams/engineering-foundation"] }, "sha512-fXc+qyR2aVtCI8vtFvU2qsANIZUsFEHS6FMpnuAgaZq0LhWJdPT+TWSoGbDZDjPK89VstsFKw3lkT83FqL9thA=="],
 
@@ -628,7 +628,7 @@
 
     "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "2.0.3" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
-    "effect": ["effect@4.1.4", "", {}, "sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ=="],
+    "effect": ["effect@4.2.2", "", {}, "sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg=="],
 
     "entities": ["entities@8.1.0", "", {}, "sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA=="],
 

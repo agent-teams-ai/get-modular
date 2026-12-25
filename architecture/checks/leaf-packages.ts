@@ -199,7 +199,7 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     publication: PUBLIC,
     version: /^0\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u,
     peers: Object.freeze(["@get-modular/assembly", "@get-modular/core"]),
-    externalPeers: Object.freeze({ effect: "4.1.4" }),
+    externalPeers: Object.freeze({ effect: "4.2.2" }),
     documentation: Object.freeze(["docs/practices.md"]),
     decision: Object.freeze({
       id: "ADR-0043",
