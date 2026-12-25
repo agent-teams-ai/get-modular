@@ -44,7 +44,7 @@ gate. Executable plugin admission belongs to the Host and Extension Foundation;
 live replacement needs its own preparation, authority, state, drain and recovery
 evidence. The
 [foundation research route](../README.md#choose-a-task) locates that work.
-Static qualification does not require the private lifecycle kernel.
+Static qualification does not require the optional lifecycle kernel.
 
 ### Portable module authoring reference
 
@@ -157,13 +157,23 @@ Install only packages the selected profile needs. Within one interacting
 Host/realm, keep one physical runtime copy of each identity-bearing package,
 and resolve peer conflicts before qualification;
 do not force an incompatible install. `npm ls` inspects the installed tree but
-is not a complete duplicate-identity rejection gate. A reusable GM adapter
-declares its GM imports as peers within a compatible `0.x` minor and exact
+is not a complete duplicate-identity rejection gate. If preparation reports
+`assembly.prepare.handles` or `assembly.prepare.input-handles` despite matching
+IDs, check the physical Assembly package resolved by the Host and by each
+adapter, as well as the executor family (ordinary Promise or native Effect).
+For `resources.scoped.invalid-run-scope`, pass the Host's `scope.resources`
+facet from the same Resources package instance, not `scope` or `scope.control`.
+Do not repair identity mismatches with casts or reconstructed entries.
+A reusable GM adapter declares its GM imports as peers within a compatible `0.x` minor and exact
 development versions for its own tests; its Host supplies runtime copies.
 Its portable core needs no GM import. Follow the
 [package rules](../architecture/common-assembly.md#module-packages-and-contracts),
 commit the manifest and lockfile, then use `npm ci` or the consumer's equivalent
-frozen installation. The private lifecycle-kernel candidate is not an npm option.
+frozen installation. The optional public `@get-modular/lifecycle-kernel@0.1.0`
+is available for explicitly adopted dynamic Host scopes under
+[ADR-0045](../decisions/0045-admit-public-lifecycle-kernel-releases.md).
+It is not needed for static composition; its publication does not qualify a
+live-update profile.
 
 The complete [basic Host example](../../packages/assembly/examples/basic-host.mjs)
 defines a configuration provider, a greeting feature, and an application root.

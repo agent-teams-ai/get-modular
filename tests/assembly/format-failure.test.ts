@@ -116,3 +116,16 @@ test("formatFailure never reads opaque causes, accessors or unknown diagnostic c
   }
   assert.equal(calls, 0);
 });
+
+test("formatFailure routes handle mismatches to package identity and executor-family checks", () => {
+  const failure: PreparationFailure = {
+    status: "failed", error: { code: "assembly.prepare.handles", cause: undefined }, diagnostics: [],
+  };
+  const text = formatFailure(failure);
+  assert.match(text, /same Assembly package instance/u);
+  assert.match(text, /executor family/u);
+  const limit: PreparationFailure = {
+    status: "failed", error: { code: "assembly.prepare.limit", cause: undefined }, diagnostics: [],
+  };
+  assert.match(formatFailure(limit), /explicit binding rows/u);
+});
