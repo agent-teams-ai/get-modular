@@ -28,15 +28,15 @@ test("native Effect admission binds only its explicit catalog peer and paired GM
   assert.deepEqual(expectedLeafImporter(effect), { dependencies: {
     "@get-modular/assembly": { specifier: "workspace:^", version: "link:../assembly" },
     "@get-modular/core": { specifier: "workspace:^", version: "link:../core" },
-    effect: { specifier: "catalog:", version: "4.1.4" },
+    effect: { specifier: "catalog:", version: "4.2.2" },
   } });
   assert.doesNotThrow(() => assertLeafPackageTable(LEAF_PACKAGES));
 });
 
 test("registry peer admission rejects ranges, tags, prereleases and workspace identities", () => {
   for (const externalPeers of [
-    {}, { effect: "^4.1.4" }, { effect: "latest" }, { effect: "workspace:*" },
-    { effect: "4.1.4-beta.1" }, { effect: "4.01.4" }, { "effect/Layer": "4.1.4" },
+    {}, { effect: "^4.2.2" }, { effect: "latest" }, { effect: "workspace:*" },
+    { effect: "4.2.2-beta.1" }, { effect: "4.02.2" }, { "effect/Layer": "4.2.2" },
     { "@get-modular/core": "0.7.1" },
   ]) {
     assert.throws(() => assertLeafPackageTable(replaced({ externalPeers })),
@@ -44,7 +44,7 @@ test("registry peer admission rejects ranges, tags, prereleases and workspace id
   }
   const privateLeaf = leafPackageById("lifecycle-kernel");
   assert.throws(() => assertLeafPackageTable(LEAF_PACKAGES.map(leaf => leaf.id === privateLeaf.id
-    ? { ...leaf, publication: PRIVATE_CANDIDATE, externalPeers: { effect: "4.1.4" } } : leaf)),
+    ? { ...leaf, publication: PRIVATE_CANDIDATE, externalPeers: { effect: "4.2.2" } } : leaf)),
   /LEAF_PACKAGE_TABLE_INVALID: lifecycle-kernel: externalPeers$/u);
 });
 
@@ -66,7 +66,7 @@ test("the native package cannot make its registry peer optional or replace its c
   assert.deepEqual(leafManifestViolations(original), []);
   const cases: readonly [Record<string, unknown>, RegExp][] = [
     [{ dependencies: { effect: "catalog:" } }, /dependencies must be absent or empty/u],
-    [{ peerDependencies: { ...expectedPeerDependencies(effect), effect: "^4.1.4" } }, /exactly its row peers/u],
+    [{ peerDependencies: { ...expectedPeerDependencies(effect), effect: "^4.2.2" } }, /exactly its row peers/u],
     [{ peerDependencies: { "@get-modular/core": "workspace:^", effect: "catalog:" } }, /exactly its row peers/u],
     [{ peerDependenciesMeta: { effect: { optional: true } } }, /must not declare optional peers/u],
     [{ files: [...PUBLIC_FILES] }, /requires the exact files list/u],
