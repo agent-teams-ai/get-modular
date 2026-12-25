@@ -3,17 +3,19 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, open, readFile, realpath, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, realpath, writeFile, type FileHandle } from "node:fs/promises";
+import type { AddressInfo } from "node:net";
 import { isAbsolute, join } from "node:path";
 import { bounded } from "../qualification/support/m3-cdp.mjs";
 import { readPackageArchive } from "../qualification/support/package-archive.mjs";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
-import { material } from "./chromium-cohort.mjs";
+import { material, type Archives, type CohortInput } from "./chromium-cohort.ts";
 import { startOwnedNative } from "./native-process.ts";
 import { expectedPortableCohort } from "./portable-cohort-expected.mjs";
 
-const json = value => JSON.stringify(value, null, 2) + "\n";
-const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+type ElectronInput = CohortInput & { electronExecutable: string; expectedElectronVersion: string };
+const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const preload = `
 const { contextBridge } = require('electron');
 contextBridge.exposeInMainWorld('nativeIdentity', { type: process.type, sandboxed: process.sandboxed,
@@ -81,18 +83,19 @@ async function execute() {
 void execute();
 `;
 
-async function verifyInstalled(application, archives) {
+async function verifyInstalled(application: string, archives: Archives) {
   for (const [name, row] of Object.entries(archives)) {
     const archive = readPackageArchive(await readFile(row.path), { sha256: row.sha256, integrity: row.integrity });
+    assert.ok(archive);
     const directory = join(application, "node_modules/@get-modular", name);
     assert.equal(await realpath(directory), directory);
     for (const [path, bytes] of archive.files) {
-      assert.deepEqual(await readFile(join(directory, path)), bytes, `${name}/${path}`);
+      assert.deepEqual(await readFile(join(directory, path)), Buffer.from(bytes), `${name}/${path}`);
     }
   }
 }
 
-async function installConsumer(out, archives) {
+async function installConsumer(out: string, archives: Archives) {
   const application = join(out, "application");
   await mkdir(application);
   await writeFile(join(application, "package.json"), json({ name: "portable-electron-test", private: true, type: "module",
@@ -111,9 +114,9 @@ async function installConsumer(out, archives) {
   return application;
 }
 
-async function run(input) {
+async function run(input: ElectronInput) {
   assert.ok(process.platform === "linux" || process.platform === "darwin", "selected native TEST hosts");
-  assert.ok(process.getuid() > 0, "non-root Electron runner required");
+  assert.ok((process.getuid?.() ?? 0) > 0, "non-root Electron runner required");
   assert.ok(isAbsolute(input.electronExecutable) && isAbsolute(input.outputDirectory));
   assert.match(input.source, /^[a-f0-9]{40}$/u); assert.match(input.expectedElectronVersion, /^\d+\.\d+\.\d+$/u);
   await mkdir(input.outputDirectory);
@@ -125,10 +128,10 @@ async function run(input) {
   const userData = join(out, "profile"), sessionData = join(out, "session");
   const env = { HOME: join(out, "home"), TMPDIR: join(out, "tmp"), LANG: "C.UTF-8", PATH: "/usr/bin:/bin" };
   for (const path of [userData, sessionData, env.HOME, env.TMPDIR]) await mkdir(path);
-  let owner, log;
+  let owner: ReturnType<typeof startOwnedNative> | undefined, log: FileHandle | undefined;
   try {
-    await bounded(new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); }), 5000, "HTTP startup");
-    const origin = `http://127.0.0.1:${server.address().port}`;
+    await bounded(new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", () => resolve()); }), 5000, "HTTP startup");
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     await writeFile(join(application, "config.json"), json({ out, origin, userData, sessionData, expectedElectronVersion: input.expectedElectronVersion }));
     const command = process.platform === "linux" ? "/usr/bin/xvfb-run" : executable;
     const args = process.platform === "linux" ? ["-a", executable, application] : [application];
@@ -143,7 +146,7 @@ async function run(input) {
     } finally {
       try {
         server.closeAllConnections();
-        await bounded(new Promise((resolve, reject) => server.close(error => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve())), 5000, "HTTP cleanup");
+        await bounded(new Promise<void>((resolve, reject) => server.close((error?: NodeJS.ErrnoException) => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve())), 5000, "HTTP cleanup");
       } finally { await log?.close(); }
     }
   }
@@ -168,5 +171,5 @@ async function run(input) {
     teardown: { ownedProcessGroupGone: true, serverClosed: true } };
   await writeFile(join(out, "result.json"), json(result), { flag: "wx" }); console.log(json(result));
 }
-assert.equal(process.argv.length, 3, "supply one absolute JSON input file"); assert.ok(isAbsolute(process.argv[2]));
-await run(JSON.parse(await readFile(process.argv[2], "utf8")));
+assert.equal(process.argv.length, 3, "supply one absolute JSON input file"); assert.ok(isAbsolute(process.argv[2]!));
+await run(JSON.parse(await readFile(process.argv[2]!, "utf8")));

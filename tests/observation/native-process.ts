@@ -20,7 +20,13 @@ function observeExit(child: ChildProcess): Promise<Exit> {
 function signalGroup(pid: number, signal: NodeJS.Signals | 0): boolean {
   assert.ok(Number.isSafeInteger(pid) && pid > 0, "expected an owned process group");
   try { process.kill(-pid, signal); return true; }
-  catch (cause) { if ((cause as NodeJS.ErrnoException).code === "ESRCH") return false; throw cause; }
+  catch (cause) {
+    const { code } = cause as NodeJS.ErrnoException;
+    if (code === "ESRCH") return false;
+    // Darwin can answer EPERM while the group is still being reaped: keep polling.
+    if (code === "EPERM" && process.platform === "darwin") return true;
+    throw cause;
+  }
 }
 async function stopGroup(child: ChildProcess, exited: Promise<Exit>): Promise<void> {
   if (child.pid === undefined) return;

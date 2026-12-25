@@ -1,4 +1,5 @@
 // One TEST-owned composition. Run the identical source against Node and native renderer roots.
+// Plain JavaScript on purpose: renderers and the installed consumer load these exact bytes without type stripping.
 import { required } from "@get-modular/core";
 import { assemblyFor, declareModule, defineContract, implement } from "@get-modular/assembly";
 import { createScope, scoped } from "@get-modular/resources";
