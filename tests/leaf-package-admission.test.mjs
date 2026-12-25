@@ -300,7 +300,7 @@ test("the observation row binds the reviewed peer, two entries and complete gate
   assert.equal(observation.publication, PUBLIC);
   assert.deepEqual(observation.peers, ["@get-modular/resources"]);
   assert.deepEqual(observation.subpaths, [".", "./testing"]);
-  assert.deepEqual(LEAF_PACKAGES.filter(leaf => leaf.subpaths !== undefined).map(leaf => leaf.id), ["observation"]);
+  assert.deepEqual(LEAF_PACKAGES.filter(leaf => leaf.subpaths !== undefined).map(leaf => leaf.id), ["observation", "effect"]);
   assert.deepEqual(expectedLeafExports(observation), twoEntryExports());
   assert.deepEqual(observation.requiredTests, [
     "packages/observation/tests/store.test.mjs", "packages/observation/tests/deep-values.test.ts",

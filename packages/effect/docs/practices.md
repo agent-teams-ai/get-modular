@@ -904,6 +904,10 @@ Node handles. It cannot see three things:
 - a swallowed cleanup error that leaves nothing alive;
 - any leftover for which the test gave no `live`.
 
+A module that `isolate` fails to build is also checked: the
+`conformance.isolate.construction-failed` error carries the report in
+`details.report`. An interrupted build only releases and reports nothing.
+
 The handle check counts handles of the whole process, so do not run these tests
 concurrently in one process.
 

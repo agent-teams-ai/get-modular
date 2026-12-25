@@ -108,6 +108,44 @@ test("two callers of close share one cleanup and one report", () => run(Effect.g
 
 const boom = Effect.die(new Error("boom"));
 
+/** Starts `close`, interrupts that caller while the finalizer waits, then lets the finalizer finish. */
+const interruptedClose = <A>(close: Effect.Effect<A>, gate: Deferred.Deferred<void>) => Effect.gen(function* () {
+  const caller = yield* Effect.forkChild(close);
+  yield* turns;
+  const interrupting = yield* Effect.forkChild(Fiber.interrupt(caller));
+  yield* turns;
+  yield* Deferred.succeed(gate, undefined);
+  yield* Fiber.join(interrupting);
+  assertInterrupted(yield* Fiber.await(caller));
+});
+
+test("a close after an interrupted one gets the report of the single cleanup", () => run(Effect.gen(function* () {
+  const world = makeWorld();
+  const gate = yield* Deferred.make<void>();
+  const isolated = yield* isolate(moduleOf(world.resource(Deferred.await(gate))), { dependencies: {} });
+  yield* interruptedClose(isolated.close, gate);
+  assert.deepEqual(yield* isolated.close, { complete: true, failures: [] });
+  assert.equal(world.released, 1);
+})));
+
+test("an interrupted close does not hide an incomplete cleanup", async () => {
+  const world = makeWorld();
+  const exit = await Effect.runPromiseExit(Effect.scoped(Effect.gen(function* () {
+    const gate = yield* Deferred.make<void>();
+    const isolated = yield* isolate(
+      moduleOf(world.resource(Effect.andThen(Deferred.await(gate), boom))), { dependencies: {} });
+    yield* interruptedClose(isolated.close, gate);
+  })));
+  assert.ok(Exit.isFailure(exit));
+  assert.equal(codeOf(Cause.squash(exit.cause)), "conformance.cleanup.incomplete");
+});
+
+test("a live count that throws is reported instead of killing the cleanup", () => run(Effect.gen(function* () {
+  const failure = new Error("live failed");
+  const isolated = yield* isolate(moduleOf(Effect.void), { dependencies: {}, live: () => { throw failure; } });
+  assert.deepEqual(yield* isolated.close, { complete: false, failures: [failure] });
+})));
+
 test("a finalizer defect makes the report incomplete", () => run(Effect.gen(function* () {
   const world = makeWorld();
   const isolated = yield* isolate(moduleOf(world.resource(boom)), { dependencies: {} });

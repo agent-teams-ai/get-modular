@@ -6,7 +6,7 @@ import {
   ConformanceError, fakeDependencies, guardHandles, portMemberViolations, portViolationError,
 } from "@get-modular/conformance";
 import type { FakeDependencies, HandleGuard } from "@get-modular/conformance";
-import { Cause, Context, Effect, Exit, Layer, Scope } from "effect";
+import { Cause, Context, Deferred, Effect, Exit, Layer, Scope } from "effect";
 import { createEffectAssembly, implement } from "../construction/factory.js";
 import type {
   AnyEffectModuleEntry, EffectCapabilitiesOf, EffectDependenciesOf, EffectInstanceOf, EffectRequirementsOf,
@@ -77,8 +77,12 @@ export function closeAndReport(
     const failures: unknown[] = [];
     const closed = yield* Effect.exit(Scope.close(scope, exit));
     if (Exit.isFailure(closed)) {failures.push(closed.cause);}
-    const alive = options.live?.() ?? 0;
-    if (alive !== 0) {failures.push(new Error(`${String(alive)} test resource(s) still alive after close`));}
+    const alive = yield* Effect.exit(Effect.sync(() => options.live?.() ?? 0));
+    if (Exit.isFailure(alive)) {
+      failures.push(Cause.squash(alive.cause));
+    } else if (alive.value !== 0) {
+      failures.push(new Error(`${String(alive.value)} test resource(s) still alive after close`));
+    }
     yield* Effect.tryPromise({ try: () => guard.check(), catch: error => error }).pipe(
       Effect.match({ onFailure: error => { failures.push(error); }, onSuccess: () => {} }));
     return Object.freeze({ complete: failures.length === 0, failures: Object.freeze(failures) });
@@ -151,13 +155,15 @@ const interruptedOnly = (cause: Cause.Cause<unknown>): boolean =>
 /** A build that did not succeed closes its scope first; interruption stays interruption. */
 function abandon(
   scope: Scope.Closeable, implementationId: string, cause: Cause.Cause<unknown>,
+  check: (exit: Exit.Exit<unknown, unknown>) => Effect.Effect<EffectCloseReport>,
 ): Effect.Effect<never, ConformanceError> {
-  return Effect.flatMap(Effect.exit(Scope.close(scope, Exit.failCause(cause))), closed => {
-    const whole = Exit.isFailure(closed) ? Cause.combine(cause, closed.cause) : cause;
-    return interruptedOnly(whole)
+  return Effect.flatMap(check(Exit.failCause(cause)), report => {
+    const [closing] = report.failures;
+    const whole = Cause.isCause(closing) ? Cause.combine(cause, closing) : cause;
+    return interruptedOnly(cause)
       ? Effect.failCause(whole as Cause.Cause<never>)
       : Effect.fail(new ConformanceError("conformance.isolate.construction-failed",
-        `${implementationId} failed to build: ${Cause.pretty(whole)}`, { cause: whole }));
+        `${implementationId} failed to build: ${Cause.pretty(whole)}`, { cause: whole, details: { report } }));
   });
 }
 
@@ -166,10 +172,17 @@ function ownClose(
   implementationId: string, cleanup: Effect.Effect<EffectCloseReport>,
 ): Effect.Effect<Effect.Effect<EffectCloseReport>, never, Scope.Scope> {
   return Effect.gen(function* () {
-    const cached = yield* Effect.cached(Effect.uninterruptible(cleanup));
-    let requested = false;
-    const close = Effect.suspend(() => { requested = true; return cached; });
-    yield* Effect.addFinalizer(() => requested ? Effect.void : Effect.flatMap(close, report => report.complete
+    const done = yield* Deferred.make<EffectCloseReport>();
+    let started = false;
+    let delivered = false;
+    // An interrupted caller must not cancel the cleanup or lose its report for the next one.
+    const shared = Effect.uninterruptible(Effect.suspend(() => {
+      if (started) {return Deferred.await(done);}
+      started = true;
+      return Effect.tap(cleanup, report => Deferred.succeed(done, report));
+    }));
+    const close = Effect.tap(shared, () => Effect.sync(() => { delivered = true; }));
+    yield* Effect.addFinalizer(() => Effect.flatMap(shared, report => delivered || report.complete
       ? Effect.void
       : Effect.die(new ConformanceError("conformance.cleanup.incomplete",
         `${implementationId} did not clean up completely`, { details: report }))));
@@ -193,7 +206,8 @@ function build(
     return yield* Effect.uninterruptibleMask(restore => Effect.gen(function* () {
       const scope = yield* Scope.make();
       const built = yield* Effect.exit(restore(Layer.buildWithScope(prepared.layer(Root, { inputs }), scope)));
-      if (Exit.isFailure(built)) {return yield* abandon(scope, implementationId, built.cause);}
+      if (Exit.isFailure(built)) {return yield* abandon(scope, implementationId, built.cause,
+        exit => closeAndReport(scope, exit, guard, options));}
       const product = created as CreatedEntry;
       const violations = yield* Effect.exit(attempt(() =>
         portMemberViolations([{ implementationId, capabilities: product.capabilities }])));
