@@ -1,5 +1,5 @@
 ---
-id: ADR-0047
+id: ADR-0048
 type: adr
 status: accepted
 owner: architecture
@@ -11,7 +11,7 @@ related:
 summary: Move the exact qualified effect peer of the optional adapter to 4.2.2.
 ---
 
-# ADR-0047: Qualify the Effect adapter on Effect 4.2.2
+# ADR-0048: Qualify the Effect adapter on Effect 4.2.2
 
 ## Context
 
@@ -32,6 +32,10 @@ A later Effect release moves the pin with the same checks.
 
 The adapter ships the change as a 0.x minor, 0.2.0. Its public API and source do
 not change. Core and Assembly are not affected.
+
+Runtime behaviour under the adapter comes from Effect. It combines independent
+entries with `Layer.mergeAll`, so upstream changes to concurrent construction,
+such as the `Effect.forEach` startup failure fix in 4.2, apply to consumers.
 
 ## Consequences
 
