@@ -1,5 +1,5 @@
 import { input as inputEntry, snapshotFactoryProduct } from "@get-modular/assembly";
-import type { CreatedEntry, FactoryProduct } from "@get-modular/assembly";
+import type { CreatedEntry } from "@get-modular/assembly";
 import { compileComposition } from "@get-modular/core";
 import type { ModuleDeclaration } from "@get-modular/core";
 import {
@@ -19,7 +19,7 @@ export interface LooseEntry {
   readonly declaration: ModuleDeclaration;
   readonly factory: LooseFactory;
 }
-export type LooseLayer = Layer.Layer<RootId, unknown, never>;
+export type LooseLayer = Layer.Layer<RootId, unknown>;
 export interface LoosePrepared {
   readonly layer: (root: typeof Root, options: { readonly inputs?: unknown }) => LooseLayer;
 }
@@ -66,7 +66,7 @@ export const recording = (
   declaration: ModuleDeclaration, made: Effect.Effect<unknown, unknown, unknown>, record: (entry: CreatedEntry) => void,
 ): Effect.Effect<unknown, unknown, unknown> =>
   Effect.tap(made, product => Effect.sync(() => {
-    record(snapshotFactoryProduct(declaration, product as FactoryProduct<unknown, Record<string, unknown>>));
+    record(snapshotFactoryProduct(declaration, product));
   }));
 
 /** Closes a build scope, then asks what stayed alive. Never fails. */
@@ -76,9 +76,9 @@ export function closeAndReport(
   return Effect.gen(function* () {
     const failures: unknown[] = [];
     const closed = yield* Effect.exit(Scope.close(scope, exit));
-    if (Exit.isFailure(closed)) failures.push(closed.cause);
+    if (Exit.isFailure(closed)) {failures.push(closed.cause);}
     const alive = options.live?.() ?? 0;
-    if (alive !== 0) failures.push(new Error(`${String(alive)} test resource(s) still alive after close`));
+    if (alive !== 0) {failures.push(new Error(`${String(alive)} test resource(s) still alive after close`));}
     yield* Effect.tryPromise({ try: () => guard.check(), catch: error => error }).pipe(
       Effect.match({ onFailure: error => { failures.push(error); }, onSuccess: () => {} }));
     return Object.freeze({ complete: failures.length === 0, failures: Object.freeze(failures) });
@@ -193,7 +193,7 @@ function build(
     return yield* Effect.uninterruptibleMask(restore => Effect.gen(function* () {
       const scope = yield* Scope.make();
       const built = yield* Effect.exit(restore(Layer.buildWithScope(prepared.layer(Root, { inputs }), scope)));
-      if (Exit.isFailure(built)) return yield* abandon(scope, implementationId, built.cause);
+      if (Exit.isFailure(built)) {return yield* abandon(scope, implementationId, built.cause);}
       const product = created as CreatedEntry;
       const violations = yield* Effect.exit(attempt(() =>
         portMemberViolations([{ implementationId, capabilities: product.capabilities }])));

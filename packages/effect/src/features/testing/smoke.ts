@@ -31,14 +31,14 @@ interface Options extends EffectTestingOptions {
 }
 type Member = LooseEntry | { readonly name: string; readonly members: readonly Member[] };
 
-const planFor = (inject: Plan["inject"], at: string | undefined): Plan => ({
+const planFor = (inject: Plan["inject"], at?: string): Plan => ({
   inject, at, called: [], created: [],
   injected: new Error(inject === "none" ? "smoke: no injection" : `smoke: injected ${inject} at ${at ?? ""}`),
 });
 
 function injection(plan: Plan): Effect.Effect<never, Error> {
-  if (plan.inject === "fail") return Effect.fail(plan.injected);
-  if (plan.inject === "die") return Effect.die(plan.injected);
+  if (plan.inject === "fail") {return Effect.fail(plan.injected);}
+  if (plan.inject === "die") {return Effect.die(plan.injected);}
   return Effect.interrupt;
 }
 
@@ -48,7 +48,7 @@ function wrap(session: Session, entry: LooseEntry): LooseFactory {
   return dependencies => {
     const made = factory(dependencies);
     const plan = session.plan;
-    if (plan === undefined || !Effect.isEffect(made)) return made;
+    if (plan === undefined || !Effect.isEffect(made)) {return made;}
     plan.called.push(declaration.implementationId);
     const recorded = recording(declaration, made, product => { plan.created.push(product); });
     return plan.inject === "none" || plan.at !== declaration.implementationId
@@ -64,7 +64,7 @@ function wrappedAssembly(session: Session): LooseAssembly {
   const copies = new Map<unknown, unknown>();
   const rebuild = (member: unknown): unknown => {
     const node = member as Member;
-    if ("members" in node) return makeGroup(node.name, node.members.map(rebuild));
+    if ("members" in node) {return makeGroup(node.name, node.members.map(rebuild));}
     const copy = copies.get(member) ?? looseImplement(node.declaration, wrap(session, node));
     copies.set(member, copy);
     return copy;
@@ -85,10 +85,10 @@ function wrappedAssembly(session: Session): LooseAssembly {
 }
 
 function checkOptions(options: unknown): Options {
-  if (typeof options !== "object" || options === null) throw invalid("smoke() requires an options record");
+  if (typeof options !== "object" || options === null) {throw invalid("smoke() requires an options record");}
   const { compose, inject, at } = options as Partial<Options>;
   if (typeof compose !== "function"
-    || (inject !== undefined && !(Array.isArray(inject) && inject.every(mode => MODES.includes(mode))))
+    || (inject !== undefined && !(Array.isArray(inject) && inject.every((mode: unknown) => (MODES as readonly unknown[]).includes(mode))))
     || (at !== undefined && !(Array.isArray(at) && at.every(id => typeof id === "string")))) {
     throw invalid('smoke() requires a compose function, inject entries "fail", "die" or "interrupt" and string ids in at');
   }
@@ -117,7 +117,7 @@ function buildProblem(plan: Plan, built: Exit.Exit<unknown, unknown>): string | 
   if (plan.inject === "none") {
     return Exit.isSuccess(built) ? undefined : `expected success, got ${Cause.pretty(built.cause)}`;
   }
-  if (Exit.isSuccess(built)) return `expected the injected ${plan.inject}, got success`;
+  if (Exit.isSuccess(built)) {return `expected the injected ${plan.inject}, got success`;}
   const fails = built.cause.reasons.filter(Cause.isFailReason);
   const dies = built.cause.reasons.filter(Cause.isDieReason);
   const kept = plan.inject === "fail"
@@ -167,11 +167,11 @@ function run(options: Options): Effect.Effect<readonly EffectSmokeStep[], Confor
   return Effect.gen(function* () {
     const session: Session = { plan: undefined, produced: new WeakSet() };
     const prepared = yield* composed(options, session);
-    const clean = planFor("none", undefined);
+    const clean = planFor("none");
     const first = yield* runAttempt(prepared, clean, session, options);
     const steps = [first.step];
     // Without a first build that succeeded there is no trustworthy order to inject into.
-    if (!first.built) return yield* Effect.fail(failed(steps));
+    if (!first.built) {return yield* Effect.fail(failed(steps));}
     const targets = options.at ?? clean.called;
     const unknown = targets.find(id => !clean.called.includes(id));
     if (unknown !== undefined) {
@@ -180,13 +180,13 @@ function run(options: Options): Effect.Effect<readonly EffectSmokeStep[], Confor
     }
     const violations = yield* check(() => portMemberViolations(clean.created.map(entry =>
       ({ implementationId: entry.implementationId, capabilities: entry.capabilities }))));
-    if (violations.length > 0) return yield* Effect.fail(portViolationError(violations, { steps }));
+    if (violations.length > 0) {return yield* Effect.fail(portViolationError(violations, { steps }));}
     for (const at of targets) {
       for (const inject of options.inject ?? MODES) {
         steps.push((yield* runAttempt(prepared, planFor(inject, at), session, options)).step);
       }
     }
-    if (steps.some(step => step.problem !== undefined)) return yield* Effect.fail(failed(steps));
+    if (steps.some(step => step.problem !== undefined)) {return yield* Effect.fail(failed(steps));}
     return steps;
   });
 }
@@ -202,5 +202,5 @@ export function smoke<C, Roots, E, R, N = {}>(
     readonly at?: readonly string[] | undefined;
   } & EffectTestingOptions & ({} extends N ? { readonly inputs?: RunInputs<N> | undefined } : { readonly inputs: RunInputs<N> }),
 ): Effect.Effect<readonly EffectSmokeStep[], ConformanceError, Exclude<R, Scope.Scope>> {
-  return Effect.flatMap(check(() => checkOptions(options)), run) as never;
+  return Effect.flatMap(check(() => checkOptions(options)), run);
 }
