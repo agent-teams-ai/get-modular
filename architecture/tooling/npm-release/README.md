@@ -336,11 +336,18 @@ by the SDK guidance owner. Ordinary Promise ownership remains intact. This
 source-candidate pin does not claim registry publication, production adoption
 or SDK activation.
 
-The current lifecycle-publication successor is source checkpoint
+The previous lifecycle-publication successor is source checkpoint
 `cc90c715ef4ebc0284fb61f37ffab0a1e7565f80`, Git blob
 `daa5695bc70bf257721595b936d96f0e9fa54d3c`, SHA-256
 `c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3`.
 Its retained review keeps G1 and product adoption separate from release.
+
+The current diagnostic-allocation successor is source checkpoint
+`8c6012fc63e3237120db556856a3b979d2450c61`, Git blob
+`8a0c128400f90a65dd7385b9e6153042414bb418`, SHA-256
+`10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c`.
+Its retained review bounds diagnostic candidate allocation and changes no
+release-tooling boundary; G1 and product adoption stay separate from release.
 
 ## Coordinated metadata patch
 

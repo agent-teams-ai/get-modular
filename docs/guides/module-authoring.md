@@ -1556,6 +1556,7 @@ Identify errors by `code`, never by class or message.
 | Error | Meaning and fix |
 | --- | --- |
 | `assembly.prepare.unresolved-binding` | `error.cause` lists each slot with `consumerImplementationId`, `slotId`, `capabilityId`, `cardinality`, `groupPath` and `candidates`. Zero candidates: add the providing feature's group to the root or write the provider. Several: keep one or add rows. `optional` or `many`: add the row. |
+| `assembly.prepare.limit` | A preparation limit was exceeded; no partial slot list is returned. Dense ambiguous profiles can exceed the diagnostic candidate allocation ceiling: add explicit binding rows. |
 | `assembly.prepare.duplicate-module` | An entry reached twice or two entries with one implementation id; `cause` lists every path. |
 | `assembly.bind.*` | Thrown at import by `implement`, `input` or `group` (`invalid-declaration`, `limit`, `invalid-factory`, `invalid-group`). |
 | `assembly.prepare.roots` | A root is not reached through `modules`. |
