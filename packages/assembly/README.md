@@ -141,8 +141,8 @@ assembly may omit its scope; an erased requirement is not proof of purity.
 Keep exact scope types or infer them rather than widening them to `NoScope`.
 Run the codemod on a clean consumer tree:
 `node <absolute-get-modular>/architecture/tooling/codemods/run.mjs 0.8-0.9 <absolute-consumer-repo> --write`.
-It rewrites recognized direct same-name prewrapped calls and reports ambiguous
-sites for manual review. Search bound, aliased and stored prewrapped factories
+It rewrites recognized direct same-name previously wrapped calls and reports ambiguous
+sites for manual review. Search bound, aliased and stored previously wrapped factories
 by hand; the codemod may not report them. Review custom scope names and affected
 Host cleanup-debt paths, then typecheck and run composition smoke tests with
 valid, missing, closed and foreign-copy scopes.
