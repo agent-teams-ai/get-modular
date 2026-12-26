@@ -1,5 +1,22 @@
 # @get-modular/effect
 
+## 0.3.0
+
+### Minor Changes
+
+- 053f057: `@get-modular/effect/testing` adds `isolate` and `smoke` for native Effect
+  modules. It needs the optional peer `@get-modular/conformance`, which now
+  exports `fakeDependencies`, `portMemberViolations`, `portViolationError` and the
+  error code `conformance.cleanup.incomplete`.
+
+### Patch Changes
+
+- Updated dependencies [4f4c029]
+- Updated dependencies [053f057]
+  - @get-modular/core@0.8.1
+  - @get-modular/assembly@0.8.1
+  - @get-modular/conformance@0.6.0
+
 ## 0.2.0
 
 ### Minor Changes
