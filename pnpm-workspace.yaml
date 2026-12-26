@@ -21,6 +21,7 @@ catalog:
   json-canonicalize: 3.0.0
   jsonc-parser: 3.3.1
   markdownlint-cli2: 0.24.2
+  node-or-bun: 0.3.1
   oxlint: 1.83.0
   oxlint-tsgolint: 7.0.2001
   pnpm: 11.20.0

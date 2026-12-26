@@ -61,6 +61,52 @@ tests for pin drift, unknown boundaries, forbidden layer imports, incomplete
 factory mappings, and invalid exceptions. Do not use wildcard exceptions or a
 no-op verification command.
 
+## Prepare an explicit standard-pin comparison
+
+From an installed Get Modular checkout, prepare retained review inputs with two full
+commit SHAs. Take `--from` and `--from-sha256` from the consumer's accepted pin,
+and choose `--to` explicitly after inspecting upstream. This example uses the
+pin selected by Extension Foundation's `standard.revision` profile and a later
+observed Get Modular commit; it does not migrate that consumer:
+
+```sh
+node architecture/tooling/cms-pin-review.ts \
+  --repo /absolute/get-modular \
+  --from 276c5d68330c85a8217bea8ed3b2565c5915d5cc \
+  --from-sha256 c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3 \
+  --to 053f0577e363ffce7dfd0375d5aefe8824ab6ec5 \
+  --out /absolute/new-review-directory
+```
+
+The source checkout must already contain both commits. The helper does not
+fetch, select a moving branch, or change consumer files or Git refs. Use the
+repository's normal `node architecture/tooling/runtime/dev.ts install` first.
+Finite Git commands use the pinned `node-or-bun` Node adapter with strict UTF-8
+capture that preserves BOM and original line endings. Supply `--to-sha256` too when the target's expected
+digest is already known. Digests are lowercase hex SHA-256 of the **complete
+document bytes**, without a `sha256:` prefix. Either optional expected digest is
+verified before output is created; an omitted digest is recorded as `null`.
+For another profile shape, such as Get Modular's SDK growth review JSON, use its
+`acceptedCurrent.commit` and `acceptedCurrent.sha256` as the same two inputs.
+No new pin schema or format conversion is required.
+
+The new output directory contains both complete documents, both CMS excerpts,
+`document.diff`, `section.diff` and `comparison.json`. Output is deterministic
+for the same inputs and Git version. The manifest includes exact commits, Git
+blobs, full-document and section digests, and hashes of every retained file.
+It always says `review: pending`. Existing output directories are refused;
+preserve partial output after an I/O failure and select a fresh directory.
+
+Inspect the full-document diff first, even if the section diff is empty. In the
+example the CMS excerpt is unchanged, but the full document digest changes from
+`c54d74ee...` to `10ab5f59...`. The complete digest remains the pin identity.
+Review applicability, record the consumer's decision and outstanding work,
+update its existing profile and rejecting checks together, and run its actual
+verification command. This helper supplies evidence only; it cannot accept a
+pin, change an ADR, certify adoption or replace the consumer's enforcement gate.
+Its disposable Git controls run under `governance:test`; its strict typecheck
+is part of `tooling:native:typecheck`.
+
 For a native Effect profile, follow the
 [Effect package contract](../../packages/effect/README.md) and
 [integration practices](../../packages/effect/docs/practices.md) for the actual

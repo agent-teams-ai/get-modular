@@ -36,6 +36,9 @@ catalogs:
     markdownlint-cli2:
       specifier: 0.24.2
       version: 0.24.2
+    node-or-bun:
+      specifier: 0.3.1
+      version: 0.3.1
     oxlint:
       specifier: 1.83.0
       version: 1.83.0
@@ -125,6 +128,9 @@ importers:
       markdownlint-cli2:
         specifier: 'catalog:'
         version: 0.24.2
+      node-or-bun:
+        specifier: 'catalog:'
+        version: 0.3.1
       oxlint:
         specifier: 'catalog:'
         version: 1.83.0(oxlint-tsgolint@7.0.2001)
@@ -1745,6 +1751,10 @@ packages:
 
   node-or-bun@0.2.5:
     resolution: {integrity: sha512-oPk7oyOqj+5TUPVsmq9cpCBNobD/DEFiKHdhXyt9n0Ncr0cFcrQEO56dro8yK+DREog7mk4FULojIi8joTWp7w==}
+    engines: {bun: '>=1.4.3', node: ^24.18.0 || ^26.0.0}
+
+  node-or-bun@0.3.1:
+    resolution: {integrity: sha512-E4H4A1SyJqRmtVN+fi6P0jWr+Lcr9DSsR4shciwkcTZQdgbYrktmvZng14ncth37UT3mvLCAHcGPSbOvRXIGoA==}
     engines: {bun: '>=1.4.3', node: ^24.18.0 || ^26.0.0}
 
   oxc-parser@0.142.0:
@@ -3372,6 +3382,8 @@ snapshots:
   node-or-bun@0.2.2: {}
 
   node-or-bun@0.2.5: {}
+
+  node-or-bun@0.3.1: {}
 
   oxc-parser@0.142.0:
     dependencies:
