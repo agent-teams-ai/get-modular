@@ -20,7 +20,8 @@ factories.
 ## First useful TypeScript run
 
 Copy the [installed-package TypeScript starter](../../tests/qualification/consumer-fixtures/typescript-starter/README.md)
-into an empty directory, then run `npm ci` and `npm start`. It exports a real
+into an empty directory, run `cp package.json.fixture package.json`, then
+`npm ci` and `npm start`. It exports a real
 file through a static group, checks exact output, switches between two format
 providers and closes its owned handle. `npm test` exercises failure and cleanup;
 `npm run diagnose` demonstrates a typed missing-provider diagnostic. Its grouped

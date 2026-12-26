@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
-import { pinnedPnpmCli } from "../../packages/resources/tests/support/pinned-pnpm.ts";
+import { pinnedPnpmCli } from "../qualification/support/pinned-pnpm.ts";
 
 const repository = resolve(import.meta.dirname, "../..");
 const require = createRequire(import.meta.url);
@@ -17,7 +17,7 @@ const executor = createProcessExecutor(createNodeProcessAdapter());
 // Maintained starter inputs only: never copy a developer's installed packages, build output or extra files.
 const starterFiles = [
   "README.md", "composition.ts", "diagnose.ts", "document.ts", "main.ts", "package-lock.json",
-  "package.json", "starter.test.ts", "tsconfig.json",
+  "package.json.fixture", "starter.test.ts", "tsconfig.json",
 ] as const;
 
 async function copyStarter(source: string, destination: string): Promise<void> {
@@ -48,6 +48,7 @@ test("the copyable TypeScript starter runs against installed archives without wo
       { code: "ERR_ASSERTION", actual: 17, expected: 0 });
     const source = join(temporary, "starter-source");
     await copyStarter(join(repository, "tests/qualification/consumer-fixtures/typescript-starter"), source);
+    await writeFile(join(source, "package.json"), '{"name":"accidental-workspace"}\n');
     await mkdir(join(source, "node_modules"));
     await mkdir(join(source, "dist"));
     await writeFile(join(source, "node_modules", "untracked.ts"), "const accidental: boolean = 42;\n");
@@ -59,6 +60,7 @@ test("the copyable TypeScript starter runs against installed archives without wo
     await rm(join(source, "diagnose.ts"));
     await symlink(join(source, "dist"), join(source, "diagnose.ts"), "junction");
     await assert.rejects(copyStarter(source, join(temporary, "refused")), /starter\.input\.not-file: diagnose\.ts/u);
+    await copyFile(join(consumer, "package.json.fixture"), join(consumer, "package.json"));
     const pnpm = await pinnedPnpmCli(repository);
     for (const name of ["core", "assembly", "resources"]) {
       const output = await run(process.execPath, [pnpm, "--pm-on-fail=ignore", "pack", "--pack-destination", temporary],

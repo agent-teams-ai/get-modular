@@ -4,6 +4,7 @@ Copy this directory into an empty folder outside the repository. Use Node
 `>=24.18.0 <25 || >=26.10.0 <27`, then run:
 
 ```sh
+cp package.json.fixture package.json
 npm ci
 npm start
 ```
@@ -15,8 +16,11 @@ Hello modules
 One selected formatter, one file owner.
 ```
 
-The first command installs exact public npm packages from the committed lockfile.
-The second strictly type checks the source, constructs the grouped composition,
+The first command materializes the included manifest in your empty TEST folder.
+It is stored as a fixture so this standalone consumer stays outside the library's
+workspace package graph. `cp` also works in PowerShell (`Copy-Item`).
+`npm ci` installs exact public npm packages from the committed lockfile.
+`npm start` strictly type checks the source, constructs the grouped composition,
 writes and reads a real file, and closes the owned resources before returning.
 No repository build, workspace links, account, CLI or service is needed.
 
