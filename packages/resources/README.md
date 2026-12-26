@@ -57,7 +57,8 @@ entries. It validates the scope before any factory runs, and Resources checks
 it again at acquisition. Direct `scoped(name, factory)` calls remain available
 outside Assembly. When migrating an old custom scope name, check the actual
 cleanup debt paths and update Host alert and routing rules to use the new
-implementation ID. The proposal does not change the selected released cohort.
+implementation ID. This accepted 0.8 to 0.9 Assembly migration does not change
+the selected released cohort before release qualification and consumer pin review.
 
 ## The two facets
 

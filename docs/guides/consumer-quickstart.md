@@ -199,19 +199,37 @@ if (preparation.status === "failed") {
 const outcome = await preparation.prepared.run({ signal, scope, inputs: inputValues });
 ```
 
-Write declarations with `defineContract` and `declareModule`. The Promise run
-requires `scope` when selected entries declare the `scoped` adapter; only
-explicitly pure entries permit omission. Use the Resources facet, not its
-control. The scope is validated after cancellation and input admission and before
-any factory; a later close can still prevent acquisition. `inputs` is required
-when the Host declares inputs. `inputs` maps
-aliases to input entries; `inputValues` maps the same aliases to plain
-records keyed by capability ID. A Host that compiles a profile itself, such as from
+Write declarations with `defineContract` and `declareModule`. In the published
+0.8 cohort selected above, the Promise run permits scope omission. A `scoped`
+factory checks its scope when invoked, so an earlier pure factory can already
+have run before a missing or invalid scope fails. Resource-owning runs must
+supply the Resources facet, not its control. `inputs` is required when the Host
+declares inputs. `inputs` maps aliases to input entries; `inputValues` maps the
+same aliases to plain records keyed by capability ID. A Host that compiles a profile itself, such as from
 bytes, calls `compileComposition` and passes `{ composition, modules, roots }`
 instead of `profileId`; a failed compilation returns `ok: false` with stable
 diagnostic codes to translate at the Host boundary. The
 [Consumer Module Standard](../architecture/common-assembly.md#module-packages-and-contracts)
 describes the authoring rules.
+
+### Promise scope preflight: 0.8 to 0.9 successor
+
+[ADR-0047](../decisions/0047-validate-declared-resource-scope-before-promise-construction.md)
+admits a coordinated successor; it is not part of the published 0.8 instructions
+above. The 0.9 contract requires `scope` when any selected entry declares the
+`scoped` adapter; only explicitly pure entries permit omission. After initial
+cancellation and borrowed-input admission, Assembly validates every declared
+scope requirement before any factory. Missing, foreign or closing scopes return
+`assembly.run.invalid-context` with an empty `created` journal. A later close can
+still prevent acquisition because validation does not reserve the scope.
+
+Keep factories unwrapped and pass `scoped` as the third argument of
+`implement<C>()(declaration, factory, scoped)`. Follow the
+[0.8 to 0.9 migration](../../packages/assembly/README.md) for the
+codemod, required type updates and manual review of custom module scope names
+and Host cleanup-debt paths. Adopt the matching released cohort only after its
+release qualification and the consumer's pin review; these instructions do not
+change the exact published pins above.
 
 ## Errors
 

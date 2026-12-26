@@ -122,7 +122,7 @@ validated result for the prepared program. Changing a caller-supplied compositio
 after calling `prepare` cannot change either that result or execution, and
 preparation does not freeze the caller's original object.
 
-The accepted ADR-0047 successor changes the Promise Assembly contract. An
+The accepted ADR-0047 successor for 0.8 to 0.9 changes the Promise Assembly contract. An
 adapter must provide its own synchronous `validateRunScope` data property.
 Assembly captures that validator and checks every declared scope requirement
 after initial cancellation and input admission, before invoking any factory.
@@ -139,8 +139,17 @@ wrapped without losing its validator. Nested groups and
 prepared assemblies retain their scope requirements. An explicitly pure
 assembly may omit its scope; an erased requirement is not proof of purity.
 Keep exact scope types or infer them rather than widening them to `NoScope`.
-Handle the new failure in exhaustive outcome switches. This proposal does not
-approve the API change or change any consumer's released package pin.
+Run the codemod on a clean consumer tree:
+`node <absolute-get-modular>/architecture/tooling/codemods/run.mjs 0.8-0.9 <absolute-consumer-repo> --write`.
+It rewrites recognized direct same-name prewrapped calls and reports ambiguous
+sites for manual review. Search bound, aliased and stored prewrapped factories
+by hand; the codemod may not report them. Review custom scope names and affected
+Host cleanup-debt paths, then typecheck and run composition smoke tests with
+valid, missing, closed and foreign-copy scopes.
+
+Handle the new failure in exhaustive outcome switches. ADR-0047 admits this API
+change; release qualification and each consumer's released package-pin migration
+remain separate.
 
 Run outcomes have status `"succeeded"`, `"failed"` or `"cancelled"`. Successful
 `roots.app` has the instance type inferred from `appEntry`. Every outcome has
