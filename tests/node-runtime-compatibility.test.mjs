@@ -53,7 +53,7 @@ for (const [name, namespace, expected] of [
   ["core", core, ["compileComposition", "compileCompositionJson", "defineModule", "many", "optional", "required"]],
   ["assembly", assembly, ["AssemblyBindingError", "assemblyFor", "captureWiringInputs", "createEntryFamily", "declareModule", "defineContract", "entriesOf", "formatFailure", "group", "implement", "injectionDependencies", "input", "snapshotFactoryProduct"]],
   ["resources", resources, ["CloseIncompleteError", "InvalidArgumentError", "ScopeClosedError", "createScope", "scoped"]],
-  ["conformance", conformance, ["ConformanceError", "checkModuleLayout", "checkNamespaces", "checkWiring", "contractSuite", "describeWiring", "guardHandles", "isolate", "runContractSuite", "smoke"]],
+  ["conformance", conformance, ["ConformanceError", "checkModuleLayout", "checkNamespaces", "checkWiring", "contractSuite", "describeWiring", "fakeDependencies", "guardHandles", "isolate", "portMemberViolations", "portViolationError", "runContractSuite", "smoke"]],
   ["observation", observation, ["ObservationError", "createStore"]],
 ]) {
   const specifier = "@get-modular/" + name;

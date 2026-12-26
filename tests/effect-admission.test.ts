@@ -21,12 +21,15 @@ async function manifest(path: string): Promise<Record<string, unknown>> {
 }
 
 test("native Effect admission binds only its explicit catalog peer and paired GM roots", () => {
-  assert.deepEqual(leafImportPeers(effect), ["@get-modular/assembly", "@get-modular/core", "effect"]);
+  assert.deepEqual(leafImportPeers(effect),
+    ["@get-modular/assembly", "@get-modular/core", "@get-modular/conformance", "effect"]);
   assert.deepEqual(expectedPeerDependencies(effect), {
-    "@get-modular/assembly": "workspace:^", "@get-modular/core": "workspace:^", effect: "catalog:",
+    "@get-modular/assembly": "workspace:^", "@get-modular/conformance": "workspace:^",
+    "@get-modular/core": "workspace:^", effect: "catalog:",
   });
   assert.deepEqual(expectedLeafImporter(effect), { dependencies: {
     "@get-modular/assembly": { specifier: "workspace:^", version: "link:../assembly" },
+    "@get-modular/conformance": { specifier: "workspace:^", version: "link:../conformance" },
     "@get-modular/core": { specifier: "workspace:^", version: "link:../core" },
     effect: { specifier: "catalog:", version: "4.2.2" },
   } });

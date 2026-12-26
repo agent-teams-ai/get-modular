@@ -197,6 +197,9 @@ importers:
       '@get-modular/assembly':
         specifier: workspace:^
         version: link:../assembly
+      '@get-modular/conformance':
+        specifier: workspace:^
+        version: link:../conformance
       '@get-modular/core':
         specifier: workspace:^
         version: link:../core

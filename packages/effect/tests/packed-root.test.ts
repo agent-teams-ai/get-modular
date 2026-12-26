@@ -45,7 +45,7 @@ test("matched public archives preserve native execution, portable types and neut
     const versions: Record<string, string> = {};
     const digests: Record<string, string> = {};
     let readmeExample = "";
-    for (const name of ["core", "assembly", "resources", "observation", "effect"]) {
+    for (const name of ["core", "assembly", "resources", "conformance", "observation", "effect"]) {
       const root = join(workspace, "packages", name);
       const filename = run(process.execPath, [pnpm, "--pm-on-fail=ignore", "pack", "--pack-destination", temporary], root).split(/\r?\n/u).at(-1);
       assert.ok(filename && /\.tgz$/u.test(filename));
@@ -56,7 +56,7 @@ test("matched public archives preserve native execution, portable types and neut
       run("tar", ["-xzf", archive, "--strip-components=1", "-C", installed], temporary);
       const manifest = JSON.parse(await readFile(join(installed, "package.json"), "utf8"));
       versions[name] = manifest.version;
-      assert.deepEqual(Object.keys(manifest.exports), name === "observation" ? [".", "./testing"] : ["."]);
+      assert.deepEqual(Object.keys(manifest.exports), name === "observation" || name === "effect" ? [".", "./testing"] : ["."]);
       assert.equal(manifest.type, "module");
       if (name !== "effect") {
         for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
@@ -64,12 +64,15 @@ test("matched public archives preserve native execution, portable types and neut
         }
       } else {
         assert.deepEqual(manifest.peerDependencies, {
-          "@get-modular/assembly": `^${versions.assembly}`, "@get-modular/core": `^${versions.core}`, effect: "4.2.2",
+          "@get-modular/assembly": `^${versions.assembly}`, "@get-modular/conformance": `^${versions.conformance}`,
+          "@get-modular/core": `^${versions.core}`, effect: "4.2.2",
         });
+        assert.deepEqual(manifest.peerDependenciesMeta, { "@get-modular/conformance": { optional: true } });
         const entries = run("tar", ["-tzf", archive], temporary).split(/\r?\n/u).map(entry => entry.replace(/^package\//u, ""));
         assert.deepEqual(entries.filter(entry => !entry.startsWith("dist/")).sort(),
           ["CHANGELOG.md", "LICENSE", "README.md", "docs/practices.md", "package.json"]);
         assert.ok(entries.includes("dist/index.js") && entries.includes("dist/index.d.ts"));
+        assert.ok(entries.includes("dist/testing.js") && entries.includes("dist/testing.d.ts"));
         const readme = await readFile(join(installed, "README.md"), "utf8");
         assert.ok(readme.includes("(docs/practices.md)"));
         const example = /```ts\n([\s\S]*?)\n```/u.exec(readme)?.[1];
@@ -148,11 +151,42 @@ test("matched public archives preserve native execution, portable types and neut
       assert.deepEqual(Object.keys(adapter).sort(), ["InvalidInputs", "effectFor", "entriesOf", "group", "implement", "input"]);
       assert.equal(await runPortable(), "packed/value");
       await assert.rejects(import("@get-modular/effect/dist/index.js"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
-      for (const name of ["core", "assembly", "resources", "observation", "effect"]) {
+      for (const name of ["core", "assembly", "resources", "conformance", "observation", "effect"]) {
         assert.ok(import.meta.resolve("@get-modular/" + name).includes("/consumer/node_modules/@get-modular/" + name + "/"));
       }
     `);
     run(process.execPath, ["public.ts"], consumer);
+    await writeFile(join(consumer, "testing.ts"), `
+      import assert from "node:assert/strict";
+      import { declareModule } from "@get-modular/assembly";
+      import { implement } from "@get-modular/effect";
+      import { isolate } from "@get-modular/effect/testing";
+      import { Effect } from "effect";
+      const module = implement()(declareModule({ moduleId: "packed/module", implementationId: "packed/module",
+        owner: { authority: "packed", path: ["module"] }, provides: [], slots: [] }),
+        () => Effect.succeed({ instance: 7, capabilities: {} }));
+      const report = await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+        const isolated = yield* isolate(module, { dependencies: {} });
+        assert.equal(isolated.instance, 7);
+        return yield* isolated.close;
+      })));
+      assert.deepEqual(report, { complete: true, failures: [] });
+    `);
+    run(process.execPath, ["testing.ts"], consumer);
+    // The optional peer is for tests only: without it, and without resources, the root entry still works.
+    const bare = join(temporary, "bare");
+    for (const path of ["node_modules/@get-modular/core", "node_modules/@get-modular/assembly",
+      "node_modules/@get-modular/effect", "node_modules/effect"]) {
+      await cp(join(consumer, path), join(bare, path), { recursive: true });
+    }
+    await writeFile(join(bare, "package.json"), '{"type":"module"}\n');
+    await writeFile(join(bare, "root.ts"), `
+      import assert from "node:assert/strict";
+      import { effectFor } from "@get-modular/effect";
+      assert.equal(typeof effectFor().prepare, "function");
+      await assert.rejects(import("@get-modular/effect/testing"), { code: "ERR_MODULE_NOT_FOUND" });
+    `);
+    run(process.execPath, ["root.ts"], bare);
     await checkPortableTypes(consumer, ["portable.ts", "readme.ts", "native-session.ts", "communication/native.ts",
       "communication/callback.ts", "communication/state.ts"]);
     context.diagnostic(JSON.stringify({ versions, effect: effect.version, archiveDigests: digests, runtimeTests: 42,

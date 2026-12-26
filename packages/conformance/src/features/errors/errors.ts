@@ -10,6 +10,7 @@ export type ConformanceErrorCode =
   | "conformance.suite.revision-mismatch"
   | "conformance.suite.case-failed"
   | "conformance.handles.leaked"
+  | "conformance.cleanup.incomplete"
   | "conformance.handles.unsupported-runtime";
 
 /** `cause` is the underlying error when there is one; `details` is structured data for the failure, never for matching. */

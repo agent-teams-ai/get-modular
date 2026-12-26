@@ -361,6 +361,20 @@ a `Promise`.
 | `conformance.suite.case-failed` | a case failed and its scope also closed with debts |
 | `conformance.handles.leaked` | handles opened after the guard are still active |
 | `conformance.handles.unsupported-runtime` | Node diagnostics are unavailable |
+| `conformance.cleanup.incomplete` | a test scope closed with a cleanup that did not complete and nobody read the report; thrown by harnesses of other construction adapters, `details` holds that report |
+
+## For harnesses of other construction adapters
+
+`fakeDependencies`, `portMemberViolations` and `portViolationError` let a harness
+for another construction adapter, such as `@get-modular/effect/testing`, use the
+same fake providers and port-object check. Module tests do not need them.
+
+- `fakeDependencies(declaration, dependencies)` validates the declaration and the
+  dependency record, then returns one fake input module per dependency and the
+  providers chosen for each slot.
+- `portMemberViolations(created)` collects the port violations of constructed
+  modules, and `portViolationError(violations, details)` builds the error that
+  lists them.
 
 ## Releases
 
