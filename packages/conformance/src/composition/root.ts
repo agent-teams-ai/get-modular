@@ -7,3 +7,7 @@ export { checkNamespaces } from "../features/namespaces/check.js";
 export { checkWiring } from "../features/wiring/check.js";
 export { describeWiring } from "../features/wiring/describe.js";
 export { checkModuleLayout } from "../features/layout/check.js";
+export { fakeDependencies } from "../features/harness/fakes.js";
+export {
+  ownMemberViolations as portMemberViolations, portViolationError,
+} from "../features/ports/own-members.js";

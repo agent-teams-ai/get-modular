@@ -8,6 +8,6 @@
     "isolatedDeclarations": false,
     "skipLibCheck": false
   },
-  "files": ["tests/types.ts", "tests/portable.ts", "../../tests/effect-carrier.types.ts"],
+  "files": ["tests/types.ts", "tests/types-testing.ts", "tests/portable.ts", "../../tests/effect-carrier.types.ts"],
   "include": []
 }

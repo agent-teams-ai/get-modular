@@ -29,7 +29,7 @@ export const TRACEABILITY_PATH = "docs/traceability/module-system-v1.yaml";
 
 const FOUNDATION_ADMISSION = Object.freeze({
   package: "@agent-teams/engineering-foundation",
-  version: "4.2.5",
+  version: "4.4.0",
   command: "node architecture/tooling/runtime/command.ts tool agent-teams-foundation check",
   capability: "architecture.source-dependencies",
   policy: SOURCE_DEPENDENCY_POLICY_PATH,
@@ -70,7 +70,7 @@ const REQUIRED_SCRIPT_DEFINITIONS = Object.freeze({
   "lint:typed": "node architecture/tooling/runtime/command.ts tool agent-teams-foundation quality check --consumer .",
   "prelint:typed": "node architecture/checks/compiler-floor.ts",
   "governance:check": "node architecture/checks/governance.mjs",
-  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/codemods/codemods.test.mjs",
+  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/ci-workflow.test.ts tests/codemods/codemods.test.mjs",
   "qualification:resource-profile": "node tests/qualification/v1-resource-profile.mjs",
   "qualification:v1-diagnostics-protocol":
     "node --test tests/qualification/v1-diagnostics-protocol.mjs",

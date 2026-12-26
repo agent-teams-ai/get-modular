@@ -2,13 +2,18 @@ name: CI
 # Server-evaluated provenance for future read-only same-tree proof. This is
 # not reuse authorization: the workflow/selector must match the trusted base,
 # and the exact successful attempt and every required gate must be verified.
-run-name: ${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || 'CI' }}
+run-name: ${{ github.event_name == 'pull_request' && format('CI PR={0} HEAD={1} BASE={2} CANDIDATE={3} TARGET={4}', github.event.pull_request.number, github.event.pull_request.head.sha, github.event.pull_request.base.sha, github.sha, github.base_ref) || github.workflow }}
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, edited]
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - edited
   push:
-    branches: [main]
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -16,17 +21,17 @@ permissions:
 concurrency:
   # Head/base changes supersede obsolete candidates; ignored events share a
   # separate bounded group per PR and cannot replace native pending work.
-  group: ${{ (github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) && format('ci-unrequested-{0}', github.event.pull_request.number) || format('ci-{0}-{1}-{2}', github.workflow, github.event_name, github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id) }}
+  group: ${{ ((github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && (github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null))))) || (github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'reopened') && !(github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && !(github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null))) || github.event.pull_request.draft == false || (github.head_ref == 'changeset-release/main')))) && format('ci-unrequested-{0}-{1}', github.workflow, github.event.pull_request.number) || format('ci-{0}-{1}-{2}', github.workflow, github.event_name, github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && (github.event.action == 'synchronize' || (github.event.action == 'edited' && !(github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}
 
 jobs:
   impact:
     name: CI impact selection
-    if: ${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}
+    if: ${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && (github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      requested: ${{ github.event_name != 'pull_request' || github.event.action == 'labeled' || github.event.action == 'edited' || github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main' }}
+      requested: ${{ github.event_name != 'pull_request' || (github.event.action == 'labeled' && (github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && !(github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null))) || github.event.pull_request.draft == false || (github.head_ref == 'changeset-release/main') }}
       tier: ${{ steps.select.outputs.tier }}
       lanes: ${{ steps.select.outputs.lanes || '["core","assembly","packaging","governance","static","observation"]' }}
       lane_decisions: ${{ steps.select.outputs.lane_decisions }}
@@ -133,7 +138,7 @@ jobs:
 
   ci-impact-tests:
     name: CI impact contract tests
-    if: ${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}
+    if: ${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && (github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -147,8 +152,10 @@ jobs:
 
   docs-protocol:
     name: Scoped docs protocol
-    needs: [impact, ci-impact-tests]
-    if: needs.impact.outputs.requested == 'true' && needs.impact.result == 'success' && needs.ci-impact-tests.result == 'success' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request')
+    needs:
+      - impact
+      - ci-impact-tests
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'docs' || github.event_name != 'pull_request') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -189,8 +196,9 @@ jobs:
         run: node architecture/tooling/runtime/dev.ts verify
   lanes-ubuntu:
     name: check lane (ubuntu-24.04, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -255,8 +263,9 @@ jobs:
 
   lanes-macos:
     name: check lane (macos-15, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: macos-15
     timeout-minutes: 15
     strategy:
@@ -266,8 +275,9 @@ jobs:
 
   lanes-windows:
     name: check lane (windows-2025, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
     timeout-minutes: ${{ matrix.lane == 'governance' && 20 || 15 }}
     strategy:
@@ -278,9 +288,24 @@ jobs:
   check-ubuntu:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (ubuntu-24.04)' || 'deferred check (ubuntu-24.04)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-ubuntu]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-ubuntu
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: &check-aggregate-steps
+      - name: Validate CI qualification request
+        shell: bash
+        env:
+          FOUNDATION_REQUEST_RESULT: ${{ needs.impact.result }}
+          FOUNDATION_REQUESTED: ${{ needs.impact.outputs.requested }}
+          FOUNDATION_RESULT_0: ${{ needs.ci-impact-tests.result }}
+        run: |
+          set -euo pipefail
+          test "$FOUNDATION_REQUEST_RESULT" = success
+          test "$FOUNDATION_REQUESTED" = true
+          test "$FOUNDATION_RESULT_0" = success
       - name: Enforce exact CI impact evidence
         shell: bash
         env:
@@ -290,9 +315,6 @@ jobs:
         run: |
           set -euo pipefail
           jq -e --arg tier "$IMPACT_TIER" --arg event "$CI_EVENT_NAME" '
-            (.impact.result == "success") and
-            (.impact.outputs.requested == "true") and
-            (.[ "ci-impact-tests" ].result == "success") and
             (
               (.[ "impact" ].outputs.lane_decisions | fromjson) as $decisions |
               (.[ "impact" ].outputs.lanes | fromjson) as $lanes |
@@ -319,7 +341,11 @@ jobs:
   check-macos:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (macos-15)' || 'deferred check (macos-15)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-macos]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-macos
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
@@ -327,14 +353,19 @@ jobs:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (windows-2025)' || 'deferred check (windows-2025)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-windows]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-windows
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   lanes-node24-ubuntu:
     name: check lane (ubuntu-24.04, Node 24, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env: &node24-root-runtime
@@ -347,8 +378,9 @@ jobs:
 
   lanes-node24-macos:
     name: check lane (macos-15, Node 24, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: macos-15
     timeout-minutes: 15
     env: *node24-root-runtime
@@ -359,8 +391,9 @@ jobs:
 
   lanes-node24-windows:
     name: check lane (windows-2025, Node 24, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
     env: *node24-root-runtime
@@ -372,14 +405,23 @@ jobs:
   check-node24-ubuntu:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (ubuntu-24.04, Node 24)' || 'deferred check (ubuntu-24.04, Node 24)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-ubuntu, node-24-compatibility]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node24-ubuntu
+      - node-24-compatibility
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   check-node24-macos:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (macos-15, Node 24)' || 'deferred check (macos-15, Node 24)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-macos]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node24-macos
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
@@ -387,14 +429,19 @@ jobs:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (windows-2025, Node 24)' || 'deferred check (windows-2025, Node 24)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node24-windows]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node24-windows
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   lanes-node26-ubuntu:
     name: check lane (ubuntu-24.04, Node 26 rollback, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -408,14 +455,19 @@ jobs:
   check-node26-ubuntu:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (ubuntu-24.04, Node 26 rollback)' || 'deferred check (ubuntu-24.04, Node 26 rollback)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-ubuntu]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node26-ubuntu
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   lanes-node26-macos:
     name: check lane (macos-15, Node 26 rollback, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: macos-15
     timeout-minutes: 15
     env:
@@ -429,14 +481,19 @@ jobs:
   check-node26-macos:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (macos-15, Node 26 rollback)' || 'deferred check (macos-15, Node 26 rollback)' }}
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-macos]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node26-macos
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   lanes-node26-windows:
     name: check lane (windows-2025, Node 26 rollback, ${{ matrix.lane }})
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation')
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
     # Static qualification repeatedly exhausted the 15-minute runner budget.
     timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
@@ -452,14 +509,19 @@ jobs:
     name: ${{ (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) && 'check (windows-2025, Node 26 rollback)' || 'deferred check (windows-2025, Node 26 rollback)' }}
     # jq-only result gate; Windows E2E stays on native lanes.
     runs-on: ubuntu-24.04
-    needs: [impact, ci-impact-tests, docs-protocol, lanes-node26-windows]
+    needs:
+      - impact
+      - ci-impact-tests
+      - docs-protocol
+      - lanes-node26-windows
     if: ${{ always() && (needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')) }}
     steps: *check-aggregate-steps
 
   node-24-compatibility:
     name: Node 24 package root compatibility
-    needs: impact
-    if: needs.impact.outputs.requested == 'true' && needs.impact.outputs.tier == 'full'
+    needs:
+      - impact
+    if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full') }}
     env:
       ROOT_CI_RUNTIME_PROFILE: node
     runs-on: ubuntu-24.04

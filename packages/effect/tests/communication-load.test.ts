@@ -31,7 +31,7 @@ test("communication: bounded native traffic survives slow-reader retirement and 
   };
   const installedEffect: unknown = JSON.parse(await readFile(new URL(import.meta.resolve("effect/package.json")), "utf8"));
   assert.ok(installedEffect !== null && typeof installedEffect === "object" && "version" in installedEffect);
-  assert.equal(installedEffect.version, "4.1.4");
+  assert.equal(installedEffect.version, "4.2.2");
   let liveConsumers = 0, maxConsumers = 0, acquired = 0, released = 0;
   let activePublishers = 0, maxPublishers = 0, admitted = 0;
   let publishAfterClose: Effect.Effect<boolean> | undefined;

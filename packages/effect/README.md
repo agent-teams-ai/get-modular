@@ -5,12 +5,15 @@ modules and their exact local bindings; Effect builds and finalizes their native
 resources. The application owns the work using those resources.
 
 `@get-modular/effect` is published on npm starting with **0.1.0**. The release
-is qualified against **Effect 4.1.4** and requires matched Core/Assembly 0.8.0.
+is qualified against **Effect 4.2.2** and requires matched Core/Assembly 0.8.0.
 Assembly 0.7.1 lacks the preparation exports needed by this package. Ordinary
 Core/Assembly users need no Effect installation or migration.
+The Effect 4.2.2 peer starts with `@get-modular/effect` 0.2.0; the 0.1 line stays
+on Effect 4.1.4. The peer is exact because the package is qualified against one
+Effect release at a time.
 
 ```sh
-npm install @get-modular/effect effect@4.1.4
+npm install @get-modular/effect effect@4.2.2
 ```
 
 Read [Effect integration practices](docs/practices.md) before using this package.
@@ -100,10 +103,31 @@ ambient requirements. A merged fake Layer cannot rewrite an already closed GM
 binding. Shared application resources with local sessions and explicit startup
 ordering are application recipes in the guide, not a cache or lifecycle runtime.
 
+## Testing
+
+`@get-modular/effect/testing` has `isolate` for one native module and `smoke` for
+the production composition root. It needs the optional peer
+`@get-modular/conformance`, whose peers include `@get-modular/resources`; both are
+test-only dependencies and the root entry imports neither.
+
+```ts
+import { isolate, smoke } from "@get-modular/effect/testing";
+
+const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb } });
+yield* smoke({ compose: composeProduction, live: () => openResources() });
+```
+
+The harness cannot see a fiber without an owner that holds no Node handle, a
+swallowed cleanup error that leaves nothing alive, or any leftover for which the
+test gave no `live`. [Testing practices](docs/practices.md#testing) has complete
+examples.
+
 ## Compatibility and migration
 
-- Native consumers opt in; ordinary `assemblyFor().prepare().run()` signatures,
-  context adapters and inference stay intact.
+- Native consumers opt in. The Promise scope-preflight migration in ADR-0047
+  changes ordinary `assemblyFor().prepare().run()` scope requirements and context
+  failures; it does not change native entry, Layer or Scope semantics. Follow the
+  [Assembly migration](../assembly/README.md) when upgrading Promise consumers.
 - Converting a module means choosing a native factory and migrating its resource
   and error contract explicitly. Do not wrap Promise Assembly `run()` and assume
   it recovers typed native construction.

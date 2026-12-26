@@ -23,7 +23,13 @@ async function waitFor<T>(observe: () => T | undefined | Promise<T | undefined>)
 function groupGone(pid: number): boolean {
   assert.ok(Number.isSafeInteger(pid) && pid > 0);
   try { process.kill(-pid, 0); return false; }
-  catch (cause) { if ((cause as NodeJS.ErrnoException).code === "ESRCH") return true; throw cause; }
+  catch (cause) {
+    const { code } = cause as NodeJS.ErrnoException;
+    if (code === "ESRCH") return true;
+    // Darwin can answer EPERM while the group is still being reaped.
+    if (code === "EPERM" && process.platform === "darwin") return false;
+    throw cause;
+  }
 }
 async function readPid(path: string): Promise<number | undefined> {
   try {

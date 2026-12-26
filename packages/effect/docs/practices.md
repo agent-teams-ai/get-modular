@@ -2,7 +2,7 @@
 
 The native package and its
 public API are implemented under [ADR-0043](https://github.com/agent-teams-ai/get-modular/blob/main/docs/decisions/0043-plan-optional-native-effect-composition.md).
-The initial release uses **Effect 4.1.4** and matched Core/Assembly 0.8.0;
+The current release line uses **Effect 4.2.2** and matched Core/Assembly 0.8.0;
 the package README explains the source candidate and version requirements.
 The current [Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard)
 owns GM authoring policy. Native and Promise construction retain different
@@ -856,6 +856,61 @@ shutdown failure policy where applicable. Library tests cannot decide those
 product contracts. A public release and a product's production admission are
 separate recorded outcomes; neither follows solely from a green graph test.
 
+## Testing
+
+`@get-modular/effect/testing` builds native modules through the same public
+composition path as production. Both functions return an `Effect`, so
+`TestClock`, `Deferred` and test `Layer`s compose with them. Install
+`@get-modular/conformance` for it, together with that package's peers including
+`@get-modular/resources`; these are test-only dependencies. The root entry
+imports neither, and production code does not import `./testing`.
+
+Test one module with `isolate`. Every slot needs a fake value in
+`dependencies`, and a key that is not a slot is rejected:
+
+```ts
+import { isolate } from "@get-modular/effect/testing";
+
+const program = Effect.gen(function* () {
+  const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb }, live: () => openConnections() });
+  orders.capabilities["acme/orders"].list();
+  const report = yield* orders.close;
+  assert.deepEqual(report, { complete: true, failures: [] });
+});
+await Effect.runPromise(Effect.scoped(program));
+```
+
+`close` never fails, runs once, and every caller gets the same report. If you do
+not call it, leaving the scope closes the module and dies with
+`conformance.cleanup.incomplete` when the cleanup did not complete.
+
+Smoke-check the production composition root with `smoke`. It rebuilds the root
+with a failure, a defect and an interruption injected after each module:
+
+```ts
+import { smoke } from "@get-modular/effect/testing";
+
+const composeProduction = (api: EffectAssembly<AppMap>) =>
+  api.prepare({ profileId: "example/production", modules: liveModules, roots: { app: appEntry } });
+
+await Effect.runPromise(smoke({ compose: composeProduction, live: () => openResources() }));
+```
+
+After every build the harness closes the scope, asks `live` and checks for new
+Node handles. It cannot see three things:
+
+- a fiber without an owner that holds no Node handle, such as one waiting on a
+  `Deferred`;
+- a swallowed cleanup error that leaves nothing alive;
+- any leftover for which the test gave no `live`.
+
+A module that `isolate` fails to build is also checked: the
+`conformance.isolate.construction-failed` error carries the report in
+`details.report`. An interrupted build only releases and reports nothing.
+
+The handle check counts handles of the whole process, so do not run these tests
+concurrently in one process.
+
 ## OpenCode evidence: observations and their limits
 
 The original targeted review used `c4bf172532b64a02142d2da9a72d57621c48423d`.
@@ -883,7 +938,7 @@ TypeScript **7.0.2**. The first three use disposable FileHandles; the other two
 use controlled finalizer failure and caller References. They are integration
 counterexamples, not reported OpenCode defects or proof of a complete GM mapper.
 See [receipts][gm-spikes]. The production mapper now has separate maintained
-Effect **4.1.4** tests for typed variants, two local compositions borrowing one
+Effect **4.2.2** tests for typed variants, two local compositions borrowing one
 real FileHandle, fail-fast interruption, early stream completion, observed worker
 failure and dependent asynchronous finalizers using a still-open provider. Its
 archive qualification repeats those cases through installed public package roots.

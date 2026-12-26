@@ -1,4 +1,4 @@
-schemaVersion: 2
+schemaVersion: 4
 project:
   id: get-modular
 capabilities:
@@ -10,6 +10,8 @@ capabilities:
     configPath: architecture/foundation/governance-architecture-decisions.yaml
   repository.agent-workflow:
     configPath: architecture/foundation/repository-agent-workflow.yaml
+  repository.ci-workflow:
+    configPath: architecture/foundation/ci-workflows.yaml
   workspace.dependency-declarations:
     configPath: architecture/foundation/dependency-declarations.yaml
   package.public-api-compatibility:

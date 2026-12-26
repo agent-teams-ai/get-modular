@@ -281,14 +281,15 @@ async function verify(original: string, registry: string, evidenceDirectory: str
   const consumerCommand = (name: string, executable: string, args: string[], cwd = root, env: Record<string, string> = {}) =>
     releaseCommand(name, executable, args, cwd, env, 600_000, evidenceDirectory);
   // This existing independent fixture checks actual installed exports, Core compilation,
-  // Assembly behavior, scoped cleanup, Conformance isolation, Observation delivery and leaks.
+  // Assembly behavior, scoped cleanup, Conformance isolation, Observation delivery and leaks,
+  // plus the portable cohort scenario over the same installed archives.
   console.log(await consumerCommand("installed-runtime-roots", process.execPath, ["--test", "--test-name-pattern=disposable installed public roots", "tests/node-runtime-compatibility.test.mjs"], root,
     { GET_MODULAR_COMPAT_ARCHIVE_DIR: registry }));
   const consumer = await mkdtemp(join(tmpdir(), "get-modular-registry-types-"));
   try {
     const effectPeerPath = join(root, "node_modules/effect");
     const peer = record(json(await readFile(join(effectPeerPath, "package.json"), "utf8")));
-    assert.equal(peer.version, "4.1.4", "release.effect-peer-version");
+    assert.equal(peer.version, "4.2.2", "release.effect-peer-version");
     for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
       assert.deepEqual(peer[field] ?? {}, {}, "release.effect-peer-closure");
     }

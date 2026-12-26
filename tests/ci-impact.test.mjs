@@ -278,30 +278,15 @@ test("symlinked and executable maintained guides require full CI", (t) => {
 });
 
 
-test("draft cadence keeps deferred names separate from required results and preserves native gates", () => {
+test("Draft feedback retains a dependency-free trusted selector and shared-policy declaration", () => {
   const yaml = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-  assert.ok(yaml.includes("types: [opened, synchronize, reopened, labeled, edited]"));
-  assert.ok(!yaml.includes("ready_for_review"), "Ready must not invalidate existing checks");
-  assert.ok(yaml.includes("format('ci-unrequested-{0}', github.event.pull_request.number)"));
-  assert.ok(!yaml.includes("format('ci-unrequested-{0}', github.run_id)"));
-  assert.ok(yaml.includes("github.event.pull_request.number || github.run_id"));
-  const relevant = "${{ !(github.event_name == 'pull_request' && ((github.event.action == 'labeled' && !(github.event.label.name == 'ci:full' || startsWith(github.event.label.name, 'ci:full:'))) || (github.event.action == 'edited' && github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
-  const requested = "${{ github.event_name != 'pull_request' || github.event.action == 'labeled' || github.event.action == 'edited' || github.event.pull_request.draft == false || github.head_ref == 'changeset-release/main' }}";
-  const aggregate = "needs.impact.result != 'skipped' && (needs.impact.result != 'success' || needs.impact.outputs.requested != 'false')";
-  const cancel = "${{ github.event_name == 'pull_request' && (github.event.action == 'synchronize' || (github.event.action == 'edited' && !(github.event.changes.base == null && (github.event.changes.title != null || github.event.changes.body != null)))) }}";
-  assert.ok(yaml.includes("cancel-in-progress: " + cancel));
-  assert.equal(yaml.split("\n").filter(line => line === "    if: " + relevant).length, 2);
-  assert.equal(yaml.split("\n").filter(line => line === "      requested: " + requested).length, 1);
-  const expression = "$" + "{{ ";
-  for (const os of ["ubuntu-24.04", "macos-15", "windows-2025"]) {
-    for (const suffix of ["", ", Node 24", ", Node 26 rollback"]) {
-      const name = "check (" + os + suffix + ")";
-      assert.ok(yaml.includes("    name: " + expression + "(" + aggregate + ") && '" + name + "' || 'deferred " + name + "' }}"), name);
-    }
-  }
-  assert.equal(yaml.split("\n").filter(line => line.includes("if: needs.impact.outputs.requested == 'true'")).length, 11);
-  assert.equal(yaml.split("\n").filter(line => line === "    if: " + expression + "always() && (" + aggregate + ") }}").length, 9);
-  assert.ok(yaml.includes('(.impact.outputs.requested == "true") and'));
+  const policy = readFileSync(new URL("../architecture/foundation/ci-workflows.yaml", import.meta.url), "utf8");
+  assert.ok(!yaml.includes("ready_for_review"), "Ready alone must not invalidate qualification");
+  assert.ok(yaml.includes("node --test tests/ci-impact.test.mjs"), "Draft contracts remain dependency-free");
+  assert.match(policy, /^schemaVersion: 1\n/u);
+  assert.match(policy, /request:\n      job: impact/u);
+  assert.match(policy, /feedbackJobs: \[ci-impact-tests\]/u);
+  assert.match(policy, /head: changeset-release\/main/u);
   assert.ok(yaml.includes("Enforce exact CI impact evidence"));
 });
 
@@ -446,7 +431,8 @@ function proofFixture() {
   const tree = "e".repeat(40), baseTree = "f".repeat(40), source = "1".repeat(40);
   const paths = [".github/workflows/ci.yml", ".github/workflows/commit-author-identity.yml",
     "architecture/tooling/ci-impact.mjs", "architecture/tooling/run-ci-check-lane.mjs", "architecture/tooling/ci-post-merge-proof.ts",
-    "architecture/tooling/npm-release/policy.ts", "architecture/tooling/runtime/ci.ts",
+    "architecture/tooling/npm-release/policy.ts", "architecture/tooling/ci-workflow.ts",
+    "architecture/foundation/ci-workflows.yaml", "architecture/tooling/runtime/ci.ts",
     "architecture/tooling/runtime/dev.ts", "architecture/tooling/runtime/command.ts",
     "architecture/tooling/runtime/policy.ts", "architecture/tooling/runtime/admission.ts",
     "architecture/tooling/runtime/projection-custody.ts", "architecture/tooling/runtime/retained-history.ts",

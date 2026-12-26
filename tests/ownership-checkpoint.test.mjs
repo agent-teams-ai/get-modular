@@ -117,6 +117,8 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0045", "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md", "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"},
     {"id": "ADR-0046", "path": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md", "immutableDigest": "sha256:728dfe36f2da95828503afff36eca90f90d63ac310f60b0bd7e0fba3065171bb"},
     {"id": "ADR-0047", "path": "docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md", "immutableDigest": "sha256:f7c035042588ae63099d5c08467148c7ca542cddcbf7fd1f634924ada91406fc"},
+    {"id": "ADR-0048", "path": "docs/decisions/0048-qualify-the-effect-adapter-on-effect-4-2-2.md", "immutableDigest": "sha256:0587b0c2ae26ac2542f6cdc0c8c9fa141c96ec94d5750042c29dbed0f3de6770"},
+    {"id": "ADR-0049", "path": "docs/decisions/0049-admit-the-testing-subpath-of-the-native-effect-adapter.md", "immutableDigest": "sha256:f047910e824b601272836bf70715bf0eedaad342e4a0a99c86a5b0c7d4d4ecb4"},
   ]);
   const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", checkpoint.evidence.base,
     "docs/decisions"], { encoding: "utf8" }).trim().split("\n");
