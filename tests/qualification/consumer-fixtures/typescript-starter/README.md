@@ -34,6 +34,35 @@ In `main.ts`, import `composeMarkdown` instead of `composePlain` and use it as
 formatter changes through a second static grouped root. `npm test` executes
 both roots and compares their complete output with independent expectations.
 
+## Add a third formatter
+
+Append this portable implementation to `document.ts`:
+
+```ts
+export const uppercase: Formatter = {
+  render: (document) => `${checkedTitle(document).toUpperCase()}\n${document.body}\n`,
+};
+```
+
+Add `uppercase` to the existing import from `./document.ts` in `composition.ts`,
+then append its entry, group and static root:
+
+```ts
+const uppercaseFormat = implement<Ports>()(declareModule({
+  moduleId: "starter/format", implementationId: "starter/format/uppercase", owner,
+  provides: [Format.provide()], slots: [],
+}), async () => ({ instance: undefined, capabilities: { "starter/format": uppercase } }));
+const uppercaseGroup = group("format", [uppercaseFormat]);
+export function composeUppercase(api: Assembly<Ports>) {
+  return api.prepare({ profileId: "starter/uppercase", modules: [exportGroup, uppercaseGroup],
+    roots: { exporter }, inputs: { document, destination } });
+}
+```
+
+Use `composeUppercase` as the imported default in `main.ts`. `npm start` now
+prints `HELLO MODULES` above the unchanged body. The exporter, borrowed inputs
+and resource ownership stay the same. An empty title still fails validation.
+
 ## Check mistakes and ownership
 
 ```sh
@@ -46,6 +75,8 @@ prints `assembly.prepare.unresolved-binding`, the consumer, slot and missing
 capability. Preparation never opens a file. Branch on the typed `error.code`;
 `formatFailure` is its bounded local presentation, not a protocol to parse.
 Authoring context is explicitly enabled for this local developer command.
+To fix this exact missing formatter, change `composeMissingFormat`'s `modules`
+to `[exportGroup, plainGroup]`, or choose `composePlain`/`composeMarkdown`.
 
 The tests also refuse an already cancelled caller before construction and reject
 an empty document title **after** file acquisition,

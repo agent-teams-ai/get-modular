@@ -6,3 +6,4 @@ if (preparation.status !== "failed") throw new Error("Expected a missing formatt
 const code: PreparationErrorCode = preparation.error.code;
 console.log(code);
 console.log(formatFailure(preparation, { includeAuthoringContext: true }));
+console.log("Fix the missing formatter: in composeMissingFormat, change modules to [exportGroup, plainGroup], or choose composePlain/composeMarkdown.");
