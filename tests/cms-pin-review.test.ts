@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -108,8 +108,14 @@ test("Git replacement objects cannot substitute pinned document bytes", async ()
 test("a symlink document and foreign Git repository environment refuse", async () => {
   await fixture(async (root, repository, commit, git) => {
     const from = await commit(original);
-    rmSync(join(repository, documentPath)); symlinkSync("elsewhere.md", join(repository, documentPath));
-    await git("add", "--all"); await git("commit", "--quiet", "-m", "test: reject symlink document");
+    // The helper reads committed trees. Stage a real symlink entry directly,
+    // without requiring Windows symlink privileges or following a junction.
+    const linkTarget = join(root, "symlink-target.txt");
+    writeFileSync(linkTarget, "elsewhere.md");
+    const blob = await git("hash-object", "-w", linkTarget);
+    await git("update-index", "--add", "--cacheinfo", `120000,${blob},${documentPath}`);
+    await git("commit", "--quiet", "-m", "test: reject symlink document");
+    assert.match(await git("ls-tree", "HEAD", "--", documentPath), /^120000 blob [a-f0-9]{40}\t/u);
     const to = { commit: await git("rev-parse", "HEAD") };
     await assert.rejects(() => compareCmsPins({ repository, from, to, output: join(root, "symlink") }), /cms.document-missing-or-not-regular/u);
     const result = await executor.run({ command: process.execPath, args: [helper, "--repo", repository, "--from", from.commit,
