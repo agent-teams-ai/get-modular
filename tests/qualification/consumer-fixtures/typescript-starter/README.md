@@ -47,15 +47,16 @@ capability. Preparation never opens a file. Branch on the typed `error.code`;
 `formatFailure` is its bounded local presentation, not a protocol to parse.
 Authoring context is explicitly enabled for this local developer command.
 
-The tests also reject an empty document title **after** file acquisition,
+The tests also refuse an already cancelled caller before construction and reject
+an empty document title **after** file acquisition,
 check the factory-failure code and removal of the temporary workspace, and compile
 rejecting controls for malformed borrowed inputs. The default document is frozen;
 Assembly treats its value as opaque, so the Host owns that immutability decision.
 
 The Host owns the temporary directory and the run scope. The exporter alone
 owns its `FileHandle` and registers `close` through `resources.setup` using the
-`scoped` adapter. Document data and destination are borrowed run inputs. Root
-work finishes before the Host closes the attempt, then removes its directory.
+`scoped` adapter. Document data and destination are borrowed run inputs. The run receives the attempt signal, combined with a caller signal when supplied.
+Root work finishes before the Host closes the attempt, then removes its directory.
 `await using` checks the close report and preserves a primary error if cleanup
 also fails. The returned summary contains copied text and a now-removed path;
 usable roots never escape their lifetime. Resource scopes remain cooperative,
@@ -88,8 +89,11 @@ before changing a pre-1.0 minor; commit the new lockfile and rerun these command
 
 The repository's `tests/assembly/typescript-starter.test.ts` packs the current
 Core, Assembly and Resources, extracts real package trees into a disposable
-consumer, and runs this same source with strict typechecking. It verifies public
-entrypoint resolution and all five named test cases without network installation
+consumer, and runs this same source with strict typechecking. The runner copies
+only its maintained input files, rejects links at those paths, and ignores local
+`node_modules`, build output and other files. Its finite commands use the shared
+`node-or-bun` executor with an explicitly selected Node adapter. It verifies public
+entrypoint resolution and the complete runtime test summary without network installation
 or monorepo resolution. Candidate archive versions follow the current source and
 may differ from the starter's explicit npm pins. This source/API check does not
 validate those registry pins; the separate clean `npm ci`/first-use check does.

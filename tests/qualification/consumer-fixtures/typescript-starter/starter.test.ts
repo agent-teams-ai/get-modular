@@ -45,6 +45,20 @@ test("a factory failure after file acquisition preserves its code and releases t
   assert.deepEqual(leftovers, []);
 });
 
+test("an already cancelled caller refuses construction and releases the workspace", async () => {
+  const reason = Object.freeze({ code: "starter.test.stop" });
+  await assert.rejects(runStarter(composePlain, { title: "Cancelled", body: "never exported" }, AbortSignal.abort(reason)), (error: unknown) => {
+    assert.ok(error instanceof Error);
+    const cause = error.cause;
+    assert.ok(typeof cause === "object" && cause !== null && "status" in cause && "reason" in cause && "created" in cause);
+    assert.equal(cause.status, "cancelled");
+    assert.equal(cause.reason, reason);
+    assert.deepEqual(cause.created, []);
+    return true;
+  });
+  assert.deepEqual((await readdir(tmpdir())).filter(name => name.startsWith(`gm-starter-TEST-${process.pid}-`)), []);
+});
+
 test("a missing formatter produces an actionable typed preparation diagnostic", async () => {
   const preparation = await composeMissingFormat();
   assert.equal(preparation.status, "failed");

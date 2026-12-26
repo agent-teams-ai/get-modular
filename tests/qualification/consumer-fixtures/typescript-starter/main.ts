@@ -10,6 +10,7 @@ import type { Document } from "./document.ts";
 export async function runStarter(
   compose = composePlain,
   document: Document = Object.freeze({ title: "Hello modules", body: "One selected formatter, one file owner." }),
+  signal?: AbortSignal,
 ) {
   const preparation = await compose(assemblyFor<Ports>());
   if (preparation.status === "failed") {
@@ -24,10 +25,12 @@ export async function runStarter(
   });
   const attempt = host.resources.child({ name: "export-attempt" });
   const path = join(directory, "document.txt");
-  const outcome = await preparation.prepared.run({ scope: attempt.resources, inputs: {
+  const outcome = await preparation.prepared.run({
+    signal: signal ? AbortSignal.any([signal, attempt.resources.signal]) : attempt.resources.signal,
+    scope: attempt.resources, inputs: {
     document: { "starter/document": document }, destination: { "starter/destination": path },
   } });
-  if (outcome.status !== "succeeded") throw new Error("Export construction failed", { cause: outcome });
+  if (outcome.status !== "succeeded") throw new Error("Export construction did not succeed", { cause: outcome });
   await outcome.roots.exporter.save();
   return { text: await readFile(path, "utf8"), path }; // inert summary; roots never escape their lifetime
 }
