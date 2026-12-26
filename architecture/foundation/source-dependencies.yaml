@@ -1123,6 +1123,7 @@ boundaries:
       - tests/codemods
       - tests/compiler-engineer-examples.test.mjs
       - tests/compiler-floor.test.ts
+      - tests/cms-pin-review.test.ts
       - tests/construction-witness-projection.test.ts
       - tests/effect-admission.test.ts
       - tests/effect-carrier.types.ts
@@ -1329,6 +1330,7 @@ boundaries:
         - effect
         - json-canonicalize
         - jsonc-parser
+        - node-or-bun
         - tar
         - typescript
         - typescript-minimum

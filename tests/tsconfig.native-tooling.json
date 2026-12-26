@@ -100,7 +100,9 @@
     "../packages/core/tests/qualification/production-generation.test.ts",
     "../packages/core/tests/package/build-closure.test.ts",
     "construction-witness-projection.test.ts",
-    "effect-admission.test.ts"
+    "effect-admission.test.ts",
+    "../architecture/tooling/cms-pin-review.ts",
+    "cms-pin-review.test.ts"
   ],
   "include": []
 }

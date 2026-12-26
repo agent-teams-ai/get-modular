@@ -17,6 +17,7 @@ policies:
     - json-canonicalize
     - jsonc-parser
     - markdownlint-cli2
+    - node-or-bun
     - oxlint
     - oxlint-tsgolint
     - pnpm

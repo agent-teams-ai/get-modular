@@ -17,6 +17,18 @@ Use Core to validate composition data and create a deterministic plan. Add
 Assembly when the Host also needs to construct already selected and authorized
 factories.
 
+## First useful TypeScript run
+
+Copy the [installed-package TypeScript starter](../../tests/qualification/consumer-fixtures/typescript-starter/README.md)
+into an empty directory, run `cp package.json.fixture package.json`, then
+`npm ci` and `npm start`. It exports a real
+file through a static group, checks exact output, switches between two format
+providers and closes its owned handle. `npm test` exercises failure and cleanup;
+`npm run diagnose` demonstrates a typed missing-provider diagnostic. Its grouped
+`prepare({ profileId, modules, roots, inputs })` path completes required bindings
+without a hand-written composition schema or profile. This is a small TEST entry
+point; the foundation and production-adoption routes below retain their scope.
+
 ## Qualify the foundation before an application
 
 Start with representative library-owned fixtures, discriminating spikes and
