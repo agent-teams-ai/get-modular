@@ -65,18 +65,18 @@ not a guarantee against process termination or hostile code.
 ## Grow from this example
 
 This compact TEST fixture intentionally co-locates its composition. Follow the
-[Consumer Module Standard](../../../../docs/architecture/common-assembly.md#consumer-module-standard)
-and [module authoring guide](../../../../docs/guides/module-authoring.md)
+[Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard)
+and [module authoring guide](https://github.com/agent-teams-ai/get-modular/blob/main/docs/guides/module-authoring.md)
 when adopting a production feature layout, conformance suites and wiring oracles.
 The [portable Document reference](https://github.com/agent-teams-ai/live-module-updates/blob/main/tests/qualification/portable-document/README.md)
 continues the same subject with independent Host integrations. This starter
 qualifies a trusted, one-shot Node export; it makes no Browser/Desktop, plugin,
 live-replacement or production-adoption claim.
 
-Choose the native [`@get-modular/effect` route](../../../../packages/effect/README.md)
+Choose the native [`@get-modular/effect` route](https://github.com/agent-teams-ai/get-modular/blob/main/packages/effect/README.md)
 when typed construction failures, native Layers, interruption or structured
 concurrent work help your Host. Read its single
-[practices guide](../../../../packages/effect/docs/practices.md) for the actual
+[practices guide](https://github.com/agent-teams-ai/get-modular/blob/main/packages/effect/docs/practices.md) for the actual
 Scope and failure contract. This sequential one-shot export keeps the ordinary
 Promise route: adding a second executor adds no useful behavior here. A native
 variant must retain its resource-using work inside its Effect lifetime and must
