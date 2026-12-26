@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 import {
   ASSEMBLY_PAIR_DECISIONS, ASSEMBLY_MODULE_ENTRIES_DECISION_PATH, ASSEMBLY_PROFILE_COMPLETION_DECISION_PATH, ASSEMBLY_PUBLICATION_DECISION_PATH, ASSEMBLY_DECISION_PATH, ASSEMBLY_MANIFEST_PATH,
   ASSEMBLY_RUN_SCOPE_DECISION_PATH, ASSEMBLY_COMPILER_FLOOR_DECISION_PATH, M2_HISTORICAL_LOCK_DIGEST,
-  createHistoricalM2EvidenceReader, validateAssemblyAdmission, validateLeafPackageWorkspaceAdmission,
+  RELEASE_POLICY_DECISION, createHistoricalM2EvidenceReader, validateAssemblyAdmission, validateLeafPackageWorkspaceAdmission,
 } from "../architecture/checks/assembly-admission.mjs";
 import { LEAF_PACKAGES, leafManifestPath, PUBLIC } from "../architecture/checks/leaf-packages.ts";
 import {
@@ -499,9 +499,10 @@ test("Assembly admission retains captured-index custody for every admission inpu
   const directory = await mkdtemp(join(tmpdir(), "gm-assembly-admission-"));
   const exec = promisify(execFile);
   const git = (...args) => exec("git", args, { cwd: directory });
-  const { version } = JSON.parse(read(ASSEMBLY_MANIFEST_PATH));
+  // This fixture exercises the current stable pair, including versions with no
+  // historical table entry. Mutating the release policy must always fail custody.
   const paths = [ASSEMBLY_MANIFEST_PATH, ASSEMBLY_DECISION_PATH, ASSEMBLY_PUBLICATION_DECISION_PATH,
-    ...(Object.hasOwn(ASSEMBLY_PAIR_DECISIONS, version) ? [ASSEMBLY_PAIR_DECISIONS[version].path] : []),
+    RELEASE_POLICY_DECISION.path,
     "architecture/decisions/accepted-decisions.json", "pnpm-lock.yaml",
     "pnpm-workspace.yaml", "package.json", "packages/core/package.json",
     ...LEAF_PACKAGES.map(leafManifestPath)];
