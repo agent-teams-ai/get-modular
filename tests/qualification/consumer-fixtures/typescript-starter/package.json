@@ -1,0 +1,23 @@
+{
+  "name": "get-modular-typescript-starter-test",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.18.0 <25 || >=26.10.0 <27"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "npm run check && node main.ts",
+    "test": "npm run check && node --test starter.test.ts",
+    "diagnose": "node diagnose.ts"
+  },
+  "dependencies": {
+    "@get-modular/assembly": "0.8.0",
+    "@get-modular/core": "0.8.0",
+    "@get-modular/resources": "0.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.1",
+    "typescript": "7.0.2"
+  }
+}

@@ -2,6 +2,7 @@
   "extends": "./tsconfig.native-tooling.json",
   "files": [
     "assembly/format-failure.test.ts",
+    "assembly/typescript-starter.test.ts",
     "assembly/descriptor-aggregate.test.ts",
     "assembly/live-instance-custody.test.ts",
     "assembly/preparation-ownership.test.ts",
