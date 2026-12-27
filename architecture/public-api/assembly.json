@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageName": "@get-modular/assembly",
-  "packageVersion": "0.8.1",
+  "packageVersion": "0.9.0",
   "extractorVersion": "typescript-native/7.0.2",
   "entrypoints": [
     {
@@ -40,7 +40,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type Assembly<C> = {\n    readonly prepare: <const R extends RootEntries<C>, const N extends InputEntries<C> = {}, const M extends readonly ModuleItem<C>[] = readonly ModuleItem<C>[]>(input: AssemblyPrepareInput<C, R, N, M>) => Promise<AssemblyPreparationResult<R, N>>;\n};"
+          "signature": "export type Assembly<C> = {\n    readonly prepare: <const R extends RootEntries<C>, const N extends InputEntries<C> = {}, const M extends readonly ModuleItem<C>[] = readonly ModuleItem<C>[]>(input: AssemblyPrepareInput<C, R, N, M>) => Promise<AssemblyPreparationResult<R, N, RequiredScopeOf<M>>>;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!AssemblyBindingError#code:member",
@@ -68,14 +68,14 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type AssemblyOutcome<R> = {\n    readonly status: \"succeeded\";\n    readonly roots: RootInstances<R>;\n    readonly created: readonly CreatedEntry[];\n} | {\n    readonly status: \"cancelled\";\n    readonly reason: unknown;\n    readonly created: readonly CreatedEntry[];\n} | {\n    readonly status: \"failed\";\n    readonly phase: \"inputs\" | \"factory\" | \"completion\" | \"internal\";\n    readonly code: RunErrorCode;\n    readonly implementationId: string | undefined;\n    readonly cause: unknown;\n    readonly created: readonly CreatedEntry[];\n    readonly returned: ReturnedProduct | undefined;\n    readonly cancellation: ObservedCancellation | undefined;\n};"
+          "signature": "export type AssemblyOutcome<R> = {\n    readonly status: \"succeeded\";\n    readonly roots: RootInstances<R>;\n    readonly created: readonly CreatedEntry[];\n} | {\n    readonly status: \"cancelled\";\n    readonly reason: unknown;\n    readonly created: readonly CreatedEntry[];\n} | {\n    readonly status: \"failed\";\n    readonly phase: \"inputs\" | \"context\" | \"factory\" | \"completion\" | \"internal\";\n    readonly code: RunErrorCode;\n    readonly implementationId: string | undefined;\n    readonly cause: unknown;\n    readonly created: readonly CreatedEntry[];\n    readonly returned: ReturnedProduct | undefined;\n    readonly cancellation: ObservedCancellation | undefined;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!AssemblyPreparationResult:type",
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type AssemblyPreparationResult<R, N = {}> = {\n    readonly status: \"prepared\";\n    readonly prepared: PreparedAssembly<R, N>;\n    readonly composition: SuccessfulComposition;\n} | {\n    readonly status: \"failed\";\n    readonly error: {\n        readonly code: PreparationErrorCode;\n        readonly cause: unknown;\n    };\n    readonly diagnostics: readonly Diagnostic[];\n};"
+          "signature": "export type AssemblyPreparationResult<R, N = {}, S = unknown> = {\n    readonly status: \"prepared\";\n    readonly prepared: PreparedAssembly<R, N, S>;\n    readonly composition: SuccessfulComposition;\n} | {\n    readonly status: \"failed\";\n    readonly error: {\n        readonly code: PreparationErrorCode;\n        readonly cause: unknown;\n    };\n    readonly diagnostics: readonly Diagnostic[];\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!AssemblyPrepareInput:type",
@@ -138,7 +138,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type ContextAdapter<X> = <Deps, R>(name: string, factory: (dependencies: Deps, context: X) => R) => (dependencies: Deps, context: FactoryContext) => R;"
+          "signature": "export type ContextAdapter<X, S = unknown> = {\n    <Deps, R>(name: string, factory: (dependencies: Deps, context: X) => R): (dependencies: Deps, context: FactoryContext) => R;\n    readonly validateRunScope: (scope: unknown) => S;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!Contract:type",
@@ -299,7 +299,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown> = {\n    readonly [uses]: CapabilityBrand<C, UsedCapability<D> & keyof C>;\n    readonly [detail]: {\n        readonly declaration: D;\n        readonly instance: I;\n        readonly used: UsedMap<C, UsedCapability<D> & keyof C>;\n    };\n    readonly declaration: D;\n    readonly factory: EntryFactory;\n};"
+          "signature": "export type ModuleEntry<C, D extends ModuleDeclaration = ModuleDeclaration, I = unknown, S = unknown> = {\n    readonly [scopeRequirement]: (scope: S) => S;\n    readonly [uses]: CapabilityBrand<C, UsedCapability<D> & keyof C>;\n    readonly [detail]: {\n        readonly declaration: D;\n        readonly instance: I;\n        readonly used: UsedMap<C, UsedCapability<D> & keyof C>;\n    };\n    readonly declaration: D;\n    readonly factory: EntryFactory;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!ModuleFactory:type",
@@ -323,6 +323,13 @@
           "signature": "export type ModuleItem<C> = AnyModuleEntry<C> | ModuleGroup<AnyModuleEntry<C>, keyof C>;"
         },
         {
+          "canonicalReference": "@get-modular/assembly!NoScope:type",
+          "kind": "TypeAlias",
+          "parentReference": "@get-modular/assembly!",
+          "parentKind": "EntryPoint",
+          "signature": "export type NoScope = {\n    readonly [noScopeRequirement]: true;\n};"
+        },
+        {
           "canonicalReference": "@get-modular/assembly!ObservedCancellation:type",
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
@@ -341,7 +348,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type PreparedAssembly<R, N = {}> = {\n    readonly run: (...options: {} extends N ? [\n        options?: RunOptions<N>\n    ] : [\n        options: RunOptions<N> & {\n            readonly inputs: RunInputs<N>;\n        }\n    ]) => Promise<AssemblyOutcome<R>>;\n};"
+          "signature": "export type PreparedAssembly<R, N = {}, S = unknown> = {\n    readonly [scopeRequirement]: (scope: S) => S;\n    readonly run: (...options: {} extends N ? {} extends RunOptions<N, S> ? [\n        options?: RunOptions<N, S>\n    ] : [\n        options: RunOptions<N, S>\n    ] : [\n        options: RunOptions<N, S> & {\n            readonly inputs: RunInputs<N>;\n        }\n    ]) => Promise<AssemblyOutcome<R>>;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!ProvidedEntry:type",
@@ -349,6 +356,13 @@
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
           "signature": "export type ProvidedEntry<Id extends string, Rev extends number> = {\n    readonly capabilityId: Id;\n    readonly compatibility: {\n        readonly family: \"exact\";\n        readonly familyVersion: 1;\n        readonly token: `${Id}/r${Rev}`;\n    };\n    readonly [contractEntry]: true;\n};"
+        },
+        {
+          "canonicalReference": "@get-modular/assembly!RequiredScopeOf:type",
+          "kind": "TypeAlias",
+          "parentReference": "@get-modular/assembly!",
+          "parentKind": "EntryPoint",
+          "signature": "export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E ? [\n    E\n] extends [\n    never\n] ? unknown : (E extends {\n    readonly [scopeRequirement]: (scope: never) => infer S;\n} ? [\n    S\n] extends [\n    never\n] ? (scope: never) => void : [\n    S\n] extends [\n    NoScope\n] ? never : (scope: S) => void : (scope: unknown) => void) extends infer Constraints ? [\n    Constraints\n] extends [\n    never\n] ? NoScope : [\n    Constraints\n] extends [\n    (scope: infer S) => void\n] ? S : unknown : unknown : unknown;"
         },
         {
           "canonicalReference": "@get-modular/assembly!ReturnedProduct:type",
@@ -376,7 +390,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type RunErrorCode = \"assembly.run.factory-threw\" | \"assembly.run.unsupported-carrier\" | \"assembly.run.factory-rejected\" | \"assembly.run.invalid-product\" | \"assembly.run.internal\" | \"assembly.run.invalid-inputs\";"
+          "signature": "export type RunErrorCode = \"assembly.run.factory-threw\" | \"assembly.run.unsupported-carrier\" | \"assembly.run.factory-rejected\" | \"assembly.run.invalid-product\" | \"assembly.run.internal\" | \"assembly.run.invalid-inputs\" | \"assembly.run.invalid-context\";"
         },
         {
           "canonicalReference": "@get-modular/assembly!RunInputs:type",
@@ -390,7 +404,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type RunOptions<N = {}> = {\n    readonly signal?: AbortSignal | undefined;\n    readonly scope?: unknown;\n    readonly inputs?: RunInputs<N> | undefined;\n};"
+          "signature": "export type RunOptions<N = {}, S = NoScope> = {\n    readonly signal?: AbortSignal | undefined;\n    readonly inputs?: RunInputs<N> | undefined;\n} & ([\n    S\n] extends [\n    never\n] ? {\n    readonly scope: never;\n} : [\n    S\n] extends [\n    NoScope\n] ? {\n    readonly scope?: unknown;\n} : {\n    readonly scope: S;\n});"
         },
         {
           "canonicalReference": "@get-modular/assembly!SlotEntry:type",
@@ -551,7 +565,7 @@
           "kind": "Function",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export declare function implement<C>(): {\n    <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I>): ModuleEntry<C, D, I>;\n    <const D extends ModuleDeclaration, I, X>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I, X>, adapter: ContextAdapter<X>): ModuleEntry<C, D, I>;\n};"
+          "signature": "export declare function implement<C>(): {\n    <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I> & {\n        readonly validateRunScope?: never;\n    }): ModuleEntry<C, D, I, NoScope>;\n    <const D extends ModuleDeclaration, I, X, S>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I, X> & {\n        readonly validateRunScope?: never;\n    }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!injectionDependencies:function(1)",
@@ -573,6 +587,13 @@
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
           "signature": "export declare function snapshotFactoryProduct(declaration: ModuleDeclaration, product: unknown): CreatedEntry;"
+        },
+        {
+          "canonicalReference": "@get-modular/assembly!wrapEntry:function(1)",
+          "kind": "Function",
+          "parentReference": "@get-modular/assembly!",
+          "parentKind": "EntryPoint",
+          "signature": "export declare function wrapEntry<E extends AnyEntry>(entry: E, wrap: (factory: EntryFactory) => EntryFactory): E;"
         }
       ]
     }
