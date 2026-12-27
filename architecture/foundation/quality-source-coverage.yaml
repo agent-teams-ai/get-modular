@@ -7,6 +7,7 @@ sourcePolicyPath: architecture/foundation/source-dependencies.yaml
 suppressionPolicyPath: architecture/foundation/suppression-governance.yaml
 topologyPath: architecture/foundation/quality-source-topology.json
 lintConfigPath: .oxlintrc.json
+bridgeAdmissionsPath: architecture/foundation/quality-explicit-unknown-bridges.json
 toolchainConfigPath: toolchain.config.json
 scripts:
   fast: check:fast

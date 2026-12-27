@@ -1,0 +1,10 @@
+import { implement, type PreparedAssembly } from "@get-modular/assembly";
+import { scoped } from "@get-modular/resources";
+const declaration = {} as const;
+const factory = async () => ({ instance: 1, capabilities: {} });
+const migrated = implement<{}>()(declaration, scoped(
+  declaration.implementationId,
+  factory
+));
+const parenthesized = implement<{}>()(declaration, (scoped(declaration.implementationId, factory)));
+declare const ready: PreparedAssembly<{}>;

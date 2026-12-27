@@ -1,6 +1,7 @@
 import {
   checkCloseOptions, checkName, checkScopeOptions, disposer, follow, invalid, isRecord, isSignal, noop, type Order,
 } from "./arguments.js";
+import { waitForClose } from "./close-wait.js";
 import { CloseIncompleteError, InvalidArgumentError, ScopeClosedError } from "./errors.js";
 import type {
   CleanupContext, CloseOptions, CloseReport, Debt, Resources, Scope, ScopeControl, ScopeOptions, SetupSpec,
@@ -149,14 +150,20 @@ class ScopeNode {
     return new ScopeNode(checked.name, this, checked.order);
   }
 
-  /** scoped(): a module scope whose setups stop when the run is cancelled, until the factory settles. */
-  static openModule(context: unknown, name: string): { node: ScopeNode; unlink: () => void } {
-    const scope = isRecord(context) ? context.scope : undefined;
+  static requireOpenRunScope(scope: unknown): ScopeNode {
     const parent = isRecord(scope) ? nodes.get(scope) : undefined;
     if (parent === undefined) {
       throw new InvalidArgumentError("resources.scoped.invalid-run-scope",
         "scoped() requires run({ scope }) with the Resources of a scope of this @get-modular/resources copy; pass scope.resources");
     }
+    if (parent.#requested) {throw new ScopeClosedError(parent.path);}
+    return parent;
+  }
+
+  /** scoped(): a module scope whose setups stop when the run is cancelled, until the factory settles. */
+  static openModule(context: unknown, name: string): { node: ScopeNode; unlink: () => void } {
+    const scope = isRecord(context) ? context.scope : undefined;
+    const parent = ScopeNode.requireOpenRunScope(scope);
     const node = parent.#child({ name });
     const runSignal = isRecord(context) ? context.signal : undefined;
     const unlink = isSignal(runSignal) ? follow(runSignal, () => { node.#abortSetups(runSignal.reason); }) : noop;
@@ -272,22 +279,7 @@ class ScopeNode {
     if (started) {
       this.#start(flight); // after escalate is linked: the first cleanup already sees it
     }
-    if (abandon === undefined) {
-      return flight.done;
-    }
-    if (abandon.aborted) {
-      return Promise.resolve(this.#report(false));
-    }
-    // abandon is per caller: this call resolves with a snapshot, the flight continues in order for everyone else
-    return new Promise<CloseReport>((resolve) => {
-      const onAbandon = (): void => { resolve(this.#report(false)); };
-      abandon.addEventListener("abort", onAbandon, { once: true });
-      void (async () => {
-        const report = await flight.done;
-        abandon.removeEventListener("abort", onAbandon);
-        resolve(report);
-      })();
-    });
+    return waitForClose(flight.done, abandon, () => this.#report(false));
   }
 
   /** Called by the parent's flight: joins or starts this scope's flight; never rejects. */
@@ -511,15 +503,19 @@ export function createScope(options: ScopeOptions): Scope {
  * Opens one module scope per factory call, synchronously, under run({ scope }).
  * The factory receives every other field of the Assembly context unchanged, plus `resources`; never the run scope.
  */
-export function scoped<Deps, R, X extends { readonly signal: AbortSignal; readonly scope: unknown }>(
+type ScopeRequirement = { readonly validateRunScope: (scope: unknown) => Resources };
+function validateRunScope(scope: unknown): Resources {
+  return ScopeNode.requireOpenRunScope(scope).resources;
+}
+function scopedFactory<Deps, R, X extends { readonly signal: AbortSignal; readonly scope: unknown }>(
   name: string,
   factory: (deps: Deps, context: Omit<X, "scope"> & { readonly resources: Resources }) => R,
-): (deps: Deps, context: X) => R {
+): ((deps: Deps, context: X) => R) & ScopeRequirement {
   checkName(name, "scoped()");
   if (typeof factory !== "function") {
     throw invalid("scoped() requires a factory function");
   }
-  return (deps, context) => {
+  const wrapped = (deps: Deps, context: X): R => {
     const { node, unlink } = ScopeNode.openModule(context, name); // coded TypeError before the body
     const { scope: _runScope, ...forwarded } = context;
     const moduleContext: Omit<X, "scope"> & { readonly resources: Resources } = { ...forwarded, resources: node.resources };
@@ -538,4 +534,8 @@ export function scoped<Deps, R, X extends { readonly signal: AbortSignal; readon
     }
     return result;
   };
+  return Object.freeze(Object.assign(wrapped, { validateRunScope }));
 }
+
+/** The same owner validates the scope before construction and again at actual acquisition. */
+export const scoped: typeof scopedFactory & ScopeRequirement = Object.freeze(Object.assign(scopedFactory, { validateRunScope }));

@@ -1,8 +1,8 @@
 import type { ModuleDeclaration } from "@get-modular/core";
 import type {
-  ContextAdapter, InputEntry, ModuleEntry, ModuleFactory, ValidDeclaration,
+  AnyEntry, ContextAdapter, EntryFactory, InputEntry, ModuleEntry, ModuleFactory, NoScope, ValidDeclaration,
 } from "./types.js";
-import type { ExecutableFactory } from "./ports.js";
+import { validateScope, type ExecutableFactory, type ScopeValidator } from "./ports.js";
 import { AssemblyBindingError, captureDeclaration, captureInput, createEntryStore, type EntryStore } from "./entry-store.js";
 export { AssemblyBindingError, isInputEntry } from "./entry-store.js";
 
@@ -19,17 +19,50 @@ export function input<C>() {
   };
 }
 
+function invalidFactory(message: string): never {
+  throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError(message));
+}
+function validatorFor(adapter: object): ScopeValidator {
+  const descriptor = Object.getOwnPropertyDescriptor(adapter, "validateRunScope");
+  if (descriptor === undefined || !("value" in descriptor) || typeof descriptor.value !== "function") {
+    return invalidFactory("Context adapter requires an own synchronous scope validator");
+  }
+  return descriptor.value as ScopeValidator;
+}
+function captureExecutable(declaration: ModuleDeclaration, factory: (...args: never[]) => unknown,
+  validator: ScopeValidator | undefined): object {
+  const executable: ExecutableFactory = function forwardFactory(this: unknown, dependencies, context) {
+    return Reflect.apply(factory, this, [dependencies, context]);
+  };
+  if (validator !== undefined) {Object.defineProperty(executable, validateScope, { value: validator });}
+  return promiseEntries.captureSnapshot(declaration, executable);
+}
+/** Wrap an authentic Promise entry without losing its captured resource requirement. */
+export function wrapEntry<E extends AnyEntry>(entry: E, wrap: (factory: EntryFactory) => EntryFactory): E {
+  const metadata = promiseEntries.metadataFor(entry);
+  if (metadata === undefined || metadata.input === true || typeof wrap !== "function") {
+    return invalidFactory("wrapEntry requires an authentic module entry and wrapper");
+  }
+  const factory = wrap(metadata.factory as EntryFactory);
+  if (typeof factory !== "function") {return invalidFactory("Entry wrapper must return a factory function");}
+  return captureExecutable(metadata.declaration, factory, metadata.factory[validateScope]) as E;
+}
+
 /** Creates a module entry; the optional adapter turns a factory for another context into one for `FactoryContext`. */
 export function implement<C>(): {
   <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
-    factory: ModuleFactory<C, NoInfer<D>, I>): ModuleEntry<C, D, I>;
-  <const D extends ModuleDeclaration, I, X>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
-    factory: ModuleFactory<C, NoInfer<D>, I, X>, adapter: ContextAdapter<X>): ModuleEntry<C, D, I>;
+    factory: ModuleFactory<C, NoInfer<D>, I> & { readonly validateRunScope?: never }): ModuleEntry<C, D, I, NoScope>;
+  <const D extends ModuleDeclaration, I, X, S>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
+    factory: ModuleFactory<C, NoInfer<D>, I, X> & { readonly validateRunScope?: never }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;
 } {
   function implementEntry(declaration: unknown, factory: unknown, adapter?: unknown): unknown {
     if (typeof factory !== "function") {throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError("Expected a factory function"));}
     if (adapter !== undefined && typeof adapter !== "function") {throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError("Expected an adapter function"));}
     const captured = captureDeclaration(declaration);
+    if (Object.hasOwn(factory, "validateRunScope")) {
+      return invalidFactory("Factory property validateRunScope is reserved; pass an unwrapped factory and scoped as the third argument of implement for Resources");
+    }
+    const validator = adapter === undefined ? undefined : validatorFor(adapter);
     let adapted: unknown = factory;
     if (adapter !== undefined) {
       try {
@@ -39,10 +72,7 @@ export function implement<C>(): {
       }
     }
     if (typeof adapted !== "function") {throw new AssemblyBindingError("assembly.bind.invalid-factory", new TypeError("An adapter returns a factory function"));}
-    const executable: ExecutableFactory = function forwardFactory(this: unknown, dependencies, context) {
-      return Reflect.apply(adapted, this, [dependencies, context]);
-    };
-    return promiseEntries.captureSnapshot(captured, executable);
+    return captureExecutable(captured, adapted as (...args: never[]) => unknown, validator);
   }
   return implementEntry as never;
 }

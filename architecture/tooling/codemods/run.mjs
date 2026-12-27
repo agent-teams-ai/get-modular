@@ -11,9 +11,10 @@ import isolate from "./0.4-0.5/isolate.mjs";
 import typeNames from "./0.4-0.5/type-names.mjs";
 import imports from "./0.4-0.5/imports.mjs";
 import { reportAll } from "./0.4-0.5/shared.ts";
+import scopePreflight from "./0.8-0.9/scope-preflight.ts";
 
 // One entry per breaking minor: `<from>-<to>` runs these transforms in order.
-const CODEMODS = { "0.2-0.3": [factoryHandle], "0.4-0.5": [entries, prepare, isolate, typeNames, imports] };
+const CODEMODS = { "0.2-0.3": [factoryHandle], "0.4-0.5": [entries, prepare, isolate, typeNames, imports], "0.8-0.9": [scopePreflight] };
 // realpathSync.native canonicalizes letter case on case-insensitive volumes but can throw on some Windows ones.
 const canonical = (path) => {
   try { return realpathSync.native(path); } catch { return realpathSync(path); }
@@ -81,8 +82,9 @@ export async function main(argv) {
       if (unparsable.has(file)) continue;
       const path = relative(directory, file.path);
       let edits = 0;
-      for (const transform of CODEMODS[name]) edits += await transform(file, () => {}) ?? 0;
-      findings.push(...(await reportAll(file)).map((message) => `${path}: ${message}`));
+      const manual = (message) => { if (name === "0.8-0.9") findings.push(`${path}: ${message}`); };
+      for (const transform of CODEMODS[name]) edits += await transform(file, manual) ?? 0;
+      if (name !== "0.8-0.9") findings.push(...(await reportAll(file)).map((message) => `${path}: ${message}`));
       if (edits === 0) continue;
       changed += 1;
       console.log(`${path}: ${edits} edit${edits === 1 ? "" : "s"}`);

@@ -22,8 +22,8 @@ npm install --save-dev --save-exact @get-modular/conformance@0.5.2
 Supported Node.js: `>=24.18.0 <25 || >=26.10.0 <27`. Core, Assembly and
 resources are peer dependencies, each with a range of one 0.x minor, and nothing
 else is a dependency. Exactly one copy of `@get-modular/assembly` must resolve:
-`smoke` calls its public `implement` and `group` functions to rebuild entries and
-groups, and their private authentication must see the production objects. Your
+`smoke` uses its public entry and group operations to rebuild the tree, and
+Assembly must recognize the authentic production objects. Your
 project also loads one copy of resources, so the `scoped()` brand matches. The
 package imports no test runner and no Node built-in module.
 
@@ -84,9 +84,13 @@ const steps = await smoke({ api: assemblyFor<Host>(), compose: composeProduction
 
 Write the production composition root as a function of Assembly and pass it as
 `compose`; `smoke` calls it once. It first calls the real `prepare` with the
-input as given and returns any failure unchanged. It then rebuilds every entry
-with `implement()(entry.declaration, wrap(entry.factory))`, every group with
-`group(name, members)`, remaps roots by identity and prepares the rebuilt tree.
+input as given and returns any failure unchanged. It then wraps each factory,
+rebuilds every group with `group(name, members)`, remaps roots by identity and
+prepares the rebuilt tree. In the accepted ADR-0047 successor, `smoke` uses
+`wrapEntry(entry, wrap)` to preserve the entry's captured scope validator.
+It must not bind a new entry from only its declaration and factory, which
+would lose that requirement. This describes the candidate, not a change to
+the selected released cohort.
 If `compose` resolves with a preparation that its wrapped `prepare` did not
 produce, `smoke` rejects. It then runs the prepared root without
 injection, and again with a failure and an abort injected right after each

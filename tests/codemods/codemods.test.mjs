@@ -14,6 +14,7 @@ import isolate from "../../architecture/tooling/codemods/0.4-0.5/isolate.mjs";
 import typeNames from "../../architecture/tooling/codemods/0.4-0.5/type-names.mjs";
 import imports from "../../architecture/tooling/codemods/0.4-0.5/imports.mjs";
 import { reportAll } from "../../architecture/tooling/codemods/0.4-0.5/shared.ts";
+import scopePreflight from "../../architecture/tooling/codemods/0.8-0.9/scope-preflight.ts";
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const runner = join(workspace, "architecture/tooling/codemods/run.mjs");
@@ -21,6 +22,7 @@ const fixtures = join(workspace, "tests/codemods");
 const codemods = new Map([
   ["0.2-0.3", [factoryHandle]],
   ["0.4-0.5", [entries, prepare, isolate, typeNames, imports]],
+  ["0.8-0.9", [scopePreflight]],
 ]);
 const casesFor = (name) => readdirSync(join(fixtures, name)).sort();
 const read = (name, case_, file) => readFileSync(join(fixtures, name, case_, file), "utf8");

@@ -124,8 +124,10 @@ examples.
 
 ## Compatibility and migration
 
-- Native consumers opt in; ordinary `assemblyFor().prepare().run()` signatures,
-  context adapters and inference stay intact.
+- Native consumers opt in. The Promise scope-preflight migration in ADR-0047
+  changes ordinary `assemblyFor().prepare().run()` scope requirements and context
+  failures; it does not change native entry, Layer or Scope semantics. Follow the
+  [Assembly migration](../assembly/README.md) when upgrading Promise consumers.
 - Converting a module means choosing a native factory and migrating its resource
   and error contract explicitly. Do not wrap Promise Assembly `run()` and assume
   it recovers typed native construction.

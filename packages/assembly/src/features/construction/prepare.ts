@@ -1,5 +1,5 @@
 import type { CompositionPlan, CompositionProfile, Diagnostic, ModuleDeclaration } from "@get-modular/core";
-import type { AssemblyPreparationResult, AssemblyPrepareInput, InputEntries, ModuleItem, PreparedAssembly, RootEntries, RunOptions, SuccessfulComposition } from "./types.js";
+import type { AssemblyPreparationResult, AssemblyPrepareInput, InputEntries, ModuleItem, PreparedAssembly, RootEntries, RequiredScopeOf, RunOptions, SuccessfulComposition } from "./types.js";
 import type { ConstructionPorts } from "./ports.js";
 import { appendCreated } from "./ports.js";
 import type { EntryStore } from "./entry-store.js";
@@ -145,12 +145,12 @@ export async function prepareWiring<F>(input: unknown, compile: ConstructionPort
 export async function prepareConstruction<C, R extends RootEntries<C>, N extends InputEntries<C>,
   M extends readonly ModuleItem<C>[]>(
   input: AssemblyPrepareInput<C, R, N, M>, ports: ConstructionPorts,
-): Promise<AssemblyPreparationResult<R, N>> {
+): Promise<AssemblyPreparationResult<R, N, RequiredScopeOf<M>>> {
   const commit = ports.commitCreated ?? appendCreated;
   const result = await prepareWiring(input, ports.compileComposition, promiseEntries, promiseGroups);
   if (result.status === "failed") {return result;}
   const prepared = Object.freeze({
     run: async (options?: RunOptions) => runAttempt<R>(result.wiring, options, commit),
-  }) as PreparedAssembly<R, N>;
+  }) as unknown as PreparedAssembly<R, N, RequiredScopeOf<M>>;
   return Object.freeze({ status: "prepared", prepared, composition: result.composition });
 }

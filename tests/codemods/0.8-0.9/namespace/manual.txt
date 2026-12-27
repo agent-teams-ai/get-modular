@@ -1,0 +1,2 @@
+line 6: verify the scope name and migrate the prewrapped factory to implement()(declaration, factory, scoped) by hand; retain existing type arguments
+line 7: retain the exact scope requirement in PreparedAssembly, or infer the type; do not assume NoScope

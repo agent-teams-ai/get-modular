@@ -116,6 +116,7 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0044", "path": "docs/decisions/0044-admit-checked-public-release-automation-and-effect.md", "immutableDigest": "sha256:b20b22948285a90f914cd0e20d3ccda30e9bafa00db13787767726fd37e9e565"},
     {"id": "ADR-0045", "path": "docs/decisions/0045-admit-public-lifecycle-kernel-releases.md", "immutableDigest": "sha256:cbc27e9ddb05dfe4f377a88acd7c1231d23e84b778e269f08d701f8045b550f2"},
     {"id": "ADR-0046", "path": "docs/decisions/0046-admit-ordinary-0-x-retained-release-custody.md", "immutableDigest": "sha256:728dfe36f2da95828503afff36eca90f90d63ac310f60b0bd7e0fba3065171bb"},
+    {"id": "ADR-0047", "path": "docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md", "immutableDigest": "sha256:f7c035042588ae63099d5c08467148c7ca542cddcbf7fd1f634924ada91406fc"},
     {"id": "ADR-0048", "path": "docs/decisions/0048-qualify-the-effect-adapter-on-effect-4-2-2.md", "immutableDigest": "sha256:0587b0c2ae26ac2542f6cdc0c8c9fa141c96ec94d5750042c29dbed0f3de6770"},
     {"id": "ADR-0049", "path": "docs/decisions/0049-admit-the-testing-subpath-of-the-native-effect-adapter.md", "immutableDigest": "sha256:f047910e824b601272836bf70715bf0eedaad342e4a0a99c86a5b0c7d4d4ecb4"},
   ]);
@@ -201,9 +202,11 @@ test("observations bind historical lock bytes, production importers and reviewed
   assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-lifecycle-release-20261203/common-assembly.txt")),
     "sha256:c54d74ee921f892c0982c7551402e4dcc9b17b5ec10e0d8e5ea191b8756df7e3");
   const currentCms = readFileSync(cmsPath);
-  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/common-assembly.txt")), digest(currentCms));
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/common-assembly.txt")),
+    "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c");
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt")), digest(currentCms));
   assert.equal(digest(currentCms),
-    "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c",
+    "sha256:2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
     "the current CMS successor must match its separately reviewed bytes");
   // Package versions are observations at the evidence base; later releases move the working tree.
   for (const [name, version] of Object.entries(checkpoint.evidence.packages)) {
