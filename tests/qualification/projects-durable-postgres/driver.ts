@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 
@@ -34,6 +34,19 @@ for (const entry of identities) {
   const installed = object(JSON.parse(await readFile(join(root, "node_modules", name as string, "package.json"), "utf8")));
   assert.equal(installed.version, version);
 }
+const fixtureRoot = join(root, "projects/src");
+const fixtureEntries = await readdir(fixtureRoot, { recursive: true, withFileTypes: true });
+assert.ok(fixtureEntries.every(entry => entry.isDirectory() || entry.isFile()), "Expected regular files in the staged Projects sources");
+const fixturePaths = fixtureEntries.filter(entry => entry.isFile())
+  .map(entry => relative(fixtureRoot, join(entry.parentPath, entry.name))).sort();
+assert.ok(fixturePaths.length > 0);
+const fixtureFiles = [];
+for (const path of fixturePaths) {
+  const bytes = await readFile(join(fixtureRoot, path));
+  fixtureFiles.push({ path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+}
+const fixtureIdentity = { sha256: createHash("sha256").update(JSON.stringify(fixtureFiles)).digest("hex"), files: fixtureFiles };
+await writeFile(join(root, "fixture-sources.json"), JSON.stringify(fixtureIdentity, null, 2) + "\n", { mode: 0o600 });
 await mkdir(join(root, "run"), { mode: 0o700 });
 const cluster = await startCluster(root);
 let proxy: Awaited<ReturnType<typeof startPostgresHostProxy>>;
@@ -279,14 +292,19 @@ try {
       await use(next, "B", [entry("First")]);
       assert.deepEqual(object(await countOriginal(scope)).receipt, persisted.receipt);
       assert.equal((await businessState(scope)).revision, 1);
+      const beforeNewWrite = await committedEffects(scope, { publicationCommits: 1, businessWrites: 1 });
+      await apply(next, "B", "After recovery", 1);
+      const history = [entry("First"), entry("After recovery", "First", 2)];
+      await use(next, "B", history);
+      assert.deepEqual(await businessState(scope), { projectId: "p1", name: "After recovery", revision: 2 });
       await finish(next, scope);
       const { owner: third } = await openProcess(scope, false);
       assert.equal(object(object(await third.ask("open")).business).epoch, "3");
       await attach(third, scope, "B");
-      await use(third, "B", [entry("First")]);
+      await use(third, "B", history);
       await finish(third, scope);
       results.push({ name: "commit-before-ack-real-kill", original: recovered, oldPid: first.pid, newPid: next.pid, thirdPid: third.pid,
-        ...await committedEffects(scope, { publicationCommits: 1, businessWrites: 1 }),
+        beforeNewWrite, ...await committedEffects(scope, { publicationCommits: 1, businessWrites: 2 }),
         missingOriginalRejected: true, originalLookupUnavailableHeld: true, staleBusinessWriteRejected: true });
     } finally {
       releaseStale.resolve();
@@ -382,7 +400,7 @@ try {
   const unchanged = await witness.query<{ epoch: string }>("SELECT epoch::text FROM projects_test_owners WHERE domain_id=$1", [rejectedData]);
   assert.equal(unchanged.rows[0]?.epoch, "1");
   results.push({ name: "reopen-fails-closed-for-missing-corrupt-incompatible-data", epochUnchanged: true });
-  await writeFile(join(root, "results.json"), JSON.stringify({ results, postgres: cluster.versions }, null, 2) + "\n", { mode: 0o600 });
+  await writeFile(join(root, "results.json"), JSON.stringify({ results, postgres: cluster.versions, fixtureSourceSha256: fixtureIdentity.sha256 }, null, 2) + "\n", { mode: 0o600 });
 } finally {
   for (const owner of started) {
     if (owner.running()) owner.child.kill("SIGKILL");
