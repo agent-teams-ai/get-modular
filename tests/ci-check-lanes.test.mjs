@@ -143,11 +143,13 @@ function validateLanes(value, manifest = packageJson) {
       : rollback ? { ROOT_CI_NODE_VERSION: "26.11.1", ROOT_CI_RUNTIME_PROFILE: "node" } : undefined,
       "default runtime or candidate selection drift");
     assert.equal(job["runs-on"], os);
-    assert.equal(job["timeout-minutes"], host === "node24-windows" || host === "node26-windows"
-      ? "${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
-      : host === "windows"
-        ? "${{ matrix.lane == 'governance' && 20 || 15 }}"
-        : 15, `${host}: checked lane time budget`);
+    assert.equal(job["timeout-minutes"], host === "node24-windows"
+      ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
+      : host === "node26-windows"
+        ? "${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
+        : host === "windows"
+          ? "${{ matrix.lane == 'governance' && 20 || 15 }}"
+          : 15, `${host}: checked lane time budget`);
     assert.equal(job.strategy["fail-fast"], false);
     assert.deepEqual(job.needs, ["impact"], "every lane waits for the trusted scope selection");
     assert.equal(job["continue-on-error"], undefined);
