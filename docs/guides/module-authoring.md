@@ -314,19 +314,27 @@ export const checkoutDeclaration = declareModule({
 
 ```ts
 // src/features/orders/composition/checkout.module.ts
-import { implement } from "@get-modular/assembly";
+import { implement, type FactoryDependencies } from "@get-modular/assembly";
 import { checkoutOrder } from "../application/use-cases/checkout-order.js";
 import type { OrdersPort } from "../contracts/orders.js";
 import { checkoutDeclaration } from "./checkout.declaration.js";
-import type { OrdersCapabilities } from "./orders.contracts.js";
+import { Orders, type OrdersCapabilities } from "./orders.contracts.js";
+
+type CheckoutDependencies = FactoryDependencies<OrdersCapabilities, typeof checkoutDeclaration>;
+
+function wireCheckout(dependencies: CheckoutDependencies): OrdersPort {
+  return {
+    checkout: (orderId, cents) => checkoutOrder(dependencies, { orderId, cents }),
+  };
+}
 
 export const checkoutModule = implement<OrdersCapabilities>()(checkoutDeclaration, async (deps) => {
-  const port: OrdersPort = {
-    checkout: (orderId, cents) => checkoutOrder(deps, { orderId, cents }),
-  };
-  return { instance: port, capabilities: { "acme/orders/orders": port } };
+  const port = wireCheckout(deps);
+  return { instance: port, capabilities: { [Orders.id]: port } };
 });
 ```
+
+`FactoryDependencies` derives the helper's input type from the selected slots. Use the provided contract's `id` as the capability key.
 
 Its `isolate` test builds the module exactly as production does and passes typed
 fakes:
