@@ -1,0 +1,1 @@
+export type { ProjectsCapabilities as ProjectsOverviewCapabilities } from "../../projects/composition/projects.contracts.ts";

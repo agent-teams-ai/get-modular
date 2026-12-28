@@ -2,8 +2,9 @@ import { implement } from "@get-modular/assembly";
 import { createStore } from "@get-modular/observation";
 import { scoped } from "@get-modular/resources";
 
-import type { ProjectViewState } from "../../projects/composition/projects.contracts.ts";
+import { ProjectTab, type ProjectViewState } from "../../projects/composition/projects.contracts.ts";
 import type { ProjectHistoryPort } from "../../projects/contracts/project-history.ts";
+import type { ProjectTabPort } from "../../projects/contracts/project-tab.ts";
 import { readProjectHistory } from "../application/use-cases/read-project-history.ts";
 import { HistoryTab, type HistoryCapabilities, type HistoryEntries, type OpenHistoryTab } from "./history.contracts.ts";
 import { historyDeclaration } from "./history.declaration.ts";
@@ -105,7 +106,14 @@ export const historyModule = implement<HistoryCapabilities>()(
     }
 
     const instance = { readHistory, open };
-    return { instance, capabilities: { [HistoryTab.id]: instance } };
+    const contribution: ProjectTabPort = {
+      id: "history",
+      async open(context) {
+        if (context.projectId !== projectId) throw new Error("History tab project does not match the selected project");
+        return open();
+      },
+    };
+    return { instance, capabilities: { [HistoryTab.id]: instance, [ProjectTab.id]: contribution } };
   },
   scoped,
 );

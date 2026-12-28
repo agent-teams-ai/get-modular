@@ -1,0 +1,22 @@
+import { implement } from "@get-modular/assembly";
+
+import { ProjectTab } from "../../projects/composition/projects.contracts.ts";
+import type { ProjectTabPort } from "../../projects/contracts/project-tab.ts";
+import type { ProjectsOverviewCapabilities } from "./projects-overview.contracts.ts";
+import { projectsOverviewDeclaration } from "./projects-overview.declaration.ts";
+
+export const projectsOverviewModule = implement<ProjectsOverviewCapabilities>()(
+  projectsOverviewDeclaration,
+  async () => {
+    const overview: ProjectTabPort = {
+      id: "overview",
+      async open({ readProject }) {
+        return {
+          readView: () => Object.freeze({ title: readProject() }),
+          close() {},
+        };
+      },
+    };
+    return { instance: overview, capabilities: { [ProjectTab.id]: overview } };
+  },
+);

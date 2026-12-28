@@ -2,18 +2,29 @@ import type { Assembly } from "@get-modular/assembly";
 
 import type { HistoryCapabilities } from "../features/history/composition/history.contracts.ts";
 import { historyGroup } from "../features/history/composition/history.group.ts";
-import { historyModule } from "../features/history/composition/history.module.ts";
+import { historyDeclaration } from "../features/history/composition/history.declaration.ts";
+import { projectsOverviewDeclaration } from "../features/projects-overview/composition/projects-overview.declaration.ts";
+import { projectsOverviewGroup } from "../features/projects-overview/composition/projects-overview.group.ts";
+import type { ProjectsScreenCapabilities } from "../features/projects-screen/composition/projects-screen.contracts.ts";
+import { projectsScreenDeclaration } from "../features/projects-screen/composition/projects-screen.declaration.ts";
+import { projectsScreenGroup } from "../features/projects-screen/composition/projects-screen.group.ts";
+import { projectsScreenModule } from "../features/projects-screen/composition/projects-screen.module.ts";
 import { projectsGroup } from "../features/projects/composition/projects.group.ts";
 import { projectErrorsInput, projectSessionInput, projectViewInput } from "../features/projects/composition/projects.inputs.ts";
 import { renameModule } from "../features/projects/composition/rename.module.ts";
 import type { StoreFileCapabilities } from "../features/store-file/composition/store-file.contracts.ts";
 import { storeFileGroup } from "../features/store-file/composition/store-file.group.ts";
 
-export function composeProjectsStateFile(api: Assembly<StoreFileCapabilities & HistoryCapabilities>) {
+export function composeProjectsStateFile(api: Assembly<StoreFileCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>) {
   return api.prepare({
     profileId: "example/projects-state-file",
-    modules: [projectsGroup, storeFileGroup, historyGroup],
-    roots: { projects: renameModule, history: historyModule },
+    modules: [projectsGroup, storeFileGroup, projectsScreenGroup, projectsOverviewGroup, historyGroup],
+    roots: { projects: renameModule, screen: projectsScreenModule },
+    bindings: [{
+      consumerImplementationId: projectsScreenDeclaration.implementationId,
+      slotId: "tabs",
+      providerImplementationIds: [projectsOverviewDeclaration.implementationId, historyDeclaration.implementationId],
+    }],
     inputs: { session: projectSessionInput, view: projectViewInput, errors: projectErrorsInput },
   });
 }

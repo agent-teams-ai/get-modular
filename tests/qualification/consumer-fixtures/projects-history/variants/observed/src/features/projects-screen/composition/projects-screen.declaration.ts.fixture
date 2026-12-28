@@ -1,0 +1,18 @@
+import { declareModule } from "@get-modular/assembly";
+import { many, required } from "@get-modular/core";
+
+import { ProjectErrors, ProjectState, ProjectTab, ProjectView } from "../../projects/composition/projects.contracts.ts";
+import { ProjectsScreen } from "./projects-screen.contracts.ts";
+
+export const projectsScreenDeclaration = declareModule({
+  moduleId: "example/projects-screen",
+  implementationId: "example/projects-screen/default",
+  owner: { authority: "example", path: ["projects-screen"] },
+  provides: [ProjectsScreen.provide()],
+  slots: [
+    ProjectTab.slot("tabs", many({ min: 0, max: 8 })),
+    ProjectView.slot("view", required()),
+    ProjectState.slot("state", required()),
+    ProjectErrors.slot("errors", required()),
+  ],
+});

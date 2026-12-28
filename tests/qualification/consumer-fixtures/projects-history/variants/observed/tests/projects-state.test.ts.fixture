@@ -10,6 +10,7 @@ import { composeProjectsStateMemory } from "../src/composition/projects-state-me
 import type { HistoryCapabilities } from "../src/features/history/composition/history.contracts.ts";
 import { historyGroup } from "../src/features/history/composition/history.group.ts";
 import { historyModule } from "../src/features/history/composition/history.module.ts";
+import type { ProjectsScreenCapabilities } from "../src/features/projects-screen/composition/projects-screen.contracts.ts";
 import type { ProjectStorePort } from "../src/features/projects/contracts/project-store.ts";
 import { ProjectErrors, ProjectSession, ProjectState, ProjectStore, ProjectView } from "../src/features/projects/composition/projects.contracts.ts";
 import type { ProjectProjection } from "../src/features/projects/composition/projects.contracts.ts";
@@ -86,13 +87,14 @@ for (const [kind, compose] of [
 ] as const) {
   await test(`the observed ${kind} root selects one real store and publishes a readonly confirmed view`, async (context) => {
     const scope = scopedRun(context);
-    const preparation = await compose(assemblyFor<StoreMemoryCapabilities & HistoryCapabilities>());
+    const preparation = await compose(assemblyFor<StoreMemoryCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>());
     assert.equal(preparation.status, "prepared");
     const reports: unknown[] = [];
     const result = await preparation.prepared.run({ scope: scope.resources, inputs: inputs("p1", true, reports) });
     assert.equal(result.status, "succeeded");
-    assert.deepEqual(result.created.map(({ implementationId }) => implementationId), [
-      `example/projects/store-${kind}/default`, "example/projects/rename/observed", "example/history/tab/observed",
+    assert.deepEqual(result.created.map(({ implementationId }) => implementationId).sort(), [
+      "example/history/tab/observed", "example/projects-overview/panel/default", "example/projects-screen/default",
+      "example/projects/rename/observed", `example/projects/store-${kind}/default`,
     ]);
     const projects = result.roots.projects;
     assert.equal("set" in projects.state, false);
@@ -114,16 +116,15 @@ for (const [kind, compose] of [
       entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
     });
     assert.deepEqual(reports, []);
-    const history = await result.roots.history.open();
+    const tabs = await result.roots.screen.openTabs();
+    const [overview, history] = tabs;
+    assert.ok(overview?.status === "opened" && history?.status === "opened");
     await settled();
-    assert.deepEqual(history.readView(), {
-      title: { kind: "ready", projectId: "p1", name: "Beta", revision: 2 },
-      entries: { kind: "ready", page: { revision: 2,
-        entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
-      } },
-    });
+    assert.deepEqual([overview.id, history.id], ["overview", "history"]);
+    assert.deepEqual(history.handle.readView().title, { kind: "ready", projectId: "p1", name: "Beta", revision: 2 });
     assert.equal(liveSubscriptions(projects.state), 1);
-    assert.deepEqual(await history.close(), { complete: true, settled: true, debts: [] });
+    assert.deepEqual(await history.handle.close(), { complete: true, settled: true, debts: [] });
+    await overview.handle.close();
     assert.equal(liveSubscriptions(projects.state), 0);
   });
 }

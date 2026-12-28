@@ -16,20 +16,34 @@ const executor = createProcessExecutor(createNodeProcessAdapter());
 const baseFeatures = ["history", "projects", "store-file", "store-memory"];
 // The borrowed provider is used exclusively by the base borrowed root.
 const borrowedDeclaration = "src/features/projects/composition/project-store-input.declaration.ts";
-const overlays = [
+const replacements = [
   "src/composition/projects-state-file.root.ts",
   "src/composition/projects-state-memory.root.ts",
   "src/features/history/composition/history.contracts.ts",
   "src/features/history/composition/history.declaration.ts",
   "src/features/history/composition/history.module.ts",
-  "src/features/projects/composition/project-errors.declaration.ts",
-  "src/features/projects/composition/project-view.declaration.ts",
   "src/features/projects/composition/projects.contracts.ts",
   "src/features/projects/composition/projects.inputs.ts",
   "src/features/projects/composition/rename.declaration.ts",
   "src/features/projects/composition/rename.module.ts",
+] as const;
+const overlays = [
+  ...replacements,
+  "src/features/projects/composition/project-errors.declaration.ts",
+  "src/features/projects/composition/project-view.declaration.ts",
+  "src/features/projects/contracts/project-projection.ts",
+  "src/features/projects/contracts/project-tab.ts",
+  "src/features/projects-overview/composition/projects-overview.contracts.ts",
+  "src/features/projects-overview/composition/projects-overview.declaration.ts",
+  "src/features/projects-overview/composition/projects-overview.group.ts",
+  "src/features/projects-overview/composition/projects-overview.module.ts",
+  "src/features/projects-screen/composition/projects-screen.contracts.ts",
+  "src/features/projects-screen/composition/projects-screen.declaration.ts",
+  "src/features/projects-screen/composition/projects-screen.group.ts",
+  "src/features/projects-screen/composition/projects-screen.module.ts",
   "tests/history-admission-types.ts",
   "tests/projects-state.test.ts",
+  "tests/projects-tabs.test.ts",
 ] as const;
 
 async function sourcePaths(root: string, folder: string): Promise<string[]> {
@@ -66,10 +80,8 @@ test("observed Projects materializes one checked layout and exercises both real 
   context.after(() => rm(root, { recursive: true, force: true }));
   const base = (await Promise.all(baseFeatures.map((feature) => sourcePaths(fixture, "src/features/" + feature))))
     .flat().filter((path) => path !== borrowedDeclaration);
-  for (const file of overlays) {
-    if (file.startsWith("tests/") || file.startsWith("src/composition/") || file.includes("project-errors.") ||
-      file.includes("project-view.")) continue;
-    assert.ok(base.includes(file), `missing base replacement: ${file}`);
+  for (const file of replacements) {
+    if (file.startsWith("src/features/")) assert.ok(base.includes(file), `missing base replacement: ${file}`);
   }
   await copySelection(fixture, base.filter((path) => !overlays.some((overlay) => overlay === path)), root);
   // Overlay templates are partial trees. Their relative imports resolve in the assembled TEST.
@@ -89,10 +101,12 @@ test("observed Projects materializes one checked layout and exercises both real 
   assert.ok(exports.every(({ status }) => status === "complete"));
   const useCaseExports = Object.fromEntries(exports.map(({ path, exports }) => [path, exports]));
   assert.deepEqual(checkModuleLayout({ files, imports, useCaseExports }), {
-    violations: [], moduleCount: 4, featureCount: 4,
+    violations: [], moduleCount: 6, featureCount: 6,
     modulesPerFeature: {
       "src/features/history": 1,
       "src/features/projects": 1,
+      "src/features/projects-overview": 1,
+      "src/features/projects-screen": 1,
       "src/features/store-file": 1,
       "src/features/store-memory": 1,
     },
@@ -107,7 +121,7 @@ test("observed Projects materializes one checked layout and exercises both real 
   await runNode([
     join(repository, "architecture/tooling/test-assembly-types.mjs"), "--projects", join(root, "tsconfig.json"),
   ], root);
-  const report = await runNode(["--test", "--test-reporter=tap", "tests/projects-state.test.ts"], root);
+  const report = await runNode(["--test", "--test-reporter=tap", "tests/projects-state.test.ts", "tests/projects-tabs.test.ts"], root);
   assert.match(report, /^# pass [1-9]\d*$/mu);
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {
     assert.match(report, new RegExp(`^# ${outcome} 0$`, "mu"));

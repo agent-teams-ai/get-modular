@@ -2,18 +2,29 @@ import type { Assembly } from "@get-modular/assembly";
 
 import type { HistoryCapabilities } from "../features/history/composition/history.contracts.ts";
 import { historyGroup } from "../features/history/composition/history.group.ts";
-import { historyModule } from "../features/history/composition/history.module.ts";
+import { historyDeclaration } from "../features/history/composition/history.declaration.ts";
+import { projectsOverviewDeclaration } from "../features/projects-overview/composition/projects-overview.declaration.ts";
+import { projectsOverviewGroup } from "../features/projects-overview/composition/projects-overview.group.ts";
+import type { ProjectsScreenCapabilities } from "../features/projects-screen/composition/projects-screen.contracts.ts";
+import { projectsScreenDeclaration } from "../features/projects-screen/composition/projects-screen.declaration.ts";
+import { projectsScreenGroup } from "../features/projects-screen/composition/projects-screen.group.ts";
+import { projectsScreenModule } from "../features/projects-screen/composition/projects-screen.module.ts";
 import { projectsGroup } from "../features/projects/composition/projects.group.ts";
 import { projectErrorsInput, projectSessionInput, projectViewInput } from "../features/projects/composition/projects.inputs.ts";
 import { renameModule } from "../features/projects/composition/rename.module.ts";
 import type { StoreMemoryCapabilities } from "../features/store-memory/composition/store-memory.contracts.ts";
 import { storeMemoryGroup } from "../features/store-memory/composition/store-memory.group.ts";
 
-export function composeProjectsStateMemory(api: Assembly<StoreMemoryCapabilities & HistoryCapabilities>) {
+export function composeProjectsStateMemory(api: Assembly<StoreMemoryCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>) {
   return api.prepare({
     profileId: "example/projects-state-memory",
-    modules: [projectsGroup, storeMemoryGroup, historyGroup],
-    roots: { projects: renameModule, history: historyModule },
+    modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup, projectsOverviewGroup, historyGroup],
+    roots: { projects: renameModule, screen: projectsScreenModule },
+    bindings: [{
+      consumerImplementationId: projectsScreenDeclaration.implementationId,
+      slotId: "tabs",
+      providerImplementationIds: [projectsOverviewDeclaration.implementationId, historyDeclaration.implementationId],
+    }],
     inputs: { session: projectSessionInput, view: projectViewInput, errors: projectErrorsInput },
   });
 }

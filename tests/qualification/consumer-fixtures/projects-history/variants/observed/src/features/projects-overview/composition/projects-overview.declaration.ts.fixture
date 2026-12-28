@@ -1,0 +1,11 @@
+import { declareModule } from "@get-modular/assembly";
+
+import { ProjectTab } from "../../projects/composition/projects.contracts.ts";
+
+export const projectsOverviewDeclaration = declareModule({
+  moduleId: "example/projects-overview/panel",
+  implementationId: "example/projects-overview/panel/default",
+  owner: { authority: "example", path: ["projects-overview"] },
+  provides: [ProjectTab.provide()],
+  slots: [],
+});
