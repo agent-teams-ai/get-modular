@@ -45,6 +45,20 @@ function aliasAggregate(
   return aggregate(project, file, node.type, new Set([...ancestors, key]));
 }
 
+export function includesDescriptor(project: SourceProject, union: Declaration, descriptor: Declaration): boolean {
+  const target = declarationKey(descriptor);
+  const includes = (source: Declaration, seen: ReadonlySet<string>): boolean => {
+    const key = declarationKey(source);
+    if (seen.has(key)) {
+      reject("authoring.union-cycle", { path: source.file.path, node: source.node });
+    }
+    return aliasAggregate(project, source, new Set()).parts.some(part =>
+      part.kind === "own" ? declarationKey(part.declaration) === target
+        : includes(part.declaration, new Set([...seen, key])));
+  };
+  return includes(union, new Set());
+}
+
 function aggregate(project: SourceProject, file: Source, type: ast.TypeNode, ancestors: ReadonlySet<string> = new Set()): Aggregate {
   const terms = ast.isUnionTypeNode(type) ? type.types : [type];
   const parts: Part[] = [];

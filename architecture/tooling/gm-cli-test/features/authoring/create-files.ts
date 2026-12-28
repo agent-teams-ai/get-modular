@@ -31,7 +31,7 @@ const folded = (name: string) => name.normalize("NFC").toLowerCase();
 const sameIdentity = (a: Identity, b: Identity) => a.dev === b.dev && a.ino === b.ino;
 const refuse = (code: string, path: string): never => { throw new CreateRefusal(code, path); };
 
-async function exactName(directory: string, name: string, path: string): Promise<boolean> {
+export async function exactName(directory: string, name: string, path: string): Promise<boolean> {
   const aliases = (await readdir(directory)).filter(item => folded(item) === folded(name));
   if (aliases.some(alias => alias !== name)) {
     refuse("create.case-collision", path);
@@ -96,12 +96,9 @@ export async function readRegularText(file: string, label: string): Promise<stri
   }
 }
 
-function validateCreates(edits: readonly Edit[]): void {
+export function validateEditPaths(edits: readonly Edit[]): void {
   const prefixes = new Map<string, { readonly path: string; readonly leaf: boolean }>();
   for (const edit of edits) {
-    if (edit.before !== null) {
-      refuse("create.replacement-not-allowed", edit.path);
-    }
     const segments = edit.path.split("/");
     for (const [index, segment] of segments.entries()) {
       if (segment === "" || segment === "." || segment === ".." || /[<>:"\\|?*]/u.test(segment)
@@ -117,6 +114,15 @@ function validateCreates(edits: readonly Edit[]): void {
         refuse("create.path-collision", edit.path);
       }
       prefixes.set(key, { path, leaf });
+    }
+  }
+}
+
+function validateCreates(edits: readonly Edit[]): void {
+  validateEditPaths(edits);
+  for (const edit of edits) {
+    if (edit.before !== null) {
+      refuse("create.replacement-not-allowed", edit.path);
     }
   }
 }

@@ -22,7 +22,7 @@ const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/u;
 const declarationExtensions = /\.(?:[mc]?ts|tsx)$/u;
 const compare = (a: SourceFile, b: SourceFile) => a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0;
 
-class ManualResolution extends Error {
+export class ManualResolution extends Error {
   readonly diagnostics: readonly EditDiagnostic[];
   constructor(diagnostics: readonly EditDiagnostic[]) {
     super(diagnostics[0]?.code);
