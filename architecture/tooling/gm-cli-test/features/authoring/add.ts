@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { syntax as ast } from "../../../codemods/project.ts";
 import type { Edit, EditDiagnostic, Finding, Observation, SourceFile } from "../../contracts.ts";
 import type { AddRequest } from "./add-request.ts";
-import { CreateRefusal, inspectDirectory } from "./create-files.ts";
+import { CreateRefusal, inspectDirectory, validateEditPaths } from "./create-files.ts";
 import { applyEdits, type EditReceipt } from "./edit-files.ts";
 import { includesDescriptor, planFeatureMap } from "./feature-map.ts";
 import { camel, title, tutorialFeature } from "./feature-template.ts";
@@ -18,16 +18,41 @@ const noEdits = { edits: [], messages: [], diagnostics: [] } as const;
 const diagnostic = (code: string, path: string): EditDiagnostic => ({ code, path, start: 0, end: 0 });
 const error = (code: string, path: string): Plan => ({ ...noEdits, diagnostics: [diagnostic(code, path)] });
 
+function entryCall(entry: Declaration) {
+  const call = ast.isVariableDeclaration(entry.node) ? entry.node.initializer : undefined;
+  if (call === undefined || !ast.isCallExpression(call)) return undefined;
+  if (ast.isCallExpression(call.expression)) return { call, parameters: [] };
+  if (!ast.isIdentifier(call.expression) || call.arguments.length !== 0) return undefined;
+
+  // Recognize a local, synchronous factory with a single direct return.
+  const wrapper = entry.file.local(call.expression.getText(), call.expression);
+  if (!ast.isFunctionDeclaration(wrapper) || wrapper.asteriskToken !== undefined
+    || wrapper.modifiers?.some(modifier => modifier.kind === ast.SyntaxKind.AsyncKeyword)
+    || wrapper.body?.statements.length !== 1
+    || wrapper.parameters.some(parameter => !ast.isIdentifier(parameter.name)
+      || (parameter.questionToken === undefined && parameter.initializer === undefined))) {
+    return undefined;
+  }
+  const statement = wrapper.body.statements[0];
+  if (statement === undefined || !ast.isReturnStatement(statement) || statement.expression === undefined
+    || !ast.isCallExpression(statement.expression)) return undefined;
+  return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()) };
+}
+
 function hasEntry(
   project: SourceProject, entry: Declaration, declaration: ast.CallExpression,
 ): boolean {
-  const call = ast.isVariableDeclaration(entry.node) ? entry.node.initializer : undefined;
-  if (call === undefined || !ast.isCallExpression(call) || !ast.isCallExpression(call.expression)
+  const selected = entryCall(entry);
+  if (selected === undefined) return false;
+  const { call, parameters } = selected;
+  if (!ast.isCallExpression(call.expression) || !ast.isIdentifier(call.expression.expression)
+    || parameters.includes(call.expression.expression.getText())
     || !entry.file.assemblyName(call.expression.expression, "implement", true)) {
     return false;
   }
   const [definition, factory] = call.arguments;
-  if (definition === undefined || !ast.isIdentifier(definition) || factory === undefined) {
+  if (definition === undefined || !ast.isIdentifier(definition) || parameters.includes(definition.getText())
+    || factory === undefined || (ast.isIdentifier(factory) && parameters.includes(factory.getText()))) {
     return false;
   }
   const bound = project.binding(entry.file, definition.getText(), definition).node;
@@ -203,6 +228,7 @@ export async function addToProject(root: string, request: AddRequest): Promise<A
   try {
     const sources = await sourceFiles(root);
     const plan = request.target === "module" ? await planModule(sources, request) : await planFeature(root, sources, request);
+    validateEditPaths(plan.edits);
     const checks = ["authoring-source"];
     const findings: Finding[] = plan.diagnostics.map(({ code, path, start, end }) => ({
       status: "incomplete", issue: { code, path, details: { start, end } },

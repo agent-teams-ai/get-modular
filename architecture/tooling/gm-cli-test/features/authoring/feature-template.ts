@@ -5,21 +5,24 @@ export const camel = (name: string) => name.charAt(0) + title(name).slice(1);
 
 export function tutorialFeature(feature: string, first: string, moduleId: string): readonly Edit[] {
   const prefix = `src/features/${feature}/`;
-  const contract = title(first);
+  const name = title(first);
   const types = title(feature);
+  // The descriptor is imported as a value alongside the generated capability type.
+  const contract = ["CapabilitiesOf", types + "Contracts", types + "Capabilities"].includes(name)
+    ? name + "Descriptor" : name;
   const entry = camel(first);
   const group = camel(feature) + "Group";
   const edit = (file: string, after: string): Edit => ({ path: prefix + file, before: null, after });
   return [
     edit(`contracts/${first}.ts`, `// Tutorial port. Replace it only when you have a real application contract.
-export interface ${contract}Port {
+export interface ${name}Port {
   readonly describe: () => string;
 }
 `),
     edit(`composition/${feature}.contracts.ts`, `import { defineContract, type CapabilitiesOf } from "@get-modular/assembly";
-import type { ${contract}Port } from "../contracts/${first}.ts";
+import type { ${name}Port } from "../contracts/${first}.ts";
 
-export const ${contract} = defineContract<${contract}Port>()({ id: "${moduleId}", revision: 1 });
+export const ${contract} = defineContract<${name}Port>()({ id: "${moduleId}", revision: 1 });
 export type ${types}Contracts = typeof ${contract};
 export interface ${types}Capabilities extends CapabilitiesOf<${types}Contracts> {}
 `),

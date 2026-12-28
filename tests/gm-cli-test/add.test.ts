@@ -76,6 +76,50 @@ void test("tutorial preview is read-only, writes its exact files and preserves l
   assert.equal(await readFile(join(project, entry), "utf8"), local);
 });
 
+void test("tutorial bindings stay distinct from helpers, generated types and TypeScript keywords", async t => {
+  for (const [first, descriptor] of [
+    ["capabilities-of", "CapabilitiesOfDescriptor"],
+    ["projects-capabilities", "ProjectsCapabilitiesDescriptor"],
+    ["projects-contracts", "ProjectsContractsDescriptor"],
+    ["class", "Class"],
+    ["await", "Await"],
+    ["default", "Default"],
+    ["type", "Type"],
+  ] as const) {
+    await t.test(first, async st => {
+      const root = await workspace(st);
+      const args = ["feature", "projects", "--namespace", "tutorial", "--first-module", first];
+      const result = await addToProject(root, request(...args, "--write"));
+      assert.deepEqual(result.findings, []);
+      assert.equal(result.data?.moduleId, "tutorial/projects/" + first);
+      const contract = await readFile(join(root, location, "composition/projects.contracts.ts"), "utf8");
+      assert.ok(contract.includes("export const " + descriptor + " = defineContract"));
+      const module = await readFile(join(root, location, "composition", first + ".module.ts"), "utf8");
+      assert.ok(module.includes("import { " + descriptor + ", type ProjectsCapabilities }"));
+      const repeat = await addToProject(root, request(...args, "--check"));
+      assert.deepEqual(repeat.findings, []);
+      assert.deepEqual(repeat.data?.edits, []);
+    });
+  }
+});
+
+void test("preview and write both reject nonportable tutorial paths before creating files", async t => {
+  const root = await workspace(t);
+  for (const [feature, first, path] of [
+    ["con", "rename", "src/features/con/contracts/rename.ts"],
+    ["projects", "lpt1", "src/features/projects/contracts/lpt1.ts"],
+  ] as const) {
+    const args = ["feature", feature, "--namespace", "tutorial", "--first-module", first];
+    for (const options of [[], ["--check"], ["--write"]]) {
+      const result = await addToProject(root, request(...args, ...options));
+      assert.deepEqual(result.findings, [
+        { status: "incomplete", issue: { code: "create.unsafe-path", path, details: { start: 0, end: 0 } } },
+      ]);
+    }
+  }
+  assert.deepEqual(await readdir(root), []);
+});
+
 void test("authored Projects module uses the accepted map and group planner and preserves authored bytes", async t => {
   const root = await workspace(t);
   const { draft, originals } = await projectsAuthoringFixture(projects);
@@ -105,6 +149,31 @@ void test("authored Projects module uses the accepted map and group planner and 
   assert.equal(typeof range?.start, "number");
   assert.equal(unknown.slice(Number(range?.start), Number(range?.end)), "...externallyChosen");
   assert.equal(await readFile(join(root, projectsGroupRequest.path), "utf8"), unknown);
+});
+
+void test("authoring refuses wrapper control flow or a constructor shadowed by wrapper parameters", async t => {
+  const { draft } = await projectsAuthoringFixture(projects);
+  const entry = draft.find(source => source.relativePath === fileModule);
+  assert.ok(entry);
+
+  for (const [label, original, replacement] of [
+    ["conditional return", "  return implement<", "  if (files === undefined) return undefined;\n  return implement<"],
+    ["shadowed constructor", "  seed: ProjectSnapshot = defaultSeed,", "  implement = undefined,\n  seed: ProjectSnapshot = defaultSeed,"],
+  ] as const) {
+    await t.test(label, async st => {
+      const root = await workspace(st);
+      const altered = entry.text.replace(original, replacement);
+      assert.notEqual(altered, entry.text);
+      for (const { relativePath, text } of draft) {
+        await put(root, relativePath, relativePath === fileModule ? altered : text);
+      }
+      const result = await addToProject(root, request(...chosen, "--write"));
+      assert.equal(result.findings[0]?.issue.code, "add.manual-module");
+      for (const { relativePath, text } of draft) {
+        assert.equal(await readFile(join(root, relativePath), "utf8"), relativePath === fileModule ? altered : text);
+      }
+    });
+  }
 });
 
 void test("existing capability without an implementation refuses write, and other claims reject collisions", async t => {
