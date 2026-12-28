@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Finding, Observation } from "./contracts.ts";
+import { inspectGraph, object } from "./dependency-graph.ts";
 
 const manifest = "package.json";
 const check = "project-manifest";
@@ -26,8 +27,11 @@ export async function inspectManifest(absoluteProject: string): Promise<Observat
   } catch {
     return { checks: [check], findings: [finding("failed", "manifest.invalid-json")] };
   }
-  if (typeof contents !== "object" || contents === null || Array.isArray(contents)) {
+  if (!object(contents)) {
     return { checks: [check], findings: [finding("failed", "manifest.not-object")] };
+  }
+  if (["dependencies", "optionalDependencies", "peerDependencies"].some(field => Object.hasOwn(contents, field))) {
+    return inspectGraph(absoluteProject, contents);
   }
   return { checks: [check], findings: [], data: { scope: [check] } };
 }

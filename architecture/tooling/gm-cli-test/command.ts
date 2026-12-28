@@ -45,8 +45,11 @@ function text(result: Report): string {
       return usage + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
     case "incomplete":
     case "failed": {
-      const action = result.status === "incomplete"
-        ? "Make package.json readable and retry."
+      const graph = result.issues.some(issue => issue.code.startsWith("graph."));
+      const action = result.issues.some(issue => issue.code === "graph.import-context-unavailable")
+        ? "Run the CLI with node --experimental-import-meta-resolve and retry."
+        : graph ? "Review the installed dependencies of the selected project and retry."
+        : result.status === "incomplete" ? "Make package.json readable and retry."
         : "Fix package.json in the selected project and retry.";
       const issues = result.issues.map(issue => [
         issue.code, issue.path, issue.subject,
@@ -56,7 +59,10 @@ function text(result: Report): string {
     }
     case "ok":
       if (result.command === "help") return usage + "\n\n" + description + "\n";
-      return "Review installed dependencies separately.\nChecked: " + result.checks.join(", ") + "\n";
+      const action = result.checks.includes("installed-dependency-graph")
+        ? "Review unverified dependency ranges separately."
+        : "Review installed dependencies separately.";
+      return action + "\nChecked: " + result.checks.join(", ") + "\n";
   }
 }
 

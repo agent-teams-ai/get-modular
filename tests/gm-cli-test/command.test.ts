@@ -1,20 +1,27 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import process from "node:process";
 import test from "node:test";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
+import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
+import { pinnedPnpmCli } from "../qualification/support/pinned-pnpm.ts";
 
 const entry = resolve(import.meta.dirname, "../../architecture/tooling/gm-cli-test/run.ts");
 const executor = createProcessExecutor(createNodeProcessAdapter());
 
 async function run(cwd: string, ...args: string[]) {
+  return runWithFlags(cwd, [], ...args);
+}
+
+async function runWithFlags(cwd: string, flags: readonly string[], ...args: string[]) {
   const result = await executor.run({
     command: process.execPath,
-    args: [entry, ...args],
+    args: [...flags, entry, ...args],
     cwd,
     timeoutMs: 15_000,
     maxCaptureBytesTotal: 64 * 1024,
@@ -164,4 +171,201 @@ test("incomplete outranks a proven violation and preserves both in code order", 
       { code: "b.violation", path: "package.json", details: { actual: 0 } },
     ],
   });
+});
+
+const resolverFlag = "--experimental-import-meta-resolve";
+const packageVersion = "1.0.0";
+const packages = {
+  left: "gm-dx-left", right: "gm-dx-right", common: "gm-dx-common", leaf: "gm-dx-leaf",
+  cycleA: "gm-dx-cycle-a", cycleB: "gm-dx-cycle-b", optional: "gm-dx-optional", neighbor: "gm-dx-neighbor",
+} as const;
+type FixturePackage = typeof packages[keyof typeof packages];
+type Manager = "npm" | "pnpm";
+
+async function tool(cwd: string, cli: string, ...args: string[]): Promise<void> {
+  const result = await executor.run({
+    command: process.execPath, args: [cli, ...args], cwd,
+    timeoutMs: 45_000, maxCaptureBytesTotal: 128 * 1024, strictUtf8: true,
+  });
+  assert.equal(result.signal, null);
+  assert.equal(result.exitCode, 0, `${result.stdout}\n${result.stderr}`);
+}
+
+async function packageArchives(root: string, npm: string): Promise<(name: FixturePackage) => string> {
+  const archives = join(root, "archives");
+  await mkdir(archives);
+  const archive = (name: FixturePackage) => "file:" + join(archives, `${name}-${packageVersion}.tgz`);
+  const definitions = [
+    [packages.left, { [packages.common]: archive(packages.common) }],
+    [packages.right, { [packages.common]: archive(packages.common) }],
+    [packages.common, { [packages.leaf]: archive(packages.leaf) }],
+    [packages.leaf, {}],
+    [packages.cycleA, { [packages.cycleB]: archive(packages.cycleB) }],
+    [packages.cycleB, { [packages.cycleA]: archive(packages.cycleA) }],
+    [packages.neighbor, {}],
+    [packages.optional, {}],
+  ] as const;
+  for (const [name, dependencies] of definitions) {
+    const source = join(root, name);
+    await mkdir(source);
+    await writeFile(join(source, "package.json"), JSON.stringify({
+      name, version: packageVersion, type: "module", dependencies,
+      exports: { ".": { import: "./import.mjs", require: "./require.cjs" } },
+      ...(name === packages.left ? {
+        peerDependencies: { [packages.optional]: packageVersion },
+        peerDependenciesMeta: { [packages.optional]: { optional: true } },
+      } : {}),
+    }));
+    for (const file of ["import.mjs", "require.cjs"]) {
+      await writeFile(join(source, file), 'throw new Error("fixture module must never execute");\n');
+    }
+    await tool(source, npm, "pack", "--ignore-scripts", "--offline", "--pack-destination", archives);
+  }
+  return archive;
+}
+
+async function installHost(root: string, name: string, dependencies: Readonly<Record<string, string>>,
+  manager: Manager, cli: string, optionalDependencies: Readonly<Record<string, string>> = {}): Promise<string> {
+  const project = join(root, name);
+  await mkdir(project);
+  await writeFile(join(project, "package.json"), JSON.stringify({
+    name, private: true, type: "module", main: "./host.mjs", dependencies, optionalDependencies,
+  }));
+  await writeFile(join(project, "host.mjs"), 'throw new Error("selected Host must never execute");\n');
+  const cache = join(root, name + "-cache");
+  const flags = ["--offline", "--ignore-scripts", ...(manager === "npm"
+    ? ["--no-fund", "--no-audit", "--cache", cache]
+    : ["--config.auto-install-peers=false", "--store-dir", cache])];
+  await tool(project, cli, "install", ...flags);
+  await rm(join(project, "node_modules"), { recursive: true, force: true });
+  if (manager === "npm") await tool(project, cli, "ci", ...flags);
+  else await tool(project, cli, "install", "--frozen-lockfile", ...flags);
+  return project;
+}
+
+type Edge = {
+  readonly importer: string; readonly from: string; readonly name: string;
+  readonly range: string; readonly peer: boolean; readonly optional: boolean;
+  readonly chain: readonly string[]; readonly resolution: string;
+  readonly physical?: string; readonly entry?: string;
+};
+
+type GraphReport = {
+  readonly status: string;
+  readonly checks: readonly string[];
+  readonly issues: readonly { readonly code: string; readonly subject?: string; readonly path?: string }[];
+  readonly data: { readonly complete: boolean; readonly edges: readonly Edge[] };
+};
+
+async function graph(root: string, selected: string, code: number, flags = [resolverFlag]): Promise<GraphReport> {
+  const result = await runWithFlags(root, flags, "doctor", "--project", selected, "--json");
+  assert.equal(result.exitCode, code, result.stdout);
+  assert.ok(!result.stdout.includes(root), "report contains absolute fixture path");
+  return json(result.stdout) as GraphReport;
+}
+
+test("the installed Node ESM graph retains each incoming edge on npm and pnpm", { timeout: 180_000 }, async t => {
+  const root = await fixture(t);
+  const npm = await resolveNpmCli();
+  const pnpm = await pinnedPnpmCli(resolve(import.meta.dirname, "../.."));
+  const archive = await packageArchives(root, npm);
+  for (const name of Object.values(packages)) {
+    const bytes = await readFile(archive(name).slice("file:".length));
+    t.diagnostic(`${name} archive SHA-256 ${createHash("sha256").update(bytes).digest("hex")}`);
+  }
+
+  for (const [manager, cli] of [["npm", npm], ["pnpm", pnpm]] as const) {
+    await t.test(manager, async () => {
+      const lane = join(root, manager);
+      await mkdir(lane);
+      const selected = await installHost(lane, "host-a", {
+        [packages.left]: archive(packages.left), [packages.right]: archive(packages.right),
+        [packages.cycleA]: archive(packages.cycleA),
+      }, manager, cli);
+      await installHost(lane, "host-b", { [packages.neighbor]: archive(packages.neighbor) }, manager, cli);
+      const hostPath = join(selected, "package.json");
+      const lockPath = join(selected, manager === "npm" ? "package-lock.json" : "pnpm-lock.yaml");
+      const source = await readFile(hostPath, "utf8");
+      const lock = await readFile(lockPath, "utf8");
+
+      const noResolver = await graph(lane, "host-a", 2, []);
+      assert.deepEqual(noResolver.issues, [{ code: "graph.import-context-unavailable", path: "package.json" }]);
+      const nonstandard = await graph(lane, "host-a", 2, [resolverFlag, "--conditions=gm-test-condition"]);
+      assert.deepEqual(nonstandard.issues, [{ code: "graph.unsupported-loader", path: "package.json" }]);
+      const unknown = join(lane, "opaque-host");
+      await mkdir(unknown);
+      await writeFile(join(unknown, "package.json"), JSON.stringify({ name: "opaque-host", dependencies: { [packages.left]: packageVersion } }));
+      const unqualifiedHost = await graph(lane, "opaque-host", 2);
+      assert.deepEqual(unqualifiedHost.issues, [{ code: "graph.host-entry-unknown", path: "package.json" }]);
+      assert.deepEqual(unqualifiedHost.data.edges, []);
+
+      const first = await graph(lane, "host-a", 0);
+      assert.equal(first.status, "ok");
+      assert.equal(first.data.complete, true);
+      assert.deepEqual(first.checks, ["project-manifest", "installed-dependency-graph"]);
+      assert.deepEqual(first.issues, []);
+      const edges = first.data.edges;
+      const firstEdges = edges.filter(edge => edge.importer === "host-a").map(edge => edge.name);
+      assert.deepEqual(firstEdges, [packages.left, packages.right, packages.cycleA]);
+      assert.ok(!edges.some(edge => edge.name === packages.neighbor));
+      assert.ok(edges.filter(edge => edge.resolution === "resolved").every(edge => edge.entry?.endsWith("/import.mjs")));
+      assert.deepEqual(edges.filter(edge => edge.name === packages.common).map(edge => edge.importer),
+        [packages.left, packages.right]);
+      assert.deepEqual(edges.filter(edge => edge.name === packages.leaf).map(edge => edge.chain),
+        [[packages.left, packages.common, packages.leaf]]);
+      assert.deepEqual(edges.filter(edge => edge.name === packages.cycleA).map(edge => edge.chain),
+        [[packages.cycleA], [packages.cycleA, packages.cycleB, packages.cycleA]]);
+      assert.equal(edges.filter(edge => edge.name === packages.cycleB).length, 1);
+      assert.deepEqual(edges.filter(edge => edge.name === packages.optional).map(({ peer, optional, resolution }) =>
+        [peer, optional, resolution]), [[true, true, "absent"]]);
+      assert.equal(await readFile(hostPath, "utf8"), source);
+      assert.equal(await readFile(lockPath, "utf8"), lock);
+      assert.deepEqual(await graph(lane, "host-a", 0), first);
+
+      const secondImporter = edges.find(edge => edge.importer === packages.right && edge.name === packages.common);
+      assert.ok(secondImporter);
+      const rightManifestPath = join(selected, secondImporter.from);
+      const original = await readFile(rightManifestPath, "utf8");
+      const manifest = JSON.parse(original) as { dependencies: Record<string, string> };
+      assert.equal(manifest.dependencies[packages.common], archive(packages.common));
+      manifest.dependencies[packages.common] = "2.0.0";
+      await writeFile(rightManifestPath, JSON.stringify(manifest));
+      const mismatch = await graph(lane, "host-a", 1);
+      assert.equal(mismatch.status, "failed");
+      assert.deepEqual(mismatch.issues.map(({ code, subject, path }) => ({ code, subject, path })), [{
+        code: "graph.exact-pin-mismatch", subject: packages.common, path: secondImporter.from,
+      }]);
+      assert.deepEqual(mismatch.data.edges.filter(edge => edge.name === packages.common).map(edge => [edge.importer, edge.range]),
+        [[packages.left, "file:<redacted>"], [packages.right, "2.0.0"]]);
+      assert.equal(mismatch.data.edges.filter(edge => edge.name === packages.leaf).length, 1);
+      await writeFile(rightManifestPath, original);
+
+      const optional = edges.find(edge => edge.name === packages.optional);
+      assert.ok(optional);
+      const unreadable = join(selected, dirname(optional.from), "node_modules", packages.optional, "package.json");
+      await mkdir(unreadable, { recursive: true });
+      const failedRead = await graph(lane, "host-a", 2);
+      assert.equal(failedRead.data.complete, false);
+      assert.deepEqual(failedRead.issues.map(({ code, subject }) => ({ code, subject })),
+        [{ code: "graph.dependency-unreadable", subject: packages.optional }]);
+      assert.deepEqual(failedRead.data.edges.filter(edge => edge.name === packages.optional).map(edge => edge.resolution), ["unreadable"]);
+      assert.equal(await readFile(hostPath, "utf8"), source);
+      assert.equal(await readFile(lockPath, "utf8"), lock);
+
+      const presentPath = await installHost(lane, "host-present", { [packages.left]: archive(packages.left) },
+        manager, cli, { [packages.optional]: archive(packages.optional) });
+      const present = await graph(lane, "host-present", 0);
+      const peer = present.data.edges.find(edge => edge.peer && edge.name === packages.optional);
+      assert.equal(peer?.optional, true);
+      assert.equal(peer?.resolution, "resolved");
+      assert.ok(peer.physical);
+      const peerManifestPath = join(presentPath, peer.physical, "package.json");
+      const installed = JSON.parse(await readFile(peerManifestPath, "utf8")) as { version: string };
+      installed.version = "2.0.0";
+      await writeFile(peerManifestPath, JSON.stringify(installed));
+      const wrongPeer = await graph(lane, "host-present", 1);
+      assert.deepEqual(wrongPeer.issues.map(({ code, subject }) => ({ code, subject })),
+        [{ code: "graph.exact-pin-mismatch", subject: packages.optional }]);
+    });
+  }
 });
