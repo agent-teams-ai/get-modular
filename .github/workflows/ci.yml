@@ -495,8 +495,8 @@ jobs:
       - impact
     if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
-    # Static qualification repeatedly exhausted the 15-minute runner budget.
-    timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
+    # Static qualification and packaging with the isolated Node profile can exceed 15 minutes.
+    timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
     env:
       ROOT_CI_NODE_VERSION: 26.11.1
       ROOT_CI_RUNTIME_PROFILE: node
