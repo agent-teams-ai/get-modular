@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import process from "node:process";
 import test, { type TestContext } from "node:test";
 import { parseAdd, type AddRequest } from "../../architecture/tooling/gm-cli-test/features/authoring/add-request.ts";
 import { addToProject } from "../../architecture/tooling/gm-cli-test/features/authoring/add.ts";
@@ -215,6 +216,10 @@ void test("failure on the second replacement restores the first, and a newer aut
   const two = "two.ts";
   await put(root, one, "first");
   await chmod(join(root, one), 0o770);
+  const originalMode = (await lstat(join(root, one))).mode & 0o777;
+  if (process.platform !== "win32") {
+    assert.equal(originalMode, 0o770);
+  }
   await put(root, two, "second");
   const edits = [{ path: one, before: "first", after: "first proposal" }, { path: two, before: "second", after: "second proposal" }];
   const failure = await applyEdits(root, edits, async path => {
@@ -224,7 +229,7 @@ void test("failure on the second replacement restores the first, and a newer aut
     issue: { code: "add.write-failed", path: two } });
   assert.deepEqual((await readdir(root)).toSorted(), [one, two]);
   assert.equal(await readFile(join(root, one), "utf8"), "first");
-  assert.equal((await lstat(join(root, one))).mode & 0o777, 0o770);
+  assert.equal((await lstat(join(root, one))).mode & 0o777, originalMode);
   assert.equal(await readFile(join(root, two), "utf8"), "second");
 
   const drift = await applyEdits(root, edits, async path => {
@@ -239,7 +244,7 @@ void test("failure on the second replacement restores the first, and a newer aut
   const backup = drift.recovery[0]?.backup;
   assert.ok(backup);
   assert.equal(await readFile(backup, "utf8"), "first");
-  assert.equal((await lstat(backup)).mode & 0o777, 0o770);
+  assert.equal((await lstat(backup)).mode & 0o777, originalMode);
   assert.equal(await readFile(join(root, one), "utf8"), "new author edit");
   assert.equal(await readFile(join(root, two), "utf8"), "incoming edit");
 });

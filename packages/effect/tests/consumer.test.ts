@@ -302,8 +302,10 @@ function observeProjectFiles(overrides: Partial<ProjectStoreFiles> = {}, beforeR
       return directory;
     },
     replace: async (from, to) => {
+      // The test's witness must release the destination before Windows can replace it.
+      await handles.get(to)?.close();
       await nodeProjectStoreFiles.replace(from, to);
-      if (!handles.has(to)) handles.set(to, await open(to, "r"));
+      handles.set(to, await open(to, "r"));
     },
     removeDirectory: async directory => {
       await beforeRemove?.();
@@ -720,6 +722,7 @@ test("native Projects confirms a committed rename after its observer was interru
       },
     });
     owner = storeOwner;
+    const seedHandle = custody.handle();
     const store: ProjectStorePort = {
       ...storeOwner.port,
       renameProject: (value, options) => {
@@ -743,6 +746,14 @@ test("native Projects confirms a committed rename after its observer was interru
     observer = original.then(exit => { joined = true; return exit; });
 
     await Effect.runPromise(Effect.promise(() => committed.promise), { signal: context.signal });
+    const committedHandle = custody.handle();
+    assert.notEqual(committedHandle, seedHandle);
+    await assert.rejects(seedHandle.stat(), { code: "EBADF" });
+    const committedDocument: unknown = JSON.parse(await committedHandle.readFile("utf8"));
+    assert.deepEqual(committedDocument, {
+      projects: [{ ...project, name: "Beta", revision: 2 }],
+      history: [{ ...project, previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
     const { operation, signal } = await submitted.promise;
     const elapsed = await Effect.runPromise(Effect.promise(() => original).pipe(Effect.timeoutOption(1)));
     const observation = Option.isNone(elapsed) ? { status: "pending" } : { status: "settled", exit: elapsed.value };

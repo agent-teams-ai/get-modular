@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
-import { applyCreates, planCreates } from "../../architecture/tooling/gm-cli-test/features/authoring/create-files.ts";
+import { exclusiveWrite, planCreates } from "../../architecture/tooling/gm-cli-test/features/authoring/create-files.ts";
+import { applyStarterCreates } from "../../architecture/tooling/gm-cli-test/features/authoring/edit-files.ts";
 import { initStarter, loadStarter } from "../../architecture/tooling/gm-cli-test/features/authoring/init.ts";
 
 const reference = resolve(import.meta.dirname, "../qualification/consumer-fixtures/typescript-starter");
@@ -27,10 +28,12 @@ void test("init previews and materializes exactly the qualified starter in new a
     path, before: null, after: await readFile(join(reference, referenceName(path)), "utf8"),
   })));
 
-  for (const name of ["new", "empty"]) {
+  for (const name of ["new", "empty Ω project"]) {
     const target = join(root, name);
-    if (name === "empty") {
+    let original;
+    if (name !== "new") {
       await mkdir(target);
+      original = await lstat(target, { bigint: true });
     }
     const before = await readdir(root);
     assert.deepEqual(await initStarter(target, false), {
@@ -42,11 +45,15 @@ void test("init previews and materializes exactly the qualified starter in new a
       checks: ["starter-source", "destination", "files-created"], findings: [], data: { state: "created", edits },
     });
     assert.deepEqual((await readdir(target)).toSorted(), roster);
+    if (original !== undefined) {
+      const current = await lstat(target, { bigint: true });
+      assert.deepEqual([current.dev, current.ino, current.mode], [original.dev, original.ino, original.mode]);
+    }
     for (const path of roster) {
       assert.deepEqual(await readFile(join(target, path)), await readFile(join(reference, referenceName(path))));
     }
   }
-  assert.deepEqual((await readdir(root)).toSorted(), ["empty", "new"]);
+  assert.deepEqual((await readdir(root)).toSorted(), ["empty Ω project", "new"]);
 });
 
 void test("init keeps existing starter files and exposes changed and missing files without returning author content", async t => {
@@ -149,7 +156,7 @@ void test("a failed second file leaves the target and its parent unchanged", asy
   await mkdir(target);
   const plan = await planCreates(target, [create("first.ts"), create("second.ts")]);
   let written = 0;
-  await assert.rejects(applyCreates(target, plan, async (file, contents) => {
+  await assert.rejects(applyStarterCreates(target, plan, async (file, contents) => {
     if (written === 1) {
       throw new Error("second write failed");
     }
@@ -165,7 +172,7 @@ void test("a destination occupied during staging is preserved and staging is rem
   const root = await workspace(t);
   const target = join(root, "target");
   const plan = await planCreates(target, [create("first.ts")]);
-  await assert.rejects(applyCreates(target, plan, async (file, contents) => {
+  await assert.rejects(applyStarterCreates(target, plan, async (file, contents) => {
     await writeFile(file, contents, { flag: "wx" });
     await mkdir(target);
     await writeFile(join(target, "author.ts"), "author-owned file");
@@ -194,4 +201,56 @@ void test("init uses scoped help, defaults to preview, and rejects unrecognized 
     assert.equal(refused.exitCode, 64);
   }
   assert.deepEqual(await readdir(root), []);
+});
+
+void test("existing-root publication rolls back owned files and preserves unexpected nested content", async t => {
+  const root = await workspace(t);
+  const target = join(root, "røot project");
+  const folder = "nested space";
+  await mkdir(target);
+  const original = await lstat(target, { bigint: true });
+  const plan = await planCreates(target, [create(folder + "/first.ts"), create(folder + "/second.ts")]);
+  await assert.rejects(applyStarterCreates(target, plan, exclusiveWrite, async path => {
+    if (path.endsWith("/second.ts")) {
+      await writeFile(join(target, folder, "author file.ts"), "author-owned bytes", { flag: "wx" });
+    }
+  }), { code: "create.destination-changed" });
+  const current = await lstat(target, { bigint: true });
+  assert.deepEqual([current.dev, current.ino], [original.dev, original.ino]);
+  assert.deepEqual(await readdir(target), [folder]);
+  assert.deepEqual(await readdir(join(target, folder)), ["author file.ts"]);
+  assert.equal(await readFile(join(target, folder, "author file.ts"), "utf8"), "author-owned bytes");
+});
+
+void test("rollback keeps a replacement carrying identical bytes under a different file identity", async t => {
+  const root = await workspace(t);
+  const target = join(root, "target");
+  await mkdir(target);
+  const plan = await planCreates(target, [create("first.ts"), create("second.ts")]);
+  await assert.rejects(applyStarterCreates(target, plan, exclusiveWrite, async path => {
+    if (path === "second.ts") {
+      const first = join(target, "first.ts");
+      await unlink(first);
+      await writeFile(first, "first.ts", { flag: "wx" });
+      await writeFile(join(target, "second.ts"), "new work", { flag: "wx" });
+    }
+  }), { code: "create.rollback-incomplete", path: "first.ts" });
+  assert.deepEqual((await readdir(target)).toSorted(), ["first.ts", "second.ts"]);
+  assert.equal(await readFile(join(target, "first.ts"), "utf8"), "first.ts");
+  assert.equal(await readFile(join(target, "second.ts"), "utf8"), "new work");
+});
+
+void test("an existing empty root swapped for a junction refuses before any creation", async t => {
+  const root = await workspace(t);
+  const target = join(root, "target"), moved = join(root, "moved"), witness = join(root, "witness");
+  await mkdir(target);
+  await mkdir(witness);
+  await writeFile(join(witness, "owner.txt"), "outside");
+  const plan = await planCreates(target, [create("one.ts")]);
+  await rename(target, moved);
+  await symlink(witness, target, "junction");
+  await assert.rejects(applyStarterCreates(target, plan), { code: "create.unsafe-directory" });
+  assert.deepEqual(await readdir(witness), ["owner.txt"]);
+  assert.deepEqual(await readdir(moved), []);
+  assert.equal(await readFile(join(witness, "owner.txt"), "utf8"), "outside");
 });

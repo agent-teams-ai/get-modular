@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Edit, Observation } from "../../contracts.ts";
-import { applyCreates, CreateRefusal, inspectDirectory, planCreates, readRegularText } from "./create-files.ts";
+import { CreateRefusal, inspectDirectory, planCreates, readRegularText } from "./create-files.ts";
+import { applyStarterCreates } from "./edit-files.ts";
 
 export const initUsage = "Usage: gm init <directory> [--write] [--json] [--help]";
 export const initDescription = "init    Preview or create a TypeScript starter.";
@@ -123,7 +124,7 @@ export async function initStarter(target: string, write: boolean): Promise<InitO
     }
 
     if (write) {
-      await applyCreates(target, plan);
+      await applyStarterCreates(target, plan);
       checks.push("files-created");
     }
     return {

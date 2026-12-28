@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { compileComposition } from "@get-modular/core";
+import { linkProjectsWorkspacePackages } from "./projects-workspace-packages.ts";
 
 const exporter = fileURLToPath(new URL("../qualification/projects-export.ts", import.meta.url));
 const marker = "d41-private-caller-project";
@@ -147,7 +148,7 @@ await test("a fresh trusted export detects a changed Projects build with the sam
   await mkdir(copiedFixture, { recursive: true });
   await cp(exporter, copiedExporter);
   await cp(fileURLToPath(new URL("../qualification/consumer-fixtures/projects-history/src", import.meta.url)), join(copiedFixture, "src"), { recursive: true });
-  await symlink(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(parent, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+  await linkProjectsWorkspacePackages(parent, ["assembly", "core", "resources"]);
 
   const unchangedOut = join(parent, "unchanged");
   const unchanged = run(["--out", unchangedOut], copiedExporter);

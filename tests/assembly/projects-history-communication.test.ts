@@ -7,6 +7,7 @@ import { observeSourceGraph } from "@agent-teams/engineering-foundation/source-g
 import { checkModuleLayout, type LayoutImport } from "@get-modular/conformance";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
+import { linkProjectsWorkspacePackages } from "./projects-workspace-packages.ts";
 
 const repository = resolve(import.meta.dirname, "../..");
 const fixture = join(repository, "tests/qualification/consumer-fixtures/projects-history");
@@ -114,7 +115,10 @@ test("observed Projects materializes one checked layout and exercises both real 
   });
 
   await writeFile(join(root, "package.json"), '{"private":true,"type":"module"}\n');
-  await symlink(await realpath(join(repository, "node_modules")), join(root, "node_modules"), "junction");
+  await linkProjectsWorkspacePackages(root, ["assembly", "conformance", "core", "observation", "resources"]);
+  const nodeTypes = join(root, "node_modules", "@types");
+  await mkdir(nodeTypes, { recursive: true });
+  await symlink(await realpath(join(repository, "node_modules", "@types", "node")), join(nodeTypes, "node"), "junction");
   await writeFile(join(root, "tsconfig.json"), JSON.stringify({
     extends: join(repository, "tests/tsconfig.native-tooling.json"),
     files: [...files, ...overlays.filter((path) => path.startsWith("tests/"))],

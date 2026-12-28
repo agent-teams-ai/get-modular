@@ -3,7 +3,7 @@ import { lstat, mkdir, mkdtemp, open, readdir, rename, rm, writeFile } from "nod
 import { dirname, isAbsolute, join, normalize, parse, sep } from "node:path";
 import type { Edit } from "../../contracts.ts";
 
-type Identity = { readonly dev: bigint; readonly ino: bigint };
+export type Identity = { readonly dev: bigint; readonly ino: bigint };
 type Destination = {
   readonly parent: Identity;
   readonly target: Identity | null;
@@ -28,7 +28,7 @@ export class CreateRefusal extends Error {
 }
 
 const folded = (name: string) => name.normalize("NFC").toLowerCase();
-const sameIdentity = (a: Identity, b: Identity) => a.dev === b.dev && a.ino === b.ino;
+export const sameIdentity = (a: Identity, b: Identity) => a.dev === b.dev && a.ino === b.ino;
 const refuse = (code: string, path: string): never => { throw new CreateRefusal(code, path); };
 
 export async function exactName(directory: string, name: string, path: string): Promise<boolean> {
@@ -118,7 +118,7 @@ export function validateEditPaths(edits: readonly Edit[]): void {
   }
 }
 
-function validateCreates(edits: readonly Edit[]): void {
+export function validateCreates(edits: readonly Edit[]): void {
   validateEditPaths(edits);
   for (const edit of edits) {
     if (edit.before !== null) {
@@ -156,13 +156,13 @@ export async function planCreates(target: string, expected: readonly Edit[]): Pr
   return { destination, edits: [], files, preserved };
 }
 
-type StageWrite = (path: string, text: string) => Promise<void>;
-const exclusiveWrite: StageWrite = (path, text) => writeFile(path, text, { flag: "wx" });
+export type StageWrite = (path: string, text: string) => Promise<void>;
+export const exclusiveWrite: StageWrite = (path, text) => writeFile(path, text, { flag: "wx" });
 
 /** Materialize only new files for one writer. No claim is made against hostile concurrent path swaps. */
-export async function applyCreates(target: string, plan: CreatePlan, write: StageWrite = exclusiveWrite): Promise<void> {
+export async function applyNewDirectoryCreates(target: string, plan: CreatePlan, write: StageWrite = exclusiveWrite): Promise<void> {
   validateCreates(plan.edits);
-  if (plan.destination.names.length > 0) {
+  if (plan.destination.target !== null || plan.destination.names.length > 0) {
     refuse("create.destination-occupied", ".");
   }
   if (plan.edits.length === 0) {
@@ -172,9 +172,7 @@ export async function applyCreates(target: string, plan: CreatePlan, write: Stag
   const recheck = async () => {
     const current = await inspectDirectory(target, true);
     const previous = plan.destination;
-    const sameTarget = previous.target === null ? current.target === null
-      : current.target !== null && sameIdentity(previous.target, current.target);
-    if (!sameIdentity(current.parent, previous.parent) || !sameTarget || current.names.length > 0) {
+    if (!sameIdentity(current.parent, previous.parent) || current.target !== null) {
       refuse("create.destination-changed", ".");
     }
   };

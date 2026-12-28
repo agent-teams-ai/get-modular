@@ -491,13 +491,16 @@ export async function assertTrackedWorkspaceMatchesHead(
     projectedPaths.add(projection.path);
     expectedByPath.set(projection.path, Buffer.from(projection.projectedBytes));
   }
+  // Windows file stats have no POSIX execute bits. HEAD and index modes
+  // must still match above, and both working-tree passes check the exact bytes.
+  const checkExecutable = process.platform !== "win32";
   const assertWorkingTreePass = async (orderedPaths: readonly string[]): Promise<void> => {
     for (const path of orderedPaths) {
       const workingTree = await readWorkingTreeRegularFile(path, repositoryRoot);
       const expectedExecutable = snapshot.entries.get(path)?.mode === "100755";
       const expected = expectedByPath.get(path);
       if (workingTree.kind !== "regular"
-        || workingTree.executable !== expectedExecutable
+        || (checkExecutable && workingTree.executable !== expectedExecutable)
         || !Buffer.isBuffer(expected)
         || !workingTree.bytes.equals(expected)) {
         throw new Error(
