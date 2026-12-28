@@ -15,10 +15,13 @@ import { renameModule } from "../features/projects/composition/rename.module.ts"
 import type { StoreFileCapabilities } from "../features/store-file/composition/store-file.contracts.ts";
 import { storeFileGroup } from "../features/store-file/composition/store-file.group.ts";
 
-export function composeProjectsStateFile(api: Assembly<StoreFileCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>) {
+export function composeProjectsStateFile(
+  api: Assembly<StoreFileCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>,
+  store = storeFileGroup,
+) {
   return api.prepare({
     profileId: "example/projects-state-file",
-    modules: [projectsGroup, storeFileGroup, projectsScreenGroup, projectsOverviewGroup, historyGroup],
+    modules: [projectsGroup, store, projectsScreenGroup, projectsOverviewGroup, historyGroup],
     roots: { projects: renameModule, screen: projectsScreenModule },
     bindings: [{
       consumerImplementationId: projectsScreenDeclaration.implementationId,

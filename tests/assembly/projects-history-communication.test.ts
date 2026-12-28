@@ -42,6 +42,7 @@ const overlays = [
   "src/features/projects-screen/composition/projects-screen.group.ts",
   "src/features/projects-screen/composition/projects-screen.module.ts",
   "tests/history-admission-types.ts",
+  "tests/projects-history-e2e.test.ts",
   "tests/projects-state.test.ts",
   "tests/projects-tabs.test.ts",
 ] as const;
@@ -121,7 +122,7 @@ test("observed Projects materializes one checked layout and exercises both real 
   await runNode([
     join(repository, "architecture/tooling/test-assembly-types.mjs"), "--projects", join(root, "tsconfig.json"),
   ], root);
-  const report = await runNode(["--test", "--test-reporter=tap", "tests/projects-state.test.ts", "tests/projects-tabs.test.ts"], root);
+  const report = await runNode(["--test", "--test-reporter=tap", "tests/projects-state.test.ts", "tests/projects-tabs.test.ts", "tests/projects-history-e2e.test.ts"], root);
   assert.match(report, /^# pass [1-9]\d*$/mu);
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {
     assert.match(report, new RegExp(`^# ${outcome} 0$`, "mu"));

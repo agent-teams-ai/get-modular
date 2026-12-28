@@ -15,10 +15,13 @@ import { renameModule } from "../features/projects/composition/rename.module.ts"
 import type { StoreMemoryCapabilities } from "../features/store-memory/composition/store-memory.contracts.ts";
 import { storeMemoryGroup } from "../features/store-memory/composition/store-memory.group.ts";
 
-export function composeProjectsStateMemory(api: Assembly<StoreMemoryCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>) {
+export function composeProjectsStateMemory(
+  api: Assembly<StoreMemoryCapabilities & HistoryCapabilities & ProjectsScreenCapabilities>,
+  store = storeMemoryGroup,
+) {
   return api.prepare({
     profileId: "example/projects-state-memory",
-    modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup, projectsOverviewGroup, historyGroup],
+    modules: [projectsGroup, store, projectsScreenGroup, projectsOverviewGroup, historyGroup],
     roots: { projects: renameModule, screen: projectsScreenModule },
     bindings: [{
       consumerImplementationId: projectsScreenDeclaration.implementationId,
