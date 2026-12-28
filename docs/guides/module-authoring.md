@@ -1564,6 +1564,24 @@ export async function createSessions(transport: TransportPort) {
 }
 ```
 
+### Qualify a live replacement boundary
+
+Start with one whole compatible run and explicit borrowed inputs. Declare the
+[nine LMU profile fields][lmu-consumer-profile] in the consumer's architecture
+record before choosing the preparation adapter. The
+[Projects and History TEST profile](../../tests/qualification/consumer-fixtures/projects-history/README.md#live-update-profile)
+shows the planned boundary and acceptance cases.
+
+For finite calls, keep the stable facade outside the replaceable run. Borrow
+canonical state and session from their longer-lived owner. Give each generation
+its exact preparation and resource scope, and let the Host transfer that owner
+to the live operation. Check readiness, useful calls after publication and
+physical cleanup separately. Use the [Consumer Module Standard](../architecture/common-assembly.md#consumer-module-standard)
+to pin the actual composition and rejecting checks. Qualify a native Effect
+Host through its [own construction and Scope contract](../../packages/effect/README.md).
+
+[lmu-consumer-profile]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/architecture/agent-module-reference.md#declare-the-consumer-profile-before-implementing-its-adapter
+
 ## 15. Reading errors
 
 Identify errors by `code`, never by class or message.

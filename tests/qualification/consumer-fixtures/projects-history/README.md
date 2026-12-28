@@ -1,0 +1,109 @@
+# Projects and History TEST fixture
+
+## Live update profile
+
+This profile selects a trusted cooperative Node TEST for replacement of a
+whole Projects run. Its composition, installed replay and live acceptance
+remain pending. The profile is fixture-only and product adoption is pending.
+
+The [nine LMU fields][profile] apply under the [Consumer Module Standard][cms]
+and [ADR-0026][adr]. R0.2 found no previous Projects pin. This first pin selects
+the complete standard at Get Modular `f9b4a0e679505540c019cfe4a518c3af19698269`,
+SHA-256 `2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`.
+The fixture introduces a generation owner at the existing borrowed-input
+boundary. It uses the unchanged rules and retained bytes of that document.
+
+| Field | Selected TEST behavior |
+| --- | --- |
+| Domain, replacement unit and authority | `example/projects/rename` has one Host coordinator and one authoritative head. Replace the entire selected `composeProjectsBorrowed(api)` Projects run. Its `projectsGroup` owns the rename entry and both capabilities. The Host owns `UpdateAuthority.read`, conditional `publish` and lookup of the original receipt. |
+| Capability and value ownership | Projects owns `example/projects/rename` and `example/projects/history` at descriptor revision 1. The stable facade offers `renameProject` and `readHistory`, and passes request and options separately to `runtime.invoke(request, { signal })`. Return detached plain-data DTOs for the matching operation. Preserve LMU's technical `failed` and `refused` outcomes separately from Projects results. |
+| Code, configuration and readiness | Admit the exact installed whole-root export. Bind the selected bytes, configuration and contract revision to the candidate's `closureId`. Capture the inert owner from `open` before evaluation or acquisition. In `prepare`, await the required generation acquisition and successful Assembly run with `signal: resources.signal`, `scope: resources` and the declared inputs. Publish after the first supported call can run. |
+| Work boundary | Both calls are finite. The external History view keeps the stable facade. Each fresh call selects the current generation. An admitted call and its registered descendants retain the original generation through settlement. A nested call uses the admitted `context.invoke`. Returned functions and resource handles receive no automatic lease. |
+| State, access and effect policy | The external Host owns one store and one immutable session. The borrowed `store` and `session` inputs outlive all generations. This TEST keeps one authorized session per domain. The store is the single writer for the canonical project, revision and mandatory history. Projects owns access and name validation. Retained generations still check permission and the expected revision at the receiver before the atomic write. An uncertain effect requires authoritative readback before retry. Preserve `applied` after commit. |
+| Custody and cleanup | Each generation owns its preparation and native marker. The Host retains initial custody and closes it on a refused constructor. Successful `createUpdateRuntime` transfers its release to LMU. Partial, late and retired work retain the original owner. Independently observe marker closure and `runtime.inspect().ownershipReleased` before the external Host closes its store. |
+| Publication and observations | Observe `handle.firstPublication` for the original publication result and prove B with an actual invocation. Observe `handle.completion`, current inspection and physical release separately. Reconcile unknown publication with `handle.reconcile()` for the original request. Observe original cleanup and use `retryCleanup` only for eligible settled debt. |
+| Budgets and fallback | Set `maxAttempts: 8` for retained original attempts, `maxCandidates: 2` for candidate custody, `maxRetainedPredecessors: 2` for held predecessors and retirement reservations, and `maxActiveWork: 8` for admitted roots and descendants across all generations. These are TEST values. Report `attempt-capacity`, `candidate-capacity`, `retention-capacity`, `work-capacity` and `update-in-progress` explicitly. Drain or resolve the actual owner. Renew after safe shutdown. Use the existing static roots pending live qualification. |
+| Providing inputs and verification | Use the exact versions and checks below. Qualify useful A and B, held work, a partially acquired C, stale writes, lost acknowledgement and owner cleanup on the installed Host. |
+
+### Replacement preview and refusal checks
+
+Follow [LMU C.1][cohort] and replace the whole admitted domain. In this run,
+Projects has one group and two borrowed inputs. The store-provider groups
+and History view stay outside the update. Reuse the admitted plan and owner
+projection. Compare the old and candidate plans, roots and implementations
+by composition occurrence, actual artifact bytes and configuration, exact
+compatibility tokens, ordered bindings, physical borrowed-owner identities,
+and active and retained work and custody. Equal plan digests do not identify
+equal executable bytes. Include all affected admitted consumers in any expansion.
+
+Preview is inert. Record zero calls to `open`, `prepare`, factories and
+acquisitions. Omitting the known store or session owner must refuse preview. At the actual
+run boundary, a missing borrowed input must produce
+`assembly.run.invalid-inputs` before the first factory.
+Holding a direct generation A query in History must fail the continuity check:
+a fresh read after publication must enter B while already admitted work stays
+in A. Changing head or basis after preview must refuse apply before those
+counters or publication advance. If an atomic replacement spans independent
+domains, refuse before effects and keep that profile pending. An unchanged sibling must
+remain useful through preview, refusal and replacement.
+
+Use Promise/Resources for the first TEST. The `createResourcesPreparation`
+export of `live-module-updates/resources` provides the generation scope and
+its close. The [native Effect adapter][effect] warrants separate qualification
+for Layer, typed failure and interruption with native Scope. The
+[optional lifecycle kernel][kernel] offers generation bookkeeping when the
+Host needs it. LMU already owns that coordination for this lifetime.
+
+### Providing inputs and qualification
+
+- Get Modular source `f9b4a0e679505540c019cfe4a518c3af19698269` provides
+  Core and Assembly 0.9.0, Resources 0.3.0, and Conformance 0.7.0 for TEST
+  checks. Use the exact [GM release archives][gm-release].
+- LMU source `afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252` provides
+  `live-module-updates` 0.6.0 ([release][lmu-release]).
+  Its [public API][lmu-src] provides `firstPublication`, `reconcile`,
+  `retryCleanup` and the four limits. `requestStop` is outside that
+  preparation contract.
+- Use Node 26.12.1 and TypeScript 7.0.2. Build GM source with Bun 1.4.3
+  using its reviewed frozen lock. Run the fixture's installed execution
+  in a disposable consumer with a strict lockfile and those public archives.
+  Record candidate, archive and lock digests. Verify imports resolve from the
+  installation's public exports. When listing compiler libraries explicitly,
+  include `ESNext.Disposable` for the Resources scope declarations.
+
+From the GM checkout, use `bun run assembly:build`,
+`bun run assembly:typecheck`, `bun run assembly:test` and
+`bun run conformance:check`. The live fixture and installed replay join
+these runners when implemented. Until then, the commands qualify their
+currently registered tests.
+
+From the LMU checkout, follow its [first-update tutorial][tutorial] and
+[composed fixture][composed] prerequisites. Run the existing provider
+qualification commands with its pinned tools:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+node --test tests/features/update-operation/bootstrap-shutdown.test.ts \
+  tests/features/update-operation/shutdown.test.ts \
+  tests/features/update-operation/recovery.test.ts \
+  tests/features/update-operation/resources.test.ts
+pnpm run check
+```
+
+If exercising the composed browser route, install the pinned Playwright
+Chromium shell with `pnpm exec playwright install chromium --only-shell` and
+run `node --test tests/module/composed-e2e.test.ts`. Accept the Projects live
+profile after its own installed positive, rejecting and recovery cases run.
+
+[profile]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/architecture/agent-module-reference.md#declare-the-consumer-profile-before-implementing-its-adapter
+[cms]: https://github.com/agent-teams-ai/get-modular/blob/f9b4a0e679505540c019cfe4a518c3af19698269/docs/architecture/common-assembly.md#consumer-module-standard
+[adr]: ../../../../docs/decisions/0026-adopt-consumer-module-standard.md
+[cohort]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/plans/competitive-extension-implementation-plan.md#c1--source-checked-affected-set-implementation-not-a-second-compiler
+[effect]: ../../../../packages/effect/README.md
+[kernel]: ../../../../packages/lifecycle-kernel/README.md
+[gm-release]: https://github.com/agent-teams-ai/get-modular/actions/runs/52073825903
+[lmu-release]: https://github.com/agent-teams-ai/live-module-updates/actions/runs/52088063734/attempts/1
+[lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/src/features/update-operation/application
+[tutorial]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/tutorials/first-live-update.md
+[composed]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/tests/qualification/composed-document/README.md
