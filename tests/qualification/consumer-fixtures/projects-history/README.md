@@ -32,6 +32,28 @@ these outcomes. Diagnostic records use the profile and implementation IDs
 with the phase and owner, and retain full causes at their boundary. The
 test logs omit original provider payloads and causes.
 
+## Installed Projects checks
+
+`bun run effect:check` creates two clean consumers from the current GM
+archives. Both installs use frozen locks with local archive references.
+The plain consumer has no Effect library or adapter. It runs the canonical
+memory and file roots, confirms authorized rename and History, rejects stale
+writes and verifies the file owner's cleanup. The native consumer uses the
+Effect 4.2.2 peer with the public adapter exports. It verifies reader
+retirement, the shared provider's lifetime, interruption and confirmed history
+across independent runs. The install refuses the native cohort when its
+required Effect peer is missing. The pack gate records archive and lock
+hashes, versions and NodeNext and Bundler type results.
+
+Keep admission, operation completion and cleanup with their original owners
+during rollback. Stop new uses of the candidate before closing its work.
+Read back the committed history before repeating a write. Previously
+confirmed changes remain with the store owner when the Host composition
+is reverted.
+
+The [PostgreSQL process-recovery campaign][postgres-campaign] retains its
+separate Linux qualification and frozen registry inputs.
+
 ## Live update profile
 
 This profile selects a trusted cooperative Node TEST for replacement of a
@@ -139,3 +161,5 @@ profile after its own installed positive, rejecting and recovery cases run.
 [lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/src/features/update-operation/application
 [tutorial]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/tutorials/first-live-update.md
 [composed]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/tests/qualification/composed-document/README.md
+
+[postgres-campaign]: ../../projects-durable-postgres/README.md
