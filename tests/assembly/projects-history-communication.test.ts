@@ -13,18 +13,22 @@ const fixture = join(repository, "tests/qualification/consumer-fixtures/projects
 const observed = join(fixture, "variants/observed");
 const executor = createProcessExecutor(createNodeProcessAdapter());
 
-const baseFeatures = ["projects", "store-file", "store-memory"];
+const baseFeatures = ["history", "projects", "store-file", "store-memory"];
 // The borrowed provider is used exclusively by the base borrowed root.
 const borrowedDeclaration = "src/features/projects/composition/project-store-input.declaration.ts";
 const overlays = [
   "src/composition/projects-state-file.root.ts",
   "src/composition/projects-state-memory.root.ts",
+  "src/features/history/composition/history.contracts.ts",
+  "src/features/history/composition/history.declaration.ts",
+  "src/features/history/composition/history.module.ts",
   "src/features/projects/composition/project-errors.declaration.ts",
   "src/features/projects/composition/project-view.declaration.ts",
   "src/features/projects/composition/projects.contracts.ts",
   "src/features/projects/composition/projects.inputs.ts",
   "src/features/projects/composition/rename.declaration.ts",
   "src/features/projects/composition/rename.module.ts",
+  "tests/history-admission-types.ts",
   "tests/projects-state.test.ts",
 ] as const;
 
@@ -85,8 +89,9 @@ test("observed Projects materializes one checked layout and exercises both real 
   assert.ok(exports.every(({ status }) => status === "complete"));
   const useCaseExports = Object.fromEntries(exports.map(({ path, exports }) => [path, exports]));
   assert.deepEqual(checkModuleLayout({ files, imports, useCaseExports }), {
-    violations: [], moduleCount: 3, featureCount: 3,
+    violations: [], moduleCount: 4, featureCount: 4,
     modulesPerFeature: {
+      "src/features/history": 1,
       "src/features/projects": 1,
       "src/features/store-file": 1,
       "src/features/store-memory": 1,
@@ -97,9 +102,11 @@ test("observed Projects materializes one checked layout and exercises both real 
   await symlink(await realpath(join(repository, "node_modules")), join(root, "node_modules"), "junction");
   await writeFile(join(root, "tsconfig.json"), JSON.stringify({
     extends: join(repository, "tests/tsconfig.native-tooling.json"),
-    files: [...files, "tests/projects-state.test.ts"],
+    files: [...files, ...overlays.filter((path) => path.startsWith("tests/"))],
   }));
-  await runNode([join(repository, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"], root);
+  await runNode([
+    join(repository, "architecture/tooling/test-assembly-types.mjs"), "--projects", join(root, "tsconfig.json"),
+  ], root);
   const report = await runNode(["--test", "--test-reporter=tap", "tests/projects-state.test.ts"], root);
   assert.match(report, /^# pass [1-9]\d*$/mu);
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {

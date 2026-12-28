@@ -1,0 +1,111 @@
+import { implement } from "@get-modular/assembly";
+import { createStore } from "@get-modular/observation";
+import { scoped } from "@get-modular/resources";
+
+import type { ProjectViewState } from "../../projects/composition/projects.contracts.ts";
+import type { ProjectHistoryPort } from "../../projects/contracts/project-history.ts";
+import { readProjectHistory } from "../application/use-cases/read-project-history.ts";
+import { HistoryTab, type HistoryCapabilities, type HistoryEntries, type OpenHistoryTab } from "./history.contracts.ts";
+import { historyDeclaration } from "./history.declaration.ts";
+
+type HistoryRequest = Readonly<{ sourceRevision: number; minimumRevision: number }>;
+
+function requestFor(sourceRevision: number, project: ProjectViewState): HistoryRequest {
+  const minimumRevision = project.kind === "ready" ? project.revision
+    : project.kind === "stale" ? project.requiredRevision : 0;
+  return { sourceRevision, minimumRevision };
+}
+
+function lastPage(entries: HistoryEntries) {
+  if (entries.kind === "ready") return entries.page;
+  if (entries.kind === "rejected") return null;
+  return entries.last;
+}
+
+export const historyModule = implement<HistoryCapabilities>()(
+  historyDeclaration,
+  async ({ history, state, view: { projectId }, errors }, { resources }) => {
+    const readHistory: ProjectHistoryPort["readHistory"] = (input, options) => readProjectHistory(history, { input, options });
+
+    async function open(): Promise<OpenHistoryTab> {
+      const tab = resources.child({ name: "history-tab" });
+      try {
+        const snapshot = state.read(["project"]);
+        let title = snapshot.values.project;
+        let entries: HistoryEntries = Object.freeze({ kind: "loading", last: null });
+        // The tab owns query requests. The Projects facet remains read-only, including on explicit refresh.
+        const requests = createStore<{ readonly query: HistoryRequest }>({
+          query: requestFor(snapshot.revision, title),
+        }, {
+          name: `history/${projectId}/query`,
+          resources: tab.resources,
+          reportError: (event) => errors.report(event),
+        });
+        const query = requests.readonly();
+
+        state.watch(snapshot, {
+          resources: tab.resources,
+          name: `history/${projectId}/title`,
+          onChange(next) {
+            title = next.values.project;
+            if (title.kind === "forbidden" || title.kind === "not-found") {
+              entries = Object.freeze({ kind: "rejected", reason: title.kind });
+            }
+            if (query.read(["query"]).values.query.sourceRevision !== next.revision) {
+              requests.set({ query: requestFor(next.revision, title) });
+            }
+            return undefined;
+          },
+        });
+
+        query.load(query.read(["query"]), {
+          resources: tab.resources,
+          name: `history/${projectId}/entries`,
+          loader: (_request, { signal }) => readHistory({ projectId }, { signal }),
+          onLoading() {
+            entries = Object.freeze({ kind: "loading", last: lastPage(entries) });
+            return undefined;
+          },
+          onResult(result, accepted) {
+            const { sourceRevision, minimumRevision } = accepted.values.query;
+            if (state.read(["project"]).revision !== sourceRevision) return undefined;
+            if (result.kind === "rejected") {
+              entries = Object.freeze({ kind: "rejected", reason: result.reason });
+            } else if (result.revision < minimumRevision || result.revision < (lastPage(entries)?.revision ?? 0)) {
+              entries = Object.freeze({ kind: "stale", last: lastPage(entries) });
+            } else {
+              const page = Object.freeze({
+                revision: result.revision,
+                entries: Object.freeze(result.entries.map((entry) => Object.freeze({ ...entry }))),
+              });
+              entries = Object.freeze({ kind: "ready", page });
+            }
+            return undefined;
+          },
+          onError(cause, accepted) {
+            if (state.read(["project"]).revision !== accepted.values.query.sourceRevision) return undefined;
+            entries = Object.freeze({ kind: "failed", code: "read-failed", last: lastPage(entries) });
+            return errors.report(cause);
+          },
+        });
+
+        return {
+          readView() { return Object.freeze({ title, entries }); },
+          refresh() {
+            tab.resources.signal.throwIfAborted();
+            const current = state.read(["project"]);
+            requests.set({ query: requestFor(current.revision, current.values.project) });
+          },
+          close: () => tab.control.close(),
+        };
+      } catch (cause) {
+        await tab.control.close();
+        throw cause;
+      }
+    }
+
+    const instance = { readHistory, open };
+    return { instance, capabilities: { [HistoryTab.id]: instance } };
+  },
+  scoped,
+);

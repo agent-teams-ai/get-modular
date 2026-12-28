@@ -1,0 +1,26 @@
+import type { ReadonlyStore } from "@get-modular/observation";
+import type { Resources } from "@get-modular/resources";
+
+import type { ProjectProjection } from "../src/features/projects/composition/projects.contracts.ts";
+
+export function checkHistorySubscriber(facet: ReadonlyStore<ProjectProjection>, resources: Resources): void {
+  const snapshot = facet.read(["project"]);
+  const ignore = () => undefined;
+  const loader = async () => 1;
+
+  facet.watch(snapshot, { name: "history/P7/title", resources, onChange: ignore });
+  facet.load(snapshot, { name: "history/P7/entries", resources, loader, onLoading: ignore, onResult: ignore, onError: ignore });
+
+  // @ts-expect-error Only Projects owns set.
+  facet.set({ project: snapshot.values.project });
+  // @ts-expect-error The subscription must use the subscriber's explicitly supplied scope.
+  facet.watch(snapshot, { name: "history/P7/no-scope", onChange: ignore });
+  // @ts-expect-error A watch handler completes synchronously.
+  facet.watch(snapshot, { name: "history/P7/async", resources, onChange: async () => undefined });
+  // @ts-expect-error A load must explicitly handle its pending state.
+  facet.load(snapshot, { name: "history/P7/no-pending", resources, loader, onResult: ignore, onError: ignore });
+  // @ts-expect-error A load must explicitly handle technical failure.
+  facet.load(snapshot, { name: "history/P7/no-failure", resources, loader, onLoading: ignore, onResult: ignore });
+  // @ts-expect-error History can read only keys provided by ProjectState.
+  facet.read(["entries"]);
+}

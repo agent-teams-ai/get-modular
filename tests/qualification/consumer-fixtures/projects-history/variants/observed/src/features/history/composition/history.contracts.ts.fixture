@@ -1,0 +1,25 @@
+import { defineContract, type CapabilitiesOf } from "@get-modular/assembly";
+import type { CloseReport } from "@get-modular/resources";
+
+import type { ProjectViewState, ProjectsContracts } from "../../projects/composition/projects.contracts.ts";
+import type { RenameHistoryEntry } from "../../projects/contracts/project-history.ts";
+import type { HistoryTabPort } from "../contracts/history-tab.ts";
+
+type HistoryPage = Readonly<{ revision: number; entries: readonly RenameHistoryEntry[] }>;
+export type HistoryEntries =
+  | Readonly<{ kind: "loading" | "stale"; last: HistoryPage | null }>
+  | Readonly<{ kind: "ready"; page: HistoryPage }>
+  | Readonly<{ kind: "rejected"; reason: "forbidden" | "not-found" }>
+  | Readonly<{ kind: "failed"; code: "read-failed"; last: HistoryPage | null }>;
+
+export type OpenHistoryTab = Readonly<{
+  readView(): Readonly<{ title: ProjectViewState; entries: HistoryEntries }>;
+  refresh(): void;
+  close(): Promise<CloseReport>;
+}>;
+
+type ObservedHistoryTabPort = HistoryTabPort & Readonly<{ open(): Promise<OpenHistoryTab> }>;
+export const HistoryTab = defineContract<ObservedHistoryTabPort>()({ id: "example/history/tab", revision: 1 });
+
+export type HistoryContracts = ProjectsContracts | typeof HistoryTab;
+export interface HistoryCapabilities extends CapabilitiesOf<ProjectsContracts>, CapabilitiesOf<typeof HistoryTab> {}
