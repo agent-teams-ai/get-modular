@@ -34,11 +34,12 @@ finish() {
 trap finish EXIT
 test "$(printf '%s' "$stage/run/cluster/socket/.s.PGSQL.5432" | wc -c)" -lt 104
 mkdir -p "$stage/archives" "$stage/projects" "$stage/tmp"
-cp "$here"/archive-identities.json "$here"/tsconfig.json \
-  "$here"/driver.ts "$here"/projects-store.ts "$here"/projects-owner.ts "$stage/"
-cp "$here/package.json.fixture" "$stage/package.json"
-cp "$here/package-lock.json.fixture" "$stage/package-lock.json"
-cp -R "$here/fixtures" "$stage/"
+cp "$here"/archive-identities.json "$here"/tsconfig.json "$stage/"
+mkdir "$stage/fixtures"
+for file in package.json package-lock.json driver.ts projects-store.ts projects-owner.ts \
+  fixtures/cluster.ts fixtures/native-owner.ts fixtures/postgres-host-proxy.ts; do
+  cp "$here/$file.fixture" "$stage/$file"
+done
 cp -R "$fixture/src" "$stage/projects/"
 if [ ! -f "$stage/projects/src/$preparation" ]; then
   cp "$variant" "$stage/projects/src/$preparation"
