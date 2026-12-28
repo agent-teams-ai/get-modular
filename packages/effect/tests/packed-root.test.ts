@@ -193,9 +193,10 @@ test("matched public archives preserve native execution, portable types and neut
     const projectsConsumer = join(consumer, "projects-history");
     await cp(join(plainProjects, "src/features"), join(projectsConsumer, "src/features"), { recursive: true });
     await cp(join(workspace, projectsFixture, "p7-fixture.ts"), join(projectsConsumer, "p7-fixture.ts"));
-    const nativeProjects = await readFile(join(workspace, projectsFixture, "native-session.ts"), "utf8");
-    await writeFile(join(projectsConsumer, "native-session.ts"),
-      nativeProjects.replaceAll('"../../effect-communication/', '"../communication/'));
+    await cp(join(workspace, projectsFixture, "native-session.ts"), join(projectsConsumer, "native-session.ts"));
+    const journeyInputs = await readFile(join(workspace, projectsFixture, "native-journey-inputs.ts"), "utf8");
+    await writeFile(join(projectsConsumer, "native-journey-inputs.ts"),
+      journeyInputs.replace('"../../effect-communication/state.ts"', '"../communication/state.ts"'));
     await writeFile(join(consumer, "readme.ts"), readmeExample);
     const publicCarriers: Readonly<Record<string, number>> = {
       "support.ts": 1,
