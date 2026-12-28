@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { inspectCms, type CmsRequest } from "./cms-check.ts";
+import { inspectCms, type CmsRequest, type ReviewedCms } from "./cms-check.ts";
 import type { Finding, Observation, SharedIdentity } from "./contracts.ts";
 import { inspectGraph, object } from "./dependency-graph.ts";
 
@@ -46,13 +46,13 @@ export async function inspectManifest(absoluteProject: string, identities: reado
 }
 
 export async function inspectCheck(
-  absoluteProject: string, identities: readonly SharedIdentity[], request?: CmsRequest,
+  absoluteProject: string, identities: readonly SharedIdentity[], request?: CmsRequest, review?: ReviewedCms,
 ): Promise<Observation> {
   const { manifest: projectManifest, observation: installation } = await inspectProject(absoluteProject, identities);
   if (request === undefined) {
     return { ...installation, data: { installation: installation.data ?? null, cms: { review: "not-requested", enforcementExecuted: false } } };
   }
-  const cms = await inspectCms(absoluteProject, request, projectManifest);
+  const cms = await inspectCms(absoluteProject, request, projectManifest, review);
   return {
     checks: [...installation.checks, ...cms.checks],
     findings: [...installation.findings, ...cms.findings],

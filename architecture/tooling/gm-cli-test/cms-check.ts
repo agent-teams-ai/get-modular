@@ -176,9 +176,12 @@ export async function inspectCms(
   }
 
   const scripts = manifest?.["scripts"];
-  const enforcement = object(scripts) && Object.hasOwn(scripts, parsed.enforcement) ? scripts[parsed.enforcement] : undefined;
+  const declared = object(scripts) && Object.hasOwn(scripts, parsed.enforcement);
+  const enforcement = declared ? scripts[parsed.enforcement] : undefined;
   if (manifest === undefined) findings.push(problem("incomplete", "cms.enforcement-manifest-unavailable", "package.json"));
-  else if (typeof enforcement !== "string" || enforcement.trim() === "") {
+  else if ((scripts !== undefined && !object(scripts)) || (declared && typeof enforcement !== "string")) {
+    findings.push(problem("incomplete", "cms.enforcement-declaration-unsupported", "package.json", parsed.enforcement));
+  } else if (typeof enforcement !== "string" || enforcement.trim() === "") {
     findings.push(problem("failed", "cms.enforcement-script-missing", "package.json", parsed.enforcement));
   }
 
@@ -187,13 +190,26 @@ export async function inspectCms(
   else {
     const digest = await contentDigest(evidence.absolute).catch(() => undefined);
     if (digest === undefined) findings.push(problem("incomplete", "cms.evidence-unreadable", parsed.evidence.path));
-    else if (digest !== parsed.evidence.sha256) findings.push(problem("failed", "cms.evidence-digest-mismatch", parsed.evidence.path));
+    else if (digest !== parsed.evidence.sha256) findings.push({
+      status: "failed", issue: {
+        code: "cms.evidence-digest-mismatch", path: parsed.evidence.path,
+        details: { expectedSha256: parsed.evidence.sha256, actualSha256: digest },
+      },
+    });
   }
 
   const matches = review !== undefined && sameReview(parsed, review);
   if (review !== undefined) {
     checks.push("cms-reviewed-identity");
-    if (!matches) findings.push(problem("failed", "cms.reviewed-identity-mismatch", path));
+    if (!matches) findings.push({
+      status: "failed", issue: {
+        code: "cms.reviewed-identity-mismatch", path,
+        details: {
+          expected: { standard: { ...review.standard }, evidence: { ...review.evidence } },
+          actual: { standard: { ...parsed.standard }, evidence: { ...parsed.evidence } },
+        },
+      },
+    });
   }
   return {
     checks, findings,

@@ -8,7 +8,8 @@ import test from "node:test";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
-import { inspectCms, type ReviewedCms } from "../../architecture/tooling/gm-cli-test/cms-check.ts";
+import type { ReviewedCms } from "../../architecture/tooling/gm-cli-test/cms-check.ts";
+import { inspectCheck } from "../../architecture/tooling/gm-cli-test/doctor.ts";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
 import { pinnedPnpmCli } from "../qualification/support/pinned-pnpm.ts";
 
@@ -495,6 +496,14 @@ test("shared resource identity is required only on the declared installed SDK bo
       const manifest = await readFile(join(project, "package.json"), "utf8");
       const selected = `identity-${manager}`;
 
+      const bare = await runWithFlags(root, [resolverFlag], "check", "--project", selected, "--json");
+      assert.equal(bare.exitCode, 0, bare.stdout);
+      const bareReport = json(bare.stdout) as CheckReport;
+      assert.deepEqual(bareReport.checks, ["project-manifest", "installed-dependency-graph"]);
+      assert.deepEqual(bareReport.issues, []);
+      assert.deepEqual(bareReport.data.cms, { review: "not-requested", enforcementExecuted: false });
+      await assert.rejects(realpath(join(project, "node_modules/@agent-teams/engineering-foundation")), { code: "ENOENT" });
+
       const joined = await graph(root, selected, 0, [resolverFlag], sharedScope);
       assert.deepEqual(joined.issues, []);
       assert.ok(joined.checks.includes("shared-package-identity"));
@@ -589,57 +598,90 @@ test("shared resource identity is required only on the declared installed SDK bo
 const cmsProfile = "architecture/host-consumer-profile.json";
 const cmsFormat = "ef-host-v1";
 const cmsRoot = "packages/host/src/composition/host.root.ts";
-const cmsEvidence = "docs/research/evidence/review.tar.gz";
+const cmsEvidence = "docs/research/evidence/cms-review-a891365.tar.gz";
 const cmsEnforcement = "architecture:host-profile";
+const foundationFixture = resolve(import.meta.dirname, "fixtures/foundation");
+
+/** Independently retained EF pin linked to the same full CMS bytes as R0.2. */
+const reviewedCms: ReviewedCms = {
+  standard: {
+    repository: "agent-teams-ai/get-modular", revision: "a89136533ee2fbb3072dcb116efcf25f920ebe2e",
+    path: "docs/architecture/common-assembly.md", anchor: "consumer-module-standard",
+    sha256: "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
+  },
+  evidence: { path: cmsEvidence, sha256: "4a12fc41ae19a7321cf092d256696c4068634a24b82143d51414febdf4532880" },
+};
 
 async function cmsFixture(t: { after(fn: () => Promise<void>): void }) {
-  const root = await fixture(t);
-  const reviewedArchive = "independent fixture-only archive bytes\n";
+  const root = await mkdtemp(join(tmpdir(), "get-modular-cms-profile-TEST-"));
+  t.after(async () => {
+    try {
+      await assert.rejects(readFile(join(root, "forbidden-marker")), { code: "ENOENT" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+  const profileBytes = await readFile(join(foundationFixture, "ef-host-v1.json"));
+  const evidenceBytes = await readFile(join(foundationFixture, "cms-review-a891365.tar.gz"));
+  const profile = JSON.parse(profileBytes.toString("utf8")) as ReviewedCms & {
+    readonly schemaVersion: number;
+    readonly roots: readonly string[];
+    readonly declarations: readonly string[];
+  };
+  assert.deepEqual(profile.standard, reviewedCms.standard);
+  assert.deepEqual(profile.evidence, reviewedCms.evidence);
+  assert.equal(createHash("sha256").update(evidenceBytes).digest("hex"), reviewedCms.evidence.sha256);
+
   const manifest = {
-    name: "cms-fixture", private: true,
-    scripts: { [cmsEnforcement]: 'node -e "require(\'node:fs\').writeFileSync(\'forbidden-marker\', \'executed\')"' },
+    name: "cms-fixture", private: true, type: "module",
+    scripts: { [cmsEnforcement]: "node sentinel.mjs && node --test" },
   };
-  const review: ReviewedCms = {
-    standard: {
-      repository: "agent-teams-ai/get-modular", revision: "f9b4a0e679505540c019cfe4a518c3af19698269",
-      path: "docs/architecture/common-assembly.md", anchor: "consumer-module-standard",
-      sha256: "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
-    },
-    evidence: { path: cmsEvidence, sha256: createHash("sha256").update(reviewedArchive).digest("hex") },
-  };
-  const profile = {
-    schemaVersion: 1, scope: ["packages/host"], roots: [cmsRoot], enforcement: cmsEnforcement,
-    cohort: { "@get-modular/core": "0.9.0" }, ...review,
-  };
+  const sentinel = "import { writeFileSync } from 'node:fs'; writeFileSync('forbidden-marker', 'executed');\n";
   const files = [
     ["package.json", JSON.stringify(manifest) + "\n"],
-    [cmsProfile, JSON.stringify(profile) + "\n"],
-    [cmsRoot, "throw new Error('the root must not be imported');\n"],
-    [cmsEvidence, reviewedArchive],
+    [cmsProfile, profileBytes],
+    [cmsEvidence, evidenceBytes],
+    ["sentinel.mjs", sentinel],
+    ...[...profile.roots, ...profile.declarations].map(name => [name, "throw new Error('fixture source must stay inert');\n"]),
   ];
   for (const [name, bytes] of files) {
-    assert.ok(name !== undefined && bytes !== undefined);
+    assert.ok(typeof name === "string" && bytes !== undefined);
     await mkdir(dirname(join(root, name)), { recursive: true });
     await writeFile(join(root, name), bytes);
   }
-  return { root, manifest, profile, review };
+  return { root, manifest, profile };
 }
 
 type CheckReport = {
   readonly command: string; readonly status: string; readonly checks: readonly string[];
-  readonly issues: readonly { readonly code: string; readonly path?: string }[];
+  readonly issues: readonly { readonly code: string; readonly path?: string; readonly details?: unknown }[];
   readonly data: { readonly cms: { readonly review: string; readonly enforcementExecuted: boolean } };
 };
 
+const cmsArgs = (root: string, format = cmsFormat) =>
+  ["check", "--project", root, "--cms-profile", cmsProfile, "--cms-format", format, "--json"];
+
 async function cmsCheck(root: string, expected: number, format = cmsFormat): Promise<CheckReport> {
-  const result = await run(root, "check", "--cms-profile", cmsProfile, "--cms-format", format, "--json");
+  const result = await run(root, ...cmsArgs(root, format));
   assert.equal(result.exitCode, expected, result.stdout);
   assert.ok(!result.stdout.includes(root));
-  return json(result.stdout) as CheckReport;
+  const report = json(result.stdout) as CheckReport;
+  assert.equal(report.data.cms.enforcementExecuted, false);
+  return report;
 }
 
-test("bare check stays installation-only and selecting a profile never runs project scripts", async t => {
-  const { root, manifest, review } = await cmsFixture(t);
+async function trustedCmsCheck(root: string, expected: number): Promise<CheckReport> {
+  const result = await runCommand(cmsArgs(root), root,
+    (project, identities, _command, request) => inspectCheck(project, identities, request, reviewedCms));
+  assert.equal(result.exitCode, expected, result.stdout);
+  assert.ok(!result.stdout.includes(root));
+  const report = json(result.stdout) as CheckReport;
+  assert.equal(report.data.cms.enforcementExecuted, false);
+  return report;
+}
+
+test("bare check stays installation-only and selecting the EF profile never runs its scripts", async t => {
+  const { root } = await cmsFixture(t);
   const baseline = await readFile(join(root, "package.json"), "utf8");
   const bare = await run(root, "check", "--json");
   assert.equal(bare.exitCode, 0);
@@ -658,21 +700,18 @@ test("bare check stays installation-only and selecting a profile never runs proj
   const traversal = await run(root, "check", "--cms-profile", "../outside.json", "--cms-format", cmsFormat);
   assert.equal(traversal.exitCode, 64);
 
+  const checks = ["project-manifest", "cms-profile", "cms-root-files", "cms-enforcement-declaration", "cms-evidence-integrity"];
   const selected = await cmsCheck(root, 0);
-  assert.deepEqual(selected.checks, [
-    "project-manifest", "cms-profile", "cms-root-files", "cms-enforcement-declaration", "cms-evidence-integrity",
-  ]);
+  assert.deepEqual(selected.checks, checks);
   assert.deepEqual(selected.issues, []);
   assert.deepEqual(selected.data.cms, { review: "not-supplied", enforcementExecuted: false });
-  const checked = await inspectCms(root, { path: cmsProfile, format: cmsFormat }, manifest, review);
-  assert.ok(checked.checks.includes("cms-reviewed-identity"));
-  assert.deepEqual(checked.data, { review: "matched", enforcementExecuted: false });
-  const wrongReview = { ...review, standard: { ...review.standard, revision: "1".repeat(40) } };
-  assert.deepEqual((await inspectCms(root, { path: cmsProfile, format: cmsFormat }, manifest, wrongReview)).findings, [{
-    status: "failed", issue: { code: "cms.reviewed-identity-mismatch", path: cmsProfile },
-  }]);
+  const checked = await trustedCmsCheck(root, 0);
+  assert.deepEqual(checked.checks, [...checks, "cms-reviewed-identity"]);
+  assert.deepEqual(checked.issues, []);
+  assert.deepEqual(checked.data.cms, { review: "matched", enforcementExecuted: false });
+  const text = await run(root, "check", "--cms-profile", cmsProfile, "--cms-format", cmsFormat);
+  assert.match(text.stdout, /The declared enforcement script was not run/u);
   assert.equal(await readFile(join(root, "package.json"), "utf8"), baseline);
-  await assert.rejects(readFile(join(root, "forbidden-marker")), { code: "ENOENT" });
 });
 
 test("explicit CMS inspection preserves separate failed and incomplete causes", async t => {
@@ -692,10 +731,45 @@ test("explicit CMS inspection preserves separate failed and incomplete causes", 
     await rm(join(root, cmsRoot));
     assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.root-missing", path: cmsRoot }]);
   });
+  await t.test("archive absent", async st => {
+    const { root } = await cmsFixture(st);
+    await rm(join(root, cmsEvidence));
+    assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.evidence-missing", path: cmsEvidence }]);
+  });
   await t.test("archive changed", async st => {
     const { root } = await cmsFixture(st);
-    await writeFile(join(root, cmsEvidence), "substituted evidence");
-    assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.evidence-digest-mismatch", path: cmsEvidence }]);
+    const bytes = await readFile(join(root, cmsEvidence));
+    const original = bytes.at(-1);
+    assert.ok(original !== undefined);
+    bytes[bytes.length - 1] = original ^ 1;
+    await writeFile(join(root, cmsEvidence), bytes);
+    assert.deepEqual((await cmsCheck(root, 1)).issues, [{
+      code: "cms.evidence-digest-mismatch", path: cmsEvidence, details: {
+        expectedSha256: reviewedCms.evidence.sha256, actualSha256: createHash("sha256").update(bytes).digest("hex"),
+      },
+    }]);
+  });
+  await t.test("valid commit with a forged full document digest", async st => {
+    const { root, profile } = await cmsFixture(st);
+    const standard = { ...profile.standard, sha256: "0".repeat(64) };
+    await writeFile(join(root, cmsProfile), JSON.stringify({ ...profile, standard }));
+    // The public invocation has no trusted review to compare with.
+    assert.deepEqual((await cmsCheck(root, 0)).data.cms, { review: "not-supplied", enforcementExecuted: false });
+    const refused = await trustedCmsCheck(root, 1);
+    assert.deepEqual(refused.issues, [{
+      code: "cms.reviewed-identity-mismatch", path: cmsProfile,
+      details: { expected: reviewedCms, actual: { standard, evidence: profile.evidence } },
+    }]);
+    assert.deepEqual(refused.data.cms, { review: "not-confirmed", enforcementExecuted: false });
+  });
+  await t.test("non-string enforcement declaration", async st => {
+    const { root, manifest } = await cmsFixture(st);
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      ...manifest, scripts: { [cmsEnforcement]: { step: manifest.scripts[cmsEnforcement] } },
+    }));
+    assert.deepEqual((await cmsCheck(root, 2)).issues, [{
+      code: "cms.enforcement-declaration-unsupported", path: "package.json", subject: cmsEnforcement,
+    }]);
   });
   await t.test("manifest unavailable while root is absent", async st => {
     const { root } = await cmsFixture(st);
