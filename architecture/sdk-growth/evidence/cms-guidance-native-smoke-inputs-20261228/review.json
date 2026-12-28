@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "kind": "consumer-module-standard-native-smoke-input-review",
+  "previous": {
+    "commit": "753b97712a110f43fa9993f70b8cb821b109d94a",
+    "gitBlob": "d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787",
+    "sha256": "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317"
+  },
+  "current": {
+    "commit": "0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf",
+    "gitBlob": "206c0f71800fd5cd90add62a705e131137e64bc4",
+    "sha256": "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f"
+  },
+  "deltaSha256": "53388b6658d958fe1d713af1db9f1cc33e5ccc68100b6cce15a32657d623cadd",
+  "classification": "native-test-input-record-recipe",
+  "review": "The seven-line delta documents the optional Effect/testing input recipe from adapter 0.4.1. Static inputs remain reused; recipes synchronously create passive borrowed records or adapter views inside each existing attempt fiber. The caller keeps external resource ownership; no acquisition, disposer, retry scheduler or production runtime is added. The selected flat growth fixture does not use native Effect and its composition contract is unchanged. Exact-source qualification and publication remain separate from this scoped guidance review.",
+  "changesSelectedFlatCompositionContract": false,
+  "g1Activation": "hold",
+  "productAdoption": "unchanged"
+}

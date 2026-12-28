@@ -58,6 +58,18 @@ const SCOPE_PREFLIGHT_EVIDENCE = Object.freeze({
   "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/review.json",
   "reviewSha256": "34913578f76c2a42f39309c4829d7207225f8944997beebe30b84676be6cdbb7"
 });
+const NATIVE_SMOKE_INPUTS_CMS = Object.freeze({
+  "commit": "0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf",
+  "gitBlob": "206c0f71800fd5cd90add62a705e131137e64bc4",
+  "sha256": "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f"
+});
+const NATIVE_SMOKE_INPUTS_EVIDENCE = Object.freeze({
+  "documentPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.txt",
+  "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.diff",
+  "deltaSha256": "53388b6658d958fe1d713af1db9f1cc33e5ccc68100b6cce15a32657d623cadd",
+  "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/review.json",
+  "reviewSha256": "346d433eb8c47e6b44a85baecd32b16dd00a31d54842d74e0f8777817cb784a6"
+});
 const NATIVE_CMS = Object.freeze({
   "commit": "49f09f5121ea6da544dd98f3c1cf7015e38c66cc",
   "gitBlob": "465c3645a8108205a2026c965e5ff1269f32e75e",
@@ -408,6 +420,9 @@ export async function loadSdkGrowthModel(root = process.cwd()) {
     cmsCandidateBoundsBytes: await readFile(join(root, CANDIDATE_BOUNDS_EVIDENCE.documentPath)),
     cmsCandidateBoundsDeltaBytes: await readFile(join(root, CANDIDATE_BOUNDS_EVIDENCE.deltaPath)),
     cmsCandidateBoundsReviewBytes: await readFile(join(root, CANDIDATE_BOUNDS_EVIDENCE.reviewPath)),
+    cmsNativeSmokeInputsBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.documentPath)),
+    cmsNativeSmokeInputsDeltaBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.deltaPath)),
+    cmsNativeSmokeInputsReviewBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.reviewPath)),
     cmsScopePreflightBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.documentPath)),
     cmsScopePreflightDeltaBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.deltaPath)),
     cmsScopePreflightReviewBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.reviewPath)),
@@ -558,7 +573,8 @@ export function validateCmsGuidance(model) {
     gitBlob: "12ccc2fa8a6f267d1008bc6fec64a055923d7f78",
     sha256: CMS_SHA256,
   }, "previous accepted CMS pin");
-  same(cms.acceptedCurrent, SCOPE_PREFLIGHT_CMS, "current CMS pin");
+  same(cms.acceptedCurrent, NATIVE_SMOKE_INPUTS_CMS, "current CMS pin");
+  same(cms.nativeSmokeInputsReview, NATIVE_SMOKE_INPUTS_EVIDENCE, "CMS native smoke inputs review");
   same(cms.scopePreflightReview, SCOPE_PREFLIGHT_EVIDENCE, "CMS scope preflight review");
   same(cms.candidateBoundsReview, CANDIDATE_BOUNDS_EVIDENCE, "CMS diagnostic bound review");
   same(cms.publicationReview, PUBLICATION_EVIDENCE, "CMS publication review");
@@ -573,7 +589,8 @@ export function validateCmsGuidance(model) {
     [model.cmsBytes, cms.previousAcceptedCurrent, "CMS document bytes"],
     [model.cmsPublicationBytes, PUBLICATION_CMS, "CMS publication document bytes"],
     [model.cmsCandidateBoundsBytes, CANDIDATE_BOUNDS_CMS, "CMS diagnostic bound document bytes"],
-    [model.cmsScopePreflightBytes, cms.acceptedCurrent, "CMS scope preflight document bytes"],
+    [model.cmsScopePreflightBytes, SCOPE_PREFLIGHT_CMS, "CMS scope preflight document bytes"],
+    [model.cmsNativeSmokeInputsBytes, cms.acceptedCurrent, "CMS native smoke inputs document bytes"],
     [model.cmsPreviousBytes, PREPARATION_CMS, "previous CMS document bytes"],
     [model.cmsPreparationPreviousBytes, NATIVE_CMS, "CMS preparation predecessor bytes"],
     [model.cmsPreparationGrowthPreviousBytes, NATIVE_CMS, "CMS preparation growth predecessor bytes"],
@@ -618,10 +635,21 @@ export function validateCmsGuidance(model) {
   }
   const scopePreflight = JSON.parse(model.cmsScopePreflightReviewBytes.toString("utf8"));
   same(scopePreflight.previous, CANDIDATE_BOUNDS_CMS, "CMS scope preflight previous pin");
-  same(scopePreflight.current, cms.acceptedCurrent, "CMS scope preflight current pin");
+  same(scopePreflight.current, SCOPE_PREFLIGHT_CMS, "CMS scope preflight current pin");
   if (scopePreflight.decisionId !== "ADR-0047" || scopePreflight.deltaSha256 !== SCOPE_PREFLIGHT_EVIDENCE.deltaSha256
     || scopePreflight.changesSelectedFlatCompositionContract !== false || scopePreflight.g1Activation !== "hold"
     || scopePreflight.productAdoption !== "unchanged") fail("CMS scope preflight review changed adoption");
+  if (createHash("sha256").update(model.cmsNativeSmokeInputsDeltaBytes).digest("hex") !== NATIVE_SMOKE_INPUTS_EVIDENCE.deltaSha256
+    || createHash("sha256").update(model.cmsNativeSmokeInputsReviewBytes).digest("hex") !== NATIVE_SMOKE_INPUTS_EVIDENCE.reviewSha256) {
+    fail("CMS native smoke inputs review bytes drifted");
+  }
+  const nativeSmokeInputs = JSON.parse(model.cmsNativeSmokeInputsReviewBytes.toString("utf8"));
+  same(nativeSmokeInputs.previous, SCOPE_PREFLIGHT_CMS, "CMS native smoke inputs previous pin");
+  same(nativeSmokeInputs.current, cms.acceptedCurrent, "CMS native smoke inputs current pin");
+  if (nativeSmokeInputs.deltaSha256 !== NATIVE_SMOKE_INPUTS_EVIDENCE.deltaSha256
+    || nativeSmokeInputs.classification !== "native-test-input-record-recipe"
+    || nativeSmokeInputs.changesSelectedFlatCompositionContract !== false || nativeSmokeInputs.g1Activation !== "hold"
+    || nativeSmokeInputs.productAdoption !== "unchanged") fail("CMS native smoke inputs review changed adoption");
   if (createHash("sha256").update(model.cmsDeltaBytes).digest("hex") !== CMS_EVIDENCE.deltaSha256
     || createHash("sha256").update(model.cmsPreviousReviewBytes).digest("hex") !== CMS_EVIDENCE.previousReviewSha256) {
     fail("CMS retained delta or previous review bytes drifted");
