@@ -3,6 +3,7 @@ import test from "node:test";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
 import { nativeProgress, type ProgressPublisher } from "../../../tests/qualification/effect-communication/native.ts";
 import type { ProgressEvent } from "../../../tests/qualification/effect-communication/progress.ts";
+import { runNativeProjectsJourney, runNativeProjectsLateQuery } from "./projects-journey.ts";
 import { prepareProgressGraph, ProgressRoots as Roots, runNativeProgressExample } from "./native-session.ts";
 
 const event = (completed: number): ProgressEvent => ({ jobId: "example", completed });
@@ -127,4 +128,12 @@ test("communication: complete native session example joins readers before source
   assert.deepEqual(result.fresh, [{ jobId: "native", completed: 2 }]);
   assert.deepEqual(result.sibling, [...result.first, ...result.fresh]);
   assert.equal(result.afterClose, false);
+});
+
+test("communication: native P7 persists history across reader scopes, bounded delivery and latest-state coalescing", { timeout: 10000 }, async (context) => {
+  await runNativeProjectsJourney(context.signal);
+});
+
+test("communication: native P7 interruption retains the provider, typed failure and reader defect", { timeout: 10000 }, async (context) => {
+  await runNativeProjectsLateQuery(context.signal);
 });

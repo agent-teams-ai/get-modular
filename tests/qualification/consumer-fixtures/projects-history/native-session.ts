@@ -6,7 +6,7 @@ import { historyDeclaration } from "./src/features/history/composition/history.d
 import type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
 import { readProjectHistory } from "./src/features/projects/application/use-cases/read-project-history.ts";
 import { renameProject } from "./src/features/projects/application/use-cases/rename-project.ts";
-import { ProjectHistory, Projects, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
+import { ProjectHistory, Projects, ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
 import { projectSessionDeclaration } from "./src/features/projects/composition/project-session.declaration.ts";
 import { projectStoreInputDeclaration } from "./src/features/projects/composition/project-store-input.declaration.ts";
 import { renameDeclaration } from "./src/features/projects/composition/rename.declaration.ts";
@@ -36,7 +36,10 @@ export class ProjectsTechnicalFailure extends Error {
 export type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
 export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
 export type { ProjectStoreFiles } from "./src/features/store-file/adapters/outbound/project-store-files.ts";
-export { nodeProjectStoreFiles, openFileProjectStore };
+export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
+export { decodeProjectDocument } from "./src/features/store-file/adapters/outbound/project-document.ts";
+export { H, P7, fifth, seed, sixth } from "./p7-fixture.ts";
+export { acquireProjectRevisionProjection } from "../../effect-communication/state.ts";
 export { createMemoryProjectStore } from "./src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
 
 export const nativeProjectsDeclarations = {

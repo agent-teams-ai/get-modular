@@ -1,4 +1,5 @@
-import type { ReadonlyStore } from "@get-modular/observation";
+import { createStore, type ListenerError, type ReadonlyStore } from "@get-modular/observation";
+import { delivered, liveSubscriptions } from "@get-modular/observation/testing";
 import { createScope } from "@get-modular/resources";
 import { Effect, Queue, Stream } from "effect";
 import { watchProgress, type ProgressSnapshot, type ProgressState, type ProgressSubscriptionLimit } from "./watch-progress.ts";
@@ -35,4 +36,23 @@ export function observedProgress(source: ReadonlyStore<ProgressState>): Stream.S
       return admission;
     }), admission => admission.status === "refused" ? Effect.fail(admission.failure) : Effect.void),
   ), { bufferSize: 1, strategy: "sliding" });
+}
+
+/** TEST-owned source for the native Projects view. Each stream acquires only its own watch. */
+export function acquireProjectRevisionProjection(initial: number, reportError: (cause: ListenerError) => undefined) {
+  return Effect.map(
+    Effect.acquireRelease(Effect.sync(() => createScope({ name: "p7-observation-owner" })), closeWatchScope),
+    (owner) => {
+      const store = createStore({ completed: initial }, { name: "p7/confirmed-revision", resources: owner.resources, reportError });
+      const facet = store.readonly();
+      return {
+        stream: observedProgress(facet),
+        confirm: (completed: number) => Effect.sync(() => store.set({ completed })).pipe(
+          Effect.andThen(Effect.promise(() => delivered({ stores: [facet] }))),
+        ),
+        live: () => liveSubscriptions(facet),
+        current: () => facet.read(["completed"]).values.completed,
+      };
+    },
+  );
 }

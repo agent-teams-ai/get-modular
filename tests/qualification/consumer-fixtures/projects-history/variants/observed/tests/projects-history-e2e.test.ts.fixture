@@ -5,6 +5,7 @@ import { assemblyFor, group } from "@get-modular/assembly";
 import { delivered, liveSubscriptions, settled } from "@get-modular/observation/testing";
 import { createScope } from "@get-modular/resources";
 
+import { H, P7, fifth, seed, sixth } from "../p7-fixture.ts";
 import { composeProjectsStateFile } from "../src/composition/projects-state-file.root.ts";
 import { composeProjectsStateMemory } from "../src/composition/projects-state-memory.root.ts";
 import type { HistoryCapabilities, OpenHistoryTab } from "../src/features/history/composition/history.contracts.ts";
@@ -20,16 +21,8 @@ import type { StoreFileCapabilities } from "../src/features/store-file/compositi
 import { makeProjectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";
 import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
 
-const P7 = Object.freeze({ projectId: "P7" });
 const call = { signal: new AbortController().signal };
 const clean = { complete: true, settled: true, debts: [] };
-const H = Object.freeze([
-  Object.freeze({ ...P7, previousName: "Исток", name: "Бухта", revision: 3 }),
-  Object.freeze({ ...P7, previousName: "Бухта", name: "Маяк", revision: 4 }),
-]);
-const seed = Object.freeze({ ...P7, name: "Маяк", revision: 4, history: H });
-const fifth = { ...P7, previousName: "Маяк", name: "Парус", revision: 5 };
-const sixth = { ...P7, previousName: "Парус", name: "Берег", revision: 6 };
 
 type Kind = "memory" | "file";
 type ScreenCapabilities = HistoryCapabilities & ProjectsScreenCapabilities;

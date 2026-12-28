@@ -84,7 +84,7 @@ test("observed Projects materializes one checked layout and exercises both real 
   for (const file of replacements) {
     if (file.startsWith("src/features/")) assert.ok(base.includes(file), `missing base replacement: ${file}`);
   }
-  await copySelection(fixture, base.filter((path) => !overlays.some((overlay) => overlay === path)), root);
+  await copySelection(fixture, [...base.filter((path) => !overlays.some((overlay) => overlay === path)), "p7-fixture.ts"], root);
   // Overlay templates are partial trees. Their relative imports resolve in the assembled TEST.
   await copySelection(observed, overlays, root, ".fixture");
   const files = [...new Set([...base, ...overlays.filter((path) => path.startsWith("src/"))])].sort();

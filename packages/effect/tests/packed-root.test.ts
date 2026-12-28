@@ -88,7 +88,10 @@ test("matched public archives preserve native execution, portable types and neut
     await cp(join(workspace, "tests/qualification/effect-communication"), join(consumer, "communication"), { recursive: true });
     const projectsConsumer = join(consumer, "projects-history");
     await cp(join(workspace, projectsFixture, "src/features"), join(projectsConsumer, "src/features"), { recursive: true });
-    await cp(join(workspace, projectsFixture, "native-session.ts"), join(projectsConsumer, "native-session.ts"));
+    await cp(join(workspace, projectsFixture, "p7-fixture.ts"), join(projectsConsumer, "p7-fixture.ts"));
+    const nativeProjects = await readFile(join(workspace, projectsFixture, "native-session.ts"), "utf8");
+    await writeFile(join(projectsConsumer, "native-session.ts"),
+      nativeProjects.replaceAll('"../../effect-communication/', '"../communication/'));
     // No Effect installation yet: ordinary public imports and construction work independently.
     await writeFile(join(consumer, "neutral.ts"), `
       import assert from "node:assert/strict";
@@ -127,6 +130,8 @@ test("matched public archives preserve native execution, portable types and neut
       "communication.test.ts": 0,
       "communication-load.test.ts": 0,
       "native-session.ts": 1,
+      "projects-adapter.ts": 1,
+      "projects-journey.ts": 1,
       "portable.ts": 1,
     };
     for (const [name, expectedCarriers] of Object.entries(publicCarriers)) {
@@ -142,7 +147,7 @@ test("matched public archives preserve native execution, portable types and neut
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));
     const output = run(process.execPath, ["--test", "--test-reporter=tap", "construction.test.ts", "consumer.test.ts", "lifecycle.test.ts", "communication.test.ts", "communication-load.test.ts", "consumer-communication.test.ts"], consumer);
-    const runtimeTests = 53;
+    const runtimeTests = 55;
     for (const summary of [`# tests ${runtimeTests}`, `# pass ${runtimeTests}`, "# fail 0", "# cancelled 0", "# skipped 0"]) {
       assert.ok(output.split(/\r?\n/u).includes(summary), `packed suite lacks ${summary}\n${output}`);
     }
