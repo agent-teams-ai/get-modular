@@ -1,0 +1,131 @@
+import type { FileHandle } from "node:fs/promises";
+
+import { implement, input, type EffectAssembly } from "@get-modular/effect";
+import { Effect, Exit, Layer, Scope } from "effect";
+import type { CandidateDescription, CleanupReport, ModuleEntry, PreparationPort } from "live-module-updates";
+
+import {
+  createNativeHistory, createNativeProjects, nativeProjectsDeclarations, NativeProjectsRoots, projectOperations,
+} from "./native-session.ts";
+import type { createProjectsLiveFacade } from "./src/composition/create-projects-live-preparation.ts";
+import type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
+import { ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
+import type { ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
+import type { ProjectSession as Session } from "./src/features/projects/contracts/projects.ts";
+
+const author = implement<HistoryCapabilities>();
+const external = input<HistoryCapabilities>();
+const projects = author(nativeProjectsDeclarations.projects, createNativeProjects);
+const history = author(nativeProjectsDeclarations.history, createNativeHistory);
+const session = external(nativeProjectsDeclarations.session);
+const store = external(nativeProjectsDeclarations.borrowedStore);
+
+function prepareBorrowedProjects(api: EffectAssembly<HistoryCapabilities>) {
+  return api.prepare({
+    profileId: "test/projects/native-borrowed",
+    modules: [projects, history],
+    roots: { projects, history },
+    inputs: { session, store },
+  });
+}
+
+type LiveFacade = Parameters<typeof createProjectsLiveFacade>[0];
+type Args = Parameters<LiveFacade["invoke"]>;
+type Response = Extract<Awaited<ReturnType<LiveFacade["invoke"]>>, { status: "returned" }>["value"];
+
+interface Marker {
+  readonly open: (signal: AbortSignal) => Promise<FileHandle>;
+  readonly ready: () => Promise<void>;
+  readonly release: (file: FileHandle) => Promise<void>;
+}
+
+interface OwnerInputs {
+  readonly api: EffectAssembly<HistoryCapabilities>;
+  readonly store: ProjectStorePort;
+  readonly session: Session;
+  readonly selectAdmittedMarker: (candidate: CandidateDescription) => Marker;
+  readonly beforeInvoke?: (...args: Parameters<ModuleEntry<Args, Response>>) => void | Promise<void>;
+}
+
+/** Each inert LMU custody has one Scope. Its marker and dependent Layer share that Scope. */
+export function createNativeProjectsLivePreparation(inputs: OwnerInputs): PreparationPort<Args, Response> {
+  const { api, store, session, selectAdmittedMarker, beforeInvoke } = inputs;
+  function build(candidate: CandidateDescription) {
+    return Effect.gen(function* () {
+      const marker = selectAdmittedMarker(candidate);
+      yield* Effect.acquireRelease(
+        Effect.tryPromise({ try: signal => marker.open(signal), catch: cause => cause }),
+        file => Effect.promise(async () => {
+          await marker.release(file);
+          // A returned finalizer alone supplies no evidence that the owned FD was closed.
+          if (file.fd !== -1) throw new Error("Native Projects marker release is unconfirmed");
+        }),
+      );
+      yield* Effect.tryPromise({ try: () => marker.ready(), catch: cause => cause });
+      const prepared = yield* Effect.promise(() => prepareBorrowedProjects(api));
+      if (prepared.status !== "prepared") {
+        return yield* Effect.fail(new Error("Native Projects preparation refused", { cause: prepared }));
+      }
+      const services = yield* Layer.build(prepared.prepared.layer(NativeProjectsRoots, {
+        inputs: { store: { [ProjectStore.id]: store }, session: { [ProjectSession.id]: session } },
+      }));
+      return yield* projectOperations([]).pipe(Effect.provideContext(services));
+    });
+  }
+
+  return {
+    open({ request: { candidate } }) {
+      const scope = Effect.runSync(Scope.make());
+      let preparation: Promise<Exit.Exit<Effect.Success<ReturnType<typeof build>>, unknown>> | undefined;
+      let originalClose: Promise<CleanupReport> | undefined;
+      return {
+        prepare() {
+          if (preparation || originalClose) throw new Error("Native Projects owner is already used or closed");
+          const flight = Promise.withResolvers<Exit.Exit<Effect.Success<ReturnType<typeof build>>, unknown>>();
+          preparation = flight.promise;
+          // Reserve custody settlement before any admitted fixture callback can reenter.
+          void Promise.resolve()
+            .then(() => Effect.runPromiseExit(Scope.provide(build(candidate), scope)))
+            .then(flight.resolve, cause => { flight.resolve(Exit.die(cause)); });
+          return preparation.then(exit => {
+            if (Exit.isFailure(exit)) throw new Error("Native Projects generation did not prepare", { cause: exit.cause });
+            if (originalClose) throw new Error("Native Projects owner closed during preparation");
+            const operations = exit.value;
+            const invoke: ModuleEntry<Args, Response> = async (context, call, options) => {
+              if (beforeInvoke) await beforeInvoke(context, call, options);
+              switch (call.operation) {
+                case "rename": {
+                  const outcome = await Effect.runPromiseExit(operations.rename(call.input, options.signal));
+                  if (Exit.isFailure(outcome)) throw new Error("Native Projects rename failed", { cause: outcome.cause });
+                  return { operation: "rename", result: outcome.value };
+                }
+                case "history": {
+                  const outcome = await Effect.runPromiseExit(operations.history(call.input, options.signal));
+                  if (Exit.isFailure(outcome)) throw new Error("Native Projects history failed", { cause: outcome.cause });
+                  return { operation: "history", result: outcome.value };
+                }
+                default:
+                  throw new Error("Unknown Projects live operation");
+              }
+            };
+            return { invoke };
+          });
+        },
+        close() {
+          if (originalClose) return originalClose;
+          const flight = Promise.withResolvers<CleanupReport>();
+          originalClose = flight.promise;
+          void (async (): Promise<CleanupReport> => {
+            const prepared = preparation === undefined ? Exit.void : await preparation;
+            const cleanup = await Effect.runPromiseExit(Scope.close<unknown, unknown>(scope, prepared));
+            if (Exit.isFailure(cleanup)) {
+              return { settled: true, complete: false, debts: [{ generationId: candidate.generationId, cause: cleanup.cause }] };
+            }
+            return { settled: true, complete: true, debts: [] };
+          })().then(flight.resolve, flight.reject);
+          return originalClose;
+        },
+      };
+    },
+  };
+}

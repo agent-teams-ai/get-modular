@@ -20,13 +20,17 @@ const archivePins = [
   ["get-modular-resources-0.3.0.tgz", "aab43a315247050ac2315913bdbcbce6304196265b940d367d86042810266a7b"],
   ["get-modular-conformance-0.7.0.tgz", "7b34524444c53145b01692e3fd7e9dc28d6f3b667eeac857d727e26809d5ce53"],
   ["live-module-updates-0.6.0.tgz", "daa5d5ba5bb9ba3d320178658fbb716912e24a5de1f8d881ab62d31d68272963"],
+  ["get-modular-effect-0.4.0.tgz", "6c802301bc8854087a4de98fc8bf45d474e59a919735cd6eb581e91f2eaee9c7"],
+  ["effect-4.2.2.tgz", "347b03a6c8a3add44526f9da660063478b4a9f52fbe4ae98b7cfc0be644b3da0"],
 ] as const;
 const liveSources = [
+  "native-live.ts",
   "src/composition/create-projects-live-preparation.ts",
   "tests/live-host.ts",
   "tests/live-preparation.test.ts",
   "tests/live-publication.test.ts",
   "tests/live-replacement.test.ts",
+  "tests/native-live.test.ts",
   "tests/roots/projects-live-preparation.test.ts",
 ] as const;
 
@@ -54,7 +58,7 @@ async function runNode(args: readonly string[], cwd: string): Promise<string> {
   return result.stdout;
 }
 
-test("Projects live profile runs against the frozen offline LMU 0.6.0 installation", {
+test("Projects live profile runs against the frozen offline LMU and Effect installation", {
   skip: archiveDirectory === undefined && "Set GM_PROJECTS_LIVE_ARCHIVE_DIR and GM_PROJECTS_LIVE_NPM_CACHE to qualify the installed profile",
   timeout: 300_000,
 }, async (context) => {
@@ -79,11 +83,13 @@ test("Projects live profile runs against the frozen offline LMU 0.6.0 installati
   const manifest = await readFile(join(variant, "package.json.fixture"));
   await writeFile(join(consumer, "package.json"), manifest);
   await writeFile(join(consumer, "package-lock.json"), lock);
-  await runNode([await resolveNpmCli(), "ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--engine-strict",
+  await runNode([await resolveNpmCli(), "ci", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--engine-strict", "--strict-peer-deps",
     "--workspaces=false", "--registry=https://registry.npmjs.org/", "--cache", resolve(npmCache)], consumer);
   assert.deepEqual(await readFile(join(consumer, "package-lock.json")), lock);
   assert.deepEqual(await readFile(join(consumer, "package.json")), manifest);
-  assert.ok((await lstat(join(consumer, "node_modules/live-module-updates"))).isDirectory());
+  for (const name of ["live-module-updates", "@get-modular/effect", "effect"]) {
+    assert.ok((await lstat(join(consumer, "node_modules", name))).isDirectory());
+  }
 
   // Preserve the layout test’s relative import with its single compiler helper.
   const compilerHelper = "architecture/tooling/codemods/project.ts";
@@ -91,6 +97,7 @@ test("Projects live profile runs against the frozen offline LMU 0.6.0 installati
   await copyFile(join(repository, compilerHelper), join(consumer, compilerHelper));
   const subject = join(consumer, fixturePath);
   await copySources(fixture, subject);
+  await copyFile(join(fixture, "native-session.ts"), join(subject, "native-session.ts"));
   for (const path of liveSources) {
     const target = join(subject, path);
     await mkdir(dirname(target), { recursive: true });
@@ -103,10 +110,12 @@ test("Projects live profile runs against the frozen offline LMU 0.6.0 installati
   await runNode([join(consumer, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"], consumer);
   const report = await runNode(["--test", "--test-reporter=tap", "tests/**/*.test.ts"], subject);
   const total = /^# tests (\d+)$/mu.exec(report)?.[1];
-  assert.ok(total && Number(total) >= 78, report);
+  assert.ok(total && Number(total) >= 84, report);
+  assert.equal(report.match(/^ok \d+ - .*native Projects/mgu)?.length, 5, report);
+  assert.match(report, /^ok \d+ - a native finalizer defect remains the original debt and explicit retry cannot repeat Scope finalizers$/mu);
   assert.match(report, new RegExp(`^# pass ${total}$`, "mu"));
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {
     assert.match(report, new RegExp(`^# ${outcome} 0$`, "mu"));
   }
-  context.diagnostic(`Frozen public LMU 0.6.0 and Projects fixture: ${total} tests passed; strict TypeScript passed.`);
+  context.diagnostic(`Frozen public LMU 0.6.0, adapter 0.4.0, and Effect 4.2.2: ${total} tests passed; strict TypeScript passed.`);
 });
