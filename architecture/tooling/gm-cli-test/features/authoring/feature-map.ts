@@ -1,6 +1,9 @@
 import { syntax as ast } from "../../../codemods/project.ts";
 import type { SourceFile } from "../../contracts.ts";
-import { declarationKey, planAuthoringChange, reject, type Declaration, type Source, type SourceProject, type TextChange } from "./source-project.ts";
+import {
+  AUTHORING_ASSEMBLY, declarationKey, planAuthoringChange, reject,
+  type Declaration, type Source, type SourceProject, type TextChange,
+} from "./source-project.ts";
 
 interface MapTarget {
   readonly path: string;
@@ -79,11 +82,14 @@ function inspectMap(project: SourceProject, target: MapTarget) {
   const capabilities = file.local(target.capabilities);
   if (!isAlias(contracts) || project.exported(file, target.contracts).node !== contracts)
     reject("authoring.unsupported-union", { path: file.path, node: contracts });
-  const union = aliasAggregate(project, { file, name: target.contracts, node: contracts }, new Set());
   if (!ast.isInterfaceDeclaration(capabilities) || capabilities.members.length || capabilities.typeParameters?.length
-    || project.exported(file, target.capabilities).node !== capabilities || capabilities.heritageClauses?.length !== 1
-    || capabilities.heritageClauses[0]?.token !== ast.SyntaxKind.ExtendsKeyword)
+    || project.exported(file, target.capabilities).node !== capabilities)
     reject("authoring.manual-map", { path: file.path, node: capabilities });
+  if (contracts.type.kind === ast.SyntaxKind.NeverKeyword && !capabilities.heritageClauses?.length)
+    return { kind: "empty" as const, file, contracts, capabilities };
+  if (capabilities.heritageClauses?.length !== 1 || capabilities.heritageClauses[0]?.token !== ast.SyntaxKind.ExtendsKeyword)
+    reject("authoring.manual-map", { path: file.path, node: capabilities });
+  const union = aliasAggregate(project, { file, name: target.contracts, node: contracts }, new Set());
   const bases = capabilities.heritageClauses[0].types;
   const mapParts: Part[] = [];
   let ownBase: { readonly type: ast.TypeNode; readonly aggregate: Aggregate } | undefined;
@@ -103,7 +109,7 @@ function inspectMap(project: SourceProject, target: MapTarget) {
   const actual = keys(mapParts);
   if (actual.size !== mapParts.length || actual.size !== expected.size || [...expected].some(key => !actual.has(key)))
     reject("authoring.map-diverges", { path: file.path, node: contracts.type }, { path: file.path, node: capabilities });
-  return { file, contracts, union, bases, ownBase, mapEnd: capabilities.members.pos };
+  return { kind: "complete" as const, file, contracts, union, bases, ownBase, mapEnd: capabilities.members.pos };
 }
 
 function append(file: Source, node: ast.Node, bound: number, text: string): TextChange {
@@ -115,7 +121,8 @@ function append(file: Source, node: ast.Node, bound: number, text: string): Text
 
 export function planFeatureMap(sources: readonly SourceFile[], request: MapRequest) {
   return planAuthoringChange(sources, project => {
-    const { file, contracts, union, bases, ownBase, mapEnd } = inspectMap(project, request);
+    const map = inspectMap(project, request);
+    const { file, contracts } = map;
     if (request.kind === "validate") return { file, changes: [] };
     const selection = request.source;
     const selectedFile = project.source(selection.path);
@@ -128,13 +135,24 @@ export function planFeatureMap(sources: readonly SourceFile[], request: MapReque
         reject("authoring.unsupported-own-alias", { path: selected.file.path, node: selected.node });
       aliasAggregate(project, selected, new Set());
     }
-    if (union.parts.some(part => declarationKey(part.declaration) === declarationKey(selected)))
+    if (map.kind === "complete" && map.union.parts.some(part => declarationKey(part.declaration) === declarationKey(selected)))
       return { file, changes: [] };
     const { name, change: namedImport } = selectedFile === file ? { name: selection.exportName }
       : project.reference(file, { ...selected, file: selectedFile, name: selection.exportName }, true);
     const changes: TextChange[] = namedImport ? [namedImport] : [];
     const descriptor = selection.kind === "descriptor";
     const term = descriptor ? `typeof ${name}` : name;
+    if (map.kind === "empty") {
+      const aliases = [...file.imports].filter(([, link]) =>
+        link.specifier === AUTHORING_ASSEMBLY && link.name === "CapabilitiesOf");
+      if (aliases.length !== 1) reject("authoring.capabilities-import-required", { path: file.path, node: map.capabilities });
+      const base = aliases[0]![0];
+      file.local(base, map.capabilities);
+      changes.push({ start: contracts.type.getStart(), end: contracts.type.end, text: term });
+      changes.push(append(file, map.capabilities.name, map.capabilities.members.pos, ` extends ${base}<${term}>`));
+      return { file, changes };
+    }
+    const { union, bases, ownBase, mapEnd } = map;
     const ownerAlias = descriptor ? union.ownAlias : undefined;
     const authoritativeType = ownerAlias?.type ?? contracts.type;
     if (!descriptor && ownBase?.aggregate.ownAlias === contracts) {

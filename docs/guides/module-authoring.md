@@ -634,6 +634,38 @@ export const invoicingDeclaration = declareModule({
 });
 ```
 
+### Preview a complete map and group
+
+The [Projects file adapter](../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/composition/project-store-file.module.ts)
+owns its scoped factory. The [authoring test](../../tests/gm-cli-test/authoring.test.ts)
+starts with that author-owned factory and its imports, an explicit empty map,
+and the adapter's empty group. It previews the same two changes as the
+handwritten composition.
+
+```diff
+-export type StoreFileContracts = never;
+-export interface StoreFileCapabilities {}
++export type StoreFileContracts = ProjectsContracts;
++export interface StoreFileCapabilities extends CapabilitiesOf<ProjectsContracts> {}
+```
+
+```diff
+ export const storeFileGroup = group("store-file", [
++  projectStoreFileModule,
+ ]);
+```
+
+Import the complete `ProjectsContracts` union even though the adapter provides
+only the store capability. The file root and its independent wiring oracle
+choose the provider explicitly. Applying the preview in a test copy preserves
+the factory's bytes. A second preview produces no edits.
+
+This preview handles explicit descriptor unions, separate mapped bases, and
+literal groups with static named imports. A signature or an ambiguous comment
+requires a manual edit that keeps the complete interface and its source
+contracts. The fixture uses ordinary Promise composition and its existing
+Resources scope. Runtime application code has no CLI dependency.
+
 ## 6. Ports as factory functions
 
 The official form of a port is an object of arrow functions built by a factory

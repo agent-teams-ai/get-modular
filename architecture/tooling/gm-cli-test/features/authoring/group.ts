@@ -69,7 +69,7 @@ function insertMember(
   const baseIndent = file.text.slice(lineStart(file.text, indentAt), indentAt);
   if (!/^[\t ]*$/u.test(baseIndent)) reject("authoring.manual-group", { path: file.path, node: array });
   const indent = previous ? baseIndent : baseIndent + "  ";
-  const trailingComma = gap.includes(",");
+  const trailingComma = !previous || gap.includes(",");
   const prefix = previous && !trailingComma ? [{ start: gapStart, end: gapStart, text: "," }] : [];
   return [...prefix, { start: closeStart, end: closeStart, text: indent + name + (trailingComma ? "," : "") + file.newline }];
 }

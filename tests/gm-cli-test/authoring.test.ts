@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import type { EditResult, SourceFile } from "../../architecture/tooling/gm-cli-test/contracts.ts";
 import { planFeatureMap } from "../../architecture/tooling/gm-cli-test/features/authoring/feature-map.ts";
 import { planGroupMembership } from "../../architecture/tooling/gm-cli-test/features/authoring/group.ts";
+import { qualifyProjectsAuthoring } from "./projects-authoring-fixture.ts";
 
 const source = (relativePath: string, text: string): SourceFile => Object.freeze({ relativePath, text });
 const billingPath = "billing/billing.contracts.ts";
@@ -37,6 +39,11 @@ const addLedger = { ...mapTarget, kind: "add", source: {
   path: ledger.relativePath, exportName: "LedgerContracts", kind: "union",
 } } as const;
 const noChange: EditResult = { complete: true, edits: [], diagnostics: [] };
+
+test("the Projects file-store draft reaches the independently authored complete map and group", async () => {
+  const fixture = fileURLToPath(new URL("../qualification/consumer-fixtures/projects-history/", import.meta.url));
+  await qualifyProjectsAuthoring(fixture);
+});
 
 function refused(result: EditResult, ...codes: string[]) {
   assert.equal(result.complete, false);
