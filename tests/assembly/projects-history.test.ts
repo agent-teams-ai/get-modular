@@ -3,6 +3,9 @@ import test from "node:test";
 import { assemblyFor, group, wrapEntry } from "@get-modular/assembly";
 
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/projects.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/features/store-file/project-store-file.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-layout.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-roots.test.ts";
 import {
   composeProjectsMemory, type ProjectsMemoryCapabilities,
 } from "../qualification/consumer-fixtures/projects-history/src/composition/projects-memory.root.ts";
@@ -36,7 +39,7 @@ test("one prepared memory root gives each run its own state and borrowed session
   assert.equal(first.status, "succeeded");
   assert.equal(second.status, "succeeded");
   assert.deepEqual(first.created.map(({ implementationId }) => implementationId), [
-    "example/projects/store-memory/default", "example/projects/rename/default",
+    "example/projects/store-memory/default", "example/projects/rename/default", "example/history/tab/default",
   ]);
 
   const options = { signal: new AbortController().signal };
