@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { isolate, smoke } from "../dist/testing.js";
+import { fixture } from "./support.ts";
 import { BootFailure, diamond, foreignRoot, makeWorld, moduleOf, prototyped } from "./testing-bad-modules.ts";
 
 const run = <A, E>(effect: Effect.Effect<A, E, import("effect").Scope.Scope>): Promise<A> =>
@@ -213,6 +214,26 @@ test("an undeclared dependency key is rejected before the factory runs", () => r
   const error = failureOf(yield* Effect.exit(isolate(entry, { dependencies })));
   assert.equal(codeOf(error), "conformance.argument.invalid");
   assert.equal(called, false);
+})));
+
+test("isolation injects ordered many fakes as arrays, including one provider", () => run(Effect.gen(function* () {
+  const { app, stats } = fixture();
+  const primary = { label: "first", serial: 1 };
+  const archive = { label: "second", serial: 2 };
+  const dependencies = {
+    primary, archive, left: { database: primary }, right: { database: primary },
+    logger: undefined, ordered: [archive, primary], single: [primary],
+  };
+  // @ts-expect-error Exercise a JavaScript caller supplying a bare value to a many slot.
+  const refusal = failureOf(yield* Effect.exit(isolate(app, { dependencies: { ...dependencies, single: primary } })));
+  assert.equal(codeOf(refusal), "conformance.argument.invalid");
+  assert.equal(stats.calls, 0);
+
+  const isolated = yield* isolate(app, { dependencies });
+  assert.deepEqual(isolated.instance.ordered, [archive, primary]);
+  assert.deepEqual(isolated.instance.single, [primary]);
+  assert.equal(stats.calls, 1);
+  assert.deepEqual(yield* isolated.close, { complete: true, failures: [] });
 })));
 
 test("a construction failure keeps the original error and releases", () => run(Effect.gen(function* () {
