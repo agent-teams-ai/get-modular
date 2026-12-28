@@ -142,7 +142,7 @@ test("matched public archives preserve native execution, portable types and neut
     const plainProjectTests = [
       "tests/roots/projects-roots.test.ts",
       "tests/roots/projects-ownership.test.ts",
-      "tests/features/store-file/project-store-file.test.ts",
+      "tests/features/projects/project-store-file.test.ts",
     ];
     for (const path of plainProjectTests) {
       const target = join(plainProjects, path);

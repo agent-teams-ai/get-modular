@@ -37,6 +37,8 @@ export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/
 export type { ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
 export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
 export { decodeProjectDocument } from "./src/features/projects/adapters/outbound/store-file/project-document.ts";
+export { H, P7, fifth, seed, sixth } from "./p7-fixture.ts";
+export { acquireProjectRevisionProjection } from "../../effect-communication/state.ts";
 export { createMemoryProjectStore } from "./src/features/projects/composition/store-memory-adapter.ts";
 
 export const nativeProjectsDeclarations = {
