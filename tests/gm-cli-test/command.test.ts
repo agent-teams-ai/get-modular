@@ -8,6 +8,7 @@ import test from "node:test";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
+import { inspectCms, type ReviewedCms } from "../../architecture/tooling/gm-cli-test/cms-check.ts";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
 import { pinnedPnpmCli } from "../qualification/support/pinned-pnpm.ts";
 
@@ -96,6 +97,24 @@ test("help and usage stay ahead of any project read and expose only implemented 
     version: 1, command: "help", status: "ok", checks: [], issues: [],
     data: { usage: "Usage: gm doctor [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--json] [--help]", commands: ["doctor"] },
   });
+
+  const checkHelp = await run(root, "check", "--project", "absent", "--help", "--json");
+  assert.equal(checkHelp.exitCode, 0);
+  assert.deepEqual(json(checkHelp.stdout), {
+    version: 1, command: "help", status: "ok", checks: [], issues: [],
+    data: {
+      usage: "Usage: gm check [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--cms-profile <relative path> --cms-format ef-host-v1] [--json] [--help]",
+      commands: ["check"],
+    },
+  });
+
+  const all = await run(root, "--help", "--json");
+  assert.equal(all.exitCode, 0);
+  const { data: allData } = json(all.stdout) as { data: { commands: string[]; usage: string; limits: Record<string, number> } };
+  assert.deepEqual(allData.commands, ["doctor", "explain", "init", "check"]);
+  assert.match(allData.usage, /Usage: gm explain/u);
+  assert.match(allData.usage, /Usage: gm init/u);
+  assert.deepEqual(allData.limits, { snapshotBytes: 16_384 });
 
   const uncalled = async () => assert.fail("argument handling attempted to read the project");
   for (const args of [
@@ -308,6 +327,12 @@ test("the installed Node ESM graph retains each incoming edge on npm and pnpm", 
       assert.equal(first.data.complete, true);
       assert.deepEqual(first.checks, ["project-manifest", "installed-dependency-graph"]);
       assert.deepEqual(first.issues, []);
+      const bare = await runWithFlags(lane, [resolverFlag], "check", "--project", "host-a", "--json");
+      assert.equal(bare.exitCode, 0);
+      assert.deepEqual(json(bare.stdout), {
+        ...first, command: "check",
+        data: { installation: first.data, cms: { review: "not-requested", enforcementExecuted: false } },
+      });
       const edges = first.data.edges;
       const firstEdges = edges.filter(edge => edge.importer === "host-a").map(edge => edge.name);
       assert.deepEqual(firstEdges, [packages.left, packages.right, packages.cycleA]);
@@ -558,4 +583,127 @@ test("shared resource identity is required only on the declared installed SDK bo
       ct.diagnostic(`strict-peer:${manager}:refused ${resources}@${rejectedPeerRange}`);
     });
   }
+});
+
+const cmsProfile = "architecture/host-consumer-profile.json";
+const cmsFormat = "ef-host-v1";
+const cmsRoot = "packages/host/src/composition/host.root.ts";
+const cmsEvidence = "docs/research/evidence/review.tar.gz";
+const cmsEnforcement = "architecture:host-profile";
+
+async function cmsFixture(t: { after(fn: () => Promise<void>): void }) {
+  const root = await fixture(t);
+  const reviewedArchive = "independent fixture-only archive bytes\n";
+  const manifest = {
+    name: "cms-fixture", private: true,
+    scripts: { [cmsEnforcement]: 'node -e "require(\'node:fs\').writeFileSync(\'forbidden-marker\', \'executed\')"' },
+  };
+  const review: ReviewedCms = {
+    standard: {
+      repository: "agent-teams-ai/get-modular", revision: "f9b4a0e679505540c019cfe4a518c3af19698269",
+      path: "docs/architecture/common-assembly.md", anchor: "consumer-module-standard",
+      sha256: "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
+    },
+    evidence: { path: cmsEvidence, sha256: createHash("sha256").update(reviewedArchive).digest("hex") },
+  };
+  const profile = {
+    schemaVersion: 1, scope: ["packages/host"], roots: [cmsRoot], enforcement: cmsEnforcement,
+    cohort: { "@get-modular/core": "0.9.0" }, ...review,
+  };
+  const files = [
+    ["package.json", JSON.stringify(manifest) + "\n"],
+    [cmsProfile, JSON.stringify(profile) + "\n"],
+    [cmsRoot, "throw new Error('the root must not be imported');\n"],
+    [cmsEvidence, reviewedArchive],
+  ];
+  for (const [name, bytes] of files) {
+    assert.ok(name !== undefined && bytes !== undefined);
+    await mkdir(dirname(join(root, name)), { recursive: true });
+    await writeFile(join(root, name), bytes);
+  }
+  return { root, manifest, profile, review };
+}
+
+type CheckReport = {
+  readonly command: string; readonly status: string; readonly checks: readonly string[];
+  readonly issues: readonly { readonly code: string; readonly path?: string }[];
+  readonly data: { readonly cms: { readonly review: string; readonly enforcementExecuted: boolean } };
+};
+
+async function cmsCheck(root: string, expected: number, format = cmsFormat): Promise<CheckReport> {
+  const result = await run(root, "check", "--cms-profile", cmsProfile, "--cms-format", format, "--json");
+  assert.equal(result.exitCode, expected, result.stdout);
+  assert.ok(!result.stdout.includes(root));
+  return json(result.stdout) as CheckReport;
+}
+
+test("bare check stays installation-only and selecting a profile never runs project scripts", async t => {
+  const { root, manifest, review } = await cmsFixture(t);
+  const baseline = await readFile(join(root, "package.json"), "utf8");
+  const bare = await run(root, "check", "--json");
+  assert.equal(bare.exitCode, 0);
+  const report = json(bare.stdout) as CheckReport;
+  assert.deepEqual(report.checks, ["project-manifest"]);
+  assert.deepEqual(report.data.cms, { review: "not-requested", enforcementExecuted: false });
+
+  for (const option of [["--cms-profile", cmsProfile], ["--cms-format", cmsFormat]]) {
+    const invalid = await run(root, "check", ...option, "--json");
+    assert.equal(invalid.exitCode, 64);
+    assert.deepEqual(json(invalid.stdout), {
+      version: 1, command: "check", status: "usage", checks: [],
+      issues: [{ code: "usage.cms-option-pair-required" }],
+    });
+  }
+  const traversal = await run(root, "check", "--cms-profile", "../outside.json", "--cms-format", cmsFormat);
+  assert.equal(traversal.exitCode, 64);
+
+  const selected = await cmsCheck(root, 0);
+  assert.deepEqual(selected.checks, [
+    "project-manifest", "cms-profile", "cms-root-files", "cms-enforcement-declaration", "cms-evidence-integrity",
+  ]);
+  assert.deepEqual(selected.issues, []);
+  assert.deepEqual(selected.data.cms, { review: "not-supplied", enforcementExecuted: false });
+  const checked = await inspectCms(root, { path: cmsProfile, format: cmsFormat }, manifest, review);
+  assert.ok(checked.checks.includes("cms-reviewed-identity"));
+  assert.deepEqual(checked.data, { review: "matched", enforcementExecuted: false });
+  const wrongReview = { ...review, standard: { ...review.standard, revision: "1".repeat(40) } };
+  assert.deepEqual((await inspectCms(root, { path: cmsProfile, format: cmsFormat }, manifest, wrongReview)).findings, [{
+    status: "failed", issue: { code: "cms.reviewed-identity-mismatch", path: cmsProfile },
+  }]);
+  assert.equal(await readFile(join(root, "package.json"), "utf8"), baseline);
+  await assert.rejects(readFile(join(root, "forbidden-marker")), { code: "ENOENT" });
+});
+
+test("explicit CMS inspection preserves separate failed and incomplete causes", async t => {
+  await t.test("required file absent", async st => {
+    const { root } = await cmsFixture(st);
+    await rm(join(root, cmsProfile));
+    assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.profile-missing", path: cmsProfile }]);
+  });
+  await t.test("unknown schema or format", async st => {
+    const { root, profile } = await cmsFixture(st);
+    assert.deepEqual((await cmsCheck(root, 2, "ef-host-v2")).issues, [{ code: "cms.unsupported-format", path: cmsProfile }]);
+    await writeFile(join(root, cmsProfile), JSON.stringify({ ...profile, schemaVersion: 2 }));
+    assert.deepEqual((await cmsCheck(root, 2)).issues, [{ code: "cms.unsupported-schema", path: cmsProfile }]);
+  });
+  await t.test("root file absent", async st => {
+    const { root } = await cmsFixture(st);
+    await rm(join(root, cmsRoot));
+    assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.root-missing", path: cmsRoot }]);
+  });
+  await t.test("archive changed", async st => {
+    const { root } = await cmsFixture(st);
+    await writeFile(join(root, cmsEvidence), "substituted evidence");
+    assert.deepEqual((await cmsCheck(root, 1)).issues, [{ code: "cms.evidence-digest-mismatch", path: cmsEvidence }]);
+  });
+  await t.test("manifest unavailable while root is absent", async st => {
+    const { root } = await cmsFixture(st);
+    await rm(join(root, cmsRoot));
+    await writeFile(join(root, "package.json"), "malformed");
+    assert.deepEqual((await cmsCheck(root, 2)).issues, [
+      { code: "cms.enforcement-manifest-unavailable", path: "package.json" },
+      { code: "cms.root-missing", path: cmsRoot },
+      { code: "manifest.invalid-json", path: "package.json" },
+    ]);
+  });
 });

@@ -1,4 +1,4 @@
-export type Command = "doctor" | "explain" | "help" | "init";
+export type Command = "doctor" | "check" | "explain" | "help" | "init";
 export type Status = "usage" | "incomplete" | "failed" | "ok";
 
 export interface SharedIdentity {
