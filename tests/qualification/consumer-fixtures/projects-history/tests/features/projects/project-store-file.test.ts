@@ -3,9 +3,9 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 
-import { nodeProjectStoreFiles } from "../../../src/features/store-file/adapters/outbound/node-project-store-files.ts";
-import { openFileProjectStore } from "../../../src/features/store-file/adapters/outbound/open-file-project-store.ts";
-import type { ProjectStoreFiles } from "../../../src/features/store-file/adapters/outbound/project-store-files.ts";
+import { nodeProjectStoreFiles } from "../../../src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { openFileProjectStore } from "../../../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+import type { ProjectStoreFiles } from "../../../src/features/projects/adapters/outbound/store-file/project-store-files.ts";
 
 const seed = Object.freeze({ projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]) });
 const rename = { projectId: "p1", name: "Beta", expectedRevision: 1 };

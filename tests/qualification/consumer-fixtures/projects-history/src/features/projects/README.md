@@ -13,3 +13,8 @@
 - Split signals now: 1/12 modules, 2/20 use cases, depth 1/3, aggregate Projects.
 
 A successful rename commits the normalized name, next revision, and one history entry together. Authorization and name validation precede store access. A confirmed result carries the revision of that operation. A store checks the expected revision before comparing names and returns a single immutable snapshot for history reads.
+
+The file and memory store adapters live in this feature beside the ports and data they implement.
+The adjacent provider feature compositions call the curated storage entry points under
+`projects/composition/` and retain their own factory and resource lifetime.
+The application consumes its project store port independently of either implementation.

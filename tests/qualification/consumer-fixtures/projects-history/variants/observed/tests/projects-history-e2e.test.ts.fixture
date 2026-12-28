@@ -13,9 +13,9 @@ import type { ProjectsScreenCapabilities, ProjectsScreenPort } from "../src/feat
 import { ProjectErrors, ProjectSession, ProjectView } from "../src/features/projects/composition/projects.contracts.ts";
 import type { ProjectSnapshot, ProjectStorePort } from "../src/features/projects/contracts/project-store.ts";
 import type { ProjectTabHandle } from "../src/features/projects/contracts/project-tab.ts";
-import { nodeProjectStoreFiles } from "../src/features/store-file/adapters/outbound/node-project-store-files.ts";
-import { decodeProjectDocument } from "../src/features/store-file/adapters/outbound/project-document.ts";
-import type { ProjectStoreFiles } from "../src/features/store-file/adapters/outbound/project-store-files.ts";
+import { nodeProjectStoreFiles } from "../src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { decodeProjectDocument } from "../src/features/projects/adapters/outbound/store-file/project-document.ts";
+import type { ProjectStoreFiles } from "../src/features/projects/adapters/outbound/store-file/project-store-files.ts";
 import { makeProjectStoreFileModule } from "../src/features/store-file/composition/project-store-file.module.ts";
 import type { StoreFileCapabilities } from "../src/features/store-file/composition/store-file.contracts.ts";
 import { makeProjectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";

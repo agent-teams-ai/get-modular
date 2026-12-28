@@ -637,7 +637,9 @@ export const invoicingDeclaration = declareModule({
 ### Preview a complete map and group
 
 The [Projects file adapter](../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/composition/project-store-file.module.ts)
-owns its scoped factory. The [authoring test](../../tests/gm-cli-test/authoring.test.ts)
+owns its scoped factory and imports the file storage implementation from the Projects feature's
+[composition entry](../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/composition/store-file-adapter.ts).
+The [authoring test](../../tests/gm-cli-test/authoring.test.ts)
 starts with that author-owned factory and its imports, an explicit empty map,
 and the adapter's empty group. It previews the same two changes as the
 handwritten composition.

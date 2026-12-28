@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { Pool, PoolClient } from "pg";
 
 import type { ProjectSnapshot, ProjectStorePort } from "./projects/src/features/projects/contracts/project-store.ts";
-import { decodeProjectDocument, encodeProjectDocument } from "./projects/src/features/store-file/adapters/outbound/project-document.ts";
+import { decodeProjectDocument, encodeProjectDocument } from "./projects/src/features/projects/adapters/outbound/store-file/project-document.ts";
 
 export const seed: ProjectSnapshot = Object.freeze({ projectId: "p1", name: "Seed", revision: 0, history: Object.freeze([]) });
 

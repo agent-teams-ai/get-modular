@@ -3,8 +3,7 @@ import { scoped } from "@get-modular/resources";
 
 import { ProjectStore } from "../../projects/composition/projects.contracts.ts";
 import type { ProjectSnapshot, ProjectStorePort } from "../../projects/contracts/project-store.ts";
-import { openFileProjectStore } from "../adapters/outbound/open-file-project-store.ts";
-import type { ProjectStoreFiles } from "../adapters/outbound/project-store-files.ts";
+import { openFileProjectStore, type ProjectStoreFiles } from "../../projects/composition/store-file-adapter.ts";
 import { projectStoreFileDeclaration } from "./project-store-file.declaration.ts";
 import type { StoreFileCapabilities } from "./store-file.contracts.ts";
 

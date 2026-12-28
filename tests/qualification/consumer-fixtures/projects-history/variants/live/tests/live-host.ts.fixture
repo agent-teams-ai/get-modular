@@ -14,7 +14,7 @@ import {
 import { createProjectsLiveFacade, createProjectsLivePreparation } from "../src/composition/create-projects-live-preparation.ts";
 import { composeProjectsBorrowed } from "../src/composition/projects-borrowed.root.ts";
 import { renameDeclaration } from "../src/features/projects/composition/rename.declaration.ts";
-import { openFileProjectStore } from "../src/features/store-file/adapters/outbound/open-file-project-store.ts";
+import { openFileProjectStore } from "../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
 
 const contract = Object.freeze({ id: "example/projects/rename", revision: "1" });
 const profile = "cooperative-operation-v1";

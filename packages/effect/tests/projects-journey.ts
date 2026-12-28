@@ -3,10 +3,12 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Cause, Deferred, Effect, Exit, Fiber, Stream } from "effect";
 import {
-  acquireProjectRevisionProjection, decodeProjectDocument, H, P7, fifth, seed, sixth, NativeProjectsRoots,
+  decodeProjectDocument, NativeProjectsRoots,
   nodeProjectStoreFiles, openFileProjectStore, projectOperations, ProjectSession, ProjectStore, ProjectsTechnicalFailure,
   type HistoryCapabilities, type ProjectSnapshot, type ProjectStoreFiles, type ProjectStorePort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
+import { H, P7, fifth, seed, sixth } from "../../../tests/qualification/consumer-fixtures/projects-history/p7-fixture.ts";
+import { acquireProjectRevisionProjection } from "../../../tests/qualification/effect-communication/state.ts";
 import { nativeProgress } from "../../../tests/qualification/effect-communication/native.ts";
 import { effectFor } from "../dist/index.js";
 import { prepareNativeProjectsBorrowed, prepareNativeProjectsFile } from "./projects-adapter.ts";

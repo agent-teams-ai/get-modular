@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
 
 const project = resolve(import.meta.dirname, "../qualification/consumer-fixtures/projects-history");
 const fileFeature = "src/features/store-file";
 const composition = fileFeature + "/composition";
-const adapter = fileFeature + "/adapters/outbound/open-file-project-store.ts";
+const adapter = "src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
 const moduleFile = composition + "/project-store-file.module.ts";
 const memory = "src/composition/projects-memory.root.ts";
 const fileRoot = "src/composition/projects-file.root.ts";
@@ -22,8 +22,6 @@ async function projectFor(t: TestContext) {
   await cp(join(project, "src"), join(root, "src"), {
     recursive: true, filter: input => input !== join(project, fileFeature) && input !== join(project, fileRoot),
   });
-  await mkdir(join(root, dirname(adapter)), { recursive: true });
-  await cp(join(project, adapter), join(root, adapter));
   return root;
 }
 
@@ -33,7 +31,7 @@ const execute = (root: string, ...args: string[]) => runCommand([...add, ...args
 async function author(root: string, edit = (text: string) => text) {
   const source = await readFile(join(project, moduleFile), "utf8");
   const body = "// Author owns acquisition, cleanup and business behavior.\n" + edit(source);
-  await mkdir(join(root, composition));
+  await mkdir(join(root, composition), { recursive: true });
   await writeFile(join(root, moduleFile), body, { flag: "wx" });
   return body;
 }
@@ -41,6 +39,7 @@ async function author(root: string, edit = (text: string) => text) {
 void test("the first File provider only proposes the three mechanical files and then has no drift", async t => {
   const root = await projectFor(t);
   const memoryBefore = await readFile(join(root, memory));
+  const adapterBefore = await readFile(join(root, adapter));
   const initial = await execute(root);
   assert.equal(initial.exitCode, 2);
   assert.match(initial.stdout, /Write is unavailable.*scoped factory with acquisition and cleanup/u);
@@ -48,7 +47,7 @@ void test("the first File provider only proposes the three mechanical files and 
     assert.ok(initial.stdout.includes(file));
   }
   assert.equal((await execute(root, "--write")).exitCode, 2);
-  assert.deepEqual(await readdir(join(root, fileFeature)), ["adapters"]);
+  await assert.rejects(readdir(join(root, fileFeature)), { code: "ENOENT" });
 
   const body = await author(root);
   const before = await execute(root, "--json");
@@ -67,6 +66,7 @@ void test("the first File provider only proposes the three mechanical files and 
     assert.deepEqual(await readFile(join(root, path)), await readFile(join(project, path)));
   }
   assert.deepEqual(await readFile(join(root, memory)), memoryBefore);
+  assert.deepEqual(await readFile(join(root, adapter)), adapterBefore);
   await assert.rejects(readFile(join(root, fileRoot)), { code: "ENOENT" });
 });
 
@@ -92,4 +92,16 @@ void test("unscoped or partial handwritten File starts are retained without mech
   assert.equal((await execute(root, "--write")).exitCode, 2);
   assert.deepEqual((await readdir(join(root, composition))).toSorted(), ["project-store-file.module.ts", "store-file.contracts.ts"]);
   assert.equal(await readFile(partial, "utf8"), "// existing author-owned file\n");
+});
+
+void test("the File provider must bind through the Projects-owned adapter", async t => {
+  const root = await projectFor(t);
+  const body = await author(root);
+  const bridge = join(root, "src/features/projects/composition/store-file-adapter.ts");
+  await writeFile(bridge, "export function openFileProjectStore() { throw new Error('mock'); }\n");
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });

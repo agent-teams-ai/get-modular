@@ -1,4 +1,4 @@
-import type { ProjectSnapshot, ProjectStorePort } from "../../../projects/contracts/project-store.ts";
+import type { ProjectSnapshot, ProjectStorePort } from "../../../contracts/project-store.ts";
 
 const initialProject: ProjectSnapshot = Object.freeze({
   projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]),

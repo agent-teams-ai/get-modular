@@ -14,7 +14,7 @@ import { ProjectHistory, ProjectSession, ProjectStore, type ProjectsCapabilities
 import { projectsGroup } from "../../src/features/projects/composition/projects.group.ts";
 import { projectSessionInput, projectStoreInput } from "../../src/features/projects/composition/projects.inputs.ts";
 import { renameModule } from "../../src/features/projects/composition/rename.module.ts";
-import { openFileProjectStore } from "../../src/features/store-file/adapters/outbound/open-file-project-store.ts";
+import { openFileProjectStore } from "../../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
 import { storeMemoryGroup } from "../../src/features/store-memory/composition/store-memory.group.ts";
 
 const ids = Object.freeze(["p1", "missing"]);

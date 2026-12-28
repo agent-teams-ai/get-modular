@@ -21,7 +21,7 @@ import { projectsOverviewModule } from "../src/features/projects-overview/compos
 import type { ProjectsScreenCapabilities } from "../src/features/projects-screen/composition/projects-screen.contracts.ts";
 import { projectsScreenGroup } from "../src/features/projects-screen/composition/projects-screen.group.ts";
 import { projectsScreenModule } from "../src/features/projects-screen/composition/projects-screen.module.ts";
-import { createMemoryProjectStore } from "../src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
+import { createMemoryProjectStore } from "../src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
 import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
 import { storeMemoryGroup } from "../src/features/store-memory/composition/store-memory.group.ts";
 import { projectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";

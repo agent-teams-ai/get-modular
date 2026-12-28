@@ -2,7 +2,7 @@ import { implement } from "@get-modular/assembly";
 
 import { ProjectStore } from "../../projects/composition/projects.contracts.ts";
 import type { ProjectSnapshot, ProjectStorePort } from "../../projects/contracts/project-store.ts";
-import { createMemoryProjectStore } from "../adapters/outbound/create-memory-project-store.ts";
+import { createMemoryProjectStore } from "../../projects/composition/store-memory-adapter.ts";
 import { projectStoreMemoryDeclaration } from "./project-store-memory.declaration.ts";
 import type { StoreMemoryCapabilities } from "./store-memory.contracts.ts";
 

@@ -17,7 +17,7 @@ import type { ProjectProjection } from "../src/features/projects/composition/pro
 import { projectErrorsInput, projectSessionInput, projectViewInput } from "../src/features/projects/composition/projects.inputs.ts";
 import { projectsGroup } from "../src/features/projects/composition/projects.group.ts";
 import { renameModule } from "../src/features/projects/composition/rename.module.ts";
-import { createMemoryProjectStore } from "../src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
+import { createMemoryProjectStore } from "../src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
 import { projectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";
 import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
 

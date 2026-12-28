@@ -1,5 +1,5 @@
-import type { RenameHistoryEntry } from "../../../projects/contracts/project-history.ts";
-import type { ProjectSnapshot } from "../../../projects/contracts/project-store.ts";
+import type { RenameHistoryEntry } from "../../../contracts/project-history.ts";
+import type { ProjectSnapshot } from "../../../contracts/project-store.ts";
 
 type Project = Readonly<{ projectId: string; name: string; revision: number }>;
 

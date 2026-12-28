@@ -13,7 +13,7 @@ import { createUpdateRuntime, type CleanupReport, type StartUpdateResult, type U
 import { createNativeProjectsLivePreparation } from "../native-live.ts";
 import { createProjectsLiveFacade } from "../src/composition/create-projects-live-preparation.ts";
 import type { HistoryCapabilities } from "../src/features/history/composition/history.contracts.ts";
-import { openFileProjectStore } from "../src/features/store-file/adapters/outbound/open-file-project-store.ts";
+import { openFileProjectStore } from "../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
 import { defaultLiveLimits, openAuthorityFixture } from "./live-host.ts";
 
 const timeout = 10000;

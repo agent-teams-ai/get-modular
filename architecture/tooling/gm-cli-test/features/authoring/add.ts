@@ -10,7 +10,7 @@ import { planGroupMembership } from "./group.ts";
 import { declarationKey, inspectSources, ManualResolution, reject, type Declaration, type Source, type SourceProject } from "./source-project.ts";
 
 import { featurePath, featureRoot, inventory, property, sourceFiles } from "./project-sources.ts";
-import { fileEntry, fileProviderEdits, firstFileProvider, isProjectsFileProvider } from "./projects-file-provider.ts";
+import { fileAdapterImport, fileAdapterSource, fileEntry, fileProviderEdits, firstFileProvider, isProjectsFileProvider } from "./projects-file-provider.ts";
 
 type ModuleRequest = Extract<AddRequest, { readonly target: "module" }>;
 type Plan = { readonly edits: readonly Edit[]; readonly messages: readonly string[]; readonly diagnostics: readonly EditDiagnostic[];
@@ -83,10 +83,15 @@ function hasEntry(
     const map = call.expression.typeArguments?.[0];
     const type = map !== undefined && ast.isTypeReferenceNode(map) && ast.isIdentifier(map.typeName)
       ? entry.file.imports.get(map.typeName.getText()) : undefined;
-    const bodyAdapter = [...entry.file.imports.values()].find(link => link.name === "openFileProjectStore"
-      && link.specifier === "../adapters/outbound/open-file-project-store.ts" && link.typeOnly !== true);
+    const bodyAdapter = [...entry.file.imports].find(([, link]) => link.name === "openFileProjectStore"
+      && link.specifier === fileAdapterImport && link.typeOnly !== true);
     if (scope?.specifier !== "@get-modular/resources" || scope.name !== "scoped" || scope.typeOnly === true
       || type?.specifier !== "./store-file.contracts.ts" || type.name !== "StoreFileCapabilities" || bodyAdapter === undefined) {
+      return false;
+    }
+    const [local, link] = bodyAdapter;
+    const boundAdapter = project.binding(entry.file, local, link.node);
+    if (boundAdapter.file.path !== fileAdapterSource || !ast.isFunctionDeclaration(boundAdapter.node)) {
       return false;
     }
   }
@@ -249,7 +254,7 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
   if (!isProjectsFileProvider(request)) {
     return planModule(sources, request);
   }
-  const first = await firstFileProvider(root);
+  const first = await firstFileProvider(root, sources);
   if (first === undefined) {
     return planModule(sources, request);
   }

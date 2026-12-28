@@ -15,9 +15,9 @@ import { projectsGroup } from "../../src/features/projects/composition/projects.
 import { projectSessionInput, projectStoreInput } from "../../src/features/projects/composition/projects.inputs.ts";
 import { renameModule } from "../../src/features/projects/composition/rename.module.ts";
 import type { ProjectStorePort } from "../../src/features/projects/contracts/project-store.ts";
-import { nodeProjectStoreFiles } from "../../src/features/store-file/adapters/outbound/node-project-store-files.ts";
-import { openFileProjectStore } from "../../src/features/store-file/adapters/outbound/open-file-project-store.ts";
-import type { ProjectStoreFiles } from "../../src/features/store-file/adapters/outbound/project-store-files.ts";
+import { nodeProjectStoreFiles } from "../../src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { openFileProjectStore } from "../../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+import type { ProjectStoreFiles } from "../../src/features/projects/adapters/outbound/store-file/project-store-files.ts";
 import { projectStoreFileDeclaration } from "../../src/features/store-file/composition/project-store-file.declaration.ts";
 import { projectStoreFileModule } from "../../src/features/store-file/composition/project-store-file.module.ts";
 import type { StoreFileCapabilities } from "../../src/features/store-file/composition/store-file.contracts.ts";

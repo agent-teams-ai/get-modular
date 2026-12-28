@@ -7,7 +7,7 @@ import "../qualification/consumer-fixtures/projects-history/tests/roots/projects
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-contract.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-admission-types.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-provider-comparison.test.ts";
-import "../qualification/consumer-fixtures/projects-history/tests/features/store-file/project-store-file.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-file.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-layout.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-roots.test.ts";
 import {
@@ -24,7 +24,7 @@ import {
 } from "../qualification/consumer-fixtures/projects-history/src/features/projects/composition/rename.module.ts";
 import {
   createMemoryProjectStore,
-} from "../qualification/consumer-fixtures/projects-history/src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
+} from "../qualification/consumer-fixtures/projects-history/src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
 import {
   projectStoreMemoryModule,
 } from "../qualification/consumer-fixtures/projects-history/src/features/store-memory/composition/project-store-memory.module.ts";

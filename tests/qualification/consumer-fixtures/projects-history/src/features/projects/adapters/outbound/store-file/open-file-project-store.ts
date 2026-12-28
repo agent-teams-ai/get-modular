@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import type { ProjectSnapshot, ProjectStorePort } from "../../../projects/contracts/project-store.ts";
+import type { ProjectSnapshot, ProjectStorePort } from "../../../contracts/project-store.ts";
 import { nodeProjectStoreFiles } from "./node-project-store-files.ts";
 import { decodeProjectDocument, encodeProjectDocument } from "./project-document.ts";
 import type { ProjectStoreFiles } from "./project-store-files.ts";

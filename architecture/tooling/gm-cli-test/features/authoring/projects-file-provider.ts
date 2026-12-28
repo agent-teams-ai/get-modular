@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Edit, SourceFile } from "../../contracts.ts";
 import type { AddRequest } from "./add-request.ts";
 import { inspectDirectory, readRegularText } from "./create-files.ts";
@@ -10,6 +10,9 @@ const implementationId = moduleId + "/default";
 const featureRoot = "src/features/" + feature;
 const composition = featureRoot + "/composition";
 export const fileEntry = composition + "/" + file + ".module.ts";
+export const fileAdapterImport = "../../projects/composition/store-file-adapter.ts";
+export const fileAdapterSource = "src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+const adapterSurface = "src/features/projects/composition/store-file-adapter.ts";
 
 type FileProviderRequest = Extract<AddRequest, { readonly target: "module" }> & {
   readonly moduleId: typeof moduleId;
@@ -24,33 +27,24 @@ export function isProjectsFileProvider(request: AddRequest): request is FileProv
 
 type FirstProvider = { readonly state: "missing-body" | "ready"; readonly source: SourceFile };
 
-export async function firstFileProvider(root: string): Promise<FirstProvider | undefined> {
-  const source = await inspectDirectory(join(root, "src"), true);
-  if (!source.names.includes("features")) {
+export async function firstFileProvider(root: string, sources: readonly SourceFile[]): Promise<FirstProvider | undefined> {
+  if (!sources.some(({ relativePath }) => relativePath === adapterSurface)) {
     return undefined;
   }
   const selected = await inspectDirectory(join(root, featureRoot), true);
-  if (!selected.names.includes("adapters") || selected.names.some(name => name !== "adapters" && name !== "composition")) {
+  if (selected.names.some(name => name !== "composition")) {
     return undefined;
   }
-  const plan = await inspectDirectory(join(root, composition), true);
-  const expected = file + ".module.ts";
-  if (plan.target !== null && (plan.names.length !== 1 || plan.names[0] !== expected)) {
-    return undefined;
+  const hasComposition = selected.names.includes("composition");
+  if (hasComposition) {
+    const plan = await inspectDirectory(join(root, composition));
+    if (plan.names.length !== 1 || plan.names[0] !== file + ".module.ts") {
+      return undefined;
+    }
   }
-  const adapters = await inspectDirectory(join(root, featureRoot, "adapters"));
-  if (adapters.names.length !== 1 || adapters.names[0] !== "outbound") {
-    return undefined;
-  }
-  const outbound = join(root, featureRoot, "adapters/outbound");
-  const contents = await inspectDirectory(outbound);
-  const adapter = "open-file-project-store.ts";
-  if (contents.names.length !== 1 || contents.names[0] !== adapter) {
-    return undefined;
-  }
-  const relativePath = featureRoot + "/adapters/outbound/" + adapter;
-  const text = await readRegularText(join(outbound, adapter), relativePath);
-  return { state: plan.target === null ? "missing-body" : "ready", source: { relativePath, text } };
+  await inspectDirectory(join(root, dirname(fileAdapterSource)));
+  const text = await readRegularText(join(root, fileAdapterSource), fileAdapterSource);
+  return { state: hasComposition ? "ready" : "missing-body", source: { relativePath: fileAdapterSource, text } };
 }
 
 export function fileProviderEdits(): readonly Edit[] {

@@ -13,9 +13,8 @@ import { renameDeclaration } from "./src/features/projects/composition/rename.de
 import type { ProjectHistoryPort, ReadHistoryInput } from "./src/features/projects/contracts/project-history.ts";
 import type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
 import type { CallOptions, ProjectsPort, RenameInput } from "./src/features/projects/contracts/projects.ts";
-import { nodeProjectStoreFiles } from "./src/features/store-file/adapters/outbound/node-project-store-files.ts";
-import { openFileProjectStore } from "./src/features/store-file/adapters/outbound/open-file-project-store.ts";
-import type { ProjectStoreFiles } from "./src/features/store-file/adapters/outbound/project-store-files.ts";
+import { nodeProjectStoreFiles } from "./src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { openFileProjectStore, type ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
 import { projectStoreFileDeclaration } from "./src/features/store-file/composition/project-store-file.declaration.ts";
 import { projectStoreMemoryDeclaration } from "./src/features/store-memory/composition/project-store-memory.declaration.ts";
 
@@ -35,12 +34,10 @@ export class ProjectsTechnicalFailure extends Error {
 
 export type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
 export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
-export type { ProjectStoreFiles } from "./src/features/store-file/adapters/outbound/project-store-files.ts";
+export type { ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
 export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
-export { decodeProjectDocument } from "./src/features/store-file/adapters/outbound/project-document.ts";
-export { H, P7, fifth, seed, sixth } from "./p7-fixture.ts";
-export { acquireProjectRevisionProjection } from "../../effect-communication/state.ts";
-export { createMemoryProjectStore } from "./src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
+export { decodeProjectDocument } from "./src/features/projects/adapters/outbound/store-file/project-document.ts";
+export { createMemoryProjectStore } from "./src/features/projects/composition/store-memory-adapter.ts";
 
 export const nativeProjectsDeclarations = {
   session: projectSessionDeclaration,

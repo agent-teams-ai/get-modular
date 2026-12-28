@@ -1,0 +1,19 @@
+# Private `gm` CLI
+
+## Foundation analysis
+
+Use the Foundation adapter with the tool's separately qualified Foundation and FMS installation. The adapter receives the canonical project, the FMS profile decoded for that project and the records mapped from the selected production scope. It reads source data without loading consumer modules or running commands in the consumer.
+
+| Check | Owner |
+| --- | --- |
+| Layers, visibility, deep imports and feature cycles | FMS `checkFeatureModuleOnDisk` |
+| Declarations, groups, module entries and use-case exports | Conformance `checkModuleLayout` |
+| Selected providers and roots | Conformance `checkWiring` in trusted root tests |
+| Accepted standard pin and static consumer profile | CMS profile handler |
+| Script execution, plugin permissions and product claims | Consumer gate |
+
+FMS reads its declared test roots when the profile maps them to features. Conformance receives production files and runs only when source, direct exports and CMS layout coverage are complete. FMS findings remain available when Conformance must skip. The Foundation JSON report includes each checker outcome, warnings and the limit on empty directories. Check empty directory rules in the consumer's tree check.
+
+Foundation 4.5.0 leaves bare references ambiguous without an owner-supplied resolution. The adapter preserves those references and reports incomplete coverage. Source analysis does not prove that a command ran, a provider was selected or a write was authorized.
+
+The optional CLI integration consumes the Foundation observation through the existing check formatter. A bare check does not require Foundation or FMS.
