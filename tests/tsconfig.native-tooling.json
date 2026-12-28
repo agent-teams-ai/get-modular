@@ -103,6 +103,7 @@
     "effect-admission.test.ts",
     "../architecture/tooling/gm-cli-test/run.ts",
     "gm-cli-test/command.test.ts",
+    "gm-cli-test/authoring.test.ts",
     "../architecture/tooling/cms-pin-review.ts",
     "cms-pin-review.test.ts"
   ],
