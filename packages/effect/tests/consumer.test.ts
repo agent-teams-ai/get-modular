@@ -655,3 +655,88 @@ test("native Projects interruption joins late file acquisition and physical rele
     await custody.clear();
   }
 });
+
+test("native Projects confirms a committed rename after its observer was interrupted", { timeout: 10000 }, async context => {
+  const custody = observeProjectFiles();
+  const submitted = Promise.withResolvers<{
+    readonly signal: AbortSignal;
+    readonly operation: ReturnType<ProjectStorePort["renameProject"]>;
+  }>();
+  const committed = Promise.withResolvers<void>();
+  const allowAcknowledgement = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  let replacements = 0;
+  let delivered = 0;
+  let joined = false;
+  let owner: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
+  let observer: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    const storeOwner = await openFileProjectStore(projectSeed, context.signal, {
+      ...custody.files,
+      replace: async (from, to) => {
+        await custody.files.replace(from, to);
+        replacements += 1;
+        if (replacements === 2) {
+          committed.resolve();
+          await allowAcknowledgement.promise;
+        }
+      },
+    });
+    owner = storeOwner;
+    const store: ProjectStorePort = {
+      ...storeOwner.port,
+      renameProject: (value, options) => {
+        const operation = storeOwner.port.renameProject(value, options);
+        submitted.resolve({ operation, signal: options.signal });
+        return operation;
+      },
+    };
+    const graph = prepared(await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>()));
+    const layer = graph.layer(NativeProjectsRoots, {
+      inputs: { ...projectSession, store: { "example/projects/store": store } },
+    });
+    const failures: unknown[] = [];
+    observer = Effect.runPromiseExit(runProjectsSession(failures, () => Effect.never, operations =>
+      operations.rename({ ...project, name: "Beta", expectedRevision: 1 }).pipe(
+        Effect.tap(() => Effect.sync(() => { delivered += 1; })),
+      ),
+    ).pipe(Effect.provide(layer)), { signal: controller.signal }).then(exit => { joined = true; return exit; });
+
+    await Effect.runPromise(Effect.promise(() => committed.promise), { signal: context.signal });
+    const { operation, signal } = await submitted.promise;
+    const cancelled = Promise.withResolvers<void>();
+    signal.addEventListener("abort", () => cancelled.resolve(), { once: true });
+    controller.abort();
+    await Effect.runPromise(Effect.promise(() => cancelled.promise), { signal: context.signal });
+    await new Promise(setImmediate);
+    assert.equal(joined, false);
+    assert.equal(delivered, 0);
+    assert.deepEqual(custody.closed, []);
+    assert.ok((await custody.handle().stat()).size > 0);
+
+    allowAcknowledgement.resolve();
+    assert.deepEqual(await operation, { kind: "applied", revision: 2 });
+    const exit = await observer;
+    assert.ok(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
+    assert.equal(delivered, 0);
+    assert.deepEqual(failures, []);
+    const entry = { ...project, previousName: "Alpha", name: "Beta", revision: 2 };
+    assert.deepEqual(await storeOwner.port.read(project, { signal: context.signal }), {
+      ...project, name: "Beta", revision: 2, history: [entry],
+    });
+    assert.deepEqual(await Effect.runPromise(runProjectsSession([], () => Effect.never, operations =>
+      operations.history(project),
+    ).pipe(Effect.provide(layer))), { kind: "found", ...project, revision: 2, entries: [entry] });
+    assert.equal(replacements, 2, "one seed and one rename");
+    assert.deepEqual(custody.closed, []);
+    await storeOwner.close();
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+  } finally {
+    controller.abort();
+    allowAcknowledgement.resolve();
+    await observer;
+    if (custody.closed.length === 0) await owner?.close();
+    await custody.clear();
+  }
+});

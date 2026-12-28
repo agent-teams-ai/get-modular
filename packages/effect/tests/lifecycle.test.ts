@@ -20,7 +20,7 @@ async function assertAlive(file: FileHandle): Promise<void> {
   assert.equal(new TextDecoder().decode(buffer), "alive");
 }
 
-test("partial parallel startup joins sibling cleanup, retains its dependency and permits a fresh build", { timeout: 10000 }, async () => {
+async function verifyParallelStartup(cleanupDefects: boolean, signal: AbortSignal): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "gm-effect-partial-startup-"));
   const filename = join(directory, "resource.txt");
   await writeFile(filename, "alive");
@@ -31,6 +31,8 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
   const files: FileHandle[] = [];
   const events: string[] = [];
   const failure = new BootFailure("parallel-startup");
+  const dependentDefect = new Error("parallel dependent finalizer failed");
+  const providerDefect = new Error("parallel provider finalizer failed");
   let firstAttempt = true;
   let acquired = 0;
   let released = 0;
@@ -49,7 +51,12 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
         events.push("resource-opened");
         return file;
       }, catch: ioError }),
-      file => Effect.promise(async () => { await file.close(); released += 1; events.push("resource-closed"); }),
+      file => Effect.gen(function* () {
+        yield* Effect.promise(() => file.close());
+        released += 1;
+        events.push("resource-closed");
+        if (firstAttempt && cleanupDefects) yield* Effect.die(providerDefect);
+      }),
     ).pipe(Effect.map(instance => ({ instance, capabilities: { [File.id]: instance } }))));
     const left = implement<LifecycleMap>()(declareModule({ moduleId: "parallel/left", implementationId: "parallel/left",
       owner, provides: [], slots: [File.slot("file", required())] }), ({ file }) => Effect.gen(function* () {
@@ -59,6 +66,7 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
         yield* Effect.promise(() => assertAlive(file));
         siblingReleases += 1;
         events.push("sibling-closed");
+        if (firstAttempt && cleanupDefects) yield* Effect.die(dependentDefect);
       }));
       // The failing branch may proceed only after this branch owns its finalizer.
       yield* Deferred.succeed(siblingRunning, undefined);
@@ -83,7 +91,7 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
       yield* Effect.promise(() => assertAlive(roots.left));
     }).pipe(Effect.provide(layer));
     pending = Effect.runPromiseExit(operation, { signal: controller.signal }).then(exit => { completed = true; return exit; });
-    await Effect.runPromise(Deferred.await(siblingFinalizing));
+    await Effect.runPromise(Deferred.await(siblingFinalizing), { signal });
     assert.equal(completed, false);
     assert.equal(published, 0);
     assert.equal(acquired, 1);
@@ -96,13 +104,24 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
     const exit = await pending;
     assert.ok(Exit.isFailure(exit));
     const failures = exit.cause.reasons.filter(Cause.isFailReason).map(reason => reason.error);
-    assert.equal(failures.length, 1);
-    assert.equal(failures[0], failure);
-    assert.equal(Exit.hasDies(exit), false);
+    const defects = exit.cause.reasons.filter(Cause.isDieReason).map(reason => reason.defect);
+    if (cleanupDefects) {
+      // Effect 4.2.2 promotes the primary failure when defects join it. Its identity still survives.
+      assert.equal(failures.length, 0);
+      assert.equal(defects.length, 3);
+      assert.ok(defects.includes(failure));
+      assert.ok(defects.includes(dependentDefect));
+      assert.ok(defects.includes(providerDefect));
+    } else {
+      assert.equal(failures.length, 1);
+      assert.equal(failures[0], failure);
+      assert.equal(defects.length, 0);
+    }
     assert.equal(published, 0);
     assert.equal(released, 1);
     assert.equal(siblingReleases, 1);
     assert.equal(firstFile.fd, -1);
+    await assert.rejects(firstFile.stat(), { code: "EBADF" });
     assert.deepEqual(events, ["resource-opened", "sibling-closed", "resource-closed"]);
 
     // Same returned Layer, a new native build/Scope: a failed build is not an application cache.
@@ -123,7 +142,13 @@ test("partial parallel startup joins sibling cleanup, retains its dependency and
     for (const file of files) if (file.fd !== -1) await file.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
+
+test("partial parallel startup joins sibling cleanup, retains its dependency and permits a fresh build", { timeout: 10000 },
+  context => verifyParallelStartup(false, context.signal));
+
+test("parallel startup preserves the original error and both cleanup defects by identity", { timeout: 10000 },
+  context => verifyParallelStartup(true, context.signal));
 
 test("interruption during foreign acquisition retains the late file through joined cleanup and a later build", { timeout: 10000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), "gm-effect-late-acquisition-"));
@@ -197,6 +222,7 @@ test("interruption during foreign acquisition retains the late file through join
     assert.equal(released, 1);
     assert.equal(published, 0);
     assert.equal(firstFile.fd, -1);
+    await assert.rejects(firstFile.stat(), { code: "EBADF" });
     assert.deepEqual(events, ["resource-opened", "resource-closed"]);
 
     await Effect.runPromise(operation);
@@ -292,10 +318,110 @@ test("malformed product rejection joins cleanup of the resource acquired by that
     assert.equal(published, 0);
     assert.equal(released, 1);
     assert.equal(file.fd, -1);
+    await assert.rejects(file.stat(), { code: "EBADF" });
     assert.deepEqual(events, ["resource-opened", "cleanup-started", "resource-closed"]);
   } finally {
     controller.abort();
     await Effect.runPromise(Deferred.succeed(allowClose, undefined));
+    await pending;
+    for (const file of files) if (file.fd !== -1) await file.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("startup terminals retain their native Cause and reacquire after cancellation between file opens", { timeout: 10000 }, async context => {
+  const directory = await mkdtemp(join(tmpdir(), "gm-effect-startup-terminals-"));
+  const filename = join(directory, "resource.txt");
+  const waiting = Deferred.makeUnsafe<void>();
+  const continueStartup = Deferred.makeUnsafe<void>();
+  const controller = new AbortController();
+  const failure = new BootFailure("typed startup failure");
+  const defect = new Error("startup defect");
+  const files: FileHandle[] = [];
+  let released = 0;
+  let published = 0;
+  let mode: "between" | "failure" | "defect" | "interrupt" | "ready" = "between";
+  let pending: Promise<Exit.Exit<void, unknown>> | undefined;
+  try {
+    await writeFile(filename, "alive");
+    const acquire = Effect.acquireRelease(
+      Effect.tryPromise({
+        try: async () => {
+          const file = await open(filename, "r");
+          files.push(file);
+          return file;
+        },
+        catch: ioError,
+      }),
+      file => Effect.promise(async () => { await file.close(); released += 1; }),
+    );
+    class Roots extends Context.Service<Roots, { readonly app: FileHandle }>()("lifecycle/StartupTerminals") {}
+    const app = implement<LifecycleMap>()(declareModule({
+      moduleId: "terminals/app", implementationId: "terminals/app", owner, provides: [], slots: [],
+    }), () => Effect.gen(function* () {
+      const first = yield* acquire;
+      switch (mode) {
+        case "between":
+          yield* Deferred.succeed(waiting, undefined);
+          yield* Deferred.await(continueStartup);
+          break;
+        case "failure": return yield* Effect.fail(failure);
+        case "defect": return yield* Effect.die(defect);
+        case "interrupt": return yield* Effect.interrupt;
+        case "ready": break;
+      }
+      const second = yield* acquire;
+      yield* Effect.promise(() => assertAlive(first));
+      return { instance: second, capabilities: {} };
+    }));
+    const graph = prepared(await effectFor<LifecycleMap>().prepare({
+      profileId: "terminals/test", modules: [app], roots: { app },
+    }));
+    const layer = graph.layer(Roots);
+    const run = Effect.gen(function* () {
+      const { app } = yield* Roots;
+      yield* Effect.promise(() => assertAlive(app));
+      published += 1;
+    }).pipe(Effect.provide(layer));
+
+    const before = await Effect.runPromiseExit(Effect.interrupt.pipe(Effect.andThen(run)));
+    assert.ok(Exit.isFailure(before) && Cause.hasInterruptsOnly(before.cause));
+    assert.deepEqual([files.length, released, published], [0, 0, 0]);
+
+    pending = Effect.runPromiseExit(run, { signal: controller.signal });
+    await Effect.runPromise(Deferred.await(waiting), { signal: context.signal });
+    const first = files[0];
+    assert.ok(first);
+    await assertAlive(first);
+    controller.abort();
+    const between = await pending;
+    assert.ok(Exit.isFailure(between) && Cause.hasInterruptsOnly(between.cause));
+    assert.deepEqual([files.length, released, published], [1, 1, 0]);
+    await assert.rejects(first.stat(), { code: "EBADF" });
+
+    for (const next of ["failure", "defect", "interrupt"] as const) {
+      mode = next;
+      const exit = await Effect.runPromiseExit(run);
+      assert.ok(Exit.isFailure(exit));
+      const failures = exit.cause.reasons.filter(Cause.isFailReason);
+      const defects = exit.cause.reasons.filter(Cause.isDieReason);
+      assert.deepEqual(failures.map(reason => reason.error), next === "failure" ? [failure] : []);
+      assert.deepEqual(defects.map(reason => reason.defect), next === "defect" ? [defect] : []);
+      if (next === "failure") assert.equal(failures[0]?.error, failure);
+      if (next === "defect") assert.equal(defects[0]?.defect, defect);
+      assert.equal(Cause.hasInterrupts(exit.cause), next === "interrupt");
+      assert.equal(files.length, released);
+      assert.equal(published, 0);
+    }
+
+    mode = "ready";
+    await Effect.runPromise(run);
+    assert.deepEqual([files.length, released, published], [6, 6, 1]);
+    assert.equal(new Set(files).size, 6);
+    await Promise.all(files.map(file => assert.rejects(file.stat(), { code: "EBADF" })));
+  } finally {
+    controller.abort();
+    await Effect.runPromise(Deferred.succeed(continueStartup, undefined));
     await pending;
     for (const file of files) if (file.fd !== -1) await file.close();
     await rm(directory, { recursive: true, force: true });

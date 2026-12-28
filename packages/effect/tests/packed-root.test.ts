@@ -142,7 +142,7 @@ test("matched public archives preserve native execution, portable types and neut
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));
     const output = run(process.execPath, ["--test", "--test-reporter=tap", "construction.test.ts", "consumer.test.ts", "lifecycle.test.ts", "communication.test.ts", "communication-load.test.ts", "consumer-communication.test.ts"], consumer);
-    const runtimeTests = 50;
+    const runtimeTests = 53;
     for (const summary of [`# tests ${runtimeTests}`, `# pass ${runtimeTests}`, "# fail 0", "# cancelled 0", "# skipped 0"]) {
       assert.ok(output.split(/\r?\n/u).includes(summary), `packed suite lacks ${summary}\n${output}`);
     }
