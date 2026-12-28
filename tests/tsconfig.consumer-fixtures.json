@@ -6,6 +6,8 @@
     "qualification/consumer-fixtures/growth/generate.ts",
     "qualification/consumer-fixtures/growth/source.ts",
     "qualification/consumer-fixtures/growth/measure-source.ts",
+    "qualification/consumer-fixtures/growth/measure-wide.ts",
+    "qualification/consumer-fixtures/growth/measure-wide.verify.ts",
     "qualification/consumer-fixtures/source/installed.ts",
     "qualification/consumer-fixtures/source/policy.ts",
     "assembly/projects-history.test.ts",

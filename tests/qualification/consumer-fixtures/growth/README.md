@@ -544,3 +544,27 @@ The owner accepted ADR-0047 on 2026-12-14. The exact current CMS source is
 `architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/`. The selected flat pure growth fixture is unchanged; no resource
 requirement, product adoption or G1 activation is inferred. Earlier growth
 measurements remain historical. Current-source verification remains mandatory.
+
+## Wide, one-lifetime subject
+
+After the ordinary Assembly, Resources and Conformance outputs are built, run
+`node tests/qualification/consumer-fixtures/growth/measure-wide.ts --help` and
+`node tests/qualification/consumer-fixtures/growth/measure-wide.ts` from the
+repository root. The command runs a 20-module control and two rejecting mutations
+before one 3,000-module profile. Pass `--reduced` to run only those controls.
+It retains generated files and logs in its printed
+temporary directory. An external supervisor enforces 180 s per compiler stage,
+120 s per runtime stage and 600 s in total. A failed or timed-out stage fails the
+command; caps are fixed and not enlarged on failure.
+
+The target is one static Promise composition over 30 groups of 100 factories and
+one borrowed seed, with one lifetime per run. Its explicit census is 3,030 tree nodes, 3,001 selected entries,
+3,299 distinct dependency edges, one root and longest path of 103 nodes. The
+independent verifier checks every provider pin, actual reachability and order,
+each provider's read count, seed values 17/23, and closure. The reduced wrong
+provider changes the result and fails its pin; removing an earlier group terminal
+fails prepare with nine unreachable selections and zero factory calls.
+
+This is a shallow scalar graph in one lifetime. Grouping does not isolate failure
+or reduce the selected graph. This subject does not qualify ordered-many, network
+or storage latency, plugins, native Effect interruption or live replacement.
