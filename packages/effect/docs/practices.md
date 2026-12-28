@@ -897,6 +897,21 @@ const composeProduction = (api: EffectAssembly<AppMap>) =>
 await Effect.runPromise(smoke({ compose: composeProduction, live: () => openResources() }));
 ```
 
+When a borrowed adapter view is single-use, pass `inputs: makeInputs` instead
+of one static input record. `makeInputs` is synchronous and returns the same
+typed `RunInputs` shape. Smoke calls it exactly once for the baseline and once
+for each fault attempt that actually runs, after the preceding scope closes.
+It is not called for skipped modes or unselected targets. Static input records
+keep their existing reuse semantics.
+
+The recipe creates only passive records, fakes or adapter views over resources
+the caller already owns. It must not acquire external resources, return a
+Promise or return an Effect. Smoke does not dispose borrowed values, reset their
+state or retry the recipe. A thrown recipe is reported within the existing
+attempt fiber and scope; an invalid returned record still fails native input
+admission before module acquisition. Keep the same fault targets and independent
+wiring oracle; fresh inputs must not hide an injected failure.
+
 After every build the harness closes the scope, asks `live` and checks for new
 Node handles. It cannot see three things:
 

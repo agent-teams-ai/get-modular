@@ -1291,6 +1291,13 @@ requirements. Invalid borrowed input records fail through `InvalidInputs` before
 factory acquisition. Native failures/defects/interruption do not become Promise
 created journals, cleanup debt or a promise of retryable release.
 
+Native `@get-modular/effect/testing` smoke accepts either static run inputs or a
+synchronous inputs recipe. Use a recipe only to create fresh borrowed records or
+single-use adapter views for each actual baseline or fault attempt. The caller
+retains external resource ownership; this adds no acquisition, disposer or retry
+mechanism. The [native testing practices](../../packages/effect/docs/practices.md#testing)
+own the precise recipe contract and controls.
+
 GM slots remain the inter-module selection authority; private native services and
 operation context are allowed. Use typed inventories before preparation for
 live/fake replacement. Each `.layer()` call captures fresh mapper identities and

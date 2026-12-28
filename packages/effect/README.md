@@ -121,6 +121,12 @@ const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb } });
 yield* smoke({ compose: composeProduction, live: () => openResources() });
 ```
 
+`inputs` accepts the existing static `RunInputs` record or a synchronous recipe
+`() => RunInputs`. Static values are reused. A recipe makes fresh borrowed
+records or adapter views once per actual attempt, after the previous attempt
+closes. It acquires no resources and adds no disposer. See the
+[testing practices](docs/practices.md#testing) for ownership and failure details.
+
 The harness cannot see a fiber without an owner that holds no Node handle, a
 swallowed cleanup error that leaves nothing alive, or any leftover for which the
 test gave no `live`. [Testing practices](docs/practices.md#testing) has complete
