@@ -1,8 +1,9 @@
 import { resolve } from "node:path";
 import type { CompositionPlan, ModuleDeclaration } from "@get-modular/core";
 import type { Observation } from "./contracts.ts";
-import type { ExplainRequest } from "./explain-request.ts";
+import type { ExplainRequest, SnapshotRequest } from "./explain-request.ts";
 import { readVerifiedSnapshot } from "./read-snapshot.ts";
+import { explainFailure } from "./explain-failure.ts";
 
 type Row = CompositionPlan["bindings"][number];
 type Backlink = { readonly consumerImplementationId: string; readonly slotId: string };
@@ -48,7 +49,7 @@ function pathTo(target: string, predecessor: ReadonlyMap<string, string | undefi
   return path.toReversed();
 }
 
-async function explainSnapshot(request: ExplainRequest, cwd: string): Promise<ExplanationObservation> {
+async function explainSnapshot(request: SnapshotRequest, cwd: string): Promise<ExplanationObservation> {
   const snapshot = await readVerifiedSnapshot(resolve(cwd, request.snapshot));
   if (snapshot.kind === "refused") {return { checks: snapshot.checks, findings: [snapshot.finding] };}
 
@@ -111,6 +112,7 @@ function explainText(data: Explanation): string {
 export async function executeExplain(
   request: ExplainRequest, cwd: string,
 ): Promise<{ readonly observation: Observation; readonly text?: string }> {
+  if ("failure" in request) {return explainFailure(resolve(cwd, request.failure));}
   const observation = await explainSnapshot(request, cwd);
   return { observation, ...(observation.data === undefined ? {} : { text: explainText(observation.data) }) };
 }

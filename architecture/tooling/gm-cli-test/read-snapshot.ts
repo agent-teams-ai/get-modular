@@ -1,9 +1,8 @@
-import { constants } from "node:fs";
-import { open } from "node:fs/promises";
 import type { CompositionPlan, ModuleDeclaration } from "@get-modular/core";
 import type { Finding } from "./contracts.ts";
 
 import { snapshotByteLimit } from "./explain-request.ts";
+import { readExplainJson } from "./read-explain-json.ts";
 
 type CheckedSnapshot =
   | { readonly kind: "verified"; readonly plan: CompositionPlan; readonly declarations: readonly ModuleDeclaration[]; readonly checks: readonly string[] }
@@ -28,26 +27,6 @@ const isStrings = (value: unknown): value is readonly string[] =>
 function hasFields(value: Record<string, unknown>, required: readonly string[], optional: readonly string[] = []): boolean {
   return required.every(key => Object.hasOwn(value, key))
     && Object.keys(value).every(key => required.includes(key) || optional.includes(key));
-}
-
-async function readBytes(path: string): Promise<Uint8Array | "too-large" | "not-file"> {
-  const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
-  try {
-    const stat = await file.stat();
-    if (!stat.isFile()) {return "not-file";}
-    if (stat.size > snapshotByteLimit) {return "too-large";}
-
-    const buffer = Buffer.alloc(snapshotByteLimit + 1);
-    let offset = 0;
-    while (offset < buffer.length) {
-      const { bytesRead } = await file.read(buffer, offset, buffer.length - offset, offset);
-      if (bytesRead === 0) {break;}
-      offset += bytesRead;
-    }
-    return offset > snapshotByteLimit ? "too-large" : buffer.subarray(0, offset);
-  } finally {
-    await file.close();
-  }
 }
 
 const snapshotFields = ["version", "kind", "buildId", "packages", "declarations", "plan", "digest"] as const;
@@ -138,21 +117,14 @@ const diagnosticFields = new Set([
 ]);
 
 export async function readVerifiedSnapshot(path: string): Promise<CheckedSnapshot> {
-  let bytes: Uint8Array | "too-large" | "not-file";
-  try {
-    bytes = await readBytes(path);
-  } catch {
-    return refused("incomplete", "snapshot.unreadable", []);
+  const input = await readExplainJson(path);
+  if (input.kind === "refused") {
+    const { reason } = input;
+    const metered = reason === "byte-limit" || reason === "invalid-json";
+    return refused("incomplete", `snapshot.${reason}`, metered ? byteChecks : [],
+      reason === "byte-limit" ? { limit: snapshotByteLimit } : undefined);
   }
-  if (bytes === "not-file") {return refused("incomplete", "snapshot.not-file", []);}
-  if (bytes === "too-large") {return refused("incomplete", "snapshot.byte-limit", byteChecks, { limit: snapshotByteLimit });}
-
-  let value: unknown;
-  try {
-    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    return refused("incomplete", "snapshot.invalid-json", byteChecks);
-  }
+  const { value } = input;
   if (!isEnvelope(value)) {
     return refused("incomplete", "snapshot.unsupported-schema", byteChecks);
   }
