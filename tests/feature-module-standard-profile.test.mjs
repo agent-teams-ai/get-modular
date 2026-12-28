@@ -471,6 +471,12 @@ test("requires profile enforcement in complete and fast gates", () => {
       new RegExp(`${scriptName} must use its closed command definition`, "u"));
   }
 
+  const withoutScopeMigration = clone(packageJson);
+  withoutScopeMigration.scripts["governance:test"] = withoutScopeMigration.scripts["governance:test"]
+    .replace(" tests/codemods/scope-migration.test.ts", "");
+  assert.throws(() => validate({ packageJson: withoutScopeMigration }),
+    /governance:test must use its closed command definition/u);
+
   for (const installedGate of [
     "lockfile:peers:check", "runtime:policy:typecheck", "runtime:policy:test",
   ]) {

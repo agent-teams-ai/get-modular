@@ -116,6 +116,39 @@ await test("the real scope-name getter remains a manual item and a shadowed alia
   assert.equal(git(cwd, "status", "--porcelain"), "");
 });
 
+await test("structural typing cannot hide a scope-name getter from manual review", t => {
+  const cwd = outside(t);
+  const getter = '{ get implementationId() { return "projects/live/scope"; } }';
+  const shape = '{ readonly implementationId: string }';
+  const annotated = automatic.replace("const declaration = {} as const;", `const declaration: ${shape} = ${getter};`);
+  const asserted = automatic.replace("const declaration = {} as const;", `const declaration = (${getter} as ${shape});`);
+  writeFileSync(join(cwd, "annotated.ts"), annotated);
+  writeFileSync(join(cwd, "asserted.ts"), asserted);
+  commit(cwd, "retain scope getters obscured by structural types");
+  const result = migration(cwd, "--write");
+  assert.equal(result.status, 1, result.stderr);
+  for (const path of ["annotated.ts", "asserted.ts"]) {
+    assert.ok(result.stdout.includes(`${path}:5:`), result.stdout);
+  }
+  assert.match(result.stdout, /0 files would change/u);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
+await test("a clean Git status does not allow edits to ignored sources", t => {
+  const cwd = outside(t);
+  writeFileSync(join(cwd, ".gitignore"), "ignored.ts\n");
+  writeFileSync(join(cwd, "tracked.ts"), automatic);
+  writeFileSync(join(cwd, "ignored.ts"), automatic);
+  commit(cwd, "add tracked and ignored migration inputs");
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+  const result = migration(cwd, "--write");
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /untracked source: ignored\.ts; nothing written/u);
+  assert.equal(readFileSync(join(cwd, "tracked.ts"), "utf8"), automatic);
+  assert.equal(readFileSync(join(cwd, "ignored.ts"), "utf8"), automatic);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
 await test("the migrated Projects provider keeps strict types and the real E1.2 lifetime", { timeout: 60_000 }, t => {
   const cwd = outside(t);
   const projects = join(workspace, "tests", "qualification", "consumer-fixtures", "projects-history");

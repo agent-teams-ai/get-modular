@@ -1684,7 +1684,7 @@ Preview analyzes the selected files in memory. A `[preview]` finding points to
 the proposed text and shows its line. Syntax diagnostics identify the original
 file location when the original fails to parse. `--check` returns 1 for pending
 edits or manual findings and 2 when analysis cannot finish. `--write` needs a
-clean checkout and complete analysis with no manual findings. Resolve any
+clean checkout, tracked destination files, and complete analysis with no manual findings. Resolve any
 reported issues and review the proposed changes before writing. After writing,
 rerun `--check`, typecheck, and exercise cancellation and cleanup in the real Host.
 

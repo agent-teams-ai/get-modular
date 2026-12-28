@@ -29,7 +29,16 @@ async function sameDeclaration(left: syntax.Node, right: syntax.Node): Promise<b
   if (!syntax.isIdentifier(left) || !syntax.isIdentifier(right)) {return false;}
   const declarations = await symbolDeclarations(left);
   const other = await symbolDeclarations(right);
-  return declarations.some(declaration => other.includes(declaration));
+  return declarations.some(declaration => {
+    if (!other.includes(declaration)) {return false;}
+    if (!syntax.isVariableDeclaration(declaration)) {return true;}
+    // An explicit structural type can hide the initializer's implementationId getter.
+    if (declaration.type !== undefined) {return false;}
+    let value = declaration.initializer;
+    while (value !== undefined && syntax.isParenthesizedExpression(value)) {value = value.expression;}
+    if (value === undefined || (!syntax.isAsExpression(value) && !syntax.isTypeAssertion(value))) {return true;}
+    return value.type.getText() === "const";
+  });
 }
 
 // Moving the name read past the factory expression is safe only when evaluating

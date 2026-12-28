@@ -152,8 +152,25 @@ async function applyStrict(directory, mode, analysis) {
     return 2;
   }
 
+  // Ignored sources can be read and previewed, but a clean status does not
+  // make their original bytes recoverable from Git after an applied write.
+  const edits = changes.map(({ edit }) => edit);
+  if (edits.length > 0) {
+    const files = spawnSync("git", ["-C", directory, "ls-files", "--cached", "-z", "--", "."], { encoding: "utf8" });
+    if (files.status !== 0) {
+      console.error("refusing to write: could not verify tracked source files");
+      return 2;
+    }
+    const tracked = new Set(files.stdout.split("\0"));
+    const untracked = edits.find(({ path }) => !tracked.has(path));
+    if (untracked !== undefined) {
+      console.error(`refusing to write untracked source: ${untracked.path}; nothing written`);
+      return 2;
+    }
+  }
+
   try {
-    const receipt = await applyEdits(directory, changes.map(({ edit }) => edit));
+    const receipt = await applyEdits(directory, edits);
     if (!receipt.complete) {
       console.error(`migration write incomplete: ${receipt.issue?.code ?? "unknown"}`);
       if (receipt.retainedStage !== undefined) console.error(`recovery files: ${receipt.retainedStage}`);
