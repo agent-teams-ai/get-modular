@@ -1,6 +1,17 @@
 export type Command = "doctor" | "help";
 export type Status = "usage" | "incomplete" | "failed" | "ok";
 
+export interface SharedIdentity {
+  readonly package: string;
+  readonly importers: readonly [string, string];
+}
+
+const packageName = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/iu;
+
+export function isPackageName(value: unknown): value is string {
+  return typeof value === "string" && packageName.test(value);
+}
+
 export type JsonValue =
   | null | boolean | number | string
   | readonly JsonValue[]

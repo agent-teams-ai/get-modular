@@ -1334,6 +1334,7 @@ boundaries:
         - json-canonicalize
         - jsonc-parser
         - node-or-bun
+        - semver
         - tar
         - typescript
         - typescript-minimum

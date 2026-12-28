@@ -18,6 +18,7 @@
         "@get-modular/observation": "workspace:*",
         "@get-modular/resources": "workspace:*",
         "@types/node": "catalog:",
+        "@types/semver": "catalog:",
         "ajv": "catalog:",
         "canonicalize": "catalog:",
         "cspell": "catalog:",
@@ -29,6 +30,7 @@
         "oxlint": "catalog:",
         "oxlint-tsgolint": "catalog:",
         "pnpm": "catalog:",
+        "semver": "catalog:",
         "stack-toolchain": "0.1.1",
         "tar": "catalog:",
         "typescript": "catalog:",
@@ -101,6 +103,7 @@
     "@agent-teams/release-checks": "0.1.0",
     "@changesets/cli": "3.0.2",
     "@types/node": "24.19.1",
+    "@types/semver": "7.8.0",
     "ajv": "8.20.0",
     "canonicalize": "4.0.0",
     "cspell": "10.0.1",
@@ -112,6 +115,7 @@
     "oxlint": "1.83.0",
     "oxlint-tsgolint": "7.0.2001",
     "pnpm": "11.20.0",
+    "semver": "7.8.5",
     "tar": "7.5.22",
     "typescript": "7.0.2",
     "typescript-minimum": "npm:typescript@7.0.2",
@@ -529,6 +533,8 @@
     "@types/ms": ["@types/ms@2.1.0", "", {}, "sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA=="],
 
     "@types/node": ["@types/node@24.19.1", "", { "dependencies": { "undici-types": "7.24.6" } }, "sha512-aS3/DG0oM05K0RIXXP+hKjinGG5IgSSVGzswZxW3O0sS3pH4/fycXundUC9XsszgKCk4gHXylTEK6hyFxVxnoQ=="],
+
+    "@types/semver": ["@types/semver@7.8.0", "", {}, "sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ=="],
 
     "@types/unist": ["@types/unist@2.0.11", "", {}, "sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA=="],
 

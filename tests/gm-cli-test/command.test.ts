@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import process from "node:process";
@@ -94,7 +94,7 @@ test("help and usage stay ahead of any project read and expose only implemented 
   assert.equal(help.exitCode, 0);
   assert.deepEqual(json(help.stdout), {
     version: 1, command: "help", status: "ok", checks: [], issues: [],
-    data: { usage: "Usage: gm doctor [--project <dir>] [--json] [--help]", commands: ["doctor"] },
+    data: { usage: "Usage: gm doctor [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--json] [--help]", commands: ["doctor"] },
   });
 
   const uncalled = async () => assert.fail("argument handling attempted to read the project");
@@ -103,6 +103,8 @@ test("help and usage stay ahead of any project read and expose only implemented 
     ["doctor", "--project", ""],
     ["doctor", "--json", "--json"],
     ["doctor", "--help", "--not-supported"],
+    ["doctor", "--shared-identity", "@get-modular/resources:same:same"],
+    ["doctor", "--shared-identity", "@get-modular/resources:only-one"],
     ["--project", "absent"],
     ["--json"],
   ]) {
@@ -182,13 +184,14 @@ const packages = {
 type FixturePackage = typeof packages[keyof typeof packages];
 type Manager = "npm" | "pnpm";
 
-async function tool(cwd: string, cli: string, ...args: string[]): Promise<void> {
+async function tool(cwd: string, cli: string, ...args: string[]): Promise<string> {
   const result = await executor.run({
     command: process.execPath, args: [cli, ...args], cwd,
     timeoutMs: 45_000, maxCaptureBytesTotal: 128 * 1024, strictUtf8: true,
   });
   assert.equal(result.signal, null);
   assert.equal(result.exitCode, 0, `${result.stdout}\n${result.stderr}`);
+  return result.stdout;
 }
 
 async function packageArchives(root: string, npm: string): Promise<(name: FixturePackage) => string> {
@@ -247,18 +250,19 @@ type Edge = {
   readonly importer: string; readonly from: string; readonly name: string;
   readonly range: string; readonly peer: boolean; readonly optional: boolean;
   readonly chain: readonly string[]; readonly resolution: string;
-  readonly physical?: string; readonly entry?: string;
+  readonly physical?: string; readonly entry?: string; readonly instance?: number;
+  readonly version?: string; readonly rangeCheck?: string; readonly external?: string;
 };
 
 type GraphReport = {
   readonly status: string;
   readonly checks: readonly string[];
-  readonly issues: readonly { readonly code: string; readonly subject?: string; readonly path?: string }[];
+  readonly issues: readonly { readonly code: string; readonly subject?: string; readonly path?: string; readonly details?: unknown }[];
   readonly data: { readonly complete: boolean; readonly edges: readonly Edge[] };
 };
 
-async function graph(root: string, selected: string, code: number, flags = [resolverFlag]): Promise<GraphReport> {
-  const result = await runWithFlags(root, flags, "doctor", "--project", selected, "--json");
+async function graph(root: string, selected: string, code: number, flags = [resolverFlag], options: readonly string[] = []): Promise<GraphReport> {
+  const result = await runWithFlags(root, flags, "doctor", "--project", selected, ...options, "--json");
   assert.equal(result.exitCode, code, result.stdout);
   assert.ok(!result.stdout.includes(root), "report contains absolute fixture path");
   return json(result.stdout) as GraphReport;
@@ -282,7 +286,7 @@ test("the installed Node ESM graph retains each incoming edge on npm and pnpm", 
         [packages.left]: archive(packages.left), [packages.right]: archive(packages.right),
         [packages.cycleA]: archive(packages.cycleA),
       }, manager, cli);
-      await installHost(lane, "host-b", { [packages.neighbor]: archive(packages.neighbor) }, manager, cli);
+      const neighbor = await installHost(lane, "host-b", { [packages.neighbor]: archive(packages.neighbor) }, manager, cli);
       const hostPath = join(selected, "package.json");
       const lockPath = join(selected, manager === "npm" ? "package-lock.json" : "pnpm-lock.yaml");
       const source = await readFile(hostPath, "utf8");
@@ -328,15 +332,15 @@ test("the installed Node ESM graph retains each incoming edge on npm and pnpm", 
       const original = await readFile(rightManifestPath, "utf8");
       const manifest = JSON.parse(original) as { dependencies: Record<string, string> };
       assert.equal(manifest.dependencies[packages.common], archive(packages.common));
-      manifest.dependencies[packages.common] = "2.0.0";
+      manifest.dependencies[packages.common] = "^2.0.0 || >=3.0.0 <4.0.0";
       await writeFile(rightManifestPath, JSON.stringify(manifest));
       const mismatch = await graph(lane, "host-a", 1);
       assert.equal(mismatch.status, "failed");
       assert.deepEqual(mismatch.issues.map(({ code, subject, path }) => ({ code, subject, path })), [{
-        code: "graph.exact-pin-mismatch", subject: packages.common, path: secondImporter.from,
+        code: "graph.range-mismatch", subject: packages.common, path: secondImporter.from,
       }]);
       assert.deepEqual(mismatch.data.edges.filter(edge => edge.name === packages.common).map(edge => [edge.importer, edge.range]),
-        [[packages.left, "file:<redacted>"], [packages.right, "2.0.0"]]);
+        [[packages.left, "file:<redacted>"], [packages.right, "^2.0.0 || >=3.0.0 <4.0.0"]]);
       assert.equal(mismatch.data.edges.filter(edge => edge.name === packages.leaf).length, 1);
       await writeFile(rightManifestPath, original);
 
@@ -351,6 +355,15 @@ test("the installed Node ESM graph retains each incoming edge on npm and pnpm", 
       assert.deepEqual(failedRead.data.edges.filter(edge => edge.name === packages.optional).map(edge => edge.resolution), ["unreadable"]);
       assert.equal(await readFile(hostPath, "utf8"), source);
       assert.equal(await readFile(lockPath, "utf8"), lock);
+      await symlink(await realpath(join(neighbor, "node_modules", packages.neighbor)),
+        join(selected, "node_modules", packages.neighbor), "junction");
+      const outsideManifest = JSON.parse(source) as { dependencies: Record<string, string> };
+      outsideManifest.dependencies[packages.neighbor] = packageVersion;
+      await writeFile(hostPath, JSON.stringify(outsideManifest));
+      const outside = await graph(lane, "host-a", 2);
+      assert.ok(outside.issues.some(item => item.code === "graph.dependency-outside-project" && item.subject === packages.neighbor));
+      assert.equal(outside.data.edges.find(edge => edge.name === packages.neighbor)?.external, "external-1");
+      await writeFile(hostPath, source);
 
       const presentPath = await installHost(lane, "host-present", { [packages.left]: archive(packages.left) },
         manager, cli, { [packages.optional]: archive(packages.optional) });
@@ -365,7 +378,184 @@ test("the installed Node ESM graph retains each incoming edge on npm and pnpm", 
       await writeFile(peerManifestPath, JSON.stringify(installed));
       const wrongPeer = await graph(lane, "host-present", 1);
       assert.deepEqual(wrongPeer.issues.map(({ code, subject }) => ({ code, subject })),
-        [{ code: "graph.exact-pin-mismatch", subject: packages.optional }]);
+        [{ code: "graph.range-mismatch", subject: packages.optional }]);
+    });
+  }
+});
+
+const resources = "@get-modular/resources";
+const leftSdk = "gm-dx-scope-left";
+const rightSdk = "gm-dx-scope-right";
+const conflictingSdk = "gm-dx-scope-conflict";
+const rejectedPeerRange = "^0.4.0";
+const sharedScope = ["--shared-identity", `${resources}:${leftSdk}:${rightSdk}`];
+
+async function identityArchives(root: string, npm: string, pnpm: string) {
+  const destination = join(root, "scope-archives");
+  const resourcesRoot = resolve(import.meta.dirname, "../../packages/resources");
+  await mkdir(destination);
+  const manifest = JSON.parse(await readFile(join(resourcesRoot, "package.json"), "utf8")) as { name: string; version: string };
+  assert.equal(manifest.name, resources);
+  const archive = (file: string) => "file:" + join(destination, file);
+  await tool(resourcesRoot, pnpm, "--pm-on-fail=ignore", "pack", "--pack-destination", destination);
+  const resourcesArchive = archive(`get-modular-resources-${manifest.version}.tgz`);
+  const sdkArchives: Record<string, string> = {};
+  for (const [name, range] of [[leftSdk, "^0.3.0 || >=1.1.0 <1.5.0"], [rightSdk, ">=0.3.0 <0.4.0"], [conflictingSdk, rejectedPeerRange]] as const) {
+    const source = join(root, name);
+    await mkdir(source);
+    await writeFile(join(source, "package.json"), JSON.stringify({
+      name, version: packageVersion, type: "module",
+      exports: { ".": { import: "./runtime.mjs" } },
+      peerDependencies: { [resources]: range },
+    }));
+    await writeFile(join(source, "runtime.mjs"), [
+      'import { createScope, scoped } from "@get-modular/resources";',
+      'export const open = () => createScope({ name: "sdk-owned" });',
+      "export const accept = scoped.validateRunScope;",
+      "",
+    ].join("\n"));
+    await tool(source, npm, "pack", "--ignore-scripts", "--offline", "--pack-destination", destination);
+    sdkArchives[name] = archive(`${name}-${packageVersion}.tgz`);
+  }
+  const { [conflictingSdk]: conflictingArchive, ...compatible } = sdkArchives;
+  assert.ok(conflictingArchive);
+  return {
+    version: manifest.version, dependencies: { ...compatible, [resources]: resourcesArchive },
+    resourcesArchive, conflictingArchive,
+  };
+}
+
+async function observeIdentity(project: string, shared: boolean): Promise<string> {
+  await writeFile(join(project, "identity-witness.mjs"), [
+    'import assert from "node:assert/strict";',
+    `import { open } from "${leftSdk}";`,
+    `import { accept } from "${rightSdk}";`,
+    "const scope = open();",
+    "try {",
+    '  if (process.argv[2] === "shared") {',
+    "    assert.equal(accept(scope.resources), scope.resources);",
+    '    console.log("shared-resource-scope:accepted");',
+    "  } else {",
+    '    assert.throws(() => accept(scope.resources), { code: "resources.scoped.invalid-run-scope" });',
+    '    console.log("foreign-resource-scope:refused");',
+    "  }",
+    "} finally {",
+    "  assert.equal((await scope.control.close()).complete, true);",
+    "}",
+    "",
+  ].join("\n"));
+  const result = await executor.run({
+    command: process.execPath, args: ["identity-witness.mjs", shared ? "shared" : "split"], cwd: project,
+    timeoutMs: 15_000, maxCaptureBytesTotal: 64 * 1024, strictUtf8: true,
+  });
+  assert.equal(result.signal, null);
+  assert.equal(result.exitCode, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+test("shared resource identity is required only on the declared installed SDK boundary", { timeout: 180_000 }, async t => {
+  const root = await fixture(t);
+  const npm = await resolveNpmCli();
+  const pnpm = await pinnedPnpmCli(resolve(import.meta.dirname, "../.."));
+  const cohort = await identityArchives(root, npm, pnpm);
+  const archiveBytes = await readFile(cohort.resourcesArchive.slice("file:".length));
+  t.diagnostic(`packed Resources ${cohort.version} SHA-256 ${createHash("sha256").update(archiveBytes).digest("hex")}`);
+
+  for (const [manager, cli] of [["npm", npm], ["pnpm", pnpm]] as const) {
+    await t.test(manager, async ct => {
+      const project = await installHost(root, `identity-${manager}`, cohort.dependencies, manager, cli);
+      const lockPath = join(project, manager === "npm" ? "package-lock.json" : "pnpm-lock.yaml");
+      const lock = await readFile(lockPath, "utf8");
+      const manifest = await readFile(join(project, "package.json"), "utf8");
+      const selected = `identity-${manager}`;
+
+      const joined = await graph(root, selected, 0, [resolverFlag], sharedScope);
+      assert.deepEqual(joined.issues, []);
+      assert.ok(joined.checks.includes("shared-package-identity"));
+      const peers = joined.data.edges.filter(edge => edge.name === resources && edge.peer);
+      assert.equal(peers.length, 2);
+      assert.deepEqual(peers.map(edge => edge.rangeCheck), ["satisfied", "satisfied"]);
+      assert.equal(peers[0]?.physical, peers[1]?.physical, "two resolver links must name one physical package");
+      assert.equal(peers[0]?.instance, peers[1]?.instance, "two resolver links must name one ESM instance");
+      const accepted = await observeIdentity(project, true);
+      assert.equal(accepted, "shared-resource-scope:accepted");
+      ct.diagnostic(accepted);
+
+      const right = peers.find(edge => edge.importer === rightSdk);
+      assert.ok(right?.physical);
+      const originalDirectory = join(project, right.physical);
+      const duplicateDirectory = join(project, dirname(right.from), "node_modules", resources);
+      await mkdir(dirname(duplicateDirectory), { recursive: true });
+      await cp(originalDirectory, duplicateDirectory, { recursive: true, errorOnExist: true, force: false });
+      assert.notEqual(await realpath(originalDirectory), await realpath(duplicateDirectory));
+      assert.deepEqual(await readFile(join(originalDirectory, "dist", "index.js")),
+        await readFile(join(duplicateDirectory, "dist", "index.js")));
+
+      const unconstrained = await graph(root, selected, 0);
+      assert.deepEqual(unconstrained.issues, []);
+      const split = await graph(root, selected, 1, [resolverFlag], sharedScope);
+      assert.equal(split.status, "failed");
+      assert.equal(split.issues.length, 1);
+      assert.equal(split.issues[0]?.code, "graph.shared-identity-diverged");
+      assert.equal(split.issues[0]?.subject, resources);
+      assert.ok(JSON.stringify(split.issues[0]?.details).includes(leftSdk));
+      assert.ok(JSON.stringify(split.issues[0]?.details).includes(rightSdk));
+      const separatePeers = split.data.edges.filter(edge => edge.name === resources && edge.peer);
+      assert.deepEqual(separatePeers.map(edge => edge.version), [cohort.version, cohort.version]);
+      assert.notEqual(separatePeers[0]?.physical, separatePeers[1]?.physical);
+      assert.notEqual(separatePeers[0]?.instance, separatePeers[1]?.instance);
+      const rejected = await observeIdentity(project, false);
+      assert.equal(rejected, "foreign-resource-scope:refused");
+      ct.diagnostic(rejected);
+
+      const text = await runWithFlags(root, [resolverFlag], "doctor", "--project", selected, ...sharedScope);
+      assert.equal(text.exitCode, 1);
+      assert.ok(!text.stdout.includes(root));
+      for (const descriptor of [resources, "graph.shared-identity-diverged", leftSdk, rightSdk,
+        separatePeers[0]?.physical, separatePeers[1]?.physical]) {
+        assert.ok(descriptor && text.stdout.includes(descriptor), text.stdout);
+      }
+      const unknown = await graph(root, selected, 2, [resolverFlag],
+        ["--shared-identity", `${resources}:${leftSdk}:absent-api`]);
+      assert.deepEqual(unknown.issues.map(item => item.code), ["graph.shared-identity-participant-unknown"]);
+
+      const sdkPath = join(project, right.from);
+      const sdkBytes = await readFile(sdkPath, "utf8");
+      const sdkManifest = JSON.parse(sdkBytes) as { peerDependencies: Record<string, string> };
+      const peerRange = ">=0.4.0 <0.5.0";
+      sdkManifest.peerDependencies[resources] = peerRange;
+      await writeFile(sdkPath, JSON.stringify(sdkManifest));
+      const wrongPeer = await graph(root, selected, 1);
+      assert.equal(wrongPeer.issues[0]?.code, "graph.range-mismatch");
+      assert.deepEqual(wrongPeer.issues[0]?.details, {
+        importer: rightSdk, range: peerRange, version: cohort.version, kind: "peer", chain: [rightSdk, resources],
+      });
+      const wrongText = await runWithFlags(root, [resolverFlag], "doctor", "--project", selected);
+      assert.equal(wrongText.exitCode, 1);
+      for (const expected of ["graph.range-mismatch", rightSdk, peerRange]) assert.ok(wrongText.stdout.includes(expected));
+      await writeFile(sdkPath, sdkBytes);
+      assert.equal(await readFile(lockPath, "utf8"), lock);
+      assert.equal(await readFile(join(project, "package.json"), "utf8"), manifest);
+
+      const refused = join(root, `strict-peer-${manager}`);
+      await mkdir(refused);
+      await writeFile(join(refused, "package.json"), JSON.stringify({
+        name: `strict-peer-${manager}`, private: true,
+        dependencies: { [resources]: cohort.resourcesArchive, [conflictingSdk]: cohort.conflictingArchive },
+      }));
+      const result = await executor.run({
+        command: process.execPath,
+        args: [cli, "install", "--offline", "--ignore-scripts",
+          ...(manager === "npm" ? ["--no-audit", "--no-fund", "--cache", join(refused, "cache"), "--strict-peer-deps"]
+            : ["--strict-peer-dependencies", "--config.auto-install-peers=false", "--store-dir", join(refused, "store")])],
+        cwd: refused, timeoutMs: 45_000, maxCaptureBytesTotal: 128 * 1024, strictUtf8: true,
+      });
+      const failure = result.stdout + result.stderr;
+      assert.equal(result.signal, null);
+      assert.notEqual(result.exitCode, 0);
+      assert.match(failure, manager === "npm" ? /ERESOLVE/u : /ERR_PNPM_PEER_DEP_ISSUES/u);
+      assert.ok(failure.includes(resources) && failure.includes(rejectedPeerRange), failure);
+      ct.diagnostic(`strict-peer:${manager}:refused ${resources}@${rejectedPeerRange}`);
     });
   }
 });

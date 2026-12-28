@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Finding, Observation } from "./contracts.ts";
+import type { Finding, Observation, SharedIdentity } from "./contracts.ts";
 import { inspectGraph, object } from "./dependency-graph.ts";
 
 const manifest = "package.json";
@@ -10,7 +10,7 @@ function finding(status: Finding["status"], code: string): Finding {
   return { status, issue: { code, path: manifest } };
 }
 
-export async function inspectManifest(absoluteProject: string): Promise<Observation> {
+export async function inspectManifest(absoluteProject: string, identities: readonly SharedIdentity[]): Promise<Observation> {
   let source: string;
   try {
     source = await readFile(join(absoluteProject, manifest), "utf8");
@@ -30,8 +30,8 @@ export async function inspectManifest(absoluteProject: string): Promise<Observat
   if (!object(contents)) {
     return { checks: [check], findings: [finding("failed", "manifest.not-object")] };
   }
-  if (["dependencies", "optionalDependencies", "peerDependencies"].some(field => Object.hasOwn(contents, field))) {
-    return inspectGraph(absoluteProject, contents);
+  if (identities.length > 0 || ["dependencies", "optionalDependencies", "peerDependencies"].some(field => Object.hasOwn(contents, field))) {
+    return inspectGraph(absoluteProject, contents, identities);
   }
   return { checks: [check], findings: [], data: { scope: [check] } };
 }
