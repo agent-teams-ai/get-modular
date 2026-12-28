@@ -1,0 +1,445 @@
+import assert from "node:assert/strict";
+import { addAbortListener } from "node:events";
+import test from "node:test";
+
+import type { StartUpdateResult, UpdateHandle, UpdateRequest } from "live-module-updates";
+
+import { defaultLiveLimits, openLiveHost } from "./live-host.ts";
+
+const timeout = 10000;
+const read = { operation: "history", input: { projectId: "p1" } } as const;
+const rename = (name: string, expectedRevision: number) => ({ projectId: "p1", name, expectedRevision });
+const history = (...names: readonly string[]) => ({
+  kind: "found", projectId: "p1", revision: names.length,
+  entries: names.map((name, index) => ({
+    projectId: "p1", previousName: names[index - 1] ?? "Seed", name, revision: index + 1,
+  })),
+});
+
+function handleOf(start: StartUpdateResult) {
+  assert.equal(start.status, "started");
+  return start.handle;
+}
+
+test("lost acknowledgement reconciles the original receipt and handle without another publish or write", { timeout }, async t => {
+  const host = await openLiveHost();
+  let originalHandle: UpdateHandle | undefined;
+  try {
+    const { runtime, facade } = host.start();
+    const request = host.requests.B;
+    const before = host.authority.read();
+    const publication = {
+      domainId: before.domainId, attemptId: request.attemptId, candidate: request.candidate,
+      expectedHead: before.head, basis: before.basis,
+    };
+    let startCalls = 0;
+    function start(current: UpdateRequest) {
+      startCalls += 1;
+      return runtime.startUpdate(current);
+    }
+
+    host.loseAcknowledgement();
+    const update = handleOf(start(request));
+    originalHandle = update;
+    const first = update.firstPublication;
+    const observation = await first;
+    assert.deepEqual(observation, { status: "unknown" });
+    assert.deepEqual(host.observeHead(), { generationId: "B", revision: "1" });
+    assert.deepEqual(update.inspect().publication, { status: "unknown" });
+    assert.equal(update.inspect().settled, false);
+    assert.equal(host.publicationCalls(), 1);
+    assert.deepEqual(host.publicationRequests(), [publication]);
+    assert.equal(host.lookupRequests().length, 0);
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+    assert.equal(await host.markers.B.read(), "Projects generation B");
+    t.diagnostic("lost-ack: current B, original unknown, publish=1, writes=0");
+
+    const resolved = await update.reconcile();
+    assert.deepEqual(resolved.publication, {
+      status: "committed",
+      receipt: { status: "committed", request: publication, previousHead: before.head, head: host.observeHead() },
+    });
+    assert.deepEqual(host.lookupRequests(), [publication]);
+    assert.strictEqual(update.firstPublication, first);
+    assert.strictEqual(await first, observation);
+    assert.deepEqual(observation, { status: "unknown" });
+    assert.deepEqual((await update.completion).publication, resolved.publication);
+    await host.markers.A.assertClosed();
+
+    const replay = start(request);
+    assert.equal(replay.status, "replayed");
+    assert.strictEqual(replay.handle, update);
+    assert.deepEqual(start({ ...request, candidate: { ...request.candidate, closureId: "other-artifact" } }),
+      { status: "refused", reason: "attempt-payload-mismatch" });
+    assert.equal(startCalls, 3);
+    assert.equal(host.markers.B.preparations(), 1);
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal(host.businessCalls(), 0);
+    assert.equal(host.businessWrites(), 0);
+    assert.deepEqual(await runtime.invoke(read, host.options), {
+      status: "returned", generationId: "B", value: { operation: "history", result: history() },
+    });
+
+    assert.deepEqual(await facade.renameProject(rename("First", 0), host.options), { kind: "applied", revision: 1 });
+    assert.deepEqual(await facade.readHistory(read.input, host.options), history("First"));
+    assert.equal(host.businessCalls(), 1);
+    assert.equal(host.businessWrites(), 1);
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal((await host.closeRuntime()).complete, true);
+    assert.equal(runtime.inspect().ownershipReleased, true);
+    await host.markers.B.assertClosed();
+    assert.equal((await host.store.read(read.input, host.options))?.revision, 1);
+    t.diagnostic("reconciled: same attempt and handle, publish=1, writes=1, runtime owners closed");
+  } finally {
+    if (originalHandle?.inspect().publication.status === "unknown") await originalHandle.reconcile();
+    await host.close();
+  }
+});
+
+test("abandoning a pending acknowledgement observation leaves the exact publish and owner active", { timeout }, async t => {
+  const host = await openLiveHost();
+  try {
+    const { runtime } = host.start();
+    const deferred = host.deferPublication();
+    const update = handleOf(runtime.startUpdate(host.requests.B));
+    const first = update.firstPublication;
+    const flight = await deferred;
+    assert.deepEqual(host.publicationRequests(), [flight.request]);
+    const observer = new AbortController();
+    const abandoned = Promise.withResolvers<"observer-cancelled">();
+    using subscription = addAbortListener(observer.signal, () => abandoned.resolve("observer-cancelled"));
+    const observed = Promise.race([first, abandoned.promise]);
+    observer.abort();
+    assert.equal(await observed, "observer-cancelled");
+
+    assert.deepEqual(await host.authority.lookup(flight.request), { status: "unknown" });
+    assert.strictEqual(update.firstPublication, first);
+    assert.equal(await Promise.race([flight.response, Promise.resolve("native-pending")]), "native-pending");
+    assert.equal(update.inspect().holds.includes("authority"), true);
+    assert.equal(update.inspect().settled, false);
+    assert.equal(host.observeHead().generationId, "A");
+    assert.equal(await host.markers.B.read(), "Projects generation B");
+    assert.equal(host.markers.B.cleanupCalls(), 0);
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal(host.businessWrites(), 0);
+    t.diagnostic("pending: observer gone, authority still A, B owner readable");
+
+    host.releasePublication();
+    const original = await flight.response;
+    assert.equal(original.status, "committed");
+    assert.deepEqual(await first, { status: "committed", receipt: original });
+    assert.equal((await update.completion).publication.status, "committed");
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal((await host.authority.lookup(flight.request)).status, "known");
+    assert.deepEqual(await runtime.invoke(read, host.options), {
+      status: "returned", generationId: "B", value: { operation: "history", result: history() },
+    });
+    await host.markers.A.assertClosed();
+    assert.equal((await host.closeRuntime()).complete, true);
+    await host.markers.B.assertClosed();
+    assert.equal((await host.store.read(read.input, host.options))?.revision, 0);
+  } finally {
+    host.releasePublication();
+    await host.close();
+  }
+});
+
+test("cleanup stays pending until its native close settles and one explicit retry discharges debt", { timeout }, async () => {
+  const cause = new Error("projects-cleanup-before-physical-close");
+  const host = await openLiveHost({ holdClosing: ["A"], cleanupFailures: { A: cause } });
+  try {
+    const { runtime } = host.start();
+    const update = handleOf(runtime.startUpdate(host.requests.B));
+    const original = update.completion;
+    assert.equal((await update.firstPublication).status, "committed");
+    await host.markers.A.cleanupEntered.promise;
+    assert.strictEqual(update.completion, original);
+    assert.equal(update.inspect().predecessorLifetime?.cleanup.latest.status, "pending");
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+    assert.equal(host.markers.A.cleanupCalls(), 1);
+    assert.equal(host.markers.A.releases(), 0);
+    assert.equal((await host.store.read(read.input, host.options))?.revision, 0);
+
+    host.markers.A.allowCleanup.resolve();
+    const settled = await original;
+    const initial = settled.predecessorLifetime?.cleanup.original;
+    assert.equal(initial?.status, "settled");
+    assert.equal(initial.report.settled, true);
+    assert.equal(initial.report.complete, false);
+    assert.equal(initial.report.debts.length, 1);
+    assert.ok(initial.report.debts.some(debt => typeof debt === "object" && debt !== null && "cause" in debt && debt.cause === cause));
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+
+    const recovered = await update.retryCleanup();
+    const latest = recovered.predecessorLifetime?.cleanup.latest;
+    assert.deepEqual(latest, { status: "settled", report: { settled: true, complete: true, debts: [] } });
+    assert.strictEqual(await original, settled);
+    assert.deepEqual(recovered.predecessorLifetime?.cleanup.original, initial);
+    assert.equal(recovered.predecessorLifetime?.cleanup.retryCount, 1);
+    await update.retryCleanup();
+    assert.equal(host.markers.A.cleanupCalls(), 2);
+    await host.markers.A.assertClosed();
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal(host.businessWrites(), 0);
+  } finally {
+    host.markers.A.allowCleanup.resolve();
+    await host.close();
+  }
+});
+
+test("returning to the prior source uses new admitted identity and preserves three confirmed writes", { timeout }, async () => {
+  const host = await openLiveHost();
+  try {
+    const { runtime, facade } = host.start();
+    assert.deepEqual(await facade.renameProject(rename("First", 0), host.options), { kind: "applied", revision: 1 });
+    await handleOf(runtime.startUpdate(host.requests.B)).completion;
+    assert.deepEqual(await facade.renameProject(rename("Second", 1), host.options), { kind: "applied", revision: 2 });
+    assert.deepEqual(await facade.renameProject(rename("Third", 2), host.options), { kind: "applied", revision: 3 });
+
+    const before = host.authority.read();
+    const successor = await host.admitGeneration("Return");
+    assert.notEqual(successor.request.candidate.generationId, host.requests.A.candidate.generationId);
+    assert.notEqual(successor.request.attemptId, host.requests.A.attemptId);
+    assert.notEqual(successor.request.candidate.closureId, host.requests.A.candidate.closureId);
+    const returned = handleOf(runtime.startUpdate(successor.request));
+    assert.equal((await returned.firstPublication).status, "committed");
+    await returned.completion;
+    assert.deepEqual(host.publicationRequests().at(-1), {
+      domainId: before.domainId, attemptId: successor.request.attemptId, candidate: successor.request.candidate,
+      expectedHead: before.head, basis: before.basis,
+    });
+    assert.deepEqual(await runtime.invoke(read, host.options), {
+      status: "returned", generationId: "Return", value: { operation: "history", result: history("First", "Second", "Third") },
+    });
+    assert.equal(host.businessWrites(), 3);
+    assert.equal(host.publicationCalls(), 2);
+
+    const incompatible = await host.admitGeneration("WrongSchema");
+    const refused = handleOf(runtime.startUpdate({
+      ...incompatible.request,
+      candidate: {
+        ...incompatible.request.candidate,
+        contract: { ...incompatible.request.candidate.contract, revision: "incompatible-data" },
+      },
+    }));
+    assert.equal((await refused.completion).planning.status, "refused");
+    assert.equal((await refused.firstPublication).status, "not-requested");
+    assert.equal(incompatible.marker.preparations(), 0);
+    assert.equal(host.observeHead().generationId, "Return");
+    assert.deepEqual(await facade.readHistory(read.input, host.options), history("First", "Second", "Third"));
+    assert.equal(host.publicationCalls(), 2);
+    await host.markers.B.assertClosed();
+    assert.equal((await host.closeRuntime()).complete, true);
+    await successor.marker.assertClosed();
+  } finally {
+    await host.close();
+  }
+});
+
+test("the candidate budget retains two A-based preparations and preserves the losing receipt", { timeout }, async () => {
+  const host = await openLiveHost({ holdPreparing: ["B", "C"], limits: { maxRetainedPredecessors: 8 } });
+  const { A, B, C } = host.markers;
+  try {
+    const { runtime } = host.start();
+    const d = await host.admitGeneration("D");
+    const before = host.authority.read();
+    const b = handleOf(runtime.startUpdate(host.requests.B));
+    const c = handleOf(runtime.startUpdate(host.requests.C));
+    await Promise.all([B.resourceAcquired.promise, C.resourceAcquired.promise]);
+    assert.equal(runtime.inspect().candidates, defaultLiveLimits.maxCandidates);
+    assert.deepEqual(runtime.inspect().reservedPredecessors, ["A"]);
+    assert.deepEqual(runtime.startUpdate(d.request), { status: "refused", reason: "candidate-capacity" });
+    assert.equal(d.marker.preparations(), 0);
+    assert.equal(host.publicationCalls(), 0);
+
+    B.allowReady.resolve();
+    const winner = await b.firstPublication;
+    assert.equal(winner.status, "committed");
+    assert.deepEqual(winner.receipt.previousHead, before.head);
+    assert.equal(winner.receipt.head.generationId, "B");
+
+    C.allowReady.resolve();
+    const loser = await c.firstPublication;
+    assert.equal(loser.status, "rejected");
+    assert.deepEqual(loser.receipt, {
+      status: "rejected",
+      reason: "head-conflict",
+      previousHead: winner.receipt.head,
+      request: {
+        domainId: before.domainId, attemptId: host.requests.C.attemptId, candidate: host.requests.C.candidate,
+        expectedHead: before.head, basis: before.basis,
+      },
+    });
+    await Promise.all([b.completion, c.completion]);
+    await A.assertClosed();
+    await C.assertClosed();
+    assert.equal(await B.read(), "Projects generation B");
+    const replay = runtime.startUpdate(host.requests.C);
+    assert.equal(replay.status, "replayed");
+    assert.strictEqual(replay.handle, c);
+    assert.strictEqual(await replay.handle.firstPublication, loser);
+    assert.deepEqual(await host.authority.lookup(loser.receipt.request), { status: "known", receipt: loser.receipt });
+    assert.equal(host.publicationCalls(), 2);
+    assert.equal(host.businessWrites(), 0);
+
+    const reused = handleOf(runtime.startUpdate(d.request));
+    assert.equal((await reused.firstPublication).status, "committed");
+    await reused.completion;
+    assert.equal(host.observeHead().generationId, "D");
+    assert.equal(host.publicationCalls(), 3);
+  } finally {
+    B.allowReady.resolve();
+    C.allowReady.resolve();
+    await host.close();
+  }
+});
+
+test("the attempt budget keeps eight refused bindings and rejects generation reuse under a fresh attempt", { timeout }, async () => {
+  const host = await openLiveHost({
+    limits: { maxCandidates: 8, maxRetainedPredecessors: 8, maxActiveWork: 16 },
+  });
+  try {
+    const { runtime } = host.start();
+    const unsupported = Array.from({ length: defaultLiveLimits.maxAttempts + 1 }, (_, index): UpdateRequest => ({
+      attemptId: `unsupported-projects-${index}`,
+      candidate: {
+        ...host.requests.B.candidate,
+        generationId: `Unsupported-${index}`,
+        contract: { ...host.requests.B.candidate.contract, revision: "unsupported" },
+      },
+    }));
+    const [first, ...rest] = unsupported;
+    const overflow = rest.pop();
+    assert.ok(first && overflow);
+    const firstHandle = handleOf(runtime.startUpdate(first));
+    assert.equal((await firstHandle.completion).planning.status, "refused");
+    assert.deepEqual(runtime.startUpdate({ ...first, attemptId: "duplicate-generation" }),
+      { status: "refused", reason: "generation-reused" });
+    for (const request of rest) {
+      assert.equal((await handleOf(runtime.startUpdate(request)).completion).planning.status, "refused");
+    }
+    assert.equal(runtime.inspect().attempts.length, defaultLiveLimits.maxAttempts);
+    assert.equal(runtime.inspect().candidates, 0);
+    assert.deepEqual(runtime.startUpdate(overflow), { status: "refused", reason: "attempt-capacity" });
+    const replay = runtime.startUpdate(first);
+    assert.equal(replay.status, "replayed");
+    assert.strictEqual(replay.handle, firstHandle);
+    assert.equal(host.markers.B.preparations(), 0);
+    assert.equal(host.publicationCalls(), 0);
+    assert.equal(host.businessWrites(), 0);
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+  } finally {
+    await host.close();
+  }
+});
+
+test("retention is bounded to two predecessor owners and frees room only after actual drain", { timeout }, async () => {
+  const aEntered = Promise.withResolvers<void>();
+  const bEntered = Promise.withResolvers<void>();
+  const releaseA = Promise.withResolvers<void>();
+  const releaseB = Promise.withResolvers<void>();
+  const host = await openLiveHost({
+    limits: { maxCandidates: 8, maxActiveWork: 16 },
+    async beforeInvoke(context) {
+      if (context.generationId === "A") {
+        aEntered.resolve();
+        await releaseA.promise;
+      }
+      if (context.generationId === "B") {
+        bEntered.resolve();
+        await releaseB.promise;
+      }
+    },
+  });
+  try {
+    const { runtime } = host.start();
+    const d = await host.admitGeneration("D");
+    const callerA = runtime.invoke(read, host.options);
+    await aEntered.promise;
+    const b = handleOf(runtime.startUpdate(host.requests.B));
+    assert.equal((await b.firstPublication).status, "committed");
+    const callerB = runtime.invoke(read, host.options);
+    await bEntered.promise;
+    const c = handleOf(runtime.startUpdate(host.requests.C));
+    assert.equal((await c.firstPublication).status, "committed");
+    assert.equal(runtime.inspect().retainedPredecessors, defaultLiveLimits.maxRetainedPredecessors);
+    assert.deepEqual(runtime.startUpdate(d.request), { status: "refused", reason: "retention-capacity" });
+    assert.equal(d.marker.preparations(), 0);
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+    assert.equal(await host.markers.B.read(), "Projects generation B");
+
+    releaseA.resolve();
+    assert.deepEqual(await callerA, {
+      status: "returned", generationId: "A", value: { operation: "history", result: history() },
+    });
+    await b.completion;
+    await host.markers.A.assertClosed();
+    assert.equal(runtime.inspect().retainedPredecessors, 1);
+
+    const dUpdate = handleOf(runtime.startUpdate(d.request));
+    assert.equal((await dUpdate.firstPublication).status, "committed");
+    await dUpdate.completion;
+    assert.equal(await host.markers.B.read(), "Projects generation B");
+    releaseB.resolve();
+    assert.deepEqual(await callerB, {
+      status: "returned", generationId: "B", value: { operation: "history", result: history() },
+    });
+    await c.completion;
+    await host.markers.B.assertClosed();
+    assert.equal((await host.store.read(read.input, host.options))?.revision, 0);
+    assert.equal(host.publicationCalls(), 3);
+  } finally {
+    releaseA.resolve();
+    releaseB.resolve();
+    await host.close();
+  }
+});
+
+test("the eight admitted calls exhaust the domain work budget across a replacement", { timeout }, async () => {
+  const gates = Array.from({ length: defaultLiveLimits.maxActiveWork }, () => ({
+    entered: Promise.withResolvers<void>(), release: Promise.withResolvers<void>(), options: new AbortController(),
+  }));
+  const bySignal = new Map(gates.map(gate => [gate.options.signal, gate]));
+  const host = await openLiveHost({
+    limits: { maxCandidates: 8, maxRetainedPredecessors: 8 },
+    async beforeInvoke(_context, _call, options) {
+      const gate = bySignal.get(options.signal);
+      if (!gate) return;
+      gate.entered.resolve();
+      await gate.release.promise;
+    },
+  });
+  try {
+    const { runtime } = host.start();
+    const raw = gates.map(gate => runtime.invoke(read, gate.options));
+    await Promise.all(gates.map(gate => gate.entered.promise));
+    assert.equal(runtime.inspect().generations.find(generation => generation.generationId === "A")?.pendingWork,
+      defaultLiveLimits.maxActiveWork);
+    assert.deepEqual(await runtime.invoke(read, host.options), { status: "refused", reason: "work-capacity" });
+    const b = handleOf(runtime.startUpdate(host.requests.B));
+    assert.equal((await b.firstPublication).status, "committed");
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+    assert.deepEqual(await runtime.invoke(read, host.options), { status: "refused", reason: "work-capacity" });
+
+    const firstGate = gates[0];
+    const firstCall = raw[0];
+    assert.ok(firstGate && firstCall);
+    firstGate.release.resolve();
+    assert.equal((await firstCall).status, "returned");
+    assert.deepEqual(await runtime.invoke(read, host.options), {
+      status: "returned", generationId: "B", value: { operation: "history", result: history() },
+    });
+    for (const gate of gates) gate.release.resolve();
+    for (const result of await Promise.all(raw)) {
+      assert.deepEqual(result, {
+        status: "returned", generationId: "A", value: { operation: "history", result: history() },
+      });
+    }
+    await b.completion;
+    await host.markers.A.assertClosed();
+    assert.equal(host.businessWrites(), 0);
+  } finally {
+    for (const gate of gates) gate.release.resolve();
+    await host.close();
+  }
+});

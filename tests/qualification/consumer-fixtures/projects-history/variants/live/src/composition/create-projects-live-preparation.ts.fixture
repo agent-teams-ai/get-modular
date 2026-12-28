@@ -1,0 +1,107 @@
+import { assemblyFor, declareModule, input, type Assembly } from "@get-modular/assembly";
+import type { Resources } from "@get-modular/resources";
+import type { CandidateDescription, InvocationFacade, InvocationOutcome, ModuleEntry } from "live-module-updates";
+import { createResourcesPreparation } from "live-module-updates/resources";
+
+import type { HistoryCapabilities } from "../features/history/composition/history.contracts.ts";
+import { historyGroup } from "../features/history/composition/history.group.ts";
+import { historyModule } from "../features/history/composition/history.module.ts";
+import { ProjectHistory, ProjectSession, ProjectStore, type ProjectsCapabilities } from "../features/projects/composition/projects.contracts.ts";
+import type { ProjectHistoryPort, ReadHistoryInput, ReadHistoryResult } from "../features/projects/contracts/project-history.ts";
+import type { ProjectStorePort } from "../features/projects/contracts/project-store.ts";
+import type { CallOptions, ProjectSession as ProjectSessionValue, ProjectsPort, RenameInput, RenameResult } from "../features/projects/contracts/projects.ts";
+import type { composeProjectsBorrowed } from "./projects-borrowed.root.ts";
+
+type ProjectsLiveRequest =
+  | { readonly operation: "rename"; readonly input: RenameInput }
+  | { readonly operation: "history"; readonly input: ReadHistoryInput };
+
+type ProjectsLiveResponse =
+  | { readonly operation: "rename"; readonly result: RenameResult }
+  | { readonly operation: "history"; readonly result: ReadHistoryResult };
+
+type ProjectsLiveArgs = readonly [request: ProjectsLiveRequest, options: CallOptions];
+
+type BorrowedRoot = typeof composeProjectsBorrowed;
+
+export function createProjectsLivePreparation({
+  resolveAdmittedRoot,
+  beforeInvoke,
+  store,
+  session,
+}: Readonly<{
+  resolveAdmittedRoot: (candidate: CandidateDescription, resources: Resources) => BorrowedRoot | PromiseLike<BorrowedRoot>;
+  beforeInvoke?: (...invocation: Parameters<ModuleEntry<ProjectsLiveArgs, ProjectsLiveResponse>>) => void | Promise<void>;
+  store: ProjectStorePort;
+  session: ProjectSessionValue;
+}>) {
+  const api = assemblyFor<ProjectsCapabilities>();
+  return createResourcesPreparation<ProjectsLiveArgs, ProjectsLiveResponse>(async ({ request }, resources) => {
+    const compose = await resolveAdmittedRoot(request.candidate, resources);
+    const preparation = await compose(api);
+    if (preparation.status !== "prepared") {
+      throw new Error("Projects live root preparation failed", { cause: preparation });
+    }
+    const outcome = await preparation.prepared.run({
+      signal: resources.signal,
+      scope: resources,
+      inputs: { store: { [ProjectStore.id]: store }, session: { [ProjectSession.id]: session } },
+    });
+    if (outcome.status !== "succeeded") {
+      throw new Error("Projects live root did not start", { cause: outcome });
+    }
+
+    return {
+      async invoke(context, call, options) {
+        if (beforeInvoke) await beforeInvoke(context, call, options);
+        switch (call.operation) {
+          case "rename":
+            return { operation: "rename", result: await outcome.roots.projects.renameProject(call.input, options) };
+          case "history":
+            return { operation: "history", result: await outcome.roots.projects.readHistory(call.input, options) };
+          default:
+            throw new Error("Unknown Projects live operation");
+        }
+      },
+    };
+  });
+}
+
+function returned(outcome: InvocationOutcome<ProjectsLiveResponse>): ProjectsLiveResponse {
+  if (outcome.status === "returned") return outcome.value;
+  throw new Error(`Projects live invocation ${outcome.status}`, { cause: outcome });
+}
+
+export function createProjectsLiveFacade(runtime: InvocationFacade<ProjectsLiveArgs, ProjectsLiveResponse>): ProjectsPort & ProjectHistoryPort {
+  return Object.freeze({
+    renameProject: async (input: RenameInput, options: CallOptions) => {
+      const value = returned(await runtime.invoke({ operation: "rename", input }, options));
+      if (value.operation !== "rename") throw new Error("Projects live rename received a history response");
+      return value.result;
+    },
+    readHistory: async (input: ReadHistoryInput, options: CallOptions) => {
+      const value = returned(await runtime.invoke({ operation: "history", input }, options));
+      if (value.operation !== "history") throw new Error("Projects live history received a rename response");
+      return value.result;
+    },
+  });
+}
+
+const liveHistoryDeclaration = declareModule({
+  moduleId: "example/history/projects-live",
+  implementationId: "example/history/projects-live/input",
+  owner: { authority: "example", path: ["history"] },
+  provides: [ProjectHistory.provide()],
+  slots: [],
+});
+
+const liveHistoryInput = input<HistoryCapabilities>()(liveHistoryDeclaration);
+
+export function composeProjectsLiveHistory(api: Assembly<HistoryCapabilities>) {
+  return api.prepare({
+    profileId: "example/projects-live-history",
+    modules: [historyGroup],
+    roots: { history: historyModule },
+    inputs: { projects: liveHistoryInput },
+  });
+}
