@@ -212,3 +212,51 @@ test("file owner stops admission and retains its directory until queued calls se
   assert.equal(removals, 1);
   await assert.rejects(access(tracked.directory()), { code: "ENOENT" });
 });
+
+test("cancelling behind an active file writer leaves the next queued rename usable", { timeout: 10_000 }, async () => {
+  const writing = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let blockNext = false;
+  const tracked = trackFiles({
+    openExclusive: async (path) => {
+      const writer = await nodeProjectStoreFiles.openExclusive(path);
+      return {
+        write: async (contents, signal) => {
+          if (blockNext) {
+            blockNext = false;
+            writing.resolve();
+            await release.promise;
+          }
+          await writer.write(contents, signal);
+        },
+        [Symbol.asyncDispose]: () => writer[Symbol.asyncDispose](),
+      };
+    },
+  });
+  const options = new AbortController();
+  const cancelled = new AbortController();
+  const reason = new Error("cancel the queued file rename");
+  const owned = await openFileProjectStore(seed, options.signal, tracked.files);
+  blockNext = true;
+  const first = owned.port.renameProject(rename, options);
+  try {
+    await writing.promise;
+    const skipped = owned.port.renameProject({ ...rename, name: "Cancelled", expectedRevision: 2 }, cancelled);
+    const expectedCancellation = assert.rejects(skipped, (error: unknown) => error === reason);
+    const next = owned.port.renameProject({ ...rename, name: "Gamma", expectedRevision: 2 }, options);
+    const settled = Promise.all([first, expectedCancellation, next]);
+    cancelled.abort(reason);
+    release.resolve();
+
+    assert.deepEqual(await settled, [{ kind: "applied", revision: 2 }, undefined, { kind: "applied", revision: 3 }]);
+    assert.deepEqual(await owned.port.read({ projectId: "p1" }, options), {
+      projectId: "p1", name: "Gamma", revision: 3, history: [
+        confirmed, { projectId: "p1", previousName: "Beta", name: "Gamma", revision: 3 },
+      ],
+    });
+  } finally {
+    release.resolve();
+    await owned.close();
+  }
+  await assert.rejects(access(tracked.directory()), { code: "ENOENT" });
+});

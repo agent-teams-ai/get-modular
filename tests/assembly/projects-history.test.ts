@@ -3,6 +3,9 @@ import test from "node:test";
 import { assemblyFor, group, wrapEntry } from "@get-modular/assembly";
 
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/projects.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-contract.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-admission-types.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-provider-comparison.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/features/store-file/project-store-file.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-layout.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-roots.test.ts";
