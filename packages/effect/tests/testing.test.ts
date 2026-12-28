@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
+import { declareModule, defineContract, type CapabilitiesOf } from "@get-modular/assembly";
+import { required } from "@get-modular/core";
+import { implement, input, type EffectAssembly } from "../dist/index.js";
+import type { EffectSmokeStep } from "../dist/testing.js";
 import { isolate, smoke } from "../dist/testing.js";
 import { BootFailure, diamond, foreignRoot, makeWorld, moduleOf, prototyped } from "./testing-bad-modules.ts";
 
@@ -248,3 +252,94 @@ test("smoke rejects a root that ignores the given api", () => run(Effect.gen(fun
   const error = failureOf(yield* Effect.exit(smoke({ compose: foreignRoot(world) })));
   assert.equal(error.code, "conformance.smoke.failed");
 })));
+
+const Borrowed = defineContract<{ readonly claim: () => void }>()({ id: "test/one-shot-input", revision: 1 });
+interface InputMap extends CapabilitiesOf<typeof Borrowed> {}
+
+/** One shared TEST graph: the input view is single-use, its acquisition belongs to the module Scope. */
+function inputSubject() {
+  const state = { recipes: 0, factories: 0, acquired: 0, released: 0 };
+  const views = new Set<object>();
+  const owner = { authority: "test", path: ["input-recipe"] };
+  const borrowed = input<InputMap>()(declareModule({ moduleId: "test/borrowed", implementationId: "test/borrowed",
+    owner, provides: [Borrowed.provide()], slots: [] }));
+  const user = implement<InputMap>()(declareModule({ moduleId: "test/input-user", implementationId: "test/input-user",
+    owner, provides: [], slots: [Borrowed.slot("borrowed", required())] }), ({ borrowed: port }) => Effect.acquireRelease(
+    Effect.sync(() => { state.factories += 1; port.claim(); state.acquired += 1; return { instance: {}, capabilities: {} }; }),
+    () => Effect.sync(() => { state.released += 1; }),
+  ));
+  const compose = (api: EffectAssembly<InputMap>) => api.prepare({ profileId: "test/input-recipe",
+    modules: [user], roots: { user }, inputs: { borrowed } });
+  const live = () => state.acquired - state.released;
+  const inputs = () => {
+    assert.equal(live(), 0, "the previous attempt closes before the next recipe");
+    state.recipes += 1;
+    let used = false;
+    const view = Object.freeze({ claim: () => {
+      if (used) { throw new Error("borrowed view was consumed"); }
+      used = true;
+    } });
+    views.add(view);
+    return { borrowed: { "test/one-shot-input": view } };
+  };
+  return { compose, inputs, state, views, live };
+}
+
+const smokeSteps = (error: { readonly details?: unknown }): readonly EffectSmokeStep[] =>
+  (error.details as { readonly steps: readonly EffectSmokeStep[] }).steps;
+
+test("smoke inputs recipes keep single-use views and every actual fault attempt separate", async context => {
+  await context.test("the existing static record remains static and exposes a consumed view", async () => {
+    const subject = inputSubject();
+    const error = failureOf(await Effect.runPromiseExit(smoke({ compose: subject.compose, inputs: subject.inputs(), live: subject.live })));
+    assert.equal(error.code, "conformance.smoke.failed");
+    const steps = smokeSteps(error);
+    assert.equal(steps.length, 4);
+    assert.equal(steps[0]?.problem, undefined);
+    assert.ok(steps.slice(1).every(step => step.problem?.includes("borrowed view was consumed")));
+    assert.deepEqual(subject.state, { recipes: 1, factories: 4, acquired: 1, released: 1 });
+  });
+  await context.test("one recipe per attempt preserves success, fail, die and interrupt", async () => {
+    const subject = inputSubject();
+    const steps = await Effect.runPromise(smoke({ compose: subject.compose, inputs: subject.inputs, live: subject.live }));
+    assert.deepEqual(steps.map(step => [step.inject, step.at, step.problem]), [
+      ["none", undefined, undefined], ["fail", "test/input-user", undefined],
+      ["die", "test/input-user", undefined], ["interrupt", "test/input-user", undefined],
+    ]);
+    assert.equal(subject.views.size, steps.length);
+    assert.deepEqual(subject.state, { recipes: 4, factories: 4, acquired: 4, released: 4 });
+  });
+  await context.test("unselected fault modes do not create extra input views", async () => {
+    const subject = inputSubject();
+    const steps = await Effect.runPromise(smoke({ compose: subject.compose, inputs: subject.inputs, inject: [], live: subject.live }));
+    assert.equal(steps.length, 1);
+    assert.deepEqual(subject.state, { recipes: 1, factories: 1, acquired: 1, released: 1 });
+  });
+  await context.test("invalid recipe output fails before a module factory", async () => {
+    const subject = inputSubject();
+    const malformed = () => { subject.state.recipes += 1; return {}; };
+    // @ts-expect-error JavaScript misuse: the runtime must also reject a missing input alias
+    const operation = smoke({ compose: subject.compose, inputs: malformed, live: subject.live });
+    const error = failureOf(await Effect.runPromiseExit(operation));
+    assert.equal(error.code, "conformance.smoke.failed");
+    assert.equal(smokeSteps(error).length, 1);
+    assert.deepEqual(subject.state, { recipes: 1, factories: 0, acquired: 0, released: 0 });
+  });
+  await context.test("an async recipe is not awaited as an input acquisition", async () => {
+    const subject = inputSubject();
+    // @ts-expect-error JavaScript misuse: only synchronous input recipes are supported
+    const operation = smoke({ compose: subject.compose, inputs: () => Promise.resolve(subject.inputs()), live: subject.live });
+    const error = failureOf(await Effect.runPromiseExit(operation));
+    assert.equal(error.code, "conformance.smoke.failed");
+    assert.equal(smokeSteps(error).length, 1);
+    assert.deepEqual(subject.state, { recipes: 1, factories: 0, acquired: 0, released: 0 });
+  });
+  await context.test("a throwing recipe is reported within the existing attempt scope", async () => {
+    const subject = inputSubject();
+    const throws = (): ReturnType<typeof subject.inputs> => { subject.state.recipes += 1; throw new Error("TEST input recipe failed"); };
+    const error = failureOf(await Effect.runPromiseExit(smoke({ compose: subject.compose, inputs: throws, live: subject.live })));
+    assert.equal(error.code, "conformance.smoke.failed");
+    assert.match(smokeSteps(error)[0]?.problem ?? "", /TEST input recipe failed/u);
+    assert.deepEqual(subject.state, { recipes: 1, factories: 0, acquired: 0, released: 0 });
+  });
+});

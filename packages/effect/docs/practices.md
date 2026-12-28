@@ -2,8 +2,9 @@
 
 The native package and its
 public API are implemented under [ADR-0043](https://github.com/agent-teams-ai/get-modular/blob/main/docs/decisions/0043-plan-optional-native-effect-composition.md).
-The current release line uses **Effect 4.2.2** and matched Core/Assembly 0.8.0;
-the package README explains the source candidate and version requirements.
+Start with the package README's
+[installation command](https://github.com/agent-teams-ai/get-modular/blob/main/packages/effect/README.md#installation)
+and its optional testing peers.
 The current [Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard)
 owns GM authoring policy. Native and Promise construction retain different
 execution contracts.
@@ -895,6 +896,21 @@ const composeProduction = (api: EffectAssembly<AppMap>) =>
 
 await Effect.runPromise(smoke({ compose: composeProduction, live: () => openResources() }));
 ```
+
+From adapter **0.4.1**, when a borrowed adapter view is single-use, pass
+`inputs: makeInputs` instead of one static input record. `makeInputs` is synchronous and returns the same
+typed `RunInputs` shape. Smoke calls it exactly once for the baseline and once
+for each fault attempt that actually runs, after the preceding scope closes.
+It is not called for skipped modes or unselected targets. Static input records
+keep their existing reuse semantics.
+
+The recipe creates only passive records, fakes or adapter views over resources
+the caller already owns. It must not acquire external resources, return a
+Promise or return an Effect. Smoke does not dispose borrowed values, reset their
+state or retry the recipe. A thrown recipe is reported within the existing
+attempt fiber and scope; an invalid returned record still fails native input
+admission before module acquisition. Keep the same fault targets and independent
+wiring oracle; fresh inputs must not hide an injected failure.
 
 After every build the harness closes the scope, asks `live` and checks for new
 Node handles. It cannot see three things:

@@ -141,8 +141,11 @@ function runAttempt(
     session.plan = plan;
     const guard = yield* guardFor(options);
     const scope = yield* Scope.make();
-    const layer = prepared.layer(Root, { inputs: options.inputs });
-    const fiber = yield* Effect.forkChild(Layer.buildWithScope(layer, scope));
+    const inputs = options.inputs;
+    const build = typeof inputs === "function"
+      ? Effect.suspend(() => Layer.buildWithScope(prepared.layer(Root, { inputs: (inputs as () => unknown)() }), scope))
+      : Layer.buildWithScope(prepared.layer(Root, { inputs }), scope);
+    const fiber = yield* Effect.forkChild(build);
     const built = yield* Fiber.await(fiber).pipe(Effect.onInterrupt(() =>
       Effect.andThen(Fiber.interrupt(fiber), Scope.close(scope, Exit.void))));
     const report = yield* closeAndReport(scope, built, guard, options);
@@ -194,13 +197,16 @@ function run(options: Options): Effect.Effect<readonly EffectSmokeStep[], Confor
 /**
  * Builds the production composition root once and then rebuilds it under injected failures, defects and
  * interruptions, to show that every attempt releases what its modules acquired.
+ * A synchronous inputs recipe creates one borrowed record/view per actual attempt; it acquires nothing.
  */
 export function smoke<C, Roots, E, R, N = {}>(
   options: {
     readonly compose: (api: EffectAssembly<C>) => Promise<EffectAssemblyPreparationResult<Roots, E, R, N>>;
     readonly inject?: readonly EffectSmokeInjection[] | undefined;
     readonly at?: readonly string[] | undefined;
-  } & EffectTestingOptions & ({} extends N ? { readonly inputs?: RunInputs<N> | undefined } : { readonly inputs: RunInputs<N> }),
+  } & EffectTestingOptions & ({} extends N
+    ? { readonly inputs?: RunInputs<N> | (() => RunInputs<N>) | undefined }
+    : { readonly inputs: RunInputs<N> | (() => RunInputs<N>) }),
 ): Effect.Effect<readonly EffectSmokeStep[], ConformanceError, Exclude<R, Scope.Scope>> {
   return Effect.flatMap(check(() => checkOptions(options)), run);
 }

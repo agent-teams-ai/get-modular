@@ -536,11 +536,25 @@ bindings or this flat growth fixture's composition. Earlier measurements remain
 historical. The candidate still requires normal independent review and current-source
 qualification; G1 remains on HOLD and production adoption is unchanged.
 
-### Current scope preflight guidance review
+### Historical scope preflight guidance review
 
-The owner accepted ADR-0047 on 2026-12-14. The exact current CMS source is
+The owner accepted ADR-0047 on 2026-12-14. The reviewed CMS source was
 `753b97712a110f43fa9993f70b8cb821b109d94a`, blob `d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787`, SHA-256
 `2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`. The retained document, exact delta and scope review are in
 `architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/`. The selected flat pure growth fixture is unchanged; no resource
 requirement, product adoption or G1 activation is inferred. Earlier growth
 measurements remain historical. Current-source verification remains mandatory.
+
+### Current native smoke input guidance review
+
+The exact current CMS source is `0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf`,
+blob `206c0f71800fd5cd90add62a705e131137e64bc4`, SHA-256
+`71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f`.
+The document, exact delta and review are retained in
+`architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/`.
+The added native testing recipe creates passive borrowed records or adapter
+views inside existing smoke attempts from adapter 0.4.1. This flat pure growth
+fixture does not select native Effect; its source predicates and composition
+remain unchanged. Earlier measurements retain their source identities, G1 stays
+on HOLD and production adoption is unchanged. Current-source verification remains
+mandatory.

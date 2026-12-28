@@ -23,9 +23,9 @@ export const growthSourceAuthority = Object.freeze({
   ...sourceProfile.authority,
   reviewedCms: Object.freeze({
     repository: "agent-teams-ai/get-modular", path: "docs/architecture/common-assembly.md",
-    anchor: "consumer-module-standard", commit: "753b97712a110f43fa9993f70b8cb821b109d94a",
-    gitBlob: "d5b7f1c9f9a3f5be25469ed112d7d6c75cf4e787",
-    sha256: "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
+    anchor: "consumer-module-standard", commit: "0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf",
+    gitBlob: "206c0f71800fd5cd90add62a705e131137e64bc4",
+    sha256: "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f",
     scope: "selected flat growth source predicates; production adoption unchanged",
   }),
 });
