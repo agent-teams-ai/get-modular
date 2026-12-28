@@ -84,8 +84,27 @@ export function selectAffected(input: SelectionInput): Selection {
   const lifetimeChanges: ModuleTrail[] = [];
   const rootChanges = new Map<string, Trail>();
   let global: string | undefined;
+  const seenCoordinates = new Set<string>();
   for (const change of diff.changes) {
+    const contradiction = (path: string) => gaps.push({ code: "affected.diff-contradiction", path });
+    if (change.kind === "renamed") {
+      if (change.from === change.to || !states.base.files.has(change.from) || !states.head.files.has(change.to)) {
+        contradiction(change.from);
+      }
+    } else {
+      const before = states.base.files.has(change.path);
+      const after = states.head.files.has(change.path);
+      const fullScope = globalPaths.some(root => change.path === root || change.path.startsWith(root + "/"));
+      // Full-scope inputs may not be source-mapped; they already select the full roster.
+      if ((before || after || !fullScope) &&
+          ((change.kind === "added" && (before || !after)) ||
+           (change.kind === "deleted" && (!before || after)) ||
+           (change.kind === "modified" && (!before || !after)))) contradiction(change.path);
+    }
     for (const [side, path] of coordinates(change)) {
+      const coordinate = `${side}\u0000${path}`;
+      if (seenCoordinates.has(coordinate)) contradiction(path);
+      seenCoordinates.add(coordinate);
       if (!portablePath(path)) {
         gaps.push({ code: "affected.diff-path-invalid", side, path });
         continue;

@@ -83,6 +83,152 @@ function input(changes: readonly Change[]): SelectionInput {
 const ids = (result: ReturnType<typeof selectAffected>) => result.selected.map(({ id }) => id);
 const witness = (result: ReturnType<typeof selectAffected>, id: string) => result.selected.find(item => item.id === id)?.witness;
 
+void test("an added diff cannot hide an existing base owner and its former clients", () => {
+  const value = input([{ kind: "added", path: "src/projects-contract.ts" }]);
+  const afterFiles = value.head.mapping.files.map(file => file.path === "src/projects-contract.ts"
+    ? { ...file, owner: "store-file" } : file);
+  const after = { ...value.head, mapping: { ...value.head.mapping, files: afterFiles },
+    source: { ...value.head.source!, records: { ...value.head.source!.records,
+      imports: value.head.source!.records.imports.filter(edge => edge.to !== "src/projects-contract.ts") } } };
+  const result = selectAffected({ ...value, head: after });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2], JSON.stringify(ids(result)));
+  assert.ok(result.gaps.some(gap => gap.code === "affected.diff-contradiction"));
+  assert.ok(ids(result).includes("root-wiring"));
+});
+
+void test("contradictory deleted and modified records require a full incomplete result", () => {
+  const present = input([{ kind: "deleted", path: "src/projects-contract.ts" }]);
+  const deleted = selectAffected(present);
+  assert.deepEqual([deleted.status, deleted.scope, deleted.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(deleted.gaps.some(gap => gap.code === "affected.diff-contradiction"));
+  assert.ok(ids(deleted).includes("root-wiring"));
+
+  const modified = input([{ kind: "modified", path: "src/projects-contract.ts" }]);
+  const without = modified.head.mapping.files.filter(file => file.path !== "src/projects-contract.ts");
+  const after = { ...modified.head, mapping: { ...modified.head.mapping, files: without },
+    source: { ...modified.head.source!, records: { files: without.map(row => row.path),
+      imports: modified.head.source!.records.imports.filter(edge => edge.to !== "src/projects-contract.ts") } } };
+  const absent = selectAffected({ ...modified, head: after });
+  assert.deepEqual([absent.status, absent.scope, absent.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(absent.gaps.some(gap => gap.code === "affected.diff-contradiction"));
+});
+
+void test("repeated coordinates and a self-rename are inconsistent diff evidence", () => {
+  const variants = [
+    input([{ kind: "modified", path: privateValidation }, { kind: "modified", path: privateValidation }]),
+    input([{ kind: "renamed", from: privateValidation, to: privateValidation }]),
+  ];
+  for (const value of variants) {
+    const result = selectAffected(value);
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+    assert.ok(result.gaps.some(gap => gap.code === "affected.diff-contradiction"));
+  }
+});
+
+void test("valid added and deleted source files stay narrowly attributable", () => {
+  const addedPath = "src/new-private.ts";
+  const value = input([{ kind: "added", path: addedPath }]);
+  const addedFiles = [...value.head.mapping.files, { path: addedPath, owner: "projects", role: "private" as const }];
+  const addedHead = { ...value.head, mapping: { ...value.head.mapping, files: addedFiles },
+    source: { ...value.head.source!, records: { ...value.head.source!.records,
+      files: [...value.head.source!.records.files, addedPath] } } };
+  const added = selectAffected({ ...value, head: addedHead });
+  assert.deepEqual([added.status, added.scope, added.mandatoryExitCode], ["complete", "affected", 0]);
+  assert.deepEqual(ids(added), ["projects-behavior", "projects-test", "root-smoke", "root-wiring", "source"]);
+
+  const deletedPath = "src/unused.ts";
+  const removed = input([{ kind: "deleted", path: deletedPath }]);
+  const retained = removed.head.mapping.files.filter(file => file.path !== deletedPath);
+  const removedHead = { ...removed.head, mapping: { ...removed.head.mapping, files: retained },
+    source: { ...removed.head.source!, records: { ...removed.head.source!.records,
+      files: removed.head.source!.records.files.filter(path => path !== deletedPath) } } };
+  const deleted = selectAffected({ ...removed, head: removedHead });
+  assert.deepEqual([deleted.status, deleted.scope, deleted.mandatoryExitCode], ["complete", "affected", 0]);
+  assert.deepEqual(ids(deleted), ["other-smoke", "other-wiring", "source", "unused-behavior", "unused-test"]);
+});
+
+void test("changed ownership selects both earlier and current clients", () => {
+  const value = input([{ kind: "modified", path: "src/projects-contract.ts" }]);
+  const afterFiles = value.head.mapping.files.map(file => file.path === "src/projects-contract.ts"
+    ? { ...file, owner: "store-file" } : file);
+  const after = { ...value.head, mapping: { ...value.head.mapping, files: afterFiles },
+    source: { ...value.head.source!, records: { ...value.head.source!.records,
+      imports: value.head.source!.records.imports.filter(edge => edge.to !== "src/projects-contract.ts") } } };
+  const result = selectAffected({ ...value, head: after });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["complete", "affected", 0]);
+  for (const check of ["projects-types", "history-types", "root-wiring", "store-file-types"]) {
+    assert.ok(ids(result).includes(check), check);
+  }
+});
+
+void test("missing or stale source, unresolved alias and unknown path refuse partial selection", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const alias = { status: "incomplete" as const, issue: { code: "foundation.source-unresolved-import", path: "src/ui.ts" } };
+  const variants = [
+    [{ ...baseline, head: { ...baseline.head, source: undefined } }, "affected.source-not-current"],
+    [{ ...baseline, head: { ...baseline.head, source: { ...baseline.head.source!, revision: base } } }, "affected.source-not-current"],
+    [{ ...baseline, head: { ...baseline.head, source: { ...baseline.head.source!,
+      observation: { checks: [], findings: [alias] } } } }, "foundation.source-unresolved-import"],
+    [input([{ kind: "modified", path: "src/unmapped-policy.ts" }]), "affected.diff-owner-unknown"],
+  ] as const;
+  for (const [value, code] of variants) {
+    const result = selectAffected(value as SelectionInput);
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2], code);
+    assert.ok(result.gaps.some(gap => gap.code === code), code);
+    assert.deepEqual(ids(result), [...checkIds].sort(), code);
+  }
+});
+
+void test("Projects-like two-root detector map covers public contracts, provider changes and cleanup", () => {
+  const doubleRoots = (value: SideFacts): SideFacts => {
+    const fileRoot = selectedPlan(otherRoot, ["history", "projects", "store-file"], ["projects"]);
+    return { ...value, snapshots: [value.snapshots[0]!, snapshot(fileRoot, value.revision)], mapping: {
+      ...value.mapping,
+      files: value.mapping.files.map(file => file.path === "src/file.ts" ? { ...file, role: "lifetime" } : file),
+      modules: value.mapping.modules.map(owner => owner.id === "store-file"
+        ? { ...owner, scopesDependingOn: ["projects"] } : owner),
+    } };
+  };
+  const make = (change: Change): SelectionInput => {
+    const original = input([change]);
+    return { ...original, base: doubleRoots(original.base), head: doubleRoots(original.head) };
+  };
+  const validation = selectAffected(make({ kind: "modified", path: privateValidation }));
+  assert.equal(validation.status, "complete");
+  for (const detector of ["projects-test", "projects-behavior", "root-smoke", "root-wiring", "other-smoke", "other-wiring"])
+    assert.ok(ids(validation).includes(detector), detector);
+  const contract = selectAffected(make({ kind: "modified", path: "src/projects-contract.ts" }));
+  assert.equal(contract.status, "complete");
+  for (const detector of ["projects-types", "projects-suite", "history-types", "history-suite",
+    "root-wiring", "root-smoke", "other-wiring", "other-smoke", "source"]) assert.ok(ids(contract).includes(detector), detector);
+  const deepInput = make({ kind: "modified", path: history });
+  const deepFinding = { status: "failed" as const, issue: { code: "deep-import", path: history } };
+  const deep = selectAffected({ ...deepInput, head: { ...deepInput.head, source: { ...deepInput.head.source!,
+    observation: { checks: [], findings: [deepFinding] } } } });
+  assert.deepEqual([deep.status, deep.scope, deep.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(ids(deep).includes("source"));
+  assert.ok(deep.gaps.some(gap => gap.code === "deep-import"));
+  const cleanup = selectAffected(make({ kind: "modified", path: "src/file.ts" }));
+  assert.equal(cleanup.status, "complete");
+  for (const detector of ["store-file-lifetime", "projects-lifetime", "history-lifetime", "other-smoke", "other-wiring"])
+    assert.ok(ids(cleanup).includes(detector), detector);
+  const substitution = make({ kind: "modified", path: "src/file.ts" });
+  const oldFile = selectedPlan(otherRoot, ["history", "projects", "store"], ["projects"]);
+  const before = { ...substitution.base, snapshots: [substitution.base.snapshots[0]!, snapshot(oldFile, base)] };
+  const changedProvider = selectAffected({ ...substitution, base: before });
+  assert.equal(changedProvider.status, "complete");
+  for (const detector of ["store-suite", "store-file-suite", "other-smoke", "other-wiring"]) {
+    assert.ok(ids(changedProvider).includes(detector), detector);
+  }
+  const lost = make({ kind: "modified", path: "src/file.ts" });
+  const changed = { ...lost.head, mapping: { ...lost.head.mapping,
+    files: lost.head.mapping.files.filter(file => file.path !== "src/file.ts") } };
+  const fallback = selectAffected({ ...lost, head: changed });
+  assert.deepEqual([fallback.status, fallback.scope, fallback.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(fallback.gaps.some(gap => gap.code === "affected.source-owner-unknown"));
+  assert.deepEqual(ids(fallback), [...checkIds].sort());
+});
+
 void test("private changes choose behavioral checks and every root reaching their owner", () => {
   const result = selectAffected(input([{ kind: "modified", path: privateValidation }]));
   assert.deepEqual([result.status, result.scope, result.mandatoryExitCode, result.gaps], ["complete", "affected", 0, []]);
@@ -192,6 +338,13 @@ void test("empty or changed command mappings fail closed even when the current s
   assert.equal(result.scope, "full");
   assert.equal(result.selected.find(check => check.id === "root-wiring")?.command, null);
   assert.ok(result.gaps.some(gap => gap.code === "affected.check-unverified" && gap.subject === "root-wiring"));
+
+  const noOp = selectAffected({ ...baseline, checks: { ...checks, observedScripts: {
+    ...checks.observedScripts, "root-wiring": 'node -e "process.exit(0)"',
+  } } });
+  assert.deepEqual([noOp.status, noOp.scope, noOp.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.equal(noOp.selected.find(check => check.id === "root-wiring")?.command, null);
+  assert.ok(noOp.gaps.some(gap => gap.code === "affected.check-unverified" && gap.subject === "root-wiring"));
 
   const empty = selectAffected({ ...baseline, checks: { ...checks, approved: [], required: [], observedScripts: {} } });
   assert.deepEqual([empty.mandatoryExitCode, empty.scope, empty.selected], [2, "full", []]);
