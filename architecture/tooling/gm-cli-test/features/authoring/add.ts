@@ -10,6 +10,7 @@ import { planGroupMembership } from "./group.ts";
 import { declarationKey, inspectSources, ManualResolution, reject, type Declaration, type Source, type SourceProject } from "./source-project.ts";
 
 import { featurePath, featureRoot, inventory, property, sourceFiles } from "./project-sources.ts";
+import { fileEntry, fileProviderEdits, firstFileProvider, isProjectsFileProvider } from "./projects-file-provider.ts";
 
 type ModuleRequest = Extract<AddRequest, { readonly target: "module" }>;
 type Plan = { readonly edits: readonly Edit[]; readonly messages: readonly string[]; readonly diagnostics: readonly EditDiagnostic[];
@@ -39,8 +40,25 @@ function entryCall(entry: Declaration) {
   return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()) };
 }
 
+function hasScopedCallbacks(body: ast.Node): boolean {
+  let found = false;
+  const visit = (node: ast.Node): void => {
+    if (ast.isCallExpression(node) && ast.isPropertyAccessExpression(node.expression) && node.expression.name.getText() === "setup") {
+      const [options] = node.arguments;
+      const acquisition = property(options, "setup");
+      const cleanup = property(options, "cleanup");
+      found ||= acquisition !== undefined && cleanup !== undefined
+        && (ast.isArrowFunction(acquisition) || ast.isFunctionExpression(acquisition))
+        && (ast.isArrowFunction(cleanup) || ast.isFunctionExpression(cleanup));
+    }
+    node.forEachChild(visit);
+  };
+  body.forEachChild(visit);
+  return found;
+}
+
 function hasEntry(
-  project: SourceProject, entry: Declaration, declaration: ast.CallExpression,
+  project: SourceProject, entry: Declaration, declaration: ast.CallExpression, requireScopedFile: boolean,
 ): boolean {
   const selected = entryCall(entry);
   if (selected === undefined) return false;
@@ -50,7 +68,7 @@ function hasEntry(
     || !entry.file.assemblyName(call.expression.expression, "implement", true)) {
     return false;
   }
-  const [definition, factory] = call.arguments;
+  const [definition, factory, adapter] = call.arguments;
   if (definition === undefined || !ast.isIdentifier(definition) || parameters.includes(definition.getText())
     || factory === undefined || (ast.isIdentifier(factory) && parameters.includes(factory.getText()))) {
     return false;
@@ -59,6 +77,19 @@ function hasEntry(
   if (!ast.isVariableDeclaration(bound) || bound.initializer !== declaration) {
     return false;
   }
+  if (requireScopedFile) {
+    const scope = adapter !== undefined && ast.isIdentifier(adapter) && !parameters.includes(adapter.getText())
+      ? entry.file.imports.get(adapter.getText()) : undefined;
+    const map = call.expression.typeArguments?.[0];
+    const type = map !== undefined && ast.isTypeReferenceNode(map) && ast.isIdentifier(map.typeName)
+      ? entry.file.imports.get(map.typeName.getText()) : undefined;
+    const bodyAdapter = [...entry.file.imports.values()].find(link => link.name === "openFileProjectStore"
+      && link.specifier === "../adapters/outbound/open-file-project-store.ts" && link.typeOnly !== true);
+    if (scope?.specifier !== "@get-modular/resources" || scope.name !== "scoped" || scope.typeOnly === true
+      || type?.specifier !== "./store-file.contracts.ts" || type.name !== "StoreFileCapabilities" || bodyAdapter === undefined) {
+      return false;
+    }
+  }
   const binding = ast.isIdentifier(factory) ? project.binding(entry.file, factory.getText(), factory).node : factory;
   const factoryNode = ast.isVariableDeclaration(binding) ? binding.initializer : binding;
   if (factoryNode === undefined || (!ast.isArrowFunction(factoryNode) && !ast.isFunctionExpression(factoryNode)
@@ -66,7 +97,7 @@ function hasEntry(
     return false;
   }
   const body = factoryNode.body;
-  return body !== undefined && (!ast.isBlock(body)
+  return body !== undefined && (!requireScopedFile || hasScopedCallbacks(body)) && (!ast.isBlock(body)
     || (body.statements.length > 0 && !(body.statements.length === 1 && body.statements[0]?.kind === ast.SyntaxKind.ThrowStatement)));
 }
 
@@ -80,7 +111,7 @@ function providesDescriptor(project: SourceProject, source: Source, call: ast.Ca
 
 type Selection = Parameters<typeof planFeatureMap>[1] & { readonly kind: "add" };
 
-function selectModule(project: SourceProject, request: ModuleRequest) {
+function selectModule(project: SourceProject, request: ModuleRequest, requireScopedFile: boolean) {
   const { contracts, implementations } = inventory(project);
   const base = featurePath(request.feature);
   const entryPath = `${base}/${request.file}.module.ts`;
@@ -105,7 +136,7 @@ function selectModule(project: SourceProject, request: ModuleRequest) {
   }
   const entryName = camel(request.file) + "Module";
   const entry = project.exported(entryFile, entryName);
-  if (selected === undefined || selected.moduleId !== moduleId || !hasEntry(project, entry, selected.call)
+  if (selected === undefined || selected.moduleId !== moduleId || !hasEntry(project, entry, selected.call, requireScopedFile)
     || !providesDescriptor(project, selected.file, selected.call, descriptor)) {
     return reject("add.manual-module", { path: entryPath, node: entry.node });
   }
@@ -142,11 +173,11 @@ function replaceSnapshot(sources: readonly SourceFile[], edits: readonly Edit[])
   });
 }
 
-async function planModule(sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
+async function planModule(sources: readonly SourceFile[], request: ModuleRequest, requireScopedFile = false): Promise<Plan> {
   if (sources.length === 0) {
     return error("add.contract-id-not-found", ".");
   }
-  const selection = await inspectSources(sources, project => selectModule(project, request));
+  const selection = await inspectSources(sources, project => selectModule(project, request, requireScopedFile));
   const { moduleId, implementationId } = selection;
   const identity = { moduleId, implementationId };
   if (selection.kind === "missing") {
@@ -214,6 +245,41 @@ async function planFeature(root: string, sources: readonly SourceFile[], request
   return { ...noEdits, moduleId, implementationId, edits, messages: ["Tutorial example. Add a production root only after choosing the real contract and implementation."] };
 }
 
+async function planAddition(root: string, sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
+  if (!isProjectsFileProvider(request)) {
+    return planModule(sources, request);
+  }
+  const first = await firstFileProvider(root);
+  if (first === undefined) {
+    return planModule(sources, request);
+  }
+  const { moduleId, implementationId } = request;
+  const ids = { moduleId, implementationId };
+  if (first.state === "missing-body") {
+    return {
+      ...error("add.authored-module-required", fileEntry), ...ids,
+      messages: [
+        "Write is unavailable until you author the module and its scoped factory with acquisition and cleanup.",
+        "The remaining mechanical files are project-store-file.declaration.ts, store-file.contracts.ts and store-file.group.ts.",
+      ],
+    };
+  }
+
+  const edits = fileProviderEdits();
+  const completed = [...sources, first.source, ...edits.map(edit => ({ relativePath: edit.path, text: edit.after }))];
+  const projected = await planModule(completed, request, true);
+  if (projected.diagnostics.length !== 0) {
+    return projected;
+  }
+  if (projected.edits.length !== 0) {
+    return error("add.unstable-file-provider-plan", fileEntry);
+  }
+  return {
+    ...noEdits, ...ids, edits,
+    messages: ["Select the new group in the separate File root and set independent expectations after applying these files."],
+  };
+}
+
 type AddData = Readonly<{
   state: string; moduleId?: string; implementationId?: string;
   edits: readonly { readonly path: string; readonly before: string | null; readonly after: string }[];
@@ -227,7 +293,7 @@ type AddObservation = Observation & { readonly data?: AddData };
 export async function addToProject(root: string, request: AddRequest): Promise<AddObservation> {
   try {
     const sources = await sourceFiles(root);
-    const plan = request.target === "module" ? await planModule(sources, request) : await planFeature(root, sources, request);
+    const plan = request.target === "module" ? await planAddition(root, sources, request) : await planFeature(root, sources, request);
     validateEditPaths(plan.edits);
     const checks = ["authoring-source"];
     const findings: Finding[] = plan.diagnostics.map(({ code, path, start, end }) => ({
