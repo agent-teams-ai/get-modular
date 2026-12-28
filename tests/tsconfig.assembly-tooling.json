@@ -11,6 +11,8 @@
     "assembly/preparation-census.test.ts",
     "assembly/consumer-standard-examples.test.ts",
     "assembly/projects-export.test.ts",
+    "assembly/projects-snapshot-explain.test.ts",
+    "../architecture/tooling/gm-cli-test/run.ts",
     "qualification/projects-export.ts",
     "assembly/optional-event-adapters.test.ts"
   ],

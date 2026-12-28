@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { explainDescription, explainUsage, parseExplain, snapshotByteLimit, type ExplainRequest } from "./explain-request.ts";
 import { isPackageName, reportFor, type Command, type Observation, type Report, type SharedIdentity, type Status } from "./contracts.ts";
 
 const usage = "Usage: gm doctor [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--json] [--help]";
@@ -7,12 +8,14 @@ const exitCodes = { usage: 64, incomplete: 2, failed: 1, ok: 0 } as const satisf
 
 type Request =
   | { readonly kind: "usage"; readonly command: Command | null; readonly code: string }
-  | { readonly kind: "help" }
+  | { readonly kind: "help"; readonly topic: "all" | "doctor" | "explain" }
+  | ExplainRequest
   | { readonly kind: "doctor"; readonly directory: string; readonly identities: readonly SharedIdentity[] };
 
-function parse(args: readonly string[]): Request {
-  const doctor = args[0] === "doctor";
-  if (!doctor && args[0] !== undefined && !args[0].startsWith("-")) {
+function parseDoctor(args: readonly string[]): Request {
+  const first = args.at(0);
+  const doctor = first === "doctor";
+  if (!doctor && first !== undefined && !first.startsWith("-")) {
     return { kind: "usage", command: null, code: "usage.unknown-command" };
   }
 
@@ -48,19 +51,27 @@ function parse(args: readonly string[]): Request {
     directory = value;
   }
 
-  if (flags.has("--help") || args.length === 0) return { kind: "help" };
+  if (flags.has("--help") || args.length === 0) {return { kind: "help", topic: doctor ? "doctor" : "all" };}
   if (doctor) return { kind: "doctor", directory, identities };
   return { kind: "usage", command, code: "usage.command-required" };
+}
+
+function parse(args: readonly string[], hasExplain: boolean): Request {
+  if (!hasExplain || args[0] !== "explain") {return parseDoctor(args);}
+  const parsed = parseExplain(args.slice(1));
+  if (parsed.kind === "usage") {return { ...parsed, command: "explain" };}
+  return parsed.kind === "help" ? { kind: "help", topic: "explain" } : parsed;
 }
 
 function text(result: Report): string {
   switch (result.status) {
     case "usage":
-      return usage + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
+      return (result.command === "explain" ? "Usage: " + explainUsage : usage) + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
     case "incomplete":
     case "failed": {
       const graph = result.issues.some(issue => issue.code.startsWith("graph."));
-      const action = result.issues.some(issue => issue.code === "graph.import-context-unavailable")
+      const action = result.command === "explain" ? "Review the selected snapshot and query."
+        : result.issues.some(issue => issue.code === "graph.import-context-unavailable")
         ? "Run the CLI with node --experimental-import-meta-resolve and retry."
         : result.issues.some(issue => issue.code === "graph.shared-identity-diverged")
         ? "Align the selected importers on one installed instance of the shared package."
@@ -76,7 +87,6 @@ function text(result: Report): string {
       return [action, ...issues].join("\n") + "\n";
     }
     case "ok":
-      if (result.command === "help") return usage + "\n\n" + description + "\n";
       const action = result.checks.includes("installed-dependency-graph")
         ? "Run the Host's separate behavior tests."
         : "Review installed dependencies separately.";
@@ -88,22 +98,45 @@ export async function runCommand(
   args: readonly string[],
   cwd: string,
   inspectManifest: (absoluteProject: string, identities: readonly SharedIdentity[]) => Promise<Observation>,
+  executeExplain?: (request: ExplainRequest, cwd: string) => Promise<{ readonly observation: Observation; readonly text?: string }>,
 ): Promise<{ readonly exitCode: number; readonly stdout: string }> {
-  const request = parse(args);
+  const request = parse(args, executeExplain !== undefined);
   let result: Report;
+  let textOutput: string | undefined;
   switch (request.kind) {
     case "usage":
       result = { version: 1, command: request.command, status: "usage", checks: [], issues: [{ code: request.code }] };
       break;
-    case "help":
-      result = reportFor("help", { checks: [], findings: [], data: { usage, commands: ["doctor"] } });
+    case "help": {
+      const doctor = request.topic !== "explain";
+      const explain = request.topic !== "doctor" && executeExplain !== undefined;
+      const lines = [...doctor ? [usage] : [], ...explain ? ["Usage: " + explainUsage] : []];
+      const descriptions = [...doctor ? [description] : [], ...explain ? [explainDescription] : []];
+      result = reportFor("help", {
+        checks: [], findings: [], data: {
+          usage: lines.join("\n"), commands: [...doctor ? ["doctor"] : [], ...explain ? ["explain"] : []],
+          ...(explain ? { limits: { snapshotBytes: snapshotByteLimit } } : {}),
+        },
+      });
+      textOutput = lines.join("\n") + "\n\n" + descriptions.join("\n") + "\n";
       break;
+    }
+    case "explain": {
+      const outcome = await executeExplain?.(request, cwd);
+      if (outcome === undefined) {
+        result = reportFor("explain", { checks: [], findings: [{ status: "incomplete", issue: { code: "explain.unavailable" } }] });
+        break;
+      }
+      result = reportFor("explain", outcome.observation);
+      textOutput = outcome.text;
+      break;
+    }
     case "doctor":
       result = reportFor("doctor", await inspectManifest(resolve(cwd, request.directory), request.identities));
       break;
   }
   return {
     exitCode: exitCodes[result.status],
-    stdout: args.includes("--json") ? JSON.stringify(result) + "\n" : text(result),
+    stdout: args.includes("--json") ? JSON.stringify(result) + "\n" : textOutput ?? text(result),
   };
 }
