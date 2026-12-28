@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test, { type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
+import { testAssemblyTypes } from "../../architecture/tooling/test-assembly-types.mjs";
+
+const workspace = fileURLToPath(new URL("../..", import.meta.url));
+const runner = join(workspace, "architecture", "tooling", "codemods", "run.mjs");
+const fixture = join(workspace, "tests", "codemods", "0.8-0.9", "canonical");
+const automatic = readFileSync(join(fixture, "input.ts.txt"), "utf8");
+const migrated = readFileSync(join(fixture, "output.ts.txt"), "utf8");
+const manual = automatic.replace("adapter(declaration.implementationId, factory)", "adapter(\"historic-label\", factory)");
+
+function run(command: string, cwd: string, args: readonly string[]) {
+  const env = { ...process.env };
+  delete env.INIT_CWD;
+  delete env.NODE_TEST_CONTEXT;
+  const result = spawnSync(command, args, { cwd, env, encoding: "utf8", timeout: 60_000 });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+function git(cwd: string, ...args: string[]): string {
+  const hooks = join(dirname(cwd), "fixture-hooks");
+  mkdirSync(hooks, { recursive: true });
+  const result = run("git", cwd, [
+    "-c", `core.hooksPath=${hooks}`, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+    "-c", "commit.gpgsign=false", ...args,
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+function commit(cwd: string, message: string): void {
+  git(cwd, "add", ".");
+  git(cwd, "commit", "-q", "-m", message);
+}
+
+function outside(t: TestContext): string {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "get-modular-scope-migration-")));
+  const cwd = join(root, "тест consumer");
+  mkdirSync(cwd);
+  t.after(() => {rmSync(root, { recursive: true, force: true });});
+  git(cwd, "init", "-q");
+  return cwd;
+}
+
+function migration(cwd: string, ...flags: string[]) {
+  return run(process.execPath, cwd, [runner, "0.8-0.9", cwd, ...flags]);
+}
+
+await test("syntax and manual work block all 0.8-0.9 writes and the final clean plan is idempotent", t => {
+  const cwd = outside(t);
+  const autoFile = join(cwd, "auto.ts");
+  const manualFile = join(cwd, "manual.ts");
+  const brokenFile = join(cwd, "broken.ts");
+  writeFileSync(autoFile, automatic);
+  writeFileSync(manualFile, manual);
+  writeFileSync(brokenFile, "// original prefix\nexport const = ;\n");
+  commit(cwd, "unresolved migration");
+  for (const flag of ["--check", "--write"]) {
+    const result = migration(cwd, flag);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /broken\.ts:2:\d+: original does not parse \(TS1134\)/u);
+    assert.match(result.stdout, /auto\.ts: 1 edit/u);
+    assert.match(result.stdout, /manual\.ts:5:\d+ \[preview\]/u);
+    assert.match(result.stdout, /historic-label/u);
+    assert.equal(git(cwd, "status", "--porcelain"), "");
+    assert.equal(readFileSync(autoFile, "utf8"), automatic);
+  }
+
+  writeFileSync(brokenFile, "export const fixed = 1;\n");
+  commit(cwd, "restore syntax");
+  const blocked = migration(cwd, "--write");
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /nothing written/u);
+  assert.equal(migration(cwd, "--check").status, 1);
+  assert.equal(migration(cwd, "--write", "--allow-dirty").status, 2);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+
+  writeFileSync(manualFile, migrated);
+  commit(cwd, "resolve manually owned scope label");
+  const preview = migration(cwd, "--dry");
+  assert.equal(preview.status, 0, preview.stderr);
+  assert.match(preview.stdout, /1 file would change/u);
+  assert.equal(git(cwd, "diff"), "");
+  assert.equal(migration(cwd, "--write").status, 0);
+  assert.equal(readFileSync(autoFile, "utf8"), migrated);
+  assert.equal(git(cwd, "diff", "--name-only").trim(), "auto.ts");
+  assert.equal(migration(cwd, "--check").status, 0);
+  commit(cwd, "apply previewed migration");
+  assert.match(migration(cwd, "--write").stdout, /0 files written/u);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
+await test("the real scope-name getter remains a manual item and a shadowed alias is left untouched", t => {
+  const cwd = outside(t);
+  const getter = automatic.replace("const declaration = {} as const;",
+    'const declaration = { get implementationId() { return "projects/live/scope"; } };');
+  const shadowed = automatic.split("\n").slice(0, 4).join("\n")
+    + "\nfunction local(adapter: (id: string, make: typeof factory) => typeof factory) {\n"
+    + "  return entry<{}>()(declaration, adapter(declaration.implementationId, factory));\n}\n";
+  writeFileSync(join(cwd, "getter.ts"), getter);
+  writeFileSync(join(cwd, "shadowed.ts"), shadowed);
+  commit(cwd, "add accessor and shadowed API fixture");
+  const result = migration(cwd, "--check");
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /getter\.ts:5:\d+ \[preview\]/u);
+  assert.doesNotMatch(result.stdout, /shadowed\.ts/u);
+  assert.match(result.stdout, /0 files would change/u);
+  assert.equal(migration(cwd, "--write").status, 1);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
+await test("the migrated Projects provider keeps strict types and the real E1.2 lifetime", { timeout: 60_000 }, t => {
+  const cwd = outside(t);
+  const projects = join(workspace, "tests", "qualification", "consumer-fixtures", "projects-history");
+  cpSync(join(projects, "src"), join(cwd, "src"), { recursive: true });
+  const rootTests = join(cwd, "tests", "roots");
+  mkdirSync(rootTests, { recursive: true });
+  for (const name of ["projects-roots.test.ts", "projects-ownership.test.ts", "projects-admission-types.ts"]) {
+    cpSync(join(projects, "tests", "roots", name), join(rootTests, name));
+  }
+  const modulePath = join("src", "features", "store-file", "composition", "project-store-file.module.ts");
+  const file = join(cwd, modulePath);
+  const modern = readFileSync(file, "utf8");
+  const start = "    async (_dependencies, { resources }) => {";
+  const end = "    },\n    scoped,\n";
+  assert.equal(modern.split(start).length, 2);
+  assert.equal(modern.split(end).length, 2);
+  const legacy = modern.replace(start, "    scoped(projectStoreFileDeclaration.implementationId, async (_dependencies, { resources }) => {")
+    .replace(end, "    }),\n");
+  writeFileSync(file, legacy);
+  writeFileSync(join(cwd, ".gitignore"), "node_modules\n");
+  writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "scope-migration-test", private: true, type: "module" }));
+  writeFileSync(join(cwd, "tsconfig.json"), JSON.stringify({
+    compilerOptions: { target: "ES2024", module: "NodeNext", strict: true, noEmit: true, skipLibCheck: false,
+      exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true, allowImportingTsExtensions: true, types: ["node"] },
+    include: ["src/**/*.ts", "tests/**/*.ts"],
+  }));
+  const dependencyRoot = join(cwd, "node_modules");
+  mkdirSync(join(dependencyRoot, "@get-modular"), { recursive: true });
+  mkdirSync(join(dependencyRoot, "@types"));
+  for (const name of ["assembly", "core", "resources", "conformance"]) {
+    symlinkSync(join(workspace, "packages", name), join(dependencyRoot, "@get-modular", name), "junction");
+  }
+  symlinkSync(join(workspace, "node_modules", "@types", "node"), join(dependencyRoot, "@types", "node"), "junction");
+  commit(cwd, "retain old Projects scope call");
+  assert.equal(migration(cwd, "--check").status, 1);
+  const applied = migration(cwd, "--write");
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.equal(readFileSync(file, "utf8"), modern.replace(end, "    }, scoped,\n"));
+  assert.equal(git(cwd, "diff", "--name-only").trim(), modulePath.split("\\").join("/"));
+  assert.equal(migration(cwd, "--check").status, 0);
+  testAssemblyTypes({ directory: cwd, project: join(cwd, "tsconfig.json") });
+  const runtime = run(process.execPath, cwd, ["--test", join(rootTests, "projects-roots.test.ts"), join(rootTests, "projects-ownership.test.ts")]);
+  assert.equal(runtime.status, 0, runtime.stdout + runtime.stderr);
+  assert.match(runtime.stdout, /cancelling a file attempt retains its acquired store until the factory settles/u);
+  assert.match(runtime.stdout, /closing two borrowing runs leaves their single external file owner untouched/u);
+});

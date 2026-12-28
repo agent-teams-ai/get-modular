@@ -1671,6 +1671,23 @@ The `0.4-0.5` codemod rewrites the call shapes (`bindFactory` to `implement`,
 what it cannot change under "fix by hand". It does not move files into the layout of
 this guide; that move is by hand.
 
+For `0.8-0.9`, run the existing checkout runner against the absolute path of a
+clean external Git checkout.
+
+```text
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --dry
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --check
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --write
+```
+
+Preview analyzes the selected files in memory. A `[preview]` finding points to
+the proposed text and shows its line. Syntax diagnostics identify the original
+file location when the original fails to parse. `--check` returns 1 for pending
+edits or manual findings and 2 when analysis cannot finish. `--write` needs a
+clean checkout and complete analysis with no manual findings. Resolve any
+reported issues and review the proposed changes before writing. After writing,
+rerun `--check`, typecheck, and exercise cancellation and cleanup in the real Host.
+
 ## 17. Tests
 
 Use-case and domain unit tests use plain fakes and no Get Modular. `isolate` tests

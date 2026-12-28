@@ -19,6 +19,8 @@
   "files": [
     "../architecture/checks/compiler-floor.ts",
     "../architecture/tooling/codemods/project.ts",
+    "../architecture/tooling/codemods/analyze.ts",
+    "codemods/scope-migration.test.ts",
     "../architecture/tooling/codemods/0.2-0.3/factory-handle.ts",
     "../architecture/tooling/codemods/0.4-0.5/shared.ts",
     "../architecture/tooling/codemods/0.4-0.5/lexical-scope.ts",
