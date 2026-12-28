@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
+import { configureFixtureGitIdentity } from "./fixtures/git-identity.ts";
 import {
   assertGitIndexSnapshotCurrent, assertTrackedWorkspaceMatchesHead, captureGitIndexSnapshot,
   historicalFileVersions, inspectIndexSnapshotFile, readIndexSnapshotFile,
@@ -15,8 +16,7 @@ const execFileAsync = promisify(execFile);
 const git = (cwd: string, ...args: string[]) => execFileAsync("git", args, { cwd });
 async function initFixtureRepository(fixture: string): Promise<void> {
   await git(fixture, "init", "--quiet", "--initial-branch=main");
-  await git(fixture, "config", "user.email", "fixture@example.invalid");
-  await git(fixture, "config", "user.name", "Fixture");
+  configureFixtureGitIdentity(fixture);
   await git(fixture, "config", "commit.gpgsign", "false");
 }
 
