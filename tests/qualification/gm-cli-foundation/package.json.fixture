@@ -1,0 +1,18 @@
+{
+  "name": "gm-cli-foundation-test",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@agent-teams/engineering-foundation": "4.5.0",
+    "@agent-teams/feature-module-standard": "0.5.0",
+    "@get-modular/assembly": "0.9.0",
+    "@get-modular/conformance": "0.7.0",
+    "@get-modular/core": "0.9.0",
+    "@get-modular/resources": "0.3.0",
+    "@types/node": "24.19.1",
+    "@types/semver": "7.8.0",
+    "node-or-bun": "0.3.1",
+    "semver": "7.8.5",
+    "typescript": "7.0.2"
+  }
+}
