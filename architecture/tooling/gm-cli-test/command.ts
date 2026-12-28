@@ -2,14 +2,17 @@ import { resolve } from "node:path";
 import { explainDescription, explainUsage, parseExplain, snapshotByteLimit, type ExplainRequest } from "./explain-request.ts";
 import { isPackageName, reportFor, type Command, type Observation, type Report, type SharedIdentity, type Status } from "./contracts.ts";
 
+import { formatInit, initDescription, initStarter, initUsage, parseInit, type InitRequest } from "./features/authoring/init.ts";
+
 const usage = "Usage: gm doctor [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--json] [--help]";
 const description = "doctor  Check the selected project's manifest, installed packages and declared shared identities.";
 const exitCodes = { usage: 64, incomplete: 2, failed: 1, ok: 0 } as const satisfies Record<Status, number>;
 
 type Request =
   | { readonly kind: "usage"; readonly command: Command | null; readonly code: string }
-  | { readonly kind: "help"; readonly topic: "all" | "doctor" | "explain" }
+  | { readonly kind: "help"; readonly topic: "all" | "doctor" | "explain" | "init" }
   | ExplainRequest
+  | InitRequest
   | { readonly kind: "doctor"; readonly directory: string; readonly identities: readonly SharedIdentity[] };
 
 function parseDoctor(args: readonly string[]): Request {
@@ -57,6 +60,10 @@ function parseDoctor(args: readonly string[]): Request {
 }
 
 function parse(args: readonly string[], hasExplain: boolean): Request {
+  if (args[0] === "init") {
+    const parsed = parseInit(args.slice(1));
+    return parsed.kind === "help" ? { kind: "help", topic: "init" } : parsed;
+  }
   if (!hasExplain || args[0] !== "explain") {return parseDoctor(args);}
   const parsed = parseExplain(args.slice(1));
   if (parsed.kind === "usage") {return { ...parsed, command: "explain" };}
@@ -66,7 +73,7 @@ function parse(args: readonly string[], hasExplain: boolean): Request {
 function text(result: Report): string {
   switch (result.status) {
     case "usage":
-      return (result.command === "explain" ? "Usage: " + explainUsage : usage) + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
+      return (result.command === "explain" ? "Usage: " + explainUsage : result.command === "init" ? initUsage : usage) + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
     case "incomplete":
     case "failed": {
       const graph = result.issues.some(issue => issue.code.startsWith("graph."));
@@ -108,13 +115,14 @@ export async function runCommand(
       result = { version: 1, command: request.command, status: "usage", checks: [], issues: [{ code: request.code }] };
       break;
     case "help": {
-      const doctor = request.topic !== "explain";
-      const explain = request.topic !== "doctor" && executeExplain !== undefined;
-      const lines = [...doctor ? [usage] : [], ...explain ? ["Usage: " + explainUsage] : []];
-      const descriptions = [...doctor ? [description] : [], ...explain ? [explainDescription] : []];
+      const doctor = request.topic === "all" || request.topic === "doctor";
+      const init = request.topic === "all" || request.topic === "init";
+      const explain = (request.topic === "all" || request.topic === "explain") && executeExplain !== undefined;
+      const lines = [...doctor ? [usage] : [], ...explain ? ["Usage: " + explainUsage] : [], ...init ? [initUsage] : []];
+      const descriptions = [...doctor ? [description] : [], ...explain ? [explainDescription] : [], ...init ? [initDescription] : []];
       result = reportFor("help", {
         checks: [], findings: [], data: {
-          usage: lines.join("\n"), commands: [...doctor ? ["doctor"] : [], ...explain ? ["explain"] : []],
+          usage: lines.join("\n"), commands: [...doctor ? ["doctor"] : [], ...explain ? ["explain"] : [], ...init ? ["init"] : []],
           ...(explain ? { limits: { snapshotBytes: snapshotByteLimit } } : {}),
         },
       });
@@ -129,6 +137,12 @@ export async function runCommand(
       }
       result = reportFor("explain", outcome.observation);
       textOutput = outcome.text;
+      break;
+    }
+    case "init": {
+      const observation = await initStarter(resolve(cwd, request.directory), request.write);
+      result = reportFor("init", observation);
+      textOutput = formatInit(observation);
       break;
     }
     case "doctor":
