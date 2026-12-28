@@ -1,0 +1,17 @@
+import { declareModule } from "@get-modular/assembly";
+import { required } from "@get-modular/core";
+
+import { ProjectErrors, ProjectHistory, Projects, ProjectSession, ProjectState, ProjectStore, ProjectView } from "./projects.contracts.ts";
+
+export const renameDeclaration = declareModule({
+  moduleId: "example/projects/rename",
+  implementationId: "example/projects/rename/observed",
+  owner: { authority: "example", path: ["projects"] },
+  provides: [Projects.provide(), ProjectHistory.provide(), ProjectState.provide()],
+  slots: [
+    ProjectStore.slot("store", required()),
+    ProjectSession.slot("session", required()),
+    ProjectView.slot("view", required()),
+    ProjectErrors.slot("errors", required()),
+  ],
+});

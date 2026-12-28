@@ -1,0 +1,16 @@
+import type { Assembly } from "@get-modular/assembly";
+
+import { projectsGroup } from "../features/projects/composition/projects.group.ts";
+import { projectErrorsInput, projectSessionInput, projectViewInput } from "../features/projects/composition/projects.inputs.ts";
+import { renameModule } from "../features/projects/composition/rename.module.ts";
+import type { StoreFileCapabilities } from "../features/store-file/composition/store-file.contracts.ts";
+import { storeFileGroup } from "../features/store-file/composition/store-file.group.ts";
+
+export function composeProjectsStateFile(api: Assembly<StoreFileCapabilities>) {
+  return api.prepare({
+    profileId: "example/projects-state-file",
+    modules: [projectsGroup, storeFileGroup],
+    roots: { projects: renameModule },
+    inputs: { session: projectSessionInput, view: projectViewInput, errors: projectErrorsInput },
+  });
+}

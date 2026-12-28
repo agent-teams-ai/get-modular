@@ -1,0 +1,10 @@
+import { input } from "@get-modular/assembly";
+
+import { projectErrorsDeclaration } from "./project-errors.declaration.ts";
+import { projectSessionDeclaration } from "./project-session.declaration.ts";
+import { projectViewDeclaration } from "./project-view.declaration.ts";
+import type { ProjectsCapabilities } from "./projects.contracts.ts";
+
+export const projectSessionInput = input<ProjectsCapabilities>()(projectSessionDeclaration);
+export const projectViewInput = input<ProjectsCapabilities>()(projectViewDeclaration);
+export const projectErrorsInput = input<ProjectsCapabilities>()(projectErrorsDeclaration);

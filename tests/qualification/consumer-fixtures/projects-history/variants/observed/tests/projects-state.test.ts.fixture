@@ -1,0 +1,299 @@
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
+import { assemblyFor, group, wrapEntry } from "@get-modular/assembly";
+import { liveSubscriptions } from "@get-modular/observation/testing";
+import { createScope } from "@get-modular/resources";
+
+import { composeProjectsStateFile } from "../src/composition/projects-state-file.root.ts";
+import { composeProjectsStateMemory } from "../src/composition/projects-state-memory.root.ts";
+import type { ProjectStorePort } from "../src/features/projects/contracts/project-store.ts";
+import { ProjectErrors, ProjectSession, ProjectStore, ProjectView } from "../src/features/projects/composition/projects.contracts.ts";
+import { projectErrorsInput, projectSessionInput, projectViewInput } from "../src/features/projects/composition/projects.inputs.ts";
+import { projectsGroup } from "../src/features/projects/composition/projects.group.ts";
+import { renameModule } from "../src/features/projects/composition/rename.module.ts";
+import { createMemoryProjectStore } from "../src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
+import { projectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";
+import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
+
+const options = { signal: new AbortController().signal };
+const seed = { projectId: "P7", name: "Маяк", revision: 4, history: [] } as const;
+
+function inputs(projectId: string, canRead: boolean, reported: unknown[]) {
+  return {
+    session: { [ProjectSession.id]: Object.freeze({
+      readableProjectIds: Object.freeze(canRead ? [projectId] : []),
+      writableProjectIds: Object.freeze([projectId]),
+    }) },
+    view: { [ProjectView.id]: Object.freeze({ projectId }) },
+    errors: { [ProjectErrors.id]: Object.freeze({
+      report(cause: unknown): undefined { reported.push(cause); return undefined; },
+    }) },
+  };
+}
+
+function scopedRun(context: TestContext) {
+  const scope = createScope({ name: "observed-projects" });
+  context.after(async () => {
+    assert.deepEqual(await scope.control.close(), { complete: true, settled: true, debts: [] });
+  });
+  return scope;
+}
+
+async function prepareSeeded(provide: (store: ProjectStorePort) => ProjectStorePort) {
+  const store = createMemoryProjectStore(seed);
+  const entry = wrapEntry(projectStoreMemoryModule, () => async () => {
+    const port = provide(store);
+    return { instance: { read: port.read }, capabilities: { [ProjectStore.id]: port } };
+  });
+  const prepared = await assemblyFor<StoreMemoryCapabilities>().prepare({
+    profileId: "example/projects-state-seeded",
+    modules: [projectsGroup, group("store-memory", [entry])],
+    roots: { projects: renameModule },
+    inputs: { session: projectSessionInput, view: projectViewInput, errors: projectErrorsInput },
+  });
+  assert.equal(prepared.status, "prepared");
+  return { assembly: prepared.prepared, store };
+}
+
+for (const [kind, compose] of [
+  ["memory", composeProjectsStateMemory], ["file", composeProjectsStateFile],
+] as const) {
+  await test(`the observed ${kind} root selects one real store and publishes a readonly confirmed view`, async (context) => {
+    const scope = scopedRun(context);
+    const preparation = await compose(assemblyFor<StoreMemoryCapabilities>());
+    assert.equal(preparation.status, "prepared");
+    const reports: unknown[] = [];
+    const result = await preparation.prepared.run({ scope: scope.resources, inputs: inputs("p1", true, reports) });
+    assert.equal(result.status, "succeeded");
+    assert.deepEqual(result.created.map(({ implementationId }) => implementationId), [
+      `example/projects/store-${kind}/default`, "example/projects/rename/observed",
+    ]);
+    const projects = result.roots.projects;
+    assert.equal("set" in projects.state, false);
+    const initial = projects.state.read(["project"]);
+    assert.deepEqual(initial.values.project, { kind: "ready", projectId: "p1", name: "Alpha", revision: 1 });
+    assert.ok(Object.isFrozen(initial.values.project));
+
+    assert.deepEqual(await projects.renameProject({ projectId: "p1", name: "", expectedRevision: 1 }, options),
+      { kind: "rejected", reason: "invalid-name" });
+    assert.deepEqual(await projects.renameProject({ projectId: "p1", name: "Alpha", expectedRevision: 1 }, options),
+      { kind: "unchanged", revision: 1 });
+    assert.equal(projects.state.read(["project"]).revision, initial.revision);
+    assert.deepEqual(await projects.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options),
+      { kind: "applied", revision: 2 });
+    assert.deepEqual(projects.state.read(["project"]).values.project,
+      { kind: "ready", projectId: "p1", name: "Beta", revision: 2 });
+    assert.deepEqual(await projects.readHistory({ projectId: "p1" }, options), {
+      kind: "found", projectId: "p1", revision: 2,
+      entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
+    assert.deepEqual(reports, []);
+    assert.equal(liveSubscriptions(projects.state), 0);
+  });
+}
+
+await test("an initial forbidden view never reads the authority, and an absent project stays explicit", async (context) => {
+  let reads = 0;
+  const { assembly } = await prepareSeeded((store) => ({
+    ...store,
+    read: (input, options) => { reads += 1; return store.read(input, options); },
+  }));
+  const forbidden = await assembly.run({ scope: scopedRun(context).resources, inputs: inputs("P7", false, []) });
+  assert.equal(forbidden.status, "succeeded");
+  assert.deepEqual(forbidden.roots.projects.state.read(["project"]).values.project, { kind: "forbidden" });
+  assert.equal(reads, 0);
+
+  const absent = await assembly.run({ scope: scopedRun(context).resources, inputs: inputs("absent", true, []) });
+  assert.equal(absent.status, "succeeded");
+  assert.deepEqual(absent.roots.projects.state.read(["project"]).values.project, { kind: "not-found" });
+  assert.equal(reads, 1);
+});
+
+await test("a technical failure during initial read rejects construction with its original cause", async (context) => {
+  const cause = new Error("initial authority unavailable");
+  const { assembly } = await prepareSeeded((store) => ({ ...store, read: async () => { throw cause; } }));
+  const reports: unknown[] = [];
+  const outcome = await assembly.run({ scope: scopedRun(context).resources, inputs: inputs("P7", true, reports) });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.code, "assembly.run.factory-rejected");
+  assert.equal(outcome.cause, cause);
+  assert.deepEqual(reports, []);
+});
+
+await test("a read of revision 5 cannot publish after accepting revision 6", async (context) => {
+  const enteredFive = Promise.withResolvers<void>();
+  const committedSix = Promise.withResolvers<void>();
+  const releaseFive = Promise.withResolvers<void>();
+  const enteredSix = Promise.withResolvers<void>();
+  const releaseSix = Promise.withResolvers<void>();
+  const scope = scopedRun(context);
+  let reads = 0;
+  let activeReads = 0;
+  let maxReads = 0;
+  const { assembly, store } = await prepareSeeded((store) => ({
+    async read(input, options) {
+      activeReads += 1;
+      maxReads = Math.max(maxReads, activeReads);
+      try {
+        const snapshot = await store.read(input, options);
+        reads += 1;
+        if (reads === 2) {
+          enteredFive.resolve();
+          await releaseFive.promise;
+        } else if (reads === 3) {
+          enteredSix.resolve();
+          await releaseSix.promise;
+        }
+        return snapshot;
+      } finally {
+        activeReads -= 1;
+      }
+    },
+    async renameProject(input, options) {
+      const result = await store.renameProject(input, options);
+      if (result.kind === "applied" && result.revision === 6) committedSix.resolve();
+      return result;
+    },
+  }));
+  const outcome = await assembly.run({ scope: scope.resources, inputs: inputs("P7", true, []) });
+  assert.equal(outcome.status, "succeeded");
+  const projects = outcome.roots.projects;
+  const first = projects.renameProject({ projectId: "P7", name: "Парус", expectedRevision: 4 }, options);
+  try {
+    await enteredFive.promise;
+    const second = projects.renameProject({ projectId: "P7", name: "Берег", expectedRevision: 5 }, options);
+    await committedSix.promise;
+    releaseFive.resolve();
+    await enteredSix.promise;
+    assert.deepEqual(projects.state.read(["project"]).values.project,
+      { kind: "ready", projectId: "P7", name: "Маяк", revision: 4 });
+    releaseSix.resolve();
+    assert.deepEqual(await Promise.all([first, second]), [
+      { kind: "applied", revision: 5 }, { kind: "applied", revision: 6 },
+    ]);
+    assert.deepEqual(projects.state.read(["project"]).values.project,
+      { kind: "ready", projectId: "P7", name: "Берег", revision: 6 });
+    const authority = await store.read({ projectId: "P7" }, options);
+    assert.deepEqual(authority?.history.map(({ revision, name }) => [revision, name]), [[5, "Парус"], [6, "Берег"]]);
+    assert.equal(maxReads, 1);
+    assert.equal(reads, 3);
+  } finally {
+    releaseFive.resolve();
+    releaseSix.resolve();
+  }
+});
+
+await test("a read failure after commit preserves applied and marks the confirmed view stale until refresh", async (context) => {
+  const cause = new Error("authority read stalled");
+  let fail = false;
+  let reads = 0;
+  const { assembly, store } = await prepareSeeded((store) => ({
+    ...store,
+    async read(input, options) {
+      reads += 1;
+      if (fail) throw cause;
+      return store.read(input, options);
+    },
+  }));
+  const reports: unknown[] = [];
+  const outcome = await assembly.run({ scope: scopedRun(context).resources, inputs: inputs("P7", true, reports) });
+  assert.equal(outcome.status, "succeeded");
+  const projects = outcome.roots.projects;
+  fail = true;
+  assert.deepEqual(await projects.renameProject({ projectId: "P7", name: "Парус", expectedRevision: 4 }, options),
+    { kind: "applied", revision: 5 });
+  assert.deepEqual(projects.state.read(["project"]).values.project, {
+    kind: "stale", confirmed: { kind: "ready", projectId: "P7", name: "Маяк", revision: 4 },
+    requiredRevision: 5, code: "read-failed",
+  });
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0], cause);
+  assert.equal(reads, 2);
+
+  fail = false;
+  const authority = await store.read({ projectId: "P7" }, options);
+  assert.deepEqual(authority?.history, [{ projectId: "P7", previousName: "Маяк", name: "Парус", revision: 5 }]);
+  await projects.refreshProjectProjection();
+  assert.deepEqual(projects.state.read(["project"]).values.project,
+    { kind: "ready", projectId: "P7", name: "Парус", revision: 5 });
+  assert.deepEqual(await store.read({ projectId: "P7" }, options), authority);
+  const settled = projects.state.read(["project"]);
+  await projects.refreshProjectProjection();
+  assert.equal(projects.state.read(["project"]).revision, settled.revision);
+});
+
+await test("an old snapshot stops without retry and a changed name at the same revision is reported", async (context) => {
+  let control: "current" | "old" | "inconsistent" = "current";
+  let reads = 0;
+  const { assembly } = await prepareSeeded((store) => ({
+    ...store,
+    async read(input, options) {
+      reads += 1;
+      const snapshot = await store.read(input, options);
+      if (control === "old") return seed;
+      if (control === "inconsistent" && snapshot) return { ...snapshot, name: "Unconfirmed" };
+      return snapshot;
+    },
+  }));
+  const reports: unknown[] = [];
+  const scope = scopedRun(context);
+  const outcome = await assembly.run({ scope: scope.resources, inputs: inputs("P7", true, reports) });
+  assert.equal(outcome.status, "succeeded");
+  const projects = outcome.roots.projects;
+  control = "old";
+  assert.deepEqual(await projects.renameProject({ projectId: "P7", name: "Парус", expectedRevision: 4 }, options),
+    { kind: "applied", revision: 5 });
+  assert.deepEqual(projects.state.read(["project"]).values.project, {
+    kind: "stale", confirmed: { kind: "ready", projectId: "P7", name: "Маяк", revision: 4 },
+    requiredRevision: 5, code: "revision-behind",
+  });
+  assert.equal(reads, 2);
+  control = "current";
+  await projects.refreshProjectProjection();
+  control = "inconsistent";
+  await projects.refreshProjectProjection();
+  assert.deepEqual(projects.state.read(["project"]).values.project, {
+    kind: "stale", confirmed: { kind: "ready", projectId: "P7", name: "Парус", revision: 5 },
+    requiredRevision: 5, code: "inconsistent-revision",
+  });
+  assert.equal(reports.length, 1);
+  assert.ok(reports[0] instanceof Error);
+});
+
+await test("closing the scope drains the accepted read without reporting a post-close publication", async (context) => {
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const scope = scopedRun(context);
+  let holdRead = false;
+  const { assembly } = await prepareSeeded((store) => ({
+    ...store,
+    async read(input, options) {
+      const snapshot = await store.read(input, options);
+      if (holdRead) {
+        entered.resolve();
+        await release.promise;
+      }
+      return snapshot;
+    },
+  }));
+  const reports: unknown[] = [];
+  const outcome = await assembly.run({ scope: scope.resources, inputs: inputs("P7", true, reports) });
+  assert.equal(outcome.status, "succeeded");
+  holdRead = true;
+  const command = outcome.roots.projects.renameProject({ projectId: "P7", name: "Парус", expectedRevision: 4 }, options);
+  try {
+    await entered.promise;
+    const closing = scope.control.close();
+    const pending = await scope.control.close({ abandon: AbortSignal.abort() });
+    assert.equal(pending.settled, false);
+    assert.ok(pending.debts.some(({ path, state }) => state === "pending" &&
+      path.includes("projects/confirmed-view/drain")));
+    release.resolve();
+    assert.deepEqual(await command, { kind: "applied", revision: 5 });
+    assert.deepEqual(await closing, { complete: true, settled: true, debts: [] });
+    assert.deepEqual(reports, []);
+    assert.equal(liveSubscriptions(outcome.roots.projects.state), 0);
+  } finally {
+    release.resolve();
+  }
+});

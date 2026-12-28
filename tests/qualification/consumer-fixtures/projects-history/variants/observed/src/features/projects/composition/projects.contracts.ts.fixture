@@ -1,0 +1,33 @@
+import { defineContract, type CapabilitiesOf } from "@get-modular/assembly";
+import type { ReadonlyStore } from "@get-modular/observation";
+
+import type { ProjectHistoryPort } from "../contracts/project-history.ts";
+import type { ProjectStorePort } from "../contracts/project-store.ts";
+import type { ProjectsPort, ProjectSession as ProjectSessionValue } from "../contracts/projects.ts";
+
+export type ReadyProject = Readonly<{ kind: "ready"; projectId: string; name: string; revision: number }>;
+export type ProjectionFailure = "read-failed" | "revision-behind" | "inconsistent-revision";
+export type ProjectViewState = ReadyProject
+  | Readonly<{ kind: "not-found" | "forbidden" }>
+  | Readonly<{
+    kind: "stale";
+    confirmed: ReadyProject;
+    requiredRevision: number;
+    code: ProjectionFailure;
+  }>;
+export type ProjectProjection = Readonly<{ project: ProjectViewState }>;
+
+export const Projects = defineContract<ProjectsPort>()({ id: "example/projects/rename", revision: 1 });
+export const ProjectHistory = defineContract<ProjectHistoryPort>()({ id: "example/projects/history", revision: 1 });
+export const ProjectStore = defineContract<ProjectStorePort>()({ id: "example/projects/store", revision: 1 });
+export const ProjectSession = defineContract<ProjectSessionValue>()({ id: "example/projects/session", revision: 1 });
+export const ProjectState = defineContract<ReadonlyStore<ProjectProjection>>()({ id: "example/projects/state", revision: 1 });
+export const ProjectView = defineContract<Readonly<{ projectId: string }>>()({ id: "example/projects/view", revision: 1 });
+export const ProjectErrors = defineContract<Readonly<{ report: (cause: unknown) => undefined }>>()({
+  id: "example/projects/errors",
+  revision: 1,
+});
+
+export type ProjectsContracts = typeof Projects | typeof ProjectHistory | typeof ProjectStore | typeof ProjectSession
+  | typeof ProjectState | typeof ProjectView | typeof ProjectErrors;
+export interface ProjectsCapabilities extends CapabilitiesOf<ProjectsContracts> {}
