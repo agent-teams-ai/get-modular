@@ -2,8 +2,9 @@
 
 The native package and its
 public API are implemented under [ADR-0043](https://github.com/agent-teams-ai/get-modular/blob/main/docs/decisions/0043-plan-optional-native-effect-composition.md).
-The current release line uses **Effect 4.2.2** and matched Core/Assembly 0.8.0;
-the package README explains the source candidate and version requirements.
+Start with the package README's
+[installation command](https://github.com/agent-teams-ai/get-modular/blob/main/packages/effect/README.md#installation)
+and its optional testing peers.
 The current [Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#consumer-module-standard)
 owns GM authoring policy. Native and Promise construction retain different
 execution contracts.

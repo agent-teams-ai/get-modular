@@ -74,12 +74,31 @@ test("matched public archives preserve native execution, portable types and neut
         assert.ok(entries.includes("dist/index.js") && entries.includes("dist/index.d.ts"));
         assert.ok(entries.includes("dist/testing.js") && entries.includes("dist/testing.d.ts"));
         const readme = await readFile(join(installed, "README.md"), "utf8");
+        const installation = readme.split(/^## /mu).find(section => /^Installation\r?\n/u.test(section));
+        assert.ok(installation, "the installed README has an Installation section");
+        const commands = [...installation.matchAll(/^npm install ([^\r\n]+)$/gmu)];
+        assert.equal(commands.length, 1, "the installed README has one production install command");
+        const install = commands[0]?.[1]?.split(" ");
+        // Pin the verified baseline for this adapter's minor line across patch releases.
+        const adapterVersion = versions.effect;
+        assert.ok(adapterVersion);
+        const adapterBaseline = adapterVersion.split(".").slice(0, 2).join(".") + ".0";
+        assert.deepEqual(install, [
+          `@get-modular/core@${versions.core}`,
+          `@get-modular/assembly@${versions.assembly}`,
+          `@get-modular/effect@${adapterBaseline}`,
+          `effect@${manifest.peerDependencies.effect}`,
+        ], "installed README install command must select the qualified peer cohort");
+        assert.ok(readme.includes(`\`@get-modular/conformance@${versions.conformance}\``));
+        assert.ok(readme.includes(`\`@get-modular/resources@${versions.resources}\``));
         assert.ok(readme.includes("(docs/practices.md)"));
         const example = /```ts\n([\s\S]*?)\n```/u.exec(readme)?.[1];
         assert.ok(example, "the complete public README example is present");
         readmeExample = example;
         const guide = await readFile(join(installed, "docs/practices.md"), "utf8");
         assert.ok(guide.includes("# Effect integration practices"));
+        assert.ok(guide.includes("packages/effect/README.md#installation"), "the guide points to the README install command");
+        assert.doesNotMatch(guide, /^npm install /mu, "the guide must not define a second install command");
         assert.equal(/\]\((?:\.\.\/|\.\/)/u.test(guide), false, "the installed guide must not require repository-relative files");
       }
     }
@@ -187,6 +206,8 @@ test("matched public archives preserve native execution, portable types and neut
       await assert.rejects(import("@get-modular/effect/testing"), { code: "ERR_MODULE_NOT_FOUND" });
     `);
     run(process.execPath, ["root.ts"], bare);
+    await writeFile(join(bare, "readme.ts"), readmeExample);
+    run(process.execPath, ["readme.ts"], bare);
     await checkPortableTypes(consumer, ["portable.ts", "readme.ts", "native-session.ts", "communication/native.ts",
       "communication/callback.ts", "communication/state.ts"]);
     context.diagnostic(JSON.stringify({ versions, effect: effect.version, archiveDigests: digests, runtimeTests: 42,
