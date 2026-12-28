@@ -17,3 +17,15 @@ FMS reads its declared test roots when the profile maps them to features. Confor
 Foundation 4.5.0 leaves bare references ambiguous without an owner-supplied resolution. The adapter preserves those references and reports incomplete coverage. Source analysis does not prove that a command ran, a provider was selected or a write was authorized.
 
 The optional CLI integration consumes the Foundation observation through the existing check formatter. A bare check does not require Foundation or FMS.
+
+Run `gm check --foundation --project <dir> --json` from the qualified tool installation.
+The source roots come from the selected project's canonical
+`architecture/feature-module-standard.json`. The report gives installation,
+CMS profile and Foundation outcomes separately in `data.coverage`. The Foundation
+section reports which analysis checks were skipped. Its CMS layout result records
+Conformance only. Use the CMS option pair to request the separate static profile check.
+
+The regular checkout's development dependency links do not qualify as a frozen tool
+installation. Run `bun run qualification:foundation-source-graph` with
+`GM_CLI_FOUNDATION_NPM_CACHE` set to the provisioned cache to rehearse the installed
+CLI. Bare `gm check` needs no Foundation installation.

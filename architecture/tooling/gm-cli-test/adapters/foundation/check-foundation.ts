@@ -176,5 +176,9 @@ export async function checkFoundation(
     cms = layout.some(({ status }) => status === "incomplete") ? "incomplete" : layout.length > 0 ? "failed" : "ok";
     if (cms !== "incomplete") checks.push("conformance.module-layout");
   }
-  return { checks, findings, data: { foundation: { fms, cms, limits: ["fms.empty-directories-unobserved"] } } };
+  const skipped = profile.modules.map(({ id }) => "fms.on-disk:" + id).filter(check => !checks.includes(check));
+  if (!checks.includes("conformance.module-layout")) skipped.push("conformance.module-layout");
+  return { checks, findings, data: { foundation: {
+    fms, cms, coverage: mapping.coverage, skipped, limits: ["fms.empty-directories-unobserved"],
+  } } };
 }

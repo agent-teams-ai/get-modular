@@ -1,5 +1,6 @@
 import { lstat, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import type { FeatureProfile } from "@agent-teams/feature-module-standard/node";
 import type { SourceGraph } from "@agent-teams/engineering-foundation/source-graph";
 import {
   foundationIncomplete,
@@ -11,7 +12,7 @@ const profilePath = "architecture/feature-module-standard.json";
 
 export interface FoundationReadRequest {
   readonly projectRoot: string;
-  readonly productionRoots: readonly string[];
+  readonly productionRoots?: readonly string[];
   readonly signal?: AbortSignal;
 }
 
@@ -50,14 +51,21 @@ async function rootsAreContained(root: string, paths: readonly string[]): Promis
   return true;
 }
 
-/** Read the declared production roots as TypeScript source data. */
-export async function readFoundationSource(
+interface ObservedFoundationProject {
+  readonly projectRoot: string;
+  readonly profile: FeatureProfile;
+  readonly productionRoots: readonly string[];
+  readonly graph: SourceGraph;
+}
+
+/** Decode the selected profile once and retain it with the observed graph. */
+export async function observeFoundationProject(
   request: FoundationReadRequest,
   trusted: TrustedFoundationModules,
-): Promise<FoundationResult<SourceGraph>> {
+): Promise<FoundationResult<ObservedFoundationProject>> {
   const root = await projectDirectory(request.projectRoot);
   if (root === undefined) return foundationIncomplete({ code: "foundation.project-unavailable" });
-  if (!await rootsAreContained(root, request.productionRoots)) {
+  if (request.productionRoots !== undefined && !await rootsAreContained(root, request.productionRoots)) {
     return foundationIncomplete({ code: "foundation.production-root-invalid" });
   }
 
@@ -73,18 +81,31 @@ export async function readFoundationSource(
   if (profile === undefined) return foundationIncomplete({ code: "foundation.profile-invalid", path: profilePath });
 
   const registered = new Set(profile.modules.map(({ sourceRoot }) => sourceRoot));
-  if (registered.size !== request.productionRoots.length || request.productionRoots.some(path => !registered.has(path))) {
+  const productionRoots = request.productionRoots ?? [...registered].sort();
+  if (request.productionRoots === undefined && !await rootsAreContained(root, productionRoots)) {
+    return foundationIncomplete({ code: "foundation.production-root-invalid", path: profilePath });
+  }
+  if (registered.size !== productionRoots.length || productionRoots.some(path => !registered.has(path))) {
     return foundationIncomplete({ code: "foundation.production-root-mismatch", path: profilePath });
   }
 
   try {
-    const value = await trusted.foundation.observeSourceGraph({
+    const graph = await trusted.foundation.observeSourceGraph({
       consumerRoot: root,
-      roots: request.productionRoots,
+      roots: productionRoots,
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
-    return { ok: true, value };
+    return { ok: true, value: { projectRoot: root, graph, profile, productionRoots } };
   } catch {
     return foundationIncomplete({ code: "foundation.source-unavailable" });
   }
+}
+
+/** Read the selected production roots as TypeScript and JavaScript source data. */
+export async function readFoundationSource(
+  request: FoundationReadRequest,
+  trusted: TrustedFoundationModules,
+): Promise<FoundationResult<SourceGraph>> {
+  const result = await observeFoundationProject(request, trusted);
+  return result.ok ? { ok: true, value: result.value.graph } : result;
 }

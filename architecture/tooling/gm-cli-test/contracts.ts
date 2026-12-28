@@ -1,5 +1,6 @@
 export type Command = "doctor" | "check" | "explain" | "help" | "init" | "add";
 export type Status = "usage" | "incomplete" | "failed" | "ok";
+export type CheckStatus = Exclude<Status, "usage">;
 
 export interface SharedIdentity {
   readonly package: string;
@@ -33,6 +34,10 @@ export interface Observation {
   readonly checks: readonly string[];
   readonly findings: readonly Finding[];
   readonly data?: JsonValue;
+}
+
+export interface InspectionObservation extends Observation {
+  readonly inspection?: { readonly installation: CheckStatus; readonly cms: CheckStatus | "not-requested" };
 }
 
 export interface Report {
@@ -73,16 +78,18 @@ function compare(first: string, second: string): number {
   return first < second ? -1 : first > second ? 1 : 0;
 }
 
+export function statusFor(observation: Observation): CheckStatus {
+  if (observation.findings.some(finding => finding.status === "incomplete")) return "incomplete";
+  return observation.findings.length > 0 ? "failed" : "ok";
+}
+
 export function reportFor(command: Command, observation: Observation): Report {
-  const status = observation.findings.some(finding => finding.status === "incomplete")
-    ? "incomplete"
-    : observation.findings.length > 0 ? "failed" : "ok";
   const issues = observation.findings.map(finding => finding.issue).sort((first, second) =>
     compare(first.code, second.code)
     || compare(first.path ?? "", second.path ?? "")
     || compare(first.subject ?? "", second.subject ?? ""));
   return {
-    version: 1, command, status, checks: observation.checks, issues,
+    version: 1, command, status: statusFor(observation), checks: observation.checks, issues,
     ...(observation.data === undefined ? {} : { data: observation.data }),
   };
 }

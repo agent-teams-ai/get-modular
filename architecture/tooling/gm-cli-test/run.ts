@@ -3,6 +3,7 @@ import process from "node:process";
 import { runCommand } from "./command.ts";
 import { inspectCheck, inspectManifest } from "./doctor.ts";
 import { executeExplain } from "./explain.ts";
+import { inspectFoundation } from "./foundation-mode.mjs";
 
 const output = await runCommand(
   process.argv.slice(2),
@@ -10,6 +11,7 @@ const output = await runCommand(
   (project, identities, command, cms) =>
     command === "check" ? inspectCheck(project, identities, cms) : inspectManifest(project, identities),
   executeExplain,
+  inspectFoundation,
 );
 process.stdout.write(output.stdout);
 process.exitCode = output.exitCode;

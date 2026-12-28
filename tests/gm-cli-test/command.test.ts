@@ -104,7 +104,7 @@ test("help and usage stay ahead of any project read and expose only implemented 
   assert.deepEqual(json(checkHelp.stdout), {
     version: 1, command: "help", status: "ok", checks: [], issues: [],
     data: {
-      usage: "Usage: gm check [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--cms-profile <relative path> --cms-format ef-host-v1] [--json] [--help]",
+      usage: "Usage: gm check [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--json] [--help]",
       commands: ["check"],
     },
   });

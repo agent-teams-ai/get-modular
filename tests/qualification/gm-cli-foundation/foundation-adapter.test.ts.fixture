@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { test, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   observeSourceGraph,
   type ObserveSourceGraphInput,
@@ -16,6 +18,7 @@ import { readFeatureProfile, checkFeatureModuleOnDisk, type FeatureProfile } fro
 import { compileComposition, required, type CompositionProfile, type ModuleDeclaration } from "@get-modular/core";
 import { checkModuleLayout, type ModuleLayoutRecords } from "@get-modular/conformance";
 import { checkFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/check-foundation.ts";
+import { inspectFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/inspect-foundation.ts";
 import { mapModuleLayout } from "../../architecture/tooling/gm-cli-test/adapters/foundation/map-module-layout.ts";
 import { loadTrustedFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/load-trusted-foundation.ts";
 import { readFoundationSource } from "../../architecture/tooling/gm-cli-test/adapters/foundation/read-source-graph.ts";
@@ -416,6 +419,13 @@ test("source paths remain distinct from feature groups, module IDs and capabilit
     consumerImplementationId: rename, slotId: "command", providerImplementationIds: [provider], ...capability,
   }]);
   assert.deepEqual(mapped.records.imports, [{ from: useCase, to: port, mode: "type" }]);
+
+  const missingProvider = await compileComposition({
+    declarations,
+    profile: { ...composition, selections: [{ moduleId: sharedId, implementationId: rename }], bindings: [] },
+  });
+  assert.ok(!("plan" in missingProvider));
+  assert.deepEqual(missingProvider.diagnostics.map(({ code }) => code), ["binding.missing"]);
 });
 
 async function checkOnDisk(root: string, configure?: (decoded: FeatureProfile) => FeatureProfile) {
@@ -486,7 +496,7 @@ test("run both installed checkers and retain FMS growth warnings as observations
   assert.ok(result.checks.includes("fms.on-disk:projects"));
   assert.ok(result.checks.includes("conformance.module-layout"));
   assert.deepEqual(result.data, { foundation: {
-    cms: "ok", limits: ["fms.empty-directories-unobserved"],
+    cms: "ok", coverage: { source: true, exports: true, layout: true }, skipped: [], limits: ["fms.empty-directories-unobserved"],
     fms: [{
       module: "projects", status: "ok", diagnostics: [],
       budgetWarnings: [
@@ -704,4 +714,121 @@ test("declared but unmapped test roots stay incomplete while production Conforma
   assert.ok(result.checks.includes("fms.on-disk:projects"));
   assert.ok(result.checks.includes("conformance.module-layout"));
   assert.equal((await runCommand(["check", "--json"], root, async () => result)).exitCode, 2);
+});
+
+const cliEntry = fileURLToPath(new URL("../../architecture/tooling/gm-cli-test/run.ts", import.meta.url));
+
+function cli(project: string, ...args: readonly string[]) {
+  const result = spawnSync(process.execPath, [
+    "--experimental-import-meta-resolve", cliEntry, ...args, "--project", project,
+  ], { encoding: "utf8", timeout: 15_000, env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" } });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.stderr, "");
+  return result;
+}
+
+test("the installed CLI explicitly selects Foundation and keeps the CMS profile a separate request", async t => {
+  const project = await projectsForChecks(t);
+  await writeFile(join(project, "package.json"), '{"name":"private-projects"}\n');
+
+  const bare = cli(project, "check", "--json");
+  assert.equal(bare.status, 0, bare.stdout);
+  assert.deepEqual(JSON.parse(bare.stdout), {
+    version: 1, command: "check", status: "ok", checks: ["project-manifest"], issues: [],
+    data: { installation: { scope: ["project-manifest"] }, cms: { review: "not-requested", enforcementExecuted: false } },
+  });
+
+  const qualified = await inspectFoundation(project);
+  assert.deepEqual(qualified.findings, []);
+  const complete = cli(project, "check", "--foundation", "--json");
+  assert.equal(complete.status, 0, complete.stdout);
+  const report = JSON.parse(complete.stdout);
+  assert.deepEqual(report.data.coverage, { installation: "ok", cms: "not-requested", foundation: "ok" });
+  assert.deepEqual(report.data.foundation.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(report.data.foundation.skipped, []);
+  assert.equal(report.checks.filter((name: string) => name === "fms.on-disk:projects").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "conformance.module-layout").length, 1);
+  assert.match(cli(project, "check", "--foundation").stdout,
+    /Coverage · installation ok, cms not-requested, foundation ok/u);
+
+  for (const args of [["doctor", "--foundation"], ["check", "--foundation", "--foundation"], ["check", "--foundation", "--cms-profile", profilePath]]) {
+    assert.equal(cli(project, ...args, "--json").status, 64);
+  }
+});
+
+async function installPeerExample(project: string) {
+  await writeFile(join(project, "index.mjs"), 'throw new Error("The CLI must not execute the host");\n');
+  await writeFile(join(project, "package.json"), JSON.stringify({ name: "private-projects", main: "./index.mjs", dependencies: {
+    "peer-surface": "1.0.0", "peer-kit": "2.0.0",
+  } }));
+  for (const manifest of [
+    { name: "peer-surface", version: "1.0.0", peerDependencies: { "peer-kit": "^1.0.0" } },
+    { name: "peer-kit", version: "2.0.0" },
+  ]) {
+    const directory = join(project, "node_modules", manifest.name);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, "package.json"), JSON.stringify({ ...manifest, exports: "./index.mjs" }));
+    await writeFile(join(directory, "index.mjs"), 'throw new Error("The CLI must not execute peer code");\n');
+  }
+}
+
+test("the real command keeps peer, CMS and FMS violations alongside incomplete source coverage", async t => {
+  const project = await projectsForChecks(t);
+  await installPeerExample(project);
+  await appendFile(join(project, useCase),
+    '\nimport { contract } from "../../contracts/projects.ts";\nimport type { Hidden } from "@projects/domain/hidden";\n');
+  await appendFile(join(project, domain), 'import type { Hidden } from "@projects/domain/hidden";\n');
+  const cms = "architecture/host-consumer-profile.json";
+  const args = ["check", "--foundation", "--cms-profile", cms, "--cms-format", "ef-host-v1"];
+  const output = cli(project, ...args, "--json");
+  assert.equal(output.status, 2, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.equal(report.status, "incomplete");
+  assert.deepEqual(report.data.coverage, { installation: "failed", cms: "failed", foundation: "incomplete" }, output.stdout);
+  assert.deepEqual(report.data.foundation.skipped, ["conformance.module-layout"]);
+  assert.equal(report.checks.filter((name: string) => name === "project-manifest").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "cms-profile").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "fms.on-disk:projects").length, 1);
+  assert.deepEqual(report.issues.map(({ code, path, subject }: { code: string; path: string; subject?: string }) => [code, path, subject]), [
+    ["cms.profile-missing", cms, undefined],
+    ["foundation.source-external-unverified", useCase, "@projects/domain/hidden"],
+    ["foundation.source-external-unverified", domain, "@projects/domain/hidden"],
+    ["graph.range-mismatch", "node_modules/peer-surface/package.json", "peer-kit"],
+    ["layer-direction", useCase, "projects"],
+  ]);
+  const text = cli(project, ...args);
+  assert.equal(text.status, 2);
+  assert.match(text.stdout, /Coverage · installation failed, cms failed, foundation incomplete/u);
+  assert.match(text.stdout, /Skipped · conformance\.module-layout/u);
+  for (const { code, path, subject } of report.issues) {
+    assert.ok(text.stdout.includes([code, path, subject].filter(Boolean).join(" ")));
+  }
+  assert.ok(!text.stdout.includes(project));
+});
+
+test("the dispatcher invokes selected checks once and incomplete Foundation keeps existing findings", async t => {
+  const project = await projectsForChecks(t);
+  let baseChecks = 0;
+  let foundationChecks = 0;
+  const inspect = async () => {
+    baseChecks++;
+    return { checks: ["project-manifest"], findings: [{
+      status: "failed" as const, issue: { code: "manifest.missing", path: "package.json" },
+    }] };
+  };
+  const executeFoundation = async () => {
+    foundationChecks++;
+    throw new Error("private error data");
+  };
+  const bare = await runCommand(["check", "--json"], project, inspect, undefined, executeFoundation);
+  assert.equal(bare.exitCode, 1);
+  assert.deepEqual([baseChecks, foundationChecks], [1, 0]);
+  const requested = await runCommand(["check", "--foundation", "--json"], project, inspect, undefined, executeFoundation);
+  assert.equal(requested.exitCode, 2);
+  assert.deepEqual([baseChecks, foundationChecks], [2, 1]);
+  assert.deepEqual(JSON.parse(requested.stdout).issues, [
+    { code: "foundation.unavailable" }, { code: "manifest.missing", path: "package.json" },
+  ]);
+  assert.ok(!requested.stdout.includes("private error data"));
 });

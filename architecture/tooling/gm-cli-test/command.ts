@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { projectPath, type CmsRequest } from "./cms-check.ts";
 import { explainDescription, explainUsage, parseExplain, snapshotByteLimit, type ExplainRequest } from "./explain-request.ts";
-import { isPackageName, reportFor, type Command, type Observation, type Report, type SharedIdentity, type Status } from "./contracts.ts";
+import { isPackageName, reportFor, statusFor, type Command, type InspectionObservation, type JsonValue, type Observation, type Report, type SharedIdentity, type Status } from "./contracts.ts";
 
 import { addDescription, addUsage, parseAdd, type AddRequest } from "./features/authoring/add-request.ts";
 import { formatInit, initDescription, initStarter, initUsage, parseInit, type InitRequest } from "./features/authoring/init.ts";
@@ -14,8 +14,8 @@ const help = {
     description: "doctor  Check the selected project's manifest, installed packages and declared shared identities.",
   },
   check: {
-    usage: `Usage: gm check ${sharedOptions} [--cms-profile <relative path> --cms-format ef-host-v1] [--json] [--help]`,
-    description: "check   Check installation and optionally the declared CMS profile.",
+    usage: `Usage: gm check ${sharedOptions} [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--json] [--help]`,
+    description: "check   Check installation and optional CMS profile and Foundation source coverage.",
   },
   explain: {
     usage: "Usage: " + explainUsage,
@@ -33,7 +33,7 @@ type Request =
   | InitRequest
   | AddRequest
   | { readonly kind: "inspection"; readonly command: InspectionCommand; readonly directory: string;
-      readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest };
+      readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest; readonly foundation: boolean };
 
 function parseInspection(args: readonly string[]): Request {
   const first = args[0];
@@ -64,7 +64,7 @@ function parseInspection(args: readonly string[]): Request {
     }
     if (flags.has(flag)) return { kind: "usage", command, code: "usage.duplicate-option" };
     flags.add(flag);
-    if (flag === "--help" || flag === "--json") continue;
+    if (flag === "--help" || flag === "--json" || (flag === "--foundation" && command === "check")) continue;
     if ((flag === "--cms-profile" || flag === "--cms-format") && command === "check") {
       const value = options.next().value;
       if (value === undefined || value.trim() === "" || value.startsWith("-")) {
@@ -92,7 +92,7 @@ function parseInspection(args: readonly string[]): Request {
   if (flags.has("--help") || args.length === 0) return { kind: "help", topic: command ?? "all" };
   if (command !== null) {
     const cms = cmsProfile !== undefined && cmsFormat !== undefined ? { path: cmsProfile, format: cmsFormat } : undefined;
-    return { kind: "inspection", command, directory, identities, ...(cms === undefined ? {} : { cms }) };
+    return { kind: "inspection", command, directory, identities, foundation: flags.has("--foundation"), ...(cms === undefined ? {} : { cms }) };
   }
   return { kind: "usage", command, code: "usage.command-required" };
 }
@@ -112,7 +112,38 @@ function parse(args: readonly string[], hasExplain: boolean): Request {
   return parsed.kind === "help" ? { kind: "help", topic: "explain" } : parsed;
 }
 
+function jsonObject(data: JsonValue | undefined): data is Readonly<Record<string, JsonValue>> {
+  return data !== undefined && data !== null && typeof data === "object" && !Array.isArray(data);
+}
+
+function combineCheck(
+  base: InspectionObservation, foundation: Observation, cmsRequested: boolean,
+): Observation {
+  const data = jsonObject(base.data) ? base.data : { installation: base.data ?? null };
+  const coverage = base.inspection ?? { installation: "unknown", cms: cmsRequested ? "unknown" : "not-requested" };
+  const source = jsonObject(foundation.data) ? foundation.data["foundation"] : undefined;
+  return {
+    checks: [...base.checks, ...foundation.checks],
+    findings: [...base.findings, ...foundation.findings],
+    data: {
+      ...data,
+      coverage: { ...coverage, foundation: statusFor(foundation) },
+      foundation: source ?? { fms: [], cms: "skipped", skipped: ["fms.on-disk", "conformance.module-layout"] },
+    },
+  };
+}
+
 function text(result: Report): string {
+  const coverage = jsonObject(result.data) ? result.data["coverage"] : undefined;
+  const scopes = jsonObject(coverage)
+    ? "Coverage · " + Object.entries(coverage).map(([name, status]) => name + " " + String(status)).join(", ") + "\n"
+    : "";
+  const foundation = jsonObject(result.data) ? result.data["foundation"] : undefined;
+  const withheld = jsonObject(foundation) ? foundation["skipped"] : undefined;
+  const skipped = Array.isArray(withheld) && withheld.length > 0
+    ? "Skipped · " + withheld.join(", ") + "\n"
+    : "";
+
   switch (result.status) {
     case "usage":
       return help[result.command === null || result.command === "help" ? "doctor" : result.command].usage
@@ -130,20 +161,21 @@ function text(result: Report): string {
         ? "Align the indicated importer's declared range with the installed package."
         : cms ? "Review the selected CMS profile, format and files and retry."
         : graph ? "Review the installed dependencies of the selected project and retry."
+        : scopes !== "" ? "Review the Foundation findings and use the qualified tool installation."
         : result.status === "incomplete" ? "Make package.json readable and retry."
         : "Fix package.json in the selected project and retry.";
       const issues = result.issues.map(issue => [
         issue.code, issue.path, issue.subject,
         issue.details === undefined ? undefined : JSON.stringify(issue.details),
       ].filter(part => part !== undefined).join(" "));
-      return [action, ...issues].join("\n") + "\n";
+      return [action, ...issues].join("\n") + "\n" + scopes + skipped;
     }
     case "ok":
       if (result.command === "check") {
         const cms = result.checks.includes("cms-profile")
           ? "CMS profile inputs were checked. The declared enforcement script was not run."
           : "No CMS profile was selected.";
-        return "Run the project's own governance gate to qualify adoption.\n" + cms + "\nChecked: " + result.checks.join(", ") + "\n";
+        return "Run the project's own governance gate to qualify adoption.\n" + cms + "\nChecked: " + result.checks.join(", ") + "\n" + scopes + skipped;
       }
       const action = result.checks.includes("installed-dependency-graph")
         ? "Run the Host's separate behavior tests."
@@ -157,8 +189,9 @@ export async function runCommand(
   cwd: string,
   inspect: (
     absoluteProject: string, identities: readonly SharedIdentity[], command: InspectionCommand, cms?: CmsRequest,
-  ) => Promise<Observation>,
+  ) => Promise<InspectionObservation>,
   executeExplain?: (request: ExplainRequest, cwd: string) => Promise<{ readonly observation: Observation; readonly text?: string }>,
+  executeFoundation?: (project: string) => Promise<Observation>,
 ): Promise<{ readonly exitCode: number; readonly stdout: string }> {
   const request = parse(args, executeExplain !== undefined);
   let result: Report;
@@ -207,9 +240,21 @@ export async function runCommand(
       textOutput = formatAdd(observation);
       break;
     }
-    case "inspection":
-      result = reportFor(request.command, await inspect(resolve(cwd, request.directory), request.identities, request.command, request.cms));
+    case "inspection": {
+      const project = resolve(cwd, request.directory);
+      const base = inspect(project, request.identities, request.command, request.cms);
+      if (request.foundation) {
+        const unavailable: Observation = {
+          checks: [], findings: [{ status: "incomplete", issue: { code: "foundation.unavailable" } }],
+        };
+        const foundation = Promise.resolve().then(() => executeFoundation?.(project)).catch(() => undefined);
+        const [installation, extension] = await Promise.all([base, foundation]);
+        result = reportFor("check", combineCheck(installation, extension ?? unavailable, request.cms !== undefined));
+      } else {
+        result = reportFor(request.command, await base);
+      }
       break;
+    }
   }
   return {
     exitCode: exitCodes[result.status],
