@@ -1,0 +1,15 @@
+# Projects TEST feature
+
+## Feature card
+
+- Purpose: rename a project with an expected revision and read its confirmed rename history.
+- Parent: none.
+- Publishes: `example/projects/rename` r1 for commands and `example/projects/history` r1 for queries. Projects defines `example/projects/store` r1 and `example/projects/session` r1 for the store and session providers.
+- Consumes: the store and the Host's borrowed session through their respective ports.
+- Modules: M2.2 adds the `example/projects/rename/default` entry.
+- Sub-features: none.
+- Expected growth: independent store providers and a sibling History view consume the same contracts.
+- Likely split seams: persistence and presentation remain sibling features. Name validation stays inside Projects domain.
+- Split signals now: 0/12 modules, 2/20 use cases, depth 1/3, aggregate Projects.
+
+A successful rename commits the normalized name, next revision, and one history entry together. Authorization and name validation precede store access. A confirmed result carries the revision of that operation. A store checks the expected revision before comparing names and returns a single immutable snapshot for history reads.
