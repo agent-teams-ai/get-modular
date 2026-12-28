@@ -9,7 +9,7 @@ resources. The application owns the work using those resources.
 Install the verified baseline for the native adapter's 0.4 release line:
 
 ```sh
-npm install @get-modular/core@0.9.0 @get-modular/assembly@0.9.0 @get-modular/effect@0.4.0 effect@4.2.2
+npm install @get-modular/core@0.9.0 @get-modular/assembly@0.9.0 @get-modular/effect effect@4.2.2
 ```
 
 Keep Core and Assembly on the same release. The adapter declares an exact Effect
@@ -121,7 +121,8 @@ const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb } });
 yield* smoke({ compose: composeProduction, live: () => openResources() });
 ```
 
-`inputs` accepts the existing static `RunInputs` record or a synchronous recipe
+From adapter **0.4.1**, `inputs` accepts the existing static `RunInputs` record
+or a synchronous recipe
 `() => RunInputs`. Static values are reused. A recipe makes fresh borrowed
 records or adapter views once per actual attempt, after the previous attempt
 closes. It acquires no resources and adds no disposer. See the

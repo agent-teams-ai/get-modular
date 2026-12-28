@@ -79,24 +79,23 @@ test("matched public archives preserve native execution, portable types and neut
         const commands = [...installation.matchAll(/^npm install ([^\r\n]+)$/gmu)];
         assert.equal(commands.length, 1, "the installed README has one production install command");
         const install = commands[0]?.[1]?.split(" ");
-        // Pin the verified baseline for this adapter's minor line across patch releases.
-        const adapterVersion = versions.effect;
-        assert.ok(adapterVersion);
-        const adapterBaseline = adapterVersion.split(".").slice(0, 2).join(".") + ".0";
+        // The command follows the released adapter; the archived manifest above binds its actual peers.
         assert.deepEqual(install, [
           `@get-modular/core@${versions.core}`,
           `@get-modular/assembly@${versions.assembly}`,
-          `@get-modular/effect@${adapterBaseline}`,
+          "@get-modular/effect",
           `effect@${manifest.peerDependencies.effect}`,
         ], "installed README install command must select the qualified peer cohort");
         assert.ok(readme.includes(`\`@get-modular/conformance@${versions.conformance}\``));
         assert.ok(readme.includes(`\`@get-modular/resources@${versions.resources}\``));
+        assert.ok(readme.includes("From adapter **0.4.1**, `inputs`"), "recipe availability is versioned separately");
         assert.ok(readme.includes("(docs/practices.md)"));
         const example = /```ts\n([\s\S]*?)\n```/u.exec(readme)?.[1];
         assert.ok(example, "the complete public README example is present");
         readmeExample = example;
         const guide = await readFile(join(installed, "docs/practices.md"), "utf8");
         assert.ok(guide.includes("# Effect integration practices"));
+        assert.ok(guide.includes("From adapter **0.4.1**"), "the guide states the recipe's minimum version");
         assert.ok(guide.includes("packages/effect/README.md#installation"), "the guide points to the README install command");
         assert.doesNotMatch(guide, /^npm install /mu, "the guide must not define a second install command");
         assert.equal(/\]\((?:\.\.\/|\.\/)/u.test(guide), false, "the installed guide must not require repository-relative files");

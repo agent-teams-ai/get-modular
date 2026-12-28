@@ -897,8 +897,8 @@ const composeProduction = (api: EffectAssembly<AppMap>) =>
 await Effect.runPromise(smoke({ compose: composeProduction, live: () => openResources() }));
 ```
 
-When a borrowed adapter view is single-use, pass `inputs: makeInputs` instead
-of one static input record. `makeInputs` is synchronous and returns the same
+From adapter **0.4.1**, when a borrowed adapter view is single-use, pass
+`inputs: makeInputs` instead of one static input record. `makeInputs` is synchronous and returns the same
 typed `RunInputs` shape. Smoke calls it exactly once for the baseline and once
 for each fault attempt that actually runs, after the preceding scope closes.
 It is not called for skipped modes or unselected targets. Static input records

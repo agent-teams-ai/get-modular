@@ -1291,7 +1291,7 @@ requirements. Invalid borrowed input records fail through `InvalidInputs` before
 factory acquisition. Native failures/defects/interruption do not become Promise
 created journals, cleanup debt or a promise of retryable release.
 
-Native `@get-modular/effect/testing` smoke accepts either static run inputs or a
+From adapter **0.4.1**, native `@get-modular/effect/testing` smoke accepts static run inputs or a
 synchronous inputs recipe. Use a recipe only to create fresh borrowed records or
 single-use adapter views for each actual baseline or fault attempt. The caller
 retains external resource ownership; this adds no acquisition, disposer or retry
