@@ -76,6 +76,9 @@ async function qualifyFoundation(): Promise<{ report: string; count: string }> {
       await copyFile(join(qualification, name + ".fixture"), join(temp, "tests/gm-cli-test", name));
     }
 
+    await cp(join(repository, "tests/gm-cli-test/fixtures/foundation"),
+      join(temp, "tests/gm-cli-test/fixtures/foundation"), { recursive: true });
+
     const nativePolicy = JSON.parse(await readFile(join(repository, "tests/tsconfig.native-tooling.json"), "utf8"));
     await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
       compilerOptions: nativePolicy.compilerOptions,

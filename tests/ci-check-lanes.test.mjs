@@ -831,6 +831,11 @@ test("the feature profile rejects removing parity tests from the complete gate",
     docsIndex: await read("docs/README.md"), agentInstructions: await read("AGENTS.md"), packageJson,
   };
   assert.doesNotThrow(() => validateFeatureModuleStandardProfile(inputs));
+  const withoutFoundationQualification = clone(packageJson);
+  withoutFoundationQualification.scripts["foundation:check"] = withoutFoundationQualification.scripts["foundation:check"]
+    .replace(" && node --test tests/gm-cli-test/foundation-installed.test.ts", "");
+  assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: withoutFoundationQualification }),
+    /foundation:check/u);
   for (const path of ["tests/ci-check-lanes.test.mjs", "tests/ci-workflow.test.ts"]) {
     const omitted = clone(packageJson);
     omitted.scripts["governance:test"] = omitted.scripts["governance:test"].replace(` ${path}`, "");

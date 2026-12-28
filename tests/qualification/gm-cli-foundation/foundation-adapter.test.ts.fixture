@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -719,8 +719,12 @@ test("declared but unmapped test roots stay incomplete while production Conforma
 const cliEntry = fileURLToPath(new URL("../../architecture/tooling/gm-cli-test/run.ts", import.meta.url));
 
 function cli(project: string, ...args: readonly string[]) {
+  return cliFrom(cliEntry, project, args);
+}
+
+function cliFrom(entry: string, project: string, args: readonly string[]) {
   const result = spawnSync(process.execPath, [
-    "--experimental-import-meta-resolve", cliEntry, ...args, "--project", project,
+    "--experimental-import-meta-resolve", entry, ...args, "--project", project,
   ], { encoding: "utf8", timeout: 15_000, env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" } });
   assert.equal(result.error, undefined);
   assert.equal(result.signal, null);
@@ -755,6 +759,83 @@ test("the installed CLI explicitly selects Foundation and keeps the CMS profile 
   for (const args of [["doctor", "--foundation"], ["check", "--foundation", "--foundation"], ["check", "--foundation", "--cms-profile", profilePath]]) {
     assert.equal(cli(project, ...args, "--json").status, 64);
   }
+});
+
+const cmsPath = "architecture/host-consumer-profile.json";
+const cmsEvidence = "docs/research/evidence/cms-review-a891365.tar.gz";
+const fullCheck = ["check", "--foundation", "--cms-profile", cmsPath, "--cms-format", "ef-host-v1", "--json"];
+
+async function installCmsExample(subject: string) {
+  const artifacts = join(import.meta.dirname, "fixtures/foundation");
+  const profileBytes = await readFile(join(artifacts, "ef-host-v1.json"));
+  const cms = JSON.parse(profileBytes.toString("utf8")) as {
+    readonly roots: readonly string[];
+    readonly declarations: readonly string[];
+  };
+  await mkdir(join(subject, dirname(cmsEvidence)), { recursive: true });
+  await cp(join(artifacts, "cms-review-a891365.tar.gz"), join(subject, cmsEvidence));
+  await writeFile(join(subject, cmsPath), profileBytes);
+  await writeFile(join(subject, "package.json"), JSON.stringify({
+    name: "private-projects", scripts: { "architecture:host-profile": "node sentinel.mjs && node --test" },
+  }));
+  await writeFile(join(subject, "sentinel.mjs"),
+    "import { writeFileSync } from 'node:fs'; writeFileSync(new URL('sentinel-ran', import.meta.url), 'executed');");
+  for (const source of [...cms.roots, ...cms.declarations]) {
+    await mkdir(join(subject, dirname(source)), { recursive: true });
+    await writeFile(join(subject, source), "throw new Error('CMS fixture must stay inert');");
+  }
+}
+
+function fullReport(output: ReturnType<typeof cli>, expected: number) {
+  assert.equal(output.status, expected, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.equal(report.data.coverage.cms, "ok");
+  assert.equal(report.data.cms.review, "not-supplied");
+  assert.equal(report.data.cms.enforcementExecuted, false);
+  return report;
+}
+
+test("full installed check keeps static CMS evidence and Foundation findings distinct", async t => {
+  const subject = await projectsForChecks(t);
+  await installCmsExample(subject);
+  const complete = fullReport(cli(subject, ...fullCheck), 0);
+  assert.deepEqual(complete.data.coverage, { installation: "ok", cms: "ok", foundation: "ok" });
+  assert.deepEqual(complete.issues, []);
+  assert.equal(complete.checks.filter((check: string) => check === "conformance.module-layout").length, 1);
+
+  const noFoundation = await mkdtemp(join(dirname(dirname(dirname(cliEntry))), "without-foundation-"));
+  t.after(() => rm(noFoundation, { recursive: true, force: true }));
+  const tooling = join(noFoundation, "architecture/tooling");
+  await mkdir(tooling, { recursive: true });
+  await cp(dirname(cliEntry), join(tooling, "gm-cli-test"), { recursive: true });
+  await cp(join(dirname(dirname(cliEntry)), "codemods"), join(tooling, "codemods"), { recursive: true });
+  const missing = fullReport(cliFrom(join(tooling, "gm-cli-test/run.ts"), subject, fullCheck), 2);
+  assert.deepEqual(missing.issues, [{ code: "foundation.package-missing", subject: "@agent-teams/engineering-foundation" }]);
+
+  const original = await readFile(join(subject, useCase), "utf8");
+  const alias = '\nimport type { Hidden } from "@projects/domain/hidden";';
+  await writeFile(join(subject, useCase), original + alias);
+  assert.deepEqual(fullReport(cli(subject, ...fullCheck), 2).issues.map(({ code, path }: { code: string; path: string }) =>
+    [code, path]), [["foundation.source-external-unverified", useCase]]);
+
+  await appendFile(join(subject, useCase), '\nimport { contract } from "../../contracts/projects.ts";\n');
+  assert.deepEqual(fullReport(cli(subject, ...fullCheck), 2).issues.map(({ code, path }: { code: string; path: string }) =>
+    [code, path]), [["foundation.source-external-unverified", useCase], ["layer-direction", useCase]]);
+
+  await writeFile(join(subject, useCase), original + '\nconst path = "./extension.ts"; void import(path);\n');
+  const computed = fullReport(cli(subject, ...fullCheck), 2);
+  assert.deepEqual(computed.issues.map(({ code, path }: { code: string; path: string }) => [code, path]),
+    [["foundation.source-unresolved-runtime-reference", useCase], ["unresolved-runtime-reference", useCase]]);
+
+  await writeFile(join(subject, useCase), original);
+  await rename(join(subject, "src/features"), join(subject, "src/areas"));
+  const fms = await readFile(join(subject, profilePath), "utf8");
+  await writeFile(join(subject, profilePath), fms.replaceAll("src/features", "src/areas"));
+  const layout = fullReport(cli(subject, ...fullCheck), 2);
+  assert.ok(layout.issues.some(({ code, path }: { code: string; path: string }) =>
+    code === "foundation.cms-layout-unmapped" && path === "src/areas"), layout.issues);
+  assert.deepEqual(layout.data.foundation.skipped, ["conformance.module-layout"]);
+  await assert.rejects(readFile(join(subject, "sentinel-ran")), { code: "ENOENT" });
 });
 
 async function installPeerExample(project: string) {
