@@ -1,8 +1,7 @@
-import { implement, input, type EffectAssembly } from "@get-modular/effect";
 import { Context, Effect, Fiber } from "effect";
 
 import { readProjectHistory as readTabHistory } from "./src/features/history/application/use-cases/read-project-history.ts";
-import { HistoryTab, type HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
+import { HistoryTab } from "./src/features/history/composition/history.contracts.ts";
 import { historyDeclaration } from "./src/features/history/composition/history.declaration.ts";
 import type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
 import { readProjectHistory } from "./src/features/projects/application/use-cases/read-project-history.ts";
@@ -34,10 +33,24 @@ export class ProjectsTechnicalFailure extends Error {
   }
 }
 
-const session = input<HistoryCapabilities>()(projectSessionDeclaration);
-const borrowedStore = input<HistoryCapabilities>()(projectStoreInputDeclaration);
+export type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
+export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
+export type { ProjectStoreFiles } from "./src/features/store-file/adapters/outbound/project-store-files.ts";
+export { nodeProjectStoreFiles, openFileProjectStore };
+export { createMemoryProjectStore } from "./src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
 
-const projects = implement<HistoryCapabilities>()(renameDeclaration, dependencies => {
+export const nativeProjectsDeclarations = {
+  session: projectSessionDeclaration,
+  borrowedStore: projectStoreInputDeclaration,
+  projects: renameDeclaration,
+  history: historyDeclaration,
+  file: projectStoreFileDeclaration,
+  fake: projectStoreMemoryDeclaration,
+} as const;
+
+type ProjectsDependencies = Parameters<typeof renameProject>[0] & Parameters<typeof readProjectHistory>[0];
+
+export function createNativeProjects(dependencies: ProjectsDependencies) {
   const commands: ProjectsPort = {
     renameProject: (value, options) => renameProject(dependencies, { input: value, options }),
   };
@@ -48,44 +61,25 @@ const projects = implement<HistoryCapabilities>()(renameDeclaration, dependencie
     instance: { ...commands, ...queries },
     capabilities: { [Projects.id]: commands, [ProjectHistory.id]: queries },
   });
-});
+}
 
-const history = implement<HistoryCapabilities>()(historyDeclaration, dependencies => {
-  const tab: HistoryTabPort = { readHistory: (value, options) => readTabHistory(dependencies.history, { input: value, options }) };
+export function createNativeHistory({ history }: { readonly history: ProjectHistoryPort }) {
+  const tab: HistoryTabPort = { readHistory: (value, options) => readTabHistory(history, { input: value, options }) };
   return Effect.succeed({ instance: tab, capabilities: { [HistoryTab.id]: tab } });
+}
+
+export const exposeProjectStore = (store: ProjectStorePort) => ({
+  instance: { read: store.read }, capabilities: { [ProjectStore.id]: store },
 });
 
-const roots = { projects, history } as const;
-
-export function prepareNativeProjectsFile(
-  api: EffectAssembly<HistoryCapabilities>, seed: ProjectSnapshot, files: ProjectStoreFiles = nodeProjectStoreFiles,
-) {
-  const store = implement<HistoryCapabilities>()(projectStoreFileDeclaration, () =>
-    Effect.acquireRelease(
-      Effect.tryPromise({
-        try: signal => openFileProjectStore(seed, signal, files),
-        catch: cause => new ProjectsTechnicalFailure("open", cause),
-      }),
-      owned => Effect.promise(() => owned.close()),
-    ).pipe(Effect.map(({ port }) => ({ instance: { read: port.read }, capabilities: { [ProjectStore.id]: port } }))),
-  );
-  return api.prepare({ profileId: "test/projects/native-file", modules: [store, projects, history], roots, inputs: { session } });
-}
-
-export function prepareNativeProjectsBorrowed(api: EffectAssembly<HistoryCapabilities>) {
-  return api.prepare({
-    profileId: "test/projects/native-borrowed",
-    modules: [projects, history],
-    roots,
-    inputs: { session, store: borrowedStore },
-  });
-}
-
-export function prepareNativeProjectsFake(api: EffectAssembly<HistoryCapabilities>, fake: ProjectStorePort) {
-  const store = implement<HistoryCapabilities>()(projectStoreMemoryDeclaration, () =>
-    Effect.succeed({ instance: { read: fake.read }, capabilities: { [ProjectStore.id]: fake } }),
-  );
-  return api.prepare({ profileId: "test/projects/native-fake", modules: [store, projects, history], roots, inputs: { session } });
+export function acquireNativeProjectStore(seed: ProjectSnapshot, files: ProjectStoreFiles) {
+  return Effect.acquireRelease(
+    Effect.tryPromise({
+      try: signal => openFileProjectStore(seed, signal, files),
+      catch: cause => new ProjectsTechnicalFailure("open", cause),
+    }),
+    owned => Effect.promise(() => owned.close()),
+  ).pipe(Effect.map(({ port }) => exposeProjectStore(port)));
 }
 
 export const projectOperations = (failures: unknown[]) => Effect.gen(function* () {

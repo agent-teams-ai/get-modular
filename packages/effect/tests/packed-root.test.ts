@@ -12,6 +12,7 @@ import { supportedCompilers } from "../../../architecture/tooling/test-assembly-
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = resolve(packageRoot, "../..");
 const require = createRequire(join(workspace, "package.json"));
+const projectsFixture = "tests/qualification/consumer-fixtures/projects-history";
 
 function run(command: string, args: readonly string[], cwd: string): string {
   const env = { ...process.env };
@@ -85,6 +86,9 @@ test("matched public archives preserve native execution, portable types and neut
     }
     await writeFile(join(consumer, "package.json"), '{"type":"module"}\n');
     await cp(join(workspace, "tests/qualification/effect-communication"), join(consumer, "communication"), { recursive: true });
+    const projectsConsumer = join(consumer, "projects-history");
+    await cp(join(workspace, projectsFixture, "src/features"), join(projectsConsumer, "src/features"), { recursive: true });
+    await cp(join(workspace, projectsFixture, "native-session.ts"), join(projectsConsumer, "native-session.ts"));
     // No Effect installation yet: ordinary public imports and construction work independently.
     await writeFile(join(consumer, "neutral.ts"), `
       import assert from "node:assert/strict";
@@ -131,13 +135,15 @@ test("matched public archives preserve native execution, portable types and neut
       assert.equal(source.split(publicCarrier).length - 1, expectedCarriers,
         `${name} must retain its exact public carrier inventory`);
       await writeFile(join(consumer, name), source.replace(publicCarrier, 'from "@get-modular/effect"')
-        .replaceAll('"../../../tests/qualification/effect-communication/', '"./communication/'));
+        .replaceAll('"../../../tests/qualification/effect-communication/', '"./communication/')
+        .replaceAll(`"../../../${projectsFixture}/`, '"./projects-history/'));
     }
     const communication = await readFile(join(workspace, "tests/effect-communication.test.ts"), "utf8");
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));
     const output = run(process.execPath, ["--test", "--test-reporter=tap", "construction.test.ts", "consumer.test.ts", "lifecycle.test.ts", "communication.test.ts", "communication-load.test.ts", "consumer-communication.test.ts"], consumer);
-    for (const summary of ["# tests 42", "# pass 42", "# fail 0", "# cancelled 0", "# skipped 0"]) {
+    const runtimeTests = 50;
+    for (const summary of [`# tests ${runtimeTests}`, `# pass ${runtimeTests}`, "# fail 0", "# cancelled 0", "# skipped 0"]) {
       assert.ok(output.split(/\r?\n/u).includes(summary), `packed suite lacks ${summary}\n${output}`);
     }
     const workload = output.split(/\r?\n/u).filter(line => line.startsWith("# communication-workload "));
@@ -189,7 +195,7 @@ test("matched public archives preserve native execution, portable types and neut
     run(process.execPath, ["root.ts"], bare);
     await checkPortableTypes(consumer, ["portable.ts", "readme.ts", "native-session.ts", "communication/native.ts",
       "communication/callback.ts", "communication/state.ts"]);
-    context.diagnostic(JSON.stringify({ versions, effect: effect.version, archiveDigests: digests, runtimeTests: 42,
+    context.diagnostic(JSON.stringify({ versions, effect: effect.version, archiveDigests: digests, runtimeTests,
       publicTypeResolutions: ["NodeNext", "Bundler"], neutralEffectDependency: false,
       neutralTypesBeforeEffect: true }));
   } finally { await rm(temporary, { recursive: true, force: true }); }

@@ -6,18 +6,14 @@ import test from "node:test";
 import { declareModule, defineContract, type CapabilitiesOf } from "@get-modular/assembly";
 import { required } from "@get-modular/core";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Stream } from "effect";
-import { effectFor, implement, input, InvalidInputs } from "../dist/index.js";
+import { effectFor, implement, input, InvalidInputs, type EffectAssembly } from "../dist/index.js";
 import { BootFailure, prepared } from "./support.ts";
 import {
-  NativeProjectsRoots, prepareNativeProjectsBorrowed, prepareNativeProjectsFake, prepareNativeProjectsFile,
-  projectOperations, ProjectsTechnicalFailure, runProjectsSession,
+  acquireNativeProjectStore, createMemoryProjectStore, createNativeHistory, createNativeProjects, exposeProjectStore,
+  nativeProjectsDeclarations, NativeProjectsRoots, nodeProjectStoreFiles, openFileProjectStore, projectOperations,
+  ProjectsTechnicalFailure, runProjectsSession,
+  type HistoryCapabilities, type ProjectSnapshot, type ProjectStoreFiles, type ProjectStorePort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
-import type { ProjectStorePort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/contracts/project-store.ts";
-import type { HistoryCapabilities } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/history/composition/history.contracts.ts";
-import { nodeProjectStoreFiles } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/adapters/outbound/node-project-store-files.ts";
-import { openFileProjectStore } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/adapters/outbound/open-file-project-store.ts";
-import type { ProjectStoreFiles } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/adapters/outbound/project-store-files.ts";
-import { createMemoryProjectStore } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/store-memory/adapters/outbound/create-memory-project-store.ts";
 
 const File = defineContract<FileHandle>()({ id: "consumer/file", revision: 1 });
 interface ConsumerMap extends CapabilitiesOf<typeof File> {}
@@ -287,6 +283,35 @@ test("typed fake composition omits the live provider and its private resource gr
   assert.equal((await Effect.runPromise(Effect.provide(VariantRoots, liveGraph.layer(VariantRoots)))).app, "database");
   assert.equal(acquisitions, 1);
 });
+
+const nativeProjectsAuthor = implement<HistoryCapabilities>();
+const nativeProjectsInput = input<HistoryCapabilities>();
+const session = nativeProjectsInput(nativeProjectsDeclarations.session);
+const borrowedStore = nativeProjectsInput(nativeProjectsDeclarations.borrowedStore);
+const projects = nativeProjectsAuthor(nativeProjectsDeclarations.projects, createNativeProjects);
+const history = nativeProjectsAuthor(nativeProjectsDeclarations.history, createNativeHistory);
+const projectRoots = { projects, history } as const;
+
+function prepareNativeProjectsFile(api: EffectAssembly<HistoryCapabilities>, seed: ProjectSnapshot, files: ProjectStoreFiles) {
+  const store = nativeProjectsAuthor(nativeProjectsDeclarations.file, () => acquireNativeProjectStore(seed, files));
+  return api.prepare({
+    profileId: "test/projects/native-file", modules: [store, projects, history], roots: projectRoots, inputs: { session },
+  });
+}
+
+function prepareNativeProjectsBorrowed(api: EffectAssembly<HistoryCapabilities>) {
+  return api.prepare({
+    profileId: "test/projects/native-borrowed", modules: [projects, history], roots: projectRoots,
+    inputs: { session, store: borrowedStore },
+  });
+}
+
+function prepareNativeProjectsFake(api: EffectAssembly<HistoryCapabilities>, fake: ProjectStorePort) {
+  const store = nativeProjectsAuthor(nativeProjectsDeclarations.fake, () => Effect.succeed(exposeProjectStore(fake)));
+  return api.prepare({
+    profileId: "test/projects/native-fake", modules: [store, projects, history], roots: projectRoots, inputs: { session },
+  });
+}
 
 const project = { projectId: "p1" } as const;
 const projectSeed = { ...project, name: "Alpha", revision: 1, history: [] } as const;

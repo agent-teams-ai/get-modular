@@ -1304,6 +1304,7 @@ boundaries:
       - tests/quality-activation.test.mjs
       - tests/source-dependencies.test.mjs
       - tests/effect-carrier.types.ts
+      - tests/qualification/consumer-fixtures/projects-history/native-session.ts
       - tests/qualification/effect-communication/native.ts
       - tests/qualification/effect-communication/progress.ts
       - tests/qualification/metadata-patch-pack.ts
