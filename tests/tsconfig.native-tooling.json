@@ -101,6 +101,8 @@
     "../packages/core/tests/package/build-closure.test.ts",
     "construction-witness-projection.test.ts",
     "effect-admission.test.ts",
+    "../architecture/tooling/gm-cli-test/run.ts",
+    "gm-cli-test/command.test.ts",
     "../architecture/tooling/cms-pin-review.ts",
     "cms-pin-review.test.ts"
   ],

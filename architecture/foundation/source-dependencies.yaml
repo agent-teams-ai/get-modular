@@ -1131,6 +1131,7 @@ boundaries:
       - tests/feature-module-standard-profile.test.mjs
       - tests/fixtures
       - tests/generated-production-source.test.ts
+      - tests/gm-cli-test
       - tests/governance.test.mjs
       - tests/implementation-clarifications.test.mjs
       - tests/leaf-package-admission.test.mjs
