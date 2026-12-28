@@ -12,7 +12,9 @@ export function openProjectsMemory(prepared: MemoryPreparation, session: Project
   return prepared.run({ inputs: { session: { [ProjectSession.id]: session } }, signal });
 }
 
-export async function openProjectsFile(prepared: FilePreparation, session: ProjectSessionValue, signal: AbortSignal) {
+export async function openProjectsFile(
+  prepared: FilePreparation, session: ProjectSessionValue, signal: AbortSignal, abandonCleanupWait?: AbortSignal,
+) {
   const scope = createScope({ name: "projects-file-run" });
   const outcome = await prepared.run({
     inputs: { session: { [ProjectSession.id]: session } }, signal, scope: scope.resources,
@@ -20,6 +22,14 @@ export async function openProjectsFile(prepared: FilePreparation, session: Proje
   if (outcome.status === "succeeded") {
     return { status: "opened", roots: outcome.roots, control: scope.control } as const;
   }
-  const cleanup = await scope.control.close();
-  return { status: "not-opened", outcome, cleanup, control: cleanup.complete ? undefined : scope.control } as const;
+  const cleanupFlight = scope.control.close();
+  // A caller can stop waiting while the original close flight still owns cleanup.
+  const cleanup = await (abandonCleanupWait === undefined
+    ? cleanupFlight
+    : scope.control.close({ abandon: abandonCleanupWait }));
+  return {
+    status: "not-opened", outcome, cleanup,
+    control: cleanup.complete ? undefined : scope.control,
+    cleanupFlight: cleanup.complete ? undefined : cleanupFlight,
+  } as const;
 }
