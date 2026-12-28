@@ -35,6 +35,14 @@ GM_CLI_FOUNDATION_NPM_CACHE="$inputs/cache" bun run qualification:foundation-sou
 The qualification uses `npm ci --offline` with integrity verification and no
 install scripts. It checks the exact staging manifest and lock, compiles the
 installed TEST tool with the repository's native-tooling TypeScript options,
-and runs the five cases. Explicit qualification fails when the cache path or
-a required archive is missing. The governance roster runs the same case when
+and runs the reader, public API, and layout coverage suites. Explicit
+qualification reports exit code 2 when the cache path or a required offline
+archive is missing. The governance roster runs the same case when
 the cache is selected and otherwise reports a skip, with no registry access.
+
+The layout mapper preserves the original public graph and checks source,
+export, and literal CMS layout coverage separately. Foundation 4.5.0 leaves
+TS aliases and package self-imports unverified and keeps unsupported
+re-exports visible. The TEST checks that incomplete observations still
+report the known source facts and that composition bindings come from the
+independent replay.

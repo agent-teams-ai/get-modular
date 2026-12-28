@@ -1,0 +1,418 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import {
+  observeSourceGraph,
+  type ObserveSourceGraphInput,
+  type SourceGraph,
+  type SourceGraphEdge,
+  type SourceGraphFileExports,
+  type SourceGraphReferenceKind,
+} from "@agent-teams/engineering-foundation/source-graph";
+import { STANDARD } from "@agent-teams/feature-module-standard";
+import { readFeatureProfile, checkFeatureModuleOnDisk, type FeatureProfile } from "@agent-teams/feature-module-standard/node";
+import { compileComposition, required, type CompositionProfile, type ModuleDeclaration } from "@get-modular/core";
+import { checkModuleLayout, type ModuleLayoutRecords } from "@get-modular/conformance";
+import { mapModuleLayout } from "../../architecture/tooling/gm-cli-test/adapters/foundation/map-module-layout.ts";
+import { loadTrustedFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/load-trusted-foundation.ts";
+import { readFoundationSource } from "../../architecture/tooling/gm-cli-test/adapters/foundation/read-source-graph.ts";
+import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
+import { readVerifiedSnapshot } from "../../architecture/tooling/gm-cli-test/read-snapshot.ts";
+
+type Same<Left, Right> = [Left] extends [Right] ? [Right] extends [Left] ? true : false : false;
+type Verify<Checks extends readonly true[]> = Checks;
+type PublicContract = Verify<[
+  Same<ObserveSourceGraphInput, {
+    readonly consumerRoot: string;
+    readonly roots: readonly string[];
+    readonly signal?: AbortSignal;
+  }>,
+  Same<Awaited<ReturnType<typeof observeSourceGraph>>, SourceGraph>,
+  Same<keyof SourceGraph,
+    | "files" | "edges" | "external" | "unresolved" | "unresolvedRuntimeReferences" | "parseFailures" | "runtimeExports">,
+  Same<SourceGraphEdge, {
+    readonly from: string;
+    readonly to: string;
+    readonly mode: "runtime" | "type-only";
+    readonly kind: SourceGraphReferenceKind;
+    readonly line: number;
+  }>,
+  Same<keyof SourceGraphFileExports, "path" | "status" | "exports" | "unsupported">,
+  Same<ModuleLayoutRecords, {
+    readonly files: readonly string[];
+    readonly imports: readonly { readonly from: string; readonly to: string; readonly mode: "type" | "value" }[];
+    readonly useCaseExports: Readonly<Record<string, readonly {
+      readonly name: string;
+      readonly kind: "function" | "value";
+    }[]>>;
+  }>,
+]>;
+
+const project = "src/features/projects";
+const useCase = project + "/application/use-cases/rename-project.ts";
+const domain = project + "/domain/rules.ts";
+const profilePath = "architecture/feature-module-standard.json";
+
+// The checked profile is a data file in the selected consumer, independent of tool package resolution.
+async function fixture(t: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), "gm-cli-fms-contract-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "architecture"));
+  await mkdir(join(root, project, "application/use-cases"), { recursive: true });
+  await mkdir(join(root, project, "domain"), { recursive: true });
+  await writeFile(join(root, domain), [
+    "export type RenameInput = { name: string };",
+    "export function normalize(input: RenameInput): string { return input.name.trim(); }",
+  ].join("\n"));
+  await writeFile(join(root, useCase), [
+    'import { normalize } from "../../domain/rules.ts";',
+    'import type { RenameInput } from "../../domain/rules.ts";',
+    "export function renameProject(input: RenameInput): string { return normalize(input); }",
+    'throw new Error("The analysis imported the consumer");',
+  ].join("\n"));
+  return root;
+}
+
+function profile(standard: Readonly<{ id: string; version: string; digest: string }> = STANDARD) {
+  return {
+    schemaVersion: 1,
+    standard,
+    modules: [{
+      id: "projects",
+      role: "portable-feature",
+      root: ".",
+      sourceRoot: "src",
+      featuresRoots: ["src/features"],
+      features: [{
+        id: "projects",
+        root: project,
+        layers: [
+          { role: "application", root: project + "/application" },
+          { role: "domain", root: project + "/domain" },
+        ],
+      }],
+      surfaces: { public: [], compositionSurface: [] },
+      moduleComposition: [],
+      useEdges: [],
+      testRoots: [],
+    }],
+  };
+}
+
+test("the private CLI fixture uses the installed Foundation and Conformance public contracts", async t => {
+  const declarationCheck: PublicContract = [true, true, true, true, true, true];
+  assert.ok(declarationCheck.every(Boolean));
+  const root = await fixture(t);
+  const request: ObserveSourceGraphInput = { consumerRoot: root, roots: ["src"], signal: new AbortController().signal };
+  const graph: SourceGraph = await observeSourceGraph(request);
+  assert.deepEqual(graph.files, [useCase, domain]);
+  assert.deepEqual(graph.edges, [
+    { from: useCase, to: domain, mode: "runtime", kind: "static", line: 1 },
+    { from: useCase, to: domain, mode: "type-only", kind: "static-type", line: 2 },
+  ]);
+  assert.deepEqual(graph.parseFailures, []);
+  assert.deepEqual(graph.external, []);
+  assert.deepEqual(graph.unresolved, []);
+  assert.deepEqual(graph.unresolvedRuntimeReferences, []);
+  assert.deepEqual(graph.runtimeExports.find(row => row.path === useCase), {
+    path: useCase, status: "complete", exports: [{ name: "renameProject", kind: "function", line: 3 }], unsupported: [],
+  });
+
+  // Exercise the published layout contract without introducing the later source-graph adapter.
+  const records: ModuleLayoutRecords = {
+    files: [useCase, domain],
+    imports: [
+      { from: useCase, to: domain, mode: "value" },
+      { from: useCase, to: domain, mode: "type" },
+    ],
+    useCaseExports: { [useCase]: [{ name: "renameProject", kind: "function" }] },
+  };
+  assert.deepEqual(checkModuleLayout(records).violations, []);
+});
+
+test("the public FMS decoder accepts the installed standard at the canonical profile path", async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, profilePath), JSON.stringify(profile()));
+  const selected = (await readFeatureProfile(root)).modules;
+  assert.deepEqual(selected.map(({ id, sourceRoot, testRoots }) => ({ id, sourceRoot, testRoots })), [
+    { id: "projects", sourceRoot: "src", testRoots: [] },
+  ]);
+  const [module] = selected;
+  assert.ok(module);
+  const report = await checkFeatureModuleOnDisk(module.config);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.diagnostics, []);
+});
+
+test("the public FMS decoder rejects a different standard and does not load an alternate path", async t => {
+  const root = await fixture(t);
+  const alternate = join(root, "architecture/custom-fms-profile.json");
+  await writeFile(alternate, JSON.stringify(profile()));
+  await assert.rejects(() => readFeatureProfile(root), { code: "ENOENT", path: join(root, profilePath) });
+
+  const wrong = { ...STANDARD, digest: "sha256:" + "0".repeat(64) };
+  await writeFile(join(root, profilePath), JSON.stringify(profile(wrong)));
+  await assert.rejects(() => readFeatureProfile(root), /adopted standard differs from the installed standard/u);
+});
+
+const port = "src/features/projects/application/ports/project-store.ts";
+const manualEdge: SourceGraphEdge = { from: useCase, to: port, mode: "type-only", kind: "static-type", line: 1 };
+const manualExport: SourceGraphFileExports = {
+  path: useCase, status: "complete", exports: [{ name: "renameProject", kind: "function", line: 3 }], unsupported: [],
+};
+const manualGraph: SourceGraph = {
+  files: [port, useCase],
+  edges: [manualEdge],
+  external: [],
+  unresolved: [],
+  unresolvedRuntimeReferences: [],
+  parseFailures: [],
+  runtimeExports: [{ path: port, status: "complete", exports: [], unsupported: [] }, manualExport],
+};
+const expectedRecords: ModuleLayoutRecords = {
+  files: [port, useCase],
+  imports: [{ from: useCase, to: port, mode: "type" }],
+  useCaseExports: { [useCase]: [{ name: "renameProject", kind: "function" }] },
+};
+
+async function mappedProfile(t: TestContext): Promise<{ root: string; mapping: FeatureProfile }> {
+  const root = await fixture(t);
+  await writeFile(join(root, profilePath), JSON.stringify(profile()));
+  return { root, mapping: await readFeatureProfile(root) };
+}
+
+test("map only observed imports and completed exports, keeping their original source metadata", async t => {
+  const { mapping } = await mappedProfile(t);
+  const input = { graph: manualGraph, productionFiles: [useCase, port], profile: mapping };
+  const result = mapModuleLayout(input);
+  assert.deepEqual(result.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(result.records, expectedRecords);
+  assert.deepEqual(checkModuleLayout(result.records).violations, []);
+  assert.strictEqual(result.graph, manualGraph);
+  assert.deepEqual(result.graph.edges[0], { from: useCase, to: port, mode: "type-only", kind: "static-type", line: 1 });
+  assert.equal(result.graph.runtimeExports[1]?.exports[0]?.line, 3);
+  assert.deepEqual(Object.keys(result.records).sort(), ["files", "imports", "useCaseExports"]);
+
+  const runtime = mapModuleLayout({
+    ...input,
+    graph: { ...manualGraph, edges: [{ ...manualEdge, mode: "runtime", kind: "static" }] },
+  });
+  assert.deepEqual(runtime.records.imports, [{ from: useCase, to: port, mode: "value" }]);
+});
+
+test("a parsed production census excludes declared tests and reports missing and extra observations", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  const testRoot = "src/features/projects/tests";
+  const testFile = testRoot + "/rename.test.ts";
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{ ...module, testRoots: [testRoot], testFeaturesRoot: testRoot }],
+  }));
+  const mapping = await readFeatureProfile(root);
+  const graph: SourceGraph = {
+    ...manualGraph,
+    files: [...manualGraph.files, testFile, "src/features/projects/domain/unselected.ts"],
+    edges: [...manualGraph.edges, { ...manualEdge, from: testFile }],
+    parseFailures: [testFile],
+  };
+  const result = mapModuleLayout({ graph, productionFiles: [port, useCase, testFile, domain], profile: mapping });
+  assert.deepEqual(result.records, expectedRecords);
+  assert.deepEqual(result.coverage, { source: false, exports: true, layout: true });
+  assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.source-file-unobserved", path: domain },
+    { code: "foundation.source-file-unselected", path: "src/features/projects/domain/unselected.ts" },
+  ]);
+  assert.strictEqual(result.graph, graph);
+
+  const empty = mapModuleLayout({ graph: { ...manualGraph, files: [], edges: [] }, productionFiles: [], profile: mapping });
+  assert.deepEqual(empty.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.source-census-empty", path: "src" },
+  ]);
+});
+
+test("missing or unsupported use-case export facts never become zero exports", async t => {
+  const { mapping } = await mappedProfile(t);
+  for (const [runtimeExports, expected] of [
+    [[], { code: "foundation.source-export-unobserved", path: useCase }],
+    [[{ ...manualExport, status: "unsupported", unsupported: [{ kind: "reexport", line: 3 }] }],
+      { code: "foundation.source-export-incomplete", path: useCase, details: { status: "unsupported", unsupported: [{ kind: "reexport", line: 3 }] } }],
+    [[manualExport, manualExport], { code: "foundation.source-export-duplicate", path: useCase }],
+  ] as const) {
+    const graph = { ...manualGraph, runtimeExports };
+    const result = mapModuleLayout({ graph, productionFiles: [port, useCase], profile: mapping });
+    assert.deepEqual(result.coverage, { source: true, exports: false, layout: true });
+    assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [expected]);
+    assert.equal(Object.hasOwn(result.records.useCaseExports, useCase), false);
+    assert.deepEqual(result.records.imports, expectedRecords.imports);
+    assert.strictEqual(result.graph.runtimeExports, runtimeExports);
+  }
+});
+
+test("CLI carries incomplete imports and an independent known violation together with exit 2", async t => {
+  const { root, mapping } = await mappedProfile(t);
+  const graph: SourceGraph = {
+    ...manualGraph,
+    parseFailures: [useCase],
+    runtimeExports: [{ path: useCase, status: "parse-failure", exports: [], unsupported: [] }],
+    unresolved: [{ from: useCase, specifier: "../missing.js", mode: "type-only", kind: "static-type", line: 2 }],
+    unresolvedRuntimeReferences: [{ from: useCase, kind: "dynamic", line: 4 }],
+  };
+  const result = mapModuleLayout({ graph, productionFiles: [port, useCase], profile: mapping });
+  assert.deepEqual(result.coverage, { source: false, exports: false, layout: true });
+  const cli = await runCommand(["check", "--project", root, "--json"], root, async () => ({
+    ...result.observation,
+    findings: [...result.observation.findings, { status: "failed", issue: { code: "layer-direction", path: port } }],
+  }));
+  assert.equal(cli.exitCode, 2);
+  assert.ok(!cli.stdout.includes(root));
+  assert.deepEqual(JSON.parse(cli.stdout).issues, [
+    { code: "foundation.source-export-incomplete", path: useCase, details: { status: "parse-failure", unsupported: [] } },
+    { code: "foundation.source-parse-failure", path: useCase },
+    { code: "foundation.source-unresolved-import", path: useCase, subject: "../missing.js",
+      details: { mode: "type-only", kind: "static-type", line: 2 } },
+    { code: "foundation.source-unresolved-runtime-reference", path: useCase, details: { kind: "dynamic", line: 4 } },
+    { code: "layer-direction", path: port },
+  ]);
+  assert.deepEqual(result.records.imports, expectedRecords.imports);
+});
+
+test("keep proved external imports and leave unverified lookalikes incomplete", async t => {
+  const { mapping } = await mappedProfile(t);
+  const known = { from: useCase, specifier: "@get-modular/assembly", mode: "type-only", kind: "static-type", line: 3 } as const;
+  const alias = { ...known, specifier: "@projects/domain/validate-project-name", line: 4 };
+  const builtin = { ...known, specifier: "node:fs", line: 5 };
+  const anotherOccurrence = { ...known, line: 6 };
+  const graph = { ...manualGraph, external: [known, alias, builtin, anotherOccurrence] };
+  const result = mapModuleLayout({
+    graph, productionFiles: [port, useCase], profile: mapping, verifiedExternalImports: new Set([known]),
+  });
+  assert.equal(result.coverage.source, false);
+  assert.deepEqual(result.observation.findings.map(({ issue: { subject, details } }) => [subject, details?.line]), [
+    ["@projects/domain/validate-project-name", 4],
+    ["node:fs", 5],
+    ["@get-modular/assembly", 6],
+  ]);
+  assert.strictEqual(result.graph.external, graph.external);
+});
+
+test("a custom FMS layout never becomes complete literal CMS layout", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  const alternate = "src/areas/projects";
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{
+      ...module, featuresRoots: ["src/areas"],
+      features: [{ id: "projects", root: alternate, layers: [
+        { role: "application", root: alternate + "/application" },
+      ] }],
+    }],
+  }));
+  const path = alternate + "/application/use-cases/rename-project.ts";
+  const graph = { ...manualGraph, files: [path], edges: [], runtimeExports: [{ ...manualExport, path }] };
+  const result = mapModuleLayout({ graph, productionFiles: [path], profile: await readFeatureProfile(root) });
+  assert.deepEqual(result.coverage, { source: true, exports: true, layout: false });
+  assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.cms-layout-unmapped", path: "src/areas" },
+    { code: "foundation.cms-layout-unmapped", path: alternate },
+  ]);
+  assert.deepEqual(result.records.files, [path]);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => result.observation)).exitCode, 2);
+});
+
+test("read real installed graph, keep alias and self-import unresolved and preserve reexport coverage", async t => {
+  const { root, mapping } = await mappedProfile(t);
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok, JSON.stringify(trusted));
+  const request = { projectRoot: root, productionRoots: ["src"] };
+  const first = await readFoundationSource(request, trusted.value);
+  assert.ok(first.ok);
+  const complete = mapModuleLayout({ graph: first.value, productionFiles: [useCase, domain], profile: mapping });
+  assert.deepEqual(complete.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(checkModuleLayout(complete.records).violations, []);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => complete.observation)).exitCode, 0);
+
+  await writeFile(join(root, "tsconfig.json"), '{"extends":"./tsconfig.base.json"}');
+  await writeFile(join(root, "tsconfig.base.json"), JSON.stringify({
+    compilerOptions: { baseUrl: ".", paths: { "@projects/domain/*": ["src/features/projects/domain/*"] } },
+  }));
+  await writeFile(join(root, "package.json"), JSON.stringify({
+    name: "@projects/self",
+    exports: { "./rules": "./src/features/projects/domain/rules.ts" },
+  }));
+  await writeFile(join(root, useCase), [
+    'import type { RenameInput } from "@projects/domain/rules";',
+    'import { normalize } from "@projects/self/rules";',
+    'export { normalize as renameProject } from "../../domain/rules.ts";',
+    'throw new Error("The analysis imported the consumer");',
+  ].join("\n"));
+  const second = await readFoundationSource(request, trusted.value);
+  assert.ok(second.ok);
+  const partial = mapModuleLayout({ graph: second.value, productionFiles: [useCase, domain], profile: mapping });
+  assert.deepEqual(partial.coverage, { source: false, exports: false, layout: true });
+  assert.deepEqual(partial.graph.external.map(({ specifier, line }) => [specifier, line]), [
+    ["@projects/domain/rules", 1], ["@projects/self/rules", 2],
+  ]);
+  assert.deepEqual(partial.records.imports, [{ from: useCase, to: domain, mode: "value" }]);
+  assert.deepEqual(partial.graph.runtimeExports.find(({ path }) => path === useCase)?.unsupported, [{ kind: "reexport", line: 3 }]);
+  assert.equal(Object.hasOwn(partial.records.useCaseExports, useCase), false);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => partial.observation)).exitCode, 2);
+});
+
+test("source paths remain distinct from feature groups, module IDs and capability bindings", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{ ...module, features: module.features.map(feature => ({ ...feature, id: "projects-group" })) }],
+  }));
+  const mapped = mapModuleLayout({
+    graph: manualGraph, productionFiles: [useCase, port], profile: await readFeatureProfile(root),
+  });
+  assert.deepEqual(mapped.records, expectedRecords);
+
+  const sharedId = "example/projects/rename";
+  const rename = sharedId + "/default";
+  const providerId = "example/projects/command";
+  const provider = providerId + "/default";
+  const capability = { capabilityId: sharedId, compatibility: {
+    family: "exact", familyVersion: 1, token: "example/projects/rename/r1",
+  } } as const;
+  const owner = { authority: "example", path: ["projects"] };
+  const declarations: readonly ModuleDeclaration[] = [
+    {
+      kind: "get-modular.module-declaration", schemaVersion: 1, owner,
+      moduleId: sharedId, implementationId: rename, provides: [],
+      slots: [{ ...capability, slotId: "command", cardinality: required() }],
+    },
+    {
+      kind: "get-modular.module-declaration", schemaVersion: 1, owner,
+      moduleId: providerId, implementationId: provider, provides: [capability], slots: [],
+    },
+  ];
+  const composition: CompositionProfile = {
+    kind: "get-modular.composition-profile", schemaVersion: 1, profileId: "example/projects-proof", roots: [sharedId],
+    selections: [{ moduleId: sharedId, implementationId: rename }, { moduleId: providerId, implementationId: provider }],
+    bindings: [{ consumerImplementationId: rename, slotId: "command", providerImplementationIds: [provider] }],
+  };
+  const compiled = await compileComposition({ declarations, profile: composition });
+  assert.ok("plan" in compiled, JSON.stringify(compiled));
+  const snapshot = join(root, "snapshot.json");
+  await writeFile(snapshot, JSON.stringify({
+    version: 1, kind: "composition-snapshot", buildId: "sha256:" + "1".repeat(64),
+    packages: { "@get-modular/core": "0.9.0" }, declarations, plan: compiled.plan, digest: compiled.digest,
+  }));
+  const replay = await readVerifiedSnapshot(snapshot);
+  assert.equal(replay.kind, "verified", JSON.stringify(replay));
+  assert.deepEqual(replay.plan.roots, [sharedId]);
+  assert.deepEqual(replay.plan.bindings, [{
+    consumerImplementationId: rename, slotId: "command", providerImplementationIds: [provider], ...capability,
+  }]);
+  assert.deepEqual(mapped.records.imports, [{ from: useCase, to: port, mode: "type" }]);
+});
