@@ -11,7 +11,7 @@
     "gitBlob": "206c0f71800fd5cd90add62a705e131137e64bc4",
     "sha256": "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f"
   },
-  "deltaSha256": "53388b6658d958fe1d713af1db9f1cc33e5ccc68100b6cce15a32657d623cadd",
+  "deltaSha256": "2b55335958e74c8ac756aec80fc46ef08b51ad87eb68014594d6fb82b7d3f1c5",
   "classification": "native-test-input-record-recipe",
   "review": "The seven-line delta documents the optional Effect/testing input recipe from adapter 0.4.1. Static inputs remain reused; recipes synchronously create passive borrowed records or adapter views inside each existing attempt fiber. The caller keeps external resource ownership; no acquisition, disposer, retry scheduler or production runtime is added. The selected flat growth fixture does not use native Effect and its composition contract is unchanged. Exact-source qualification and publication remain separate from this scoped guidance review.",
   "changesSelectedFlatCompositionContract": false,

@@ -66,9 +66,9 @@ const NATIVE_SMOKE_INPUTS_CMS = Object.freeze({
 const NATIVE_SMOKE_INPUTS_EVIDENCE = Object.freeze({
   "documentPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.txt",
   "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.diff",
-  "deltaSha256": "53388b6658d958fe1d713af1db9f1cc33e5ccc68100b6cce15a32657d623cadd",
+  "deltaSha256": "2b55335958e74c8ac756aec80fc46ef08b51ad87eb68014594d6fb82b7d3f1c5",
   "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/review.json",
-  "reviewSha256": "346d433eb8c47e6b44a85baecd32b16dd00a31d54842d74e0f8777817cb784a6"
+  "reviewSha256": "3afcd9c6b887c29fb64bb86eea6e3371954807ea469110d78a97014d551bdd93"
 });
 const NATIVE_CMS = Object.freeze({
   "commit": "49f09f5121ea6da544dd98f3c1cf7015e38c66cc",
