@@ -1,5 +1,7 @@
 # Private Foundation source graph qualification
 
+<!-- cspell:words mktemp -->
+
 The private Get Modular TEST tool reads Projects source files as data through
 Engineering Foundation 4.5.0 and Feature Module Standard 0.5.0. The separate npm
 lock pins the complete dev-only tool. The runner installs it into an isolated
