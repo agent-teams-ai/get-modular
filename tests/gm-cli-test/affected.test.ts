@@ -1,0 +1,228 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { parse } from "yaml";
+
+import type {
+  Change, CheckCatalog, FileRole, ModuleCoverage, RootSnapshot, SelectedPlan, SelectionInput, SideFacts, SourceEdge,
+} from "../../architecture/tooling/gm-cli-test/features/affected/facts.ts";
+import { selectAffected } from "../../architecture/tooling/gm-cli-test/features/affected/select.ts";
+
+const base = "a".repeat(40);
+const head = "b".repeat(40);
+const root = "sample/root";
+const otherRoot = "sample/other";
+const privateValidation = "src/validate.ts";
+const history = "src/history.ts";
+const cleanup = "src/cleanup.ts";
+const adapters = ["projects", "history", "store", "store-file", "ui", "unused"] as const;
+const checkIds = [
+  "source", "root-smoke", "root-wiring", "other-smoke", "other-wiring",
+  ...adapters.flatMap(id => [id + "-test", id + "-behavior", id + "-suite", id + "-types", id + "-lifetime"]),
+];
+const checks: CheckCatalog = {
+  pin: "test-profile", observedPin: "test-profile", fullScopePaths: ["tooling/mapping.json"],
+  required: checkIds.map(id => ({ id, script: id })),
+  approved: checkIds.map(id => ({ id, script: id, command: "node --test tests/" + id + ".test.ts" })),
+  observedScripts: Object.fromEntries(checkIds.map(id => [id, "node --test tests/" + id + ".test.ts"])),
+};
+function coverage(id: string): ModuleCoverage {
+  return {
+    id, tests: [id + "-test"], behavior: [id + "-behavior"], suites: [id + "-suite"],
+    typeProbes: [id + "-types"], lifetime: [id + "-lifetime"],
+    scopesDependingOn: id === "store" ? ["projects"] : id === "projects" ? ["history"] : [],
+    roots: [],
+  };
+}
+const files: SideFacts["mapping"]["files"] = [
+  { path: privateValidation, owner: "projects", role: "private" },
+  { path: history, owner: "history", role: "public" },
+  { path: cleanup, owner: "store", role: "lifetime" },
+  { path: "src/projects-contract.ts", owner: "projects" },
+  { path: "src/ui.ts", owner: "ui" },
+  { path: "src/unused.ts", owner: "unused", role: "private" },
+  { path: "src/file.ts", owner: "store-file", role: "public" },
+];
+const imports: readonly SourceEdge[] = [
+  { from: "src/ui.ts", to: history, mode: "type" },
+  { from: "src/ui.ts", to: "src/projects-contract.ts", mode: "value" },
+];
+const compatibility = { family: "exact", familyVersion: 1, token: "contract/r1" } as const;
+function selectedPlan(id: string, members: readonly string[], providers: readonly string[] = []): SelectedPlan {
+  return {
+    profileId: id, roots: [members[0]!], selections: members.map(moduleId => ({ moduleId, implementationId: moduleId + "/default" })),
+    bindings: providers.length === 0 ? [] : [{
+      consumerImplementationId: "history/default", providerImplementationIds: providers.map(provider => provider + "/default"),
+      capabilityId: "sample/projects-history", slotId: "history", compatibility,
+    }],
+  };
+}
+function snapshot(plan: SelectedPlan, revision: string): RootSnapshot {
+  return { root: plan.profileId, verified: { kind: "verified", plan, checks: ["composition-replay"] }, fresh: { plan, revision } };
+}
+function side(revision: string): SideFacts {
+  return {
+    revision,
+    source: {
+      revision, records: { files: files.map(file => file.path), imports },
+      coverage: { source: true, exports: true, layout: true }, observation: { checks: [], findings: [] },
+    },
+    expectedRoots: [root, otherRoot],
+    snapshots: [snapshot(selectedPlan(root, ["history", "projects", "store"], ["projects"]), revision),
+      snapshot(selectedPlan(otherRoot, ["unused"]), revision)],
+    mapping: {
+      complete: true, files, modules: adapters.map(coverage), sourceChecks: ["source"],
+      roots: [{ id: root, smoke: "root-smoke", wiring: "root-wiring" },
+        { id: otherRoot, smoke: "other-smoke", wiring: "other-wiring" }],
+    },
+  };
+}
+function input(changes: readonly Change[]): SelectionInput {
+  return { diff: { base, head, complete: true, changes }, base: side(base), head: side(head), checks };
+}
+const ids = (result: ReturnType<typeof selectAffected>) => result.selected.map(({ id }) => id);
+const witness = (result: ReturnType<typeof selectAffected>, id: string) => result.selected.find(item => item.id === id)?.witness;
+
+void test("private changes choose behavioral checks and every root reaching their owner", () => {
+  const result = selectAffected(input([{ kind: "modified", path: privateValidation }]));
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode, result.gaps], ["complete", "affected", 0, []]);
+  assert.deepEqual(ids(result), ["projects-behavior", "projects-test", "root-smoke", "root-wiring", "source"]);
+  assert.deepEqual(witness(result, "root-smoke"), [
+    { kind: "file", side: "base", path: privateValidation, module: "projects" }, { kind: "root", root },
+  ]);
+  assert.deepEqual(result.excluded.find(item => item.id === "other-smoke"), { id: "other-smoke", reason: "unaffected" });
+});
+
+void test("public or unknown visibility crosses source type imports and bindings with one witness per check", () => {
+  const result = selectAffected(input([{ kind: "modified", path: "src/projects-contract.ts" }]));
+  assert.equal(result.status, "complete");
+  assert.deepEqual(ids(result), [
+    "history-behavior", "history-suite", "history-test", "history-types",
+    "projects-behavior", "projects-suite", "projects-test", "projects-types",
+    "root-smoke", "root-wiring", "source", "ui-behavior", "ui-suite", "ui-test", "ui-types",
+  ]);
+  assert.deepEqual(witness(result, "history-types")?.at(-1), {
+    kind: "binding", side: "base", root, provider: "projects", consumer: "history", capability: "sample/projects-history", slot: "history",
+  });
+  assert.equal(witness(result, "ui-types")?.length, 2);
+
+  const contract = selectAffected(input([{ kind: "modified", path: history }]));
+  assert.deepEqual(witness(contract, "ui-types")?.at(-1), { kind: "source", side: "base", edge: imports[0] });
+  assert.ok(ids(contract).includes("projects-suite"));
+});
+
+void test("rename joins both sides and deleted dependencies keep their former clients", () => {
+  const value = input([{ kind: "renamed", from: "src/projects-contract.ts", to: "src/new-contract.ts" },
+    { kind: "deleted", path: history }]);
+  const newFiles = files.filter(file => file.path !== history && file.path !== "src/projects-contract.ts")
+    .concat({ path: "src/new-contract.ts", owner: "store-file" });
+  const after = { ...value.head, mapping: { ...value.head.mapping, files: newFiles },
+    source: { ...value.head.source!, records: { files: newFiles.map(file => file.path), imports: [] } } };
+  const result = selectAffected({ ...value, head: after });
+  assert.equal(result.scope, "affected");
+  assert.ok(ids(result).includes("ui-types"));
+  assert.ok(ids(result).includes("store-file-suite"));
+  assert.deepEqual(witness(result, "store-file-types"), [
+    { kind: "file", side: "head", path: "src/new-contract.ts", module: "store-file" },
+  ]);
+});
+
+void test("changing only the order of a many binding invalidates that root", () => {
+  const value = input([]);
+  const first = selectedPlan(root, ["history", "projects", "store"], ["projects", "store"]);
+  const second = selectedPlan(root, ["history", "projects", "store"], ["store", "projects"]);
+  const before = { ...value.base, snapshots: [snapshot(first, base), value.base.snapshots[1]!] };
+  const after = { ...value.head, snapshots: [snapshot(second, head), value.head.snapshots[1]!] };
+  const result = selectAffected({ ...value, base: before, head: after });
+  assert.equal(result.status, "complete");
+  assert.deepEqual(witness(result, "root-wiring"), [{ kind: "selection-change", root }, { kind: "root", root }]);
+  assert.ok(!ids(result).includes("other-wiring"));
+  assert.deepEqual(first.bindings[0]!.providerImplementationIds, ["projects/default", "store/default"]);
+  assert.deepEqual(second.bindings[0]!.providerImplementationIds, ["store/default", "projects/default"]);
+});
+
+void test("lifetime covers dependent scopes transitively and stops at repeated stable module identities", () => {
+  const value = input([{ kind: "modified", path: cleanup }]);
+  const modules = value.head.mapping.modules.map(owner =>
+    owner.id === "history" ? { ...owner, scopesDependingOn: ["store"] } : owner);
+  const result = selectAffected({ ...value, head: { ...value.head, mapping: { ...value.head.mapping, modules } } });
+  assert.equal(result.status, "complete");
+  assert.deepEqual(ids(result).filter(id => id.endsWith("-lifetime")), ["history-lifetime", "projects-lifetime", "store-lifetime"]);
+  assert.deepEqual(witness(result, "history-lifetime")?.map(step => step.kind), ["file", "scope", "scope"]);
+});
+
+void test("scope, freshness, unknown owner and observation gaps all select the full roster", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const variants = [
+    [{ ...baseline, diff: { ...baseline.diff, complete: false } }, "affected.diff-incomplete"],
+    [{ ...baseline, diff: { ...baseline.diff, head: base }, head: baseline.base }, "affected.diff-revision-conflict"],
+    [input([{ kind: "deleted", path: "src/missing.ts" }]), "affected.diff-owner-unknown"],
+    [{ ...baseline, head: { ...baseline.head, snapshots: baseline.base.snapshots } }, "affected.snapshot-not-fresh"],
+    [{ ...baseline, head: { ...baseline.head, mapping: { ...baseline.head.mapping, roots: [] } } }, "affected.root-coverage-missing"],
+    [{ ...baseline, head: { ...baseline.head, mapping: { ...baseline.head.mapping, files: [...files, files[0]!] } } },
+      "affected.file-owner-conflict"],
+    [{ ...baseline, base: { ...baseline.base, source: {
+      ...baseline.base.source!, coverage: { source: false, exports: true, layout: true },
+      observation: { checks: [], findings: [{ status: "incomplete", issue: { code: "foundation.source-unresolved-import", path: history } }] },
+    } } }, "foundation.source-unresolved-import"],
+  ] as const;
+  for (const [candidate, code] of variants) {
+    const result = selectAffected(candidate);
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode, result.excluded], ["incomplete", "full", 2, []], code);
+    assert.deepEqual(ids(result), [...checkIds].sort(), code);
+    assert.ok(result.gaps.some(gap => gap.code === code), code);
+  }
+});
+
+void test("a lost scoped lifetime detector forces an incomplete full recommendation", () => {
+  const value = input([{ kind: "modified", path: cleanup }]);
+  const strip = (facts: SideFacts): SideFacts => ({ ...facts, mapping: {
+    ...facts.mapping, modules: facts.mapping.modules.map(owner => owner.id === "history" ? { ...owner, lifetime: [] } : owner),
+  } });
+  const result = selectAffected({ ...value, base: strip(value.base), head: strip(value.head) });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.lifetime-checks-missing" && gap.subject === "history"));
+});
+
+void test("empty or changed command mappings fail closed even when the current script exits successfully", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const replaced = { ...checks, observedScripts: { ...checks.observedScripts, "root-wiring": "true" } };
+  const result = selectAffected({ ...baseline, checks: replaced });
+  assert.equal(result.mandatoryExitCode, 2);
+  assert.equal(result.scope, "full");
+  assert.equal(result.selected.find(check => check.id === "root-wiring")?.command, null);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.check-unverified" && gap.subject === "root-wiring"));
+
+  const empty = selectAffected({ ...baseline, checks: { ...checks, approved: [], required: [], observedScripts: {} } });
+  assert.deepEqual([empty.mandatoryExitCode, empty.scope, empty.selected], [2, "full", []]);
+  assert.ok(empty.gaps.some(gap => gap.code === "affected.check-scope-empty"));
+});
+
+void test("pinned repository workflow still approves only its repository-wide command", async () => {
+  const policy = parse(await readFile(new URL("../../architecture/foundation/repository-agent-workflow.yaml", import.meta.url), "utf8")) as
+    { schemaVersion: number; checks: { id: string; script: string; observation: string }[] };
+  const manifest = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as
+    { scripts: Record<string, string>; devDependencies: Record<string, string> };
+  assert.equal(manifest.devDependencies["@agent-teams/engineering-foundation"], "4.4.0");
+  assert.equal(policy.schemaVersion, 2);
+  assert.equal(manifest.scripts["check:changed"],
+    "node architecture/tooling/runtime/command.ts tool agent-teams-foundation agent-workflow check-changed --consumer .");
+  assert.deepEqual(policy.checks.map(({ id, script, observation }) => [id, script, observation]),
+    [["repository", "check", "test-dispatch/v1"]]);
+  const baseline = input([{ kind: "modified", path: "packages/core/src/index.ts" }]);
+  const real = policy.checks.map(({ id, script }) => ({ id, script }));
+  const approved = [{ id: "repository", script: "check", command: manifest.scripts.check! }];
+  const owner = (value: SideFacts): SideFacts => ({ ...value, mapping: {
+    ...value.mapping, roots: value.mapping.roots.map(({ id }) => ({ id, smoke: "repository", wiring: "repository" })),
+    modules: value.mapping.modules.map(module => ({ ...module, tests: ["repository"], behavior: [], suites: [], typeProbes: [], lifetime: [] })),
+    sourceChecks: ["repository"],
+  } });
+  const result = selectAffected({ ...baseline, base: owner(baseline.base), head: owner(baseline.head), checks: {
+    pin: "foundation@4.4.0/workflow-v2", observedPin: "foundation@4.4.0/workflow-v2",
+    required: real, approved, observedScripts: manifest.scripts, fullScopePaths: [],
+  } });
+  assert.equal(result.scope, "full");
+  assert.equal(result.status, "complete");
+  assert.deepEqual(ids(result), ["repository"]);
+  assert.equal(result.selected[0]?.command, manifest.scripts.check);
+});
