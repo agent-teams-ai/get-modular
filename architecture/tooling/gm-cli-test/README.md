@@ -29,3 +29,24 @@ The regular checkout's development dependency links do not qualify as a frozen t
 installation. Run `bun run qualification:foundation-source-graph` with
 `GM_CLI_FOUNDATION_NPM_CACHE` set to the provisioned cache to rehearse the installed
 CLI. Bare `gm check` needs no Foundation installation.
+
+## Installed portability and consumer rollout
+
+The CLI is a private TEST artifact. The npm and pnpm fixtures use the same
+tool source. Bare check works with a separately installed pnpm consumer and
+without Foundation or FMS in the tool. Use Node with
+`--experimental-import-meta-resolve` and a supported ESM entry when checking
+installed dependency identities. The full Foundation mode currently requires
+the separately frozen npm installation described by the [qualification
+fixture](../../../tests/qualification/gm-cli-foundation/README.md). The tool
+does not take a Foundation package from the consumer. Requesting Foundation
+without a trusted installation returns exit 2.
+
+Use the consumer-owned CMS gate to qualify the actual profile and native
+roots. In a TEST rollout, keep that gate active while comparing CLI findings
+with its current checks. Compare the diagnostic code and source path before
+replacing any duplicate rule. An incomplete Foundation report, such as an
+unverified bare reference or a consumer FMS profile outside the supported
+format or path, keeps the corresponding coverage pending. Revert the TEST
+change and rerun the original gate to confirm recovery. Product admission,
+native Effect scope, and cleanup stay with the Host.

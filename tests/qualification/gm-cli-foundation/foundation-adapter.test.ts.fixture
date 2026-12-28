@@ -683,6 +683,24 @@ test("the exact M2.3 adapters use their own feature contracts and sibling compos
   assert.deepEqual(partial.findings.filter(({ status }) => status === "failed"), []);
   assert.equal((await runCommand(["check", "--json"], root, async () => partial)).exitCode, 2);
 
+  // The consumer name is independent of its declaration namespace and its FMS feature IDs.
+  await writeFile(join(root, "package.json"), '{"name":"@external/projects-check"}\n');
+  const crossFeatureUseCase = history + "/application/use-cases/read-project-history.ts";
+  const originalUseCase = await readFile(join(root, crossFeatureUseCase), "utf8");
+  await appendFile(join(root, crossFeatureUseCase),
+    '\nimport type { validateProjectName } from "../../../projects/domain/validate-project-name.ts";\n' +
+    'export type IllicitProjectImplementation = typeof validateProjectName;\n');
+  const manual = (await checkOnDisk(root)).findings.find(({ issue }) => issue.code === "deep-import");
+  assert.ok(manual, "FMS must still reject the actual cross-feature deep import");
+  assert.equal(manual.issue.path, crossFeatureUseCase);
+  assert.equal(manual.issue.subject, "projects");
+  const output = cli(root, "check", "--foundation", "--json");
+  assert.equal(output.status, 2, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.ok(report.issues.some(({ code }: { code: string }) => code === "foundation.source-external-unverified"));
+  assert.deepEqual(report.issues.find(({ code }: { code: string }) => code === "deep-import"), manual.issue);
+  await writeFile(join(root, crossFeatureUseCase), originalUseCase);
+
   const sibling = "src/features/store-file/adapters";
   const illegal = sibling + "/cross-feature.ts";
   await mkdir(join(root, sibling), { recursive: true });
