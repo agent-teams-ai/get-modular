@@ -7,6 +7,11 @@ publication, cleanup, and native Effect scopes. It uses the public archive cohor
 fixture's frozen npm lock. The default Assembly invocation reports the opt-in test
 as skipped. This lets the regular suite retain its offline execution path.
 
+Provision and run the opt-in profile with Node `>=24.22.3 <25` or
+`>=26.12.1 <27`, as required by the locked LMU 0.6.0 package. On Node 26,
+put 26.12.1 or newer on `PATH` for these commands. The repository's pinned
+Node 26.11.1 remains the runtime for the regular suite.
+
 | Package | Exact public version |
 | --- | --- |
 | `@get-modular/core` | `0.9.0` |

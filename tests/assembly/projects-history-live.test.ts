@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import test from "node:test";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
+import semver from "semver";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
 
 const repository = resolve(import.meta.dirname, "../..");
@@ -33,6 +34,26 @@ const liveSources = [
   "tests/native-live.test.ts",
   "tests/roots/projects-live-preparation.test.ts",
 ] as const;
+
+function requireLiveNode(lock: Buffer, version = process.versions.node): void {
+  const parsed: unknown = JSON.parse(lock.toString("utf8"));
+  assert.ok(parsed !== null && typeof parsed === "object" && "packages" in parsed);
+  const { packages } = parsed;
+  assert.ok(packages !== null && typeof packages === "object" && "node_modules/live-module-updates" in packages);
+  const lmu = packages["node_modules/live-module-updates"];
+  assert.ok(lmu !== null && typeof lmu === "object" && "engines" in lmu);
+  const { engines } = lmu;
+  assert.ok(engines !== null && typeof engines === "object" && "node" in engines && typeof engines.node === "string");
+  assert.ok(semver.satisfies(version, engines.node),
+    `projects.live.unsupported-node: locked LMU requires Node ${engines.node}; received ${version}`);
+}
+
+test("Projects live rejects the repository's older Node minor before installing LMU", async () => {
+  const lock = await readFile(join(variant, "package-lock.json"));
+  assert.throws(() => requireLiveNode(lock, "26.11.1"), /projects\.live\.unsupported-node: .*26\.12\.1.*26\.11\.1/u);
+  requireLiveNode(lock, "26.12.1");
+  requireLiveNode(lock, "24.22.3");
+});
 
 async function copySources(root: string, consumer: string): Promise<void> {
   for (const folder of ["src", "tests"]) {
@@ -65,6 +86,8 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
   const npmCache = process.env.GM_PROJECTS_LIVE_NPM_CACHE;
   assert.ok(archiveDirectory, "projects.live.archive-directory-required");
   assert.ok(npmCache, "projects.live.npm-cache-required");
+  const lock = await readFile(join(variant, "package-lock.json"));
+  requireLiveNode(lock);
   const temporary = await mkdtemp(join(tmpdir(), "gm-projects-live-TEST-"));
   context.after(() => rm(temporary, { recursive: true, force: true }));
   const consumer = join(temporary, "consumer");
@@ -79,7 +102,6 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
     await writeFile(join(archives, filename), bytes);
   }
 
-  const lock = await readFile(join(variant, "package-lock.json"));
   const manifest = await readFile(join(variant, "package.json.fixture"));
   await writeFile(join(consumer, "package.json"), manifest);
   await writeFile(join(consumer, "package-lock.json"), lock);
