@@ -1,5 +1,37 @@
 # Projects and History TEST fixture
 
+## Native and Promise outcomes
+
+| Phase | Owner | Evidence to keep |
+| --- | --- | --- |
+| Preparation | Composition root | Profile and Assembly preparation code with its original cause. No factory runs on refusal. |
+| Input admission | Native Layer boundary | The `InvalidInputs` tag and its cause. Runtime input shape and the domain value have separate checks. |
+| Acquisition | File adapter | The original cause in the technical failure and the selected implementation ID. A finished failed build can be followed by a fresh Scope. |
+| Operation | Projects | The confirmed domain result or the original technical failure. Use authoritative history readback before deciding whether a write needs another attempt. |
+| Cleanup | Resource owner | The original native Cause and physical release evidence or a known incomplete state. Promise Resources retains the first close flight and its control. |
+
+The native TEST Host refuses an already-aborted external request before it
+starts a fiber and keeps the external reason. After start, the Host joins the
+native Exit. With Effect 4.2.2, passing an already-aborted signal directly to
+`runPromiseExit` can still acquire and release a resource. A cleanup defect
+can promote a typed failure to a defect while preserving the original error
+object.
+
+A caller timeout can return `pending` while the owner keeps waiting on the
+original operation. The timed-out observer has no authority to close the
+resource. After settlement, query the same store and its history for the
+confirmed revision. In the qualified test, the write commits once even
+though its observer is interrupted before acknowledgement. A stale revision
+continues to return a domain conflict. An unavailable owner leaves the
+outcome pending and the Host stops before any repeat write. A completed
+native Scope carries no automatic retry for an incomplete cleanup.
+
+Use `bun run effect:check` from the GM checkout and the
+[Promise ownership tests](tests/roots/projects-ownership.test.ts) to verify
+these outcomes. Diagnostic records use the profile and implementation IDs
+with the phase and owner, and retain full causes at their boundary. The
+test logs omit original provider payloads and causes.
+
 ## Live update profile
 
 This profile selects a trusted cooperative Node TEST for replacement of a

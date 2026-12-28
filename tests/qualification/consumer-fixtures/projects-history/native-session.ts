@@ -85,6 +85,15 @@ export function acquireNativeProjectStore(seed: ProjectSnapshot, files: ProjectS
   ).pipe(Effect.map(({ port }) => exposeProjectStore(port)));
 }
 
+/** The outer signal can refuse startup before Effect creates a fiber. Started work keeps its native Exit. */
+export function startNativeProjects<A, E>(program: Effect.Effect<A, E>, signal: AbortSignal) {
+  if (signal.aborted) {
+    const cause: unknown = signal.reason;
+    return { status: "not-started", cause } as const;
+  }
+  return { status: "started", completion: Effect.runPromiseExit(program, { signal }) } as const;
+}
+
 export const projectOperations = (failures: unknown[]) => Effect.gen(function* () {
   const { projects: commands, history: queries } = yield* NativeProjectsRoots;
   const flights = new Set<Promise<unknown>>();

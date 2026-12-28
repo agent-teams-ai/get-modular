@@ -140,7 +140,7 @@ test("cancelling a file attempt retains its acquired store until the factory set
   }
 });
 
-test("an abandoned cleanup wait retains the original file cleanup flight and control", { timeout: 10000 }, async () => {
+test("an abandoned cleanup wait retains the original file cleanup flight and control", { timeout: 10000 }, async context => {
   const cleanupStarted = Promise.withResolvers<void>();
   const releaseCleanup = Promise.withResolvers<void>();
   const cause = new Error("refuse after file acquisition");
@@ -177,6 +177,8 @@ test("an abandoned cleanup wait retains the original file cleanup flight and con
     assert.equal(result.status, "not-opened");
     assert.equal(result.outcome.status, "failed");
     assert.equal(result.outcome.phase, "factory");
+    assert.equal(result.outcome.code, "assembly.run.factory-threw");
+    assert.equal(result.outcome.implementationId, "example/history/tab/default");
     assert.strictEqual(result.outcome.cause, cause);
     assert.deepEqual(result.cleanup, {
       complete: false, settled: false,
@@ -187,8 +189,17 @@ test("an abandoned cleanup wait retains the original file cleanup flight and con
     assert.deepEqual(await acquiredPort.read(query, options), seed);
     assert.equal(cleanupCalls, 1);
     releaseCleanup.resolve();
-    assert.deepEqual(await result.cleanupFlight, { complete: true, settled: true, debts: [] });
+    const finalReport = await result.cleanupFlight;
+    assert.deepEqual(finalReport, { complete: true, settled: true, debts: [] });
+    assert.strictEqual(await result.control.close(), finalReport);
     assert.equal(cleanupCalls, 1);
+    context.diagnostic(JSON.stringify({
+      profileId: "example/projects-file",
+      implementationId: result.outcome.implementationId,
+      phase: result.outcome.phase,
+      code: result.outcome.code,
+      cleanup: { owner: "projects-file-run", observation: "pending", complete: finalReport.complete },
+    }));
     await assert.rejects(() => acquiredPort.read(query, options), { message: "Projects file store is closed" });
   } finally {
     releaseCleanup.resolve();
