@@ -1,0 +1,12 @@
+diff --git a/docs/architecture/common-assembly.md b/docs/architecture/common-assembly.md
+index d5b7f1c..206c0f7 100644
+--- a/docs/architecture/common-assembly.md
++++ b/docs/architecture/common-assembly.md
+@@ -1293,0 +1294,7 @@ created journals, cleanup debt or a promise of retryable release.
++From adapter **0.4.1**, native `@get-modular/effect/testing` smoke accepts static run inputs or a
++synchronous inputs recipe. Use a recipe only to create fresh borrowed records or
++single-use adapter views for each actual baseline or fault attempt. The caller
++retains external resource ownership; this adds no acquisition, disposer or retry
++mechanism. The [native testing practices](../../packages/effect/docs/practices.md#testing)
++own the precise recipe contract and controls.
++

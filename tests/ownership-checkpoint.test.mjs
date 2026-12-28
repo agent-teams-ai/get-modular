@@ -204,9 +204,11 @@ test("observations bind historical lock bytes, production importers and reviewed
   const currentCms = readFileSync(cmsPath);
   assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-candidate-bounds-20261213/common-assembly.txt")),
     "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c");
-  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt")), digest(currentCms));
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt")),
+    "sha256:2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317");
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.txt")), digest(currentCms));
   assert.equal(digest(currentCms),
-    "sha256:2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317",
+    "sha256:71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f",
     "the current CMS successor must match its separately reviewed bytes");
   // Package versions are observations at the evidence base; later releases move the working tree.
   for (const [name, version] of Object.entries(checkpoint.evidence.packages)) {

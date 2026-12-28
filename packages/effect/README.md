@@ -4,17 +4,21 @@ Native Effect construction for a verified Get Modular composition. GM selects
 modules and their exact local bindings; Effect builds and finalizes their native
 resources. The application owns the work using those resources.
 
-`@get-modular/effect` is published on npm starting with **0.1.0**. The release
-is qualified against **Effect 4.2.2** and requires matched Core/Assembly 0.8.0.
-Assembly 0.7.1 lacks the preparation exports needed by this package. Ordinary
-Core/Assembly users need no Effect installation or migration.
-The Effect 4.2.2 peer starts with `@get-modular/effect` 0.2.0; the 0.1 line stays
-on Effect 4.1.4. The peer is exact because the package is qualified against one
-Effect release at a time.
+## Installation
+
+Install the verified baseline for the native adapter's 0.4 release line:
 
 ```sh
-npm install @get-modular/effect effect@4.2.2
+npm install @get-modular/core@0.9.0 @get-modular/assembly@0.9.0 @get-modular/effect effect@4.2.2
 ```
+
+Keep Core and Assembly on the same release. The adapter declares an exact Effect
+peer because it is qualified against one Effect release at a time. Ordinary
+Core/Assembly users need no Effect installation or migration.
+
+Earlier releases used different peer cohorts. The 0.1 adapter line uses
+Effect 4.1.4. The Effect 4.2.2 peer starts with adapter 0.2.0. Assembly 0.7.1
+lacks the preparation exports needed by the native adapter.
 
 Read [Effect integration practices](docs/practices.md) before using this package.
 That is the single guide to ownership, errors, cancellation, streams, module
@@ -106,9 +110,9 @@ ordering are application recipes in the guide, not a cache or lifecycle runtime.
 ## Testing
 
 `@get-modular/effect/testing` has `isolate` for one native module and `smoke` for
-the production composition root. It needs the optional peer
-`@get-modular/conformance`, whose peers include `@get-modular/resources`; both are
-test-only dependencies and the root entry imports neither.
+the production composition root. For the installation above, add
+`@get-modular/conformance@0.7.0` and its peer `@get-modular/resources@0.3.0` as
+development dependencies. The root entry imports neither package.
 
 ```ts
 import { isolate, smoke } from "@get-modular/effect/testing";
@@ -116,6 +120,13 @@ import { isolate, smoke } from "@get-modular/effect/testing";
 const orders = yield* isolate(ordersEntry, { dependencies: { db: fakeDb } });
 yield* smoke({ compose: composeProduction, live: () => openResources() });
 ```
+
+From adapter **0.4.1**, `inputs` accepts the existing static `RunInputs` record
+or a synchronous recipe
+`() => RunInputs`. Static values are reused. A recipe makes fresh borrowed
+records or adapter views once per actual attempt, after the previous attempt
+closes. It acquires no resources and adds no disposer. See the
+[testing practices](docs/practices.md#testing) for ownership and failure details.
 
 The harness cannot see a fiber without an owner that holds no Node handle, a
 swallowed cleanup error that leaves nothing alive, or any leftover for which the

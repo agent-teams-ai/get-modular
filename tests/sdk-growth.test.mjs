@@ -203,13 +203,19 @@ test("CMS guidance authenticates migrated inputs without promoting pending adopt
   await t.test("diagnostic bound review identity cannot drift", () => rejectCms(model => {
     model.cmsReview.candidateBoundsReview.reviewSha256 = "0".repeat(64);
   }, /CMS diagnostic bound review/u));
+  await t.test("native smoke input review identity cannot drift", () => rejectCms(model => {
+    model.cmsReview.nativeSmokeInputsReview.reviewSha256 = "0".repeat(64);
+  }, /CMS native smoke inputs review/u));
+  await t.test("scope preflight pin cannot substitute the current native testing guidance", () => rejectCms(model => {
+    model.cmsReview.acceptedCurrent = JSON.parse(model.cmsNativeSmokeInputsReviewBytes.toString("utf8")).previous;
+  }, /current CMS pin/u));
   await t.test("scope preflight review identity cannot drift", () => rejectCms(model => {
     model.cmsReview.scopePreflightReview.reviewSha256 = "0".repeat(64);
   }, /CMS scope preflight review/u));
   await t.test("subscription custody guidance cannot claim a new composition contract", () => rejectCms(model => {
     model.cmsReview.delta.changesGetModularCompositionContract = true;
   }, /CMS delta review/u));
-  for (const field of ["cmsBytes", "cmsPublicationBytes", "cmsPublicationDeltaBytes", "cmsPublicationReviewBytes", "cmsCandidateBoundsBytes", "cmsCandidateBoundsDeltaBytes", "cmsCandidateBoundsReviewBytes", "cmsScopePreflightBytes", "cmsScopePreflightDeltaBytes", "cmsScopePreflightReviewBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
+  for (const field of ["cmsBytes", "cmsPublicationBytes", "cmsPublicationDeltaBytes", "cmsPublicationReviewBytes", "cmsCandidateBoundsBytes", "cmsCandidateBoundsDeltaBytes", "cmsCandidateBoundsReviewBytes", "cmsScopePreflightBytes", "cmsScopePreflightDeltaBytes", "cmsScopePreflightReviewBytes", "cmsNativeSmokeInputsBytes", "cmsNativeSmokeInputsDeltaBytes", "cmsNativeSmokeInputsReviewBytes", "cmsPreviousBytes", "cmsP0Bytes", "cmsSourceBytes", "cmsDeltaBytes", "cmsPreviousReviewBytes",
     "cmsHistoricalDeltaBytes", "cmsP0ReviewBytes", "cms300eBytes", "cmsBunDeltaBytes", "cmsBunReviewBytes",
     "cmsGrowthPreviousBytes", "cmsGrowthDeltaBytes", "cmsGrowthReviewBytes",
     "cmsDrainPreviousBytes", "cmsDrainDeltaBytes", "cmsDrainReviewBytes", "cmsDrainGrowthPreviousBytes",
