@@ -109,15 +109,17 @@ const fileRow: WiringOracle = {
 };
 
 for (const selected of [
-  { provider: memoryId, target: "memoryStore", untouched: "fileStore", oracle: memoryRow, wrong: fileRow },
-  { provider: fileId, target: "fileStore", untouched: "memoryStore", oracle: fileRow, wrong: memoryRow },
+  { provider: memoryId, target: "memoryStore", untouched: "fileStore", oracle: memoryRow, wrongProvider: fileId },
+  { provider: fileId, target: "fileStore", untouched: "memoryStore", oracle: fileRow, wrongProvider: memoryId },
 ] as const) {
   test(`two read-only store roots prove the effect occurs only at ${selected.target}`, async () => {
     const prepared = await comparison(selected.provider);
     assert.equal(prepared.status, "prepared");
     const declarations = [...entriesOf(groups).map((entry) => entry.declaration), projectSessionInput.declaration];
     checkWiring(prepared.composition, [selectionOracle, selected.oracle], { declarations });
-    assert.throws(() => checkWiring(prepared.composition, [selectionOracle, selected.wrong], { declarations }),
+    const wrongSelection = await comparison(selected.wrongProvider);
+    assert.equal(wrongSelection.status, "prepared");
+    assert.throws(() => checkWiring(wrongSelection.composition, [selectionOracle, selected.oracle], { declarations }),
       { code: "conformance.wiring.mismatch" });
 
     const scope = createScope({ name: "projects-comparison" });
