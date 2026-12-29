@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { getEventListeners } from "node:events";
 import test from "node:test";
 
@@ -6,6 +7,25 @@ import { eventTargetProgress } from "../qualification/effect-communication/event
 import { progressFixture, type ProgressEvent, type ProgressListener } from "../qualification/effect-communication/progress.ts";
 
 const event = (completed: number): ProgressEvent => ({ jobId: "qualification", completed });
+
+test("Node EventTarget continues this dispatch but surfaces a listener error as uncaught", () => {
+  const sourceUrl = new URL("../qualification/effect-communication/event-target.ts", import.meta.url).href;
+  const child = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    import { eventTargetProgress } from ${JSON.stringify(sourceUrl)};
+    const { source, publish } = eventTargetProgress(new EventTarget());
+    const calls = [];
+    source.subscribe(() => { calls.push("A"); throw new Error("qualification listener failure"); });
+    source.subscribe(() => { calls.push("B"); return undefined; });
+    publish({ jobId: "qualification", completed: 1 });
+    calls.push("returned");
+    process.stdout.write(JSON.stringify(calls));
+  `], { encoding: "utf8", timeout: 5_000 });
+  assert.equal(child.error, undefined);
+  assert.equal(child.signal, null);
+  assert.equal(child.status, 1, "without a process-level handler the listener error terminates Node");
+  assert.deepEqual(JSON.parse(child.stdout), ["A", "B", "returned"]);
+  assert.match(child.stderr, /qualification listener failure/);
+});
 
 test("releasing a Node EventTarget subscription removes its native listener", () => {
   const target = new EventTarget();
