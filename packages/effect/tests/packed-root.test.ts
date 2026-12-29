@@ -167,8 +167,21 @@ test("matched public archives preserve native execution, portable types and neut
       await mkdir(dirname(target), { recursive: true });
       await cp(join(workspace, projectsFixture, path), target);
     }
-    const plainOutput = run(process.execPath, ["--test", "--test-reporter=tap", ...plainProjectTests], plainProjects);
-    const plainRuntimeTests = 18;
+    // Run the same feature-addition test against the installed packages. Only its
+    // compiler/tooling location changes; all application imports still resolve
+    // inside this clean consumer, not through the producer's source tree.
+    const additionPath = "tests/roots/projects-add-feature.test.ts";
+    const additionSource = await readFile(join(workspace, projectsFixture, additionPath), "utf8");
+    const checkoutRoot = 'const repository = fileURLToPath(new URL("../../../../../../", import.meta.url));';
+    assert.equal(additionSource.split(checkoutRoot).length, 2, "feature test must declare its tooling root once");
+    const configRoots = "files: [root], include: []";
+    assert.equal(additionSource.split(configRoots).length, 2, "feature test must declare its compiler roots once");
+    const additionInstalled = additionSource.replace(checkoutRoot, `const repository = ${JSON.stringify(workspace)};`)
+      // The portable feature has no Node types; the clean consumer does not install dev dependencies.
+      .replace(configRoots, `compilerOptions: { types: [] }, ${configRoots}`);
+    await writeFile(join(plainProjects, additionPath), additionInstalled);
+    const plainOutput = run(process.execPath, ["--test", "--test-reporter=tap", ...plainProjectTests, additionPath], plainProjects);
+    const plainRuntimeTests = 20;
     assertSuite(plainOutput, plainRuntimeTests, "plain Projects");
 
     await writeFile(join(plain, "neutral.ts"), `
