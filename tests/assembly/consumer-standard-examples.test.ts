@@ -139,24 +139,25 @@ async function verifyFeatureMaps(directory: string, project: string): Promise<vo
       file: billingContractsFile,
       source: billing.replace("OrdersContracts | typeof Invoices",
         'Exclude<OrdersContracts, { readonly id: "acme/infra/clock" }> | typeof Invoices'),
-      original: billing, codes: ["TS2344"],
+      original: billing, codes: ["TS2344"], anchors: ["type BillingUnion ="],
     },
     {
       label: "named map loses the unused clock",
       file: billingContractsFile,
       source: billing.replace("CapabilitiesOf<OrdersContracts>",
         'Omit<CapabilitiesOf<OrdersContracts>, "acme/infra/clock">'),
-      original: billing, codes: ["TS2344"],
+      original: billing, codes: ["TS2344"], anchors: ["type BillingInterface ="],
     },
     {
       label: "separate bases reject unused value and revision collisions",
       file: featureMapFile,
       source: conflicts, original: featureMapSource, codes: ["TS2320", "TS2320"],
+      anchors: ["export interface WrongValue ", "export interface WrongRevision "],
     },
     {
       label: "combined base loses the early conflict check",
       file: featureMapFile,
-      source: flattened, original: featureMapSource, codes: [],
+      source: flattened, original: featureMapSource, codes: [], anchors: [],
     },
   ] as const;
   assert.notEqual(flattened, conflicts);
@@ -171,10 +172,17 @@ async function verifyFeatureMaps(directory: string, project: string): Promise<vo
           const result = executeNode([compiler, "--project", project, "--module", module,
             "--moduleResolution", resolution, "--pretty", "false"], directory);
           const output = `${result.stdout}\n${result.stderr}`.replaceAll("\\", "/");
-          const diagnostics = [...output.matchAll(/^(.+\.ts)\(\d+,\d+\): error (TS\d+):/gmu)]
-            .map((match) => [match[1], match[2]]);
+          const diagnostics = [...output.matchAll(/^(.+\.ts)\((\d+),\d+\): error (TS\d+):/gmu)]
+            .map((match) => [match[1], Number(match[2]), match[3]]);
+          const checkedSource = probe.file === featureMapFile ? probe.source : featureMapSource;
+          const lines = checkedSource.split("\n");
+          const expected = probe.anchors.map((anchor, index) => {
+            const matches = lines.flatMap((line, number) => line.startsWith(anchor) ? [number + 1] : []);
+            assert.equal(matches.length, 1, `${label}: expected a unique diagnostic anchor ${anchor}`);
+            return [featureMapFile, matches[0], probe.codes[index]];
+          });
           assert.equal(result.status === 0, probe.codes.length === 0, `${label}: ${output}`);
-          assert.deepEqual(diagnostics, probe.codes.map((code) => [featureMapFile, code]), `${label}: ${output}`);
+          assert.deepEqual(diagnostics, expected, `${label}: ${output}`);
         } finally {
           await writeFile(path, probe.original);
         }
