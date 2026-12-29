@@ -10,6 +10,7 @@ import "../qualification/consumer-fixtures/projects-history/tests/roots/projects
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-file.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-layout.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-roots.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-add-feature.test.ts";
 import {
   composeProjectsMemory, type ProjectsMemoryCapabilities,
 } from "../qualification/consumer-fixtures/projects-history/src/composition/projects-memory.root.ts";

@@ -61,11 +61,24 @@ whole Projects run. Its composition, installed replay and live acceptance
 remain pending. The profile is fixture-only and product adoption is pending.
 
 The [nine LMU fields][profile] apply under the [Consumer Module Standard][cms]
-and [ADR-0026][adr]. R0.2 found no previous Projects pin. This first pin selects
+and [ADR-0026][adr]. R0.2 found no previous Projects pin. Its first pin selected
 the complete standard at Get Modular `f9b4a0e679505540c019cfe4a518c3af19698269`,
 SHA-256 `2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`.
-The fixture introduces a generation owner at the existing borrowed-input
-boundary. It uses the unchanged rules and retained bytes of that document.
+The reviewed pin now selects `1f16208af765a163af63b6076f3e923ed4aae30e`,
+SHA-256 `71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f`.
+The [exact source comparison][cms-delta] leaves the Consumer Module Standard
+section unchanged and adds only the native Effect smoke inputs-recipe guidance
+elsewhere in the document: the caller retains borrowed resource ownership, and the
+recipe adds no acquisition or cleanup. This fixture's borrowed owner and static
+roots remain unchanged. The retained [comparison receipt](evidence/cms-pin-1f16208/comparison.json)
+identifies both original blobs, their digests and the exact generated diff. The
+comparison tool's `review: pending` means that it
+prepares evidence rather than accepting a pin; the review above is the fixture's
+recorded decision. Its Effect smoke recipe controls are in
+`packages/effect/tests/testing.test.ts`; Projects ownership and layout controls
+are in `tests/roots/`. This pin review does not accept the pending live profile
+or product adoption. The release archives below remain pinned to their original
+source; this standards-only pin is not a package upgrade.
 
 | Field | Selected TEST behavior |
 | --- | --- |
@@ -151,7 +164,8 @@ run `node --test tests/module/composed-e2e.test.ts`. Accept the Projects live
 profile after its own installed positive, rejecting and recovery cases run.
 
 [profile]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/architecture/agent-module-reference.md#declare-the-consumer-profile-before-implementing-its-adapter
-[cms]: https://github.com/agent-teams-ai/get-modular/blob/f9b4a0e679505540c019cfe4a518c3af19698269/docs/architecture/common-assembly.md#consumer-module-standard
+[cms]: https://github.com/agent-teams-ai/get-modular/blob/1f16208af765a163af63b6076f3e923ed4aae30e/docs/architecture/common-assembly.md#consumer-module-standard
+[cms-delta]: https://github.com/agent-teams-ai/get-modular/compare/f9b4a0e679505540c019cfe4a518c3af19698269...1f16208af765a163af63b6076f3e923ed4aae30e
 [adr]: ../../../../docs/decisions/0026-adopt-consumer-module-standard.md
 [cohort]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/plans/competitive-extension-implementation-plan.md#c1--source-checked-affected-set-implementation-not-a-second-compiler
 [effect]: ../../../../packages/effect/README.md

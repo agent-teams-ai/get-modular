@@ -1,4 +1,4 @@
-import { implement } from "@get-modular/assembly";
+import { implement, type FactoryDependencies } from "@get-modular/assembly";
 
 import { readProjectHistory } from "../application/use-cases/read-project-history.ts";
 import { renameProject } from "../application/use-cases/rename-project.ts";
@@ -7,7 +7,7 @@ import type { ProjectsPort } from "../contracts/projects.ts";
 import { ProjectHistory, Projects, type ProjectsCapabilities } from "./projects.contracts.ts";
 import { renameDeclaration } from "./rename.declaration.ts";
 
-export const renameModule = implement<ProjectsCapabilities>()(renameDeclaration, async (dependencies) => {
+export function createProjects(dependencies: FactoryDependencies<ProjectsCapabilities, typeof renameDeclaration>) {
   const commands: ProjectsPort = {
     renameProject: (input, options) => renameProject(dependencies, { input, options }),
   };
@@ -18,4 +18,6 @@ export const renameModule = implement<ProjectsCapabilities>()(renameDeclaration,
     instance: { ...commands, ...queries },
     capabilities: { [Projects.id]: commands, [ProjectHistory.id]: queries },
   };
-});
+}
+
+export const renameModule = implement<ProjectsCapabilities>()(renameDeclaration, async (dependencies) => createProjects(dependencies));

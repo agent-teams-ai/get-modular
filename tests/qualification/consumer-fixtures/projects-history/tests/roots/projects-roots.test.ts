@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assemblyFor, entriesOf } from "@get-modular/assembly";
+import { assemblyFor, entriesOf, wrapEntry } from "@get-modular/assembly";
 import { checkNamespaces, checkWiring, smoke, type WiringOracle } from "@get-modular/conformance";
 
 import { openProjectsFile, openProjectsMemory } from "../../src/composition/open-projects.ts";
 import { composeProjectsFile, type ProjectsFileCapabilities } from "../../src/composition/projects-file.root.ts";
 import { composeProjectsMemory, type ProjectsMemoryCapabilities } from "../../src/composition/projects-memory.root.ts";
 import { historyGroup } from "../../src/features/history/composition/history.group.ts";
+import { historyModule } from "../../src/features/history/composition/history.module.ts";
 import { ProjectSession } from "../../src/features/projects/composition/projects.contracts.ts";
 import { projectsGroup } from "../../src/features/projects/composition/projects.group.ts";
 import { projectSessionInput } from "../../src/features/projects/composition/projects.inputs.ts";
@@ -44,6 +45,26 @@ const fileOracle: WiringOracle = {
   roots: rootIds,
   rows: [],
 };
+
+test("adding History without its Projects contract refuses before any factory", async () => {
+  let creations = 0;
+  const history = wrapEntry(historyModule, (factory) => (dependencies, context) => {
+    creations += 1;
+    return factory(dependencies, context);
+  });
+  const result = await assemblyFor<ProjectsMemoryCapabilities>().prepare({
+    profileId: "example/history-without-projects",
+    modules: [history],
+    roots: { history },
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.error.code, "assembly.prepare.unresolved-binding");
+  assert.deepEqual(result.error.cause, [{
+    consumerImplementationId: "example/history/tab/default", slotId: "history",
+    capabilityId: "example/projects/history", cardinality: "required", groupPath: [], candidates: [],
+  }]);
+  assert.equal(creations, 0);
+});
 
 test("memory and file plans satisfy separate literal provider and root oracles", async () => {
   const memory = await composeProjectsMemory(assemblyFor<ProjectsMemoryCapabilities>());

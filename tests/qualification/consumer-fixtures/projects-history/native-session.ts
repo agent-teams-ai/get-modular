@@ -1,15 +1,13 @@
 import { Context, Effect, Fiber } from "effect";
 
-import { readProjectHistory as readTabHistory } from "./src/features/history/application/use-cases/read-project-history.ts";
-import { HistoryTab } from "./src/features/history/composition/history.contracts.ts";
 import { historyDeclaration } from "./src/features/history/composition/history.declaration.ts";
+import { createHistory } from "./src/features/history/composition/history.module.ts";
 import type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
-import { readProjectHistory } from "./src/features/projects/application/use-cases/read-project-history.ts";
-import { renameProject } from "./src/features/projects/application/use-cases/rename-project.ts";
-import { ProjectHistory, Projects, ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
+import { ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
 import { projectSessionDeclaration } from "./src/features/projects/composition/project-session.declaration.ts";
 import { projectStoreInputDeclaration } from "./src/features/projects/composition/project-store-input.declaration.ts";
 import { renameDeclaration } from "./src/features/projects/composition/rename.declaration.ts";
+import { createProjects } from "./src/features/projects/composition/rename.module.ts";
 import type { ProjectHistoryPort, ReadHistoryInput } from "./src/features/projects/contracts/project-history.ts";
 import type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
 import type { CallOptions, ProjectsPort, RenameInput } from "./src/features/projects/contracts/projects.ts";
@@ -48,24 +46,12 @@ export const nativeProjectsDeclarations = {
   fake: projectStoreMemoryDeclaration,
 } as const;
 
-type ProjectsDependencies = Parameters<typeof renameProject>[0] & Parameters<typeof readProjectHistory>[0];
-
-export function createNativeProjects(dependencies: ProjectsDependencies) {
-  const commands: ProjectsPort = {
-    renameProject: (value, options) => renameProject(dependencies, { input: value, options }),
-  };
-  const queries: ProjectHistoryPort = {
-    readHistory: (value, options) => readProjectHistory(dependencies, { input: value, options }),
-  };
-  return Effect.succeed({
-    instance: { ...commands, ...queries },
-    capabilities: { [Projects.id]: commands, [ProjectHistory.id]: queries },
-  });
+export function createNativeProjects(dependencies: Parameters<typeof createProjects>[0]) {
+  return Effect.succeed(createProjects(dependencies));
 }
 
-export function createNativeHistory({ history }: { readonly history: ProjectHistoryPort }) {
-  const tab: HistoryTabPort = { readHistory: (value, options) => readTabHistory(history, { input: value, options }) };
-  return Effect.succeed({ instance: tab, capabilities: { [HistoryTab.id]: tab } });
+export function createNativeHistory(dependencies: Parameters<typeof createHistory>[0]) {
+  return Effect.succeed(createHistory(dependencies));
 }
 
 export const exposeProjectStore = (store: ProjectStorePort) => ({
