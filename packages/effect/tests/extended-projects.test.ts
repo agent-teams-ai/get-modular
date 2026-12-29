@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
+import { declareModule, type FactoryDependencies } from "@get-modular/assembly";
+import { required } from "@get-modular/core";
+import { Cause, Context, Effect, Exit } from "effect";
+import { effectFor, implement } from "../dist/index.js";
+import {
+  nodeProjectStoreFiles, ProjectSession,
+  type HistoryCapabilities, type ProjectStoreFiles,
+} from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
+import type { ProjectsPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/contracts/projects.ts";
+import type { ProjectHistoryPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/contracts/project-history.ts";
+import type { HistoryTabPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/history/contracts/history-tab.ts";
+import { HistoryTab } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/history/composition/history.contracts.ts";
+import { P7, seed } from "../../../tests/qualification/consumer-fixtures/projects-history/p7-fixture.ts";
+import { nativeProjectsFileSelection } from "./projects-adapter.ts";
+
+const declaration = declareModule({
+  moduleId: "test/history/summary", implementationId: "test/history/summary/default",
+  owner: { authority: "test", path: ["history-summary"] }, provides: [],
+  slots: [HistoryTab.slot("history", required())],
+});
+const summary = implement<HistoryCapabilities>()(declaration,
+  ({ history }: FactoryDependencies<HistoryCapabilities, typeof declaration>) => Effect.succeed({
+    instance: {
+      async summarize(projectId: string, signal: AbortSignal) {
+        const result = await history.readHistory({ projectId }, { signal });
+        return result.kind === "found"
+          ? { kind: "summary" as const, revision: result.revision, renameCount: result.entries.length }
+          : result;
+      },
+    }, capabilities: {},
+  }));
+class Roots extends Context.Service<Roots, { readonly projects: ProjectsPort & ProjectHistoryPort; readonly history: HistoryTabPort; readonly summary: { summarize(projectId: string, signal: AbortSignal): Promise<{ kind: "summary"; revision: number; renameCount: number } | { kind: "rejected"; reason: "not-found" | "forbidden" }> } }>()("test/summary/root") {}
+
+let dir = "";
+let removed = 0;
+let holdRead = false;
+const entered = Promise.withResolvers<void>();
+const aborted = Promise.withResolvers<void>();
+const release = Promise.withResolvers<void>();
+const files: ProjectStoreFiles = {
+  ...nodeProjectStoreFiles,
+  async createDirectory() { dir = await nodeProjectStoreFiles.createDirectory(); return dir; },
+  async read(path, signal) {
+    const content = await nodeProjectStoreFiles.read(path, signal);
+    if (holdRead) {
+      signal.addEventListener("abort", () => aborted.resolve(), { once: true });
+      entered.resolve();
+      await release.promise;
+      signal.throwIfAborted();
+    }
+    return content;
+  },
+  async removeDirectory(path) { await nodeProjectStoreFiles.removeDirectory(path); removed++; },
+};
+const existing = nativeProjectsFileSelection(seed, files);
+const api = effectFor<HistoryCapabilities>();
+const missing = await api.prepare({
+  profileId: "test/summary/missing", modules: [...existing.modules, summary],
+  roots: { ...existing.roots, summary },
+});
+console.log("Missing wiring result:", JSON.stringify(missing));
+assert.equal(missing.status, "failed");
+if (missing.status !== "failed") throw new Error("missing wiring was accepted");
+assert.equal(missing.error.code, "assembly.prepare.unresolved-binding");
+assert.equal(dir, "", "invalid plan must not acquire store");
+const prepared = await api.prepare({
+  profileId: "test/summary/file", modules: [...existing.modules, summary],
+  roots: { ...existing.roots, summary }, inputs: existing.inputs,
+});
+assert.equal(prepared.status, "prepared");
+if (prepared.status !== "prepared") throw new Error("invalid composition");
+const signal = new AbortController().signal;
+const program = Effect.gen(function* () {
+  const { summary, projects, history } = yield* Roots;
+  assert.deepEqual(yield* Effect.promise(() => summary.summarize(P7.projectId, signal)),
+    { kind: "summary", revision: 4, renameCount: 2 });
+  assert.deepEqual(yield* Effect.promise(() => summary.summarize("other", signal)),
+    { kind: "rejected", reason: "forbidden" });
+  assert.deepEqual(yield* Effect.promise(() => history.readHistory(P7, { signal })),
+    { kind: "found", ...P7, revision: 4, entries: seed.history });
+  assert.deepEqual(yield* Effect.promise(() => projects.renameProject({ ...P7, name: "Парус", expectedRevision: 4 }, { signal })),
+    { kind: "applied", revision: 5 });
+  assert.deepEqual(yield* Effect.promise(() => summary.summarize(P7.projectId, signal)),
+    { kind: "summary", revision: 5, renameCount: 3 });
+  assert.equal(removed, 0);
+});
+await Effect.runPromise(program.pipe(Effect.provide(prepared.prepared.layer(Roots, {
+  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writableProjectIds: [P7.projectId] } } },
+}))));
+assert.equal(removed, 1);
+await assert.rejects(stat(dir), { code: "ENOENT" });
+holdRead = true;
+const controller = new AbortController();
+const cancelledProgram = Effect.gen(function* () {
+  const { summary } = yield* Roots;
+  yield* Effect.tryPromise({
+    try: signal => summary.summarize(P7.projectId, signal),
+    catch: cause => cause,
+  });
+}).pipe(Effect.provide(prepared.prepared.layer(Roots, {
+  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writableProjectIds: [] } } },
+})));
+const cancelled = Effect.runPromiseExit(cancelledProgram, { signal: controller.signal });
+await entered.promise;
+controller.abort();
+await aborted.promise;
+assert.equal(removed, 1, "physical close waits for the accepted read to settle");
+release.resolve();
+const exit = await cancelled;
+assert.ok(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
+assert.equal(removed, 2);
+await assert.rejects(stat(dir), { code: "ENOENT" });
+console.log("PASS summary, authorization, missing wiring, cancellation and physical owner close");

@@ -122,6 +122,17 @@ This is not OpenCode-style automatic pruning. A new typed GM catalog may change
 construction E/R if its prepared type reports that honestly; preserve the consumed
 capability/operation contracts, without adding another override-contract API.
 
+### Extending a Host selection
+
+A Host may expose its own unprepared, typed selection of modules, roots and
+inputs as ordinary values. To add a feature, the composition root spreads that
+selection, adds the new entry and root, and prepares the complete graph once.
+The selection retains its existing store entry; it does not acquire the store or
+create a second lifetime owner. Keep all graph relationships explicit and reject
+an invalid complete selection before acquisition. The executable Projects example
+is `tests/projects-adapter.ts` and `tests/extended-projects.test.ts`; it is TEST
+evidence, not a production adoption claim.
+
 ### Typed live and fake variants
 
 Reuse the application's declarations and feature entries. Select the complete

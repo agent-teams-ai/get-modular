@@ -13,11 +13,14 @@ const projects = nativeProjectsAuthor(nativeProjectsDeclarations.projects, creat
 const history = nativeProjectsAuthor(nativeProjectsDeclarations.history, createNativeHistory);
 const projectRoots = { projects, history } as const;
 
-export function prepareNativeProjectsFile(api: EffectAssembly<HistoryCapabilities>, seed: ProjectSnapshot, files: ProjectStoreFiles) {
+// A Host can extend this unprepared selection before validating the complete graph.
+export function nativeProjectsFileSelection(seed: ProjectSnapshot, files: ProjectStoreFiles) {
   const store = nativeProjectsAuthor(nativeProjectsDeclarations.file, () => acquireNativeProjectStore(seed, files));
-  return api.prepare({
-    profileId: "test/projects/native-file", modules: [store, projects, history], roots: projectRoots, inputs: { session },
-  });
+  return { modules: [store, projects, history] as const, roots: projectRoots, inputs: { session } } as const;
+}
+
+export function prepareNativeProjectsFile(api: EffectAssembly<HistoryCapabilities>, seed: ProjectSnapshot, files: ProjectStoreFiles) {
+  return api.prepare({ profileId: "test/projects/native-file", ...nativeProjectsFileSelection(seed, files) });
 }
 
 export function prepareNativeProjectsBorrowed(api: EffectAssembly<HistoryCapabilities>) {
