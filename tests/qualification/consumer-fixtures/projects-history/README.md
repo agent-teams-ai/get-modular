@@ -72,6 +72,10 @@ elsewhere in the document: the caller retains borrowed resource ownership, and t
 recipe adds no acquisition or cleanup. This fixture's borrowed owner and static
 roots remain unchanged. The retained [comparison receipt](evidence/cms-pin-1f16208/comparison.json)
 identifies both original blobs, their digests and the exact generated diff. The
+[immutable evidence archive](evidence/cms-pin-1f16208/source-evidence.tar.gz)
+retains those source bytes and diffs for audit; SHA-256 is
+`e61568e0e02dca2135474f76ed84f67dc401442c4d5acf7c27243924da944f71`.
+It is evidence of the comparison, not another standard authority. The
 comparison tool's `review: pending` means that it
 prepares evidence rather than accepting a pin; the review above is the fixture's
 recorded decision. Its Effect smoke recipe controls are in
