@@ -149,6 +149,80 @@ await test("a clean Git status does not allow edits to ignored sources", t => {
   assert.equal(git(cwd, "status", "--porcelain"), "");
 });
 
+await test("linked source files and directories make scope migration incomplete without writing", t => {
+  const cwd = outside(t);
+  const parent = dirname(cwd);
+  const externalFile = join(parent, "outside.ts");
+  const externalDirectory = join(parent, "outside-sources");
+  writeFileSync(externalFile, automatic);
+  mkdirSync(externalDirectory);
+  writeFileSync(join(externalDirectory, "module.ts"), automatic);
+  writeFileSync(join(cwd, "tracked.ts"), automatic);
+  const link = join(cwd, "linked.ts");
+  try {
+    symlinkSync(externalFile, link, "file");
+  } catch (error) {
+    if (process.platform === "win32" && (error as NodeJS.ErrnoException).code === "EPERM") {
+      t.skip("creating file symlinks is unavailable");
+      return;
+    }
+    throw error;
+  }
+  commit(cwd, "add linked source and tracked migration input");
+  for (const flag of ["--dry", "--check", "--write"]) {
+    const result = migration(cwd, flag);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /codemod\.unexamined-symlink: linked\.ts/u);
+    assert.match(result.stderr, /nothing written/u);
+    assert.equal(readFileSync(join(cwd, "tracked.ts"), "utf8"), automatic);
+    assert.equal(readFileSync(externalFile, "utf8"), automatic);
+    assert.equal(git(cwd, "status", "--porcelain"), "");
+  }
+  rmSync(link);
+  symlinkSync(externalDirectory, join(cwd, "linked-sources"), "junction");
+  commit(cwd, "replace file link with source directory link");
+  const directory = migration(cwd, "--check");
+  assert.equal(directory.status, 2, directory.stderr);
+  assert.match(directory.stderr, /codemod\.unexamined-symlink: linked-sources/u);
+  assert.equal(readFileSync(join(cwd, "tracked.ts"), "utf8"), automatic);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+
+  rmSync(join(cwd, "linked-sources"));
+  symlinkSync(join(parent, "missing"), join(cwd, "unknown-link"), "file");
+  commit(cwd, "replace source directory link with dangling link");
+  const dangling = migration(cwd, "--check");
+  assert.equal(dangling.status, 2, dangling.stderr);
+  assert.match(dangling.stderr, /codemod\.unexamined-symlink: unknown-link/u);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
+await test("unrelated file links and excluded dependency trees do not block scope migration", t => {
+  const cwd = outside(t);
+  const parent = dirname(cwd);
+  const notes = join(parent, "notes.md");
+  const dependencies = join(parent, "dependencies");
+  writeFileSync(notes, "notes\n");
+  mkdirSync(dependencies);
+  writeFileSync(join(dependencies, "ignored.ts"), automatic);
+  writeFileSync(join(cwd, "tracked.ts"), automatic);
+  try {
+    symlinkSync(notes, join(cwd, "notes.md"), "file");
+  } catch (error) {
+    if (process.platform === "win32" && (error as NodeJS.ErrnoException).code === "EPERM") {
+      t.skip("creating file symlinks is unavailable");
+      return;
+    }
+    throw error;
+  }
+  symlinkSync(dependencies, join(cwd, "node_modules"), "junction");
+  commit(cwd, "add unrelated links");
+  const result = migration(cwd, "--check");
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /tracked\.ts: 1 edit/u);
+  assert.doesNotMatch(result.stderr, /unexamined-symlink/u);
+  assert.equal(git(cwd, "status", "--porcelain"), "");
+});
+
 await test("the migrated Projects provider keeps strict types and the real E1.2 lifetime", { timeout: 60_000 }, t => {
   const cwd = outside(t);
   const projects = join(workspace, "tests", "qualification", "consumer-fixtures", "projects-history");

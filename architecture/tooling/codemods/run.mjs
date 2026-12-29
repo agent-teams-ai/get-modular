@@ -32,11 +32,23 @@ function usage(message) {
   return 2;
 }
 
-function sourceFiles(directory) {
+function sourceFiles(directory, strict = false, root = directory) {
   const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return entries.flatMap((entry) => {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : sourceFiles(path);
+    if (entry.isSymbolicLink() && strict && !SKIPPED.has(entry.name)) {
+      // A link may conceal a source file or a whole source tree. Do not follow
+      // it, but do not report a complete migration while it remains unseen.
+      if (SOURCE.test(entry.name)) {
+        throw new CreateRefusal("codemod.unexamined-symlink", relative(root, path).split(sep).join("/"));
+      }
+      let directoryLink;
+      try { directoryLink = statSync(path).isDirectory(); } catch { directoryLink = true; }
+      if (directoryLink) {
+        throw new CreateRefusal("codemod.unexamined-symlink", relative(root, path).split(sep).join("/"));
+      }
+    }
+    if (entry.isDirectory()) return SKIPPED.has(entry.name) ? [] : sourceFiles(path, strict, root);
     return entry.isFile() && SOURCE.test(entry.name) ? [path] : [];
   });
 }
@@ -80,6 +92,9 @@ export async function main(argv) {
     if (!strict) throw error;
     const issue = error instanceof CreateRefusal ? ` (${error.code}: ${error.path})` : "";
     console.error(`could not complete migration analysis${issue}; nothing written`);
+    if (error instanceof CreateRefusal && error.code === "codemod.unexamined-symlink") {
+      console.error("migrate linked sources separately, or use a checkout with regular source files and directories");
+    }
     return 2;
   }
 
@@ -96,7 +111,7 @@ export async function main(argv) {
 async function inspect(directory, name, strict) {
   const tsConfigFilePath = join(directory, "tsconfig.json");
   const sources = [];
-  for (const path of sourceFiles(directory)) {
+  for (const path of sourceFiles(directory, strict)) {
     sources.push([path, strict ? await readRegularText(path, relative(directory, path)) : readFileSync(path, "utf8")]);
   }
   const project = await CodemodProject.create(sources, {
