@@ -804,3 +804,73 @@ test("native Projects confirms a committed rename after its observer was interru
     await custody.clear();
   }
 });
+
+test("a timed-out observer retains a failed rename and reads the unchanged owner state", { timeout: 10000 }, async context => {
+  const custody = observeProjectFiles();
+  const writing = Promise.withResolvers<void>();
+  const settle = Promise.withResolvers<void>();
+  const diskFailure = new Error("rename refused before replacement");
+  let replacements = 0;
+  let owner: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
+  let flight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    owner = await openFileProjectStore(projectSeed, context.signal, {
+      ...custody.files,
+      replace: async (from, to) => {
+        replacements += 1;
+        if (replacements === 2) {
+          writing.resolve();
+          await settle.promise;
+          throw diskFailure;
+        }
+        await custody.files.replace(from, to);
+      },
+    });
+    const layer = prepared(await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>()))
+      .layer(NativeProjectsRoots, { inputs: { ...projectSession, store: { "example/projects/store": owner.port } } });
+    const failures: unknown[] = [];
+    const started = startNativeProjects(runProjectsSession(failures, () => Effect.never, operations =>
+      operations.rename({ ...project, name: "Beta", expectedRevision: 1 }),
+    ).pipe(Effect.provide(layer)), context.signal);
+    assert.equal(started.status, "started");
+    flight = started.completion;
+    await writing.promise;
+    const observed = await Effect.runPromise(Effect.promise(() => flight!).pipe(Effect.timeoutOption(1)));
+    assert.ok(Option.isNone(observed));
+    assert.equal(replacements, 2);
+    assert.deepEqual(custody.closed, []);
+    assert.ok((await custody.handle().stat()).size > 0);
+
+    settle.resolve();
+    const exit = await flight;
+    assert.ok(Exit.isFailure(exit));
+    const reasons = exit.cause.reasons.filter(Cause.isFailReason);
+    assert.equal(reasons.length, 1);
+    const failure = reasons[0]?.error;
+    assert.ok(failure instanceof ProjectsTechnicalFailure);
+    assert.equal(failure.operation, "rename");
+    assert.strictEqual(failure.cause, diskFailure);
+    assert.deepEqual(failures, [diskFailure]);
+    assert.deepEqual(await owner.port.read(project, { signal: context.signal }), projectSeed);
+    assert.deepEqual(await Effect.runPromise(runProjectsSession([], () => Effect.never, operations =>
+      operations.history(project),
+    ).pipe(Effect.provide(layer))), emptyHistory);
+    assert.equal(replacements, 2, "one seed and one failed rename; readback did not write");
+    assert.equal(custody.directories.length, 1);
+    assert.deepEqual(custody.closed, []);
+    context.diagnostic(JSON.stringify({
+      profileId: "test/projects/native-borrowed",
+      implementationId: "example/projects/rename/default",
+      phase: "operation", owner: "Projects", observer: "pending",
+      settlement: "failed", operation: failure.operation, readbackRevision: 1,
+    }));
+    await owner.close();
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+  } finally {
+    settle.resolve();
+    await flight;
+    if (custody.closed.length === 0) await owner?.close();
+    await custody.clear();
+  }
+});
