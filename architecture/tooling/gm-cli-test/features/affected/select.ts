@@ -127,23 +127,22 @@ export function selectAffected(input: SelectionInput): Selection {
       }
     }
   }
-  // Complete source inventories must not reveal a file addition or deletion
-  // absent from the claimed complete diff. A full-scope policy change may
-  // itself change the inventory; that path already selects every check.
+  // Source changes without matching diff coordinates can also reflect a
+  // changed collection policy. Either way, their provenance is not proven.
   const beforeSource = input.base.source;
   const afterSource = input.head.source;
-  if (global === undefined && beforeSource?.revision === input.base.revision && afterSource?.revision === input.head.revision
+  if (beforeSource?.revision === input.base.revision && afterSource?.revision === input.head.revision
       && beforeSource.coverage.source && afterSource.coverage.source) {
     const before = new Set(beforeSource.records.files);
     const after = new Set(afterSource.records.files);
     for (const path of before) {
       if (!after.has(path) && !seenCoordinates.has(`base\u0000${path}`)) {
-        gaps.push({ code: "affected.diff-source-inconsistent", side: "base", path });
+        gaps.push({ code: "affected.source-change-unexplained", side: "base", path });
       }
     }
     for (const path of after) {
       if (!before.has(path) && !seenCoordinates.has(`head\u0000${path}`)) {
-        gaps.push({ code: "affected.diff-source-inconsistent", side: "head", path });
+        gaps.push({ code: "affected.source-change-unexplained", side: "head", path });
       }
     }
     const edgeKey = (edge: SourceEdge) => JSON.stringify([edge.from, edge.to, edge.mode]);
@@ -155,10 +154,41 @@ export function selectAffected(input: SelectionInput): Selection {
     for (const [side, current, other] of [["base", beforeEdges, afterEdges], ["head", afterEdges, beforeEdges]] as const) {
       for (const [key, edge] of current) {
         if (!other.has(key) && !touched(edge.from) && (!touched(edge.to) || privateFile(edge.to))) {
-          gaps.push({ code: "affected.diff-source-edge-inconsistent", side, path: edge.from, subject: edge.to });
+          gaps.push({ code: "affected.source-edge-change-unexplained", side, path: edge.from, subject: edge.to });
         }
       }
     }
+  }
+  const touched = (path: string) => seenCoordinates.has(`base\u0000${path}`) || seenCoordinates.has(`head\u0000${path}`);
+  for (const path of new Set([...states.base.files.keys(), ...states.head.files.keys()])) {
+    const before = states.base.files.get(path);
+    const after = states.head.files.get(path);
+    if (!touched(path) && (before === undefined || after === undefined || before.owner !== after.owner
+        || (before.role ?? "public") !== (after.role ?? "public"))) {
+      gaps.push({ code: "affected.mapping-change-unexplained", path });
+    }
+  }
+  const sorted = (values: readonly string[]) => [...values].sort();
+  const coverageKey = (owner: typeof input.base.mapping.modules[number]) => JSON.stringify([
+    sorted(owner.tests), sorted(owner.behavior), sorted(owner.suites), sorted(owner.typeProbes),
+    sorted(owner.lifetime), sorted(owner.scopesDependingOn), sorted(owner.roots),
+  ]);
+  for (const id of new Set([...states.base.modules.keys(), ...states.head.modules.keys()])) {
+    const before = states.base.modules.get(id);
+    const after = states.head.modules.get(id);
+    if (before === undefined || after === undefined || coverageKey(before) !== coverageKey(after)) {
+      gaps.push({ code: "affected.coverage-change-unexplained", subject: id });
+    }
+  }
+  for (const id of new Set([...states.base.roots.coverage.keys(), ...states.head.roots.coverage.keys()])) {
+    const before = states.base.roots.coverage.get(id);
+    const after = states.head.roots.coverage.get(id);
+    if (before?.smoke !== after?.smoke || before?.wiring !== after?.wiring) {
+      gaps.push({ code: "affected.root-coverage-change-unexplained", subject: id });
+    }
+  }
+  if (JSON.stringify(sorted(input.base.mapping.sourceChecks)) !== JSON.stringify(sorted(input.head.mapping.sourceChecks))) {
+    gaps.push({ code: "affected.source-checks-change-unexplained" });
   }
   for (const root of new Set(sides.flatMap(side => [...side.roots.expected.keys()]))) {
     const before = states.base.roots.index.get(root);

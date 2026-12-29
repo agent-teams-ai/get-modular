@@ -102,7 +102,7 @@ void test("source inventories cannot hide added or deleted files omitted from a 
   for (const [headFacts, path] of [[addedHead, newFile.path], [removedHead, "src/unused.ts"]] as const) {
     const result = selectAffected({ ...baseline, head: headFacts });
     assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2], path);
-    assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-inconsistent" && gap.path === path), path);
+    assert.ok(result.gaps.some(gap => gap.code === "affected.source-change-unexplained" && gap.path === path), path);
     assert.deepEqual(ids(result), [...checkIds].sort());
   }
 });
@@ -115,7 +115,7 @@ void test("source edge changes between untouched endpoints make the diff incompl
   } } };
   const result = selectAffected({ ...baseline, head: changed });
   assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
-  assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-edge-inconsistent" && gap.path === "src/ui.ts"));
+  assert.ok(result.gaps.some(gap => gap.code === "affected.source-edge-change-unexplained" && gap.path === "src/ui.ts"));
   assert.deepEqual(ids(result), [...checkIds].sort());
 });
 
@@ -127,8 +127,70 @@ void test("a changed edge from an untouched consumer to a private change cannot 
   } } };
   const result = selectAffected({ ...baseline, head: changed });
   assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
-  assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-edge-inconsistent" && gap.path === history));
+  assert.ok(result.gaps.some(gap => gap.code === "affected.source-edge-change-unexplained" && gap.path === history));
   assert.ok(ids(result).includes("history-test"));
+});
+
+void test("a global policy change does not prove an unexplained source inventory change", () => {
+  const baseline = input([{ kind: "modified", path: "tooling/mapping.json" }]);
+  const newFile = { path: "src/new-contract.ts", owner: "ui", role: "public" as const };
+  const changed = { ...baseline.head,
+    mapping: { ...baseline.head.mapping, files: [...baseline.head.mapping.files, newFile] },
+    source: { ...baseline.head.source!, records: { ...baseline.head.source!.records,
+      files: [...baseline.head.source!.records.files, newFile.path] } },
+  };
+  const result = selectAffected({ ...baseline, head: changed });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.source-change-unexplained" && gap.path === newFile.path));
+  assert.deepEqual(ids(result), [...checkIds].sort());
+});
+
+void test("an unreported mapping owner or role change requires the full scope", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  for (const update of [{ owner: "projects" }, { role: "private" as const }]) {
+    const changed = { ...baseline.head, mapping: { ...baseline.head.mapping,
+      files: baseline.head.mapping.files.map(file => file.path === "src/ui.ts" ? { ...file, ...update } : file),
+    } };
+    const result = selectAffected({ ...baseline, head: changed });
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+    assert.ok(result.gaps.some(gap => gap.code === "affected.mapping-change-unexplained" && gap.path === "src/ui.ts"));
+    assert.ok(ids(result).includes("ui-test"));
+  }
+});
+
+void test("an unreported global mapping entry cannot bypass source inventory checks", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const added = { path: "policy/new.json", owner: "ui", role: "global" as const };
+  const mapping = { ...baseline.head.mapping, files: [...baseline.head.mapping.files, added] };
+  const result = selectAffected({ ...baseline, head: { ...baseline.head, mapping } });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.mapping-change-unexplained" && gap.path === added.path));
+});
+
+void test("an unreported module coverage change requires the full scope", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const changed = { ...baseline.head, mapping: { ...baseline.head.mapping,
+    modules: baseline.head.mapping.modules.map(owner => owner.id === "ui" ? { ...owner, tests: ["ui-behavior"] } : owner),
+  } };
+  const result = selectAffected({ ...baseline, head: changed });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.coverage-change-unexplained" && gap.subject === "ui"));
+  assert.ok(ids(result).includes("ui-test"));
+});
+
+void test("unreported root or source check changes cannot hide coverage", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const variants = [
+    [{ ...baseline.head.mapping, roots: baseline.head.mapping.roots.map(row =>
+      row.id === otherRoot ? { ...row, smoke: "other-wiring" } : row) }, "affected.root-coverage-change-unexplained"],
+    [{ ...baseline.head.mapping, sourceChecks: ["source", "ui-test"] }, "affected.source-checks-change-unexplained"],
+  ] as const;
+  for (const [mapping, code] of variants) {
+    const result = selectAffected({ ...baseline, head: { ...baseline.head, mapping } });
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+    assert.ok(result.gaps.some(gap => gap.code === code), code);
+    assert.deepEqual(ids(result), [...checkIds].sort());
+  }
 });
 
 void test("an edge changed by its reported consumer is not an inventory inconsistency", () => {
@@ -348,9 +410,10 @@ void test("changing only the order of a many binding invalidates that root", () 
 
 void test("lifetime covers dependent scopes transitively and stops at repeated stable module identities", () => {
   const value = input([{ kind: "modified", path: cleanup }]);
-  const modules = value.head.mapping.modules.map(owner =>
-    owner.id === "history" ? { ...owner, scopesDependingOn: ["store"] } : owner);
-  const result = selectAffected({ ...value, head: { ...value.head, mapping: { ...value.head.mapping, modules } } });
+  const cycle = (facts: SideFacts): SideFacts => ({ ...facts, mapping: { ...facts.mapping,
+    modules: facts.mapping.modules.map(owner => owner.id === "history" ? { ...owner, scopesDependingOn: ["store"] } : owner),
+  } });
+  const result = selectAffected({ ...value, base: cycle(value.base), head: cycle(value.head) });
   assert.equal(result.status, "complete");
   assert.deepEqual(ids(result).filter(id => id.endsWith("-lifetime")), ["history-lifetime", "projects-lifetime", "store-lifetime"]);
   assert.deepEqual(witness(result, "history-lifetime")?.map(step => step.kind), ["file", "scope", "scope"]);
