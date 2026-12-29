@@ -83,6 +83,65 @@ function input(changes: readonly Change[]): SelectionInput {
 const ids = (result: ReturnType<typeof selectAffected>) => result.selected.map(({ id }) => id);
 const witness = (result: ReturnType<typeof selectAffected>, id: string) => result.selected.find(item => item.id === id)?.witness;
 
+void test("source inventories cannot hide added or deleted files omitted from a complete diff", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const newFile = { path: "src/late-contract.ts", owner: "ui", role: "public" as const };
+  const addedHead = {
+    ...baseline.head,
+    mapping: { ...baseline.head.mapping, files: [...baseline.head.mapping.files, newFile] },
+    source: { ...baseline.head.source!, records: { ...baseline.head.source!.records,
+      files: [...baseline.head.source!.records.files, newFile.path] } },
+  };
+  const removedFiles = baseline.head.mapping.files.filter(file => file.path !== "src/unused.ts");
+  const removedHead = {
+    ...baseline.head,
+    mapping: { ...baseline.head.mapping, files: removedFiles },
+    source: { ...baseline.head.source!, records: { ...baseline.head.source!.records,
+      files: baseline.head.source!.records.files.filter(path => path !== "src/unused.ts") } },
+  };
+  for (const [headFacts, path] of [[addedHead, newFile.path], [removedHead, "src/unused.ts"]] as const) {
+    const result = selectAffected({ ...baseline, head: headFacts });
+    assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2], path);
+    assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-inconsistent" && gap.path === path), path);
+    assert.deepEqual(ids(result), [...checkIds].sort());
+  }
+});
+
+void test("source edge changes between untouched endpoints make the diff incomplete", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const changed = { ...baseline.head, source: { ...baseline.head.source!, records: {
+    ...baseline.head.source!.records,
+    imports: baseline.head.source!.records.imports.filter(edge => edge.to !== history),
+  } } };
+  const result = selectAffected({ ...baseline, head: changed });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-edge-inconsistent" && gap.path === "src/ui.ts"));
+  assert.deepEqual(ids(result), [...checkIds].sort());
+});
+
+void test("a changed edge from an untouched consumer to a private change cannot stay owner-only", () => {
+  const baseline = input([{ kind: "modified", path: privateValidation }]);
+  const edge = { from: history, to: privateValidation, mode: "value" as const };
+  const changed = { ...baseline.head, source: { ...baseline.head.source!, records: {
+    ...baseline.head.source!.records, imports: [...baseline.head.source!.records.imports, edge],
+  } } };
+  const result = selectAffected({ ...baseline, head: changed });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["incomplete", "full", 2]);
+  assert.ok(result.gaps.some(gap => gap.code === "affected.diff-source-edge-inconsistent" && gap.path === history));
+  assert.ok(ids(result).includes("history-test"));
+});
+
+void test("an edge changed by its reported consumer is not an inventory inconsistency", () => {
+  const baseline = input([{ kind: "modified", path: history }]);
+  const changed = { ...baseline.head, source: { ...baseline.head.source!, records: {
+    ...baseline.head.source!.records,
+    imports: [...baseline.head.source!.records.imports, { from: history, to: "src/ui.ts", mode: "value" as const }],
+  } } };
+  const result = selectAffected({ ...baseline, head: changed });
+  assert.deepEqual([result.status, result.scope, result.mandatoryExitCode], ["complete", "affected", 0]);
+  assert.ok(ids(result).includes("history-test"));
+});
+
 void test("an added diff cannot hide an existing base owner and its former clients", () => {
   const value = input([{ kind: "added", path: "src/projects-contract.ts" }]);
   const afterFiles = value.head.mapping.files.map(file => file.path === "src/projects-contract.ts"

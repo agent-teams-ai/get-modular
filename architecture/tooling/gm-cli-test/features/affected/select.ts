@@ -1,4 +1,4 @@
-import type { Change, Evidence, Gap, RevisionSide, Selection, SelectionInput } from "./facts.ts";
+import type { Change, Evidence, Gap, RevisionSide, Selection, SelectionInput, SourceEdge } from "./facts.ts";
 import { checkCommands, indexSide, planKey, portablePath } from "./index-facts.ts";
 
 type Side = ReturnType<typeof indexSide>;
@@ -124,6 +124,39 @@ export function selectAffected(input: SelectionInput): Selection {
         case "private": privateChanges.push(start); break;
         case "lifetime": lifetimeChanges.push(start); publicChanges.push(start); break;
         default: publicChanges.push(start);
+      }
+    }
+  }
+  // Complete source inventories must not reveal a file addition or deletion
+  // absent from the claimed complete diff. A full-scope policy change may
+  // itself change the inventory; that path already selects every check.
+  const beforeSource = input.base.source;
+  const afterSource = input.head.source;
+  if (global === undefined && beforeSource?.revision === input.base.revision && afterSource?.revision === input.head.revision
+      && beforeSource.coverage.source && afterSource.coverage.source) {
+    const before = new Set(beforeSource.records.files);
+    const after = new Set(afterSource.records.files);
+    for (const path of before) {
+      if (!after.has(path) && !seenCoordinates.has(`base\u0000${path}`)) {
+        gaps.push({ code: "affected.diff-source-inconsistent", side: "base", path });
+      }
+    }
+    for (const path of after) {
+      if (!before.has(path) && !seenCoordinates.has(`head\u0000${path}`)) {
+        gaps.push({ code: "affected.diff-source-inconsistent", side: "head", path });
+      }
+    }
+    const edgeKey = (edge: SourceEdge) => JSON.stringify([edge.from, edge.to, edge.mode]);
+    const beforeEdges = new Map(beforeSource.records.imports.map(edge => [edgeKey(edge), edge]));
+    const afterEdges = new Map(afterSource.records.imports.map(edge => [edgeKey(edge), edge]));
+    const touched = (path: string) => seenCoordinates.has(`base\u0000${path}`) || seenCoordinates.has(`head\u0000${path}`);
+    const privateFile = (path: string) => states.base.files.get(path)?.role === "private"
+      || states.head.files.get(path)?.role === "private";
+    for (const [side, current, other] of [["base", beforeEdges, afterEdges], ["head", afterEdges, beforeEdges]] as const) {
+      for (const [key, edge] of current) {
+        if (!other.has(key) && !touched(edge.from) && (!touched(edge.to) || privateFile(edge.to))) {
+          gaps.push({ code: "affected.diff-source-edge-inconsistent", side, path: edge.from, subject: edge.to });
+        }
       }
     }
   }
