@@ -173,6 +173,19 @@ void test("a scoped acquisition hidden in an uncalled helper does not qualify th
   assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });
 
+void test("a branch before acquisition is outside the supported File factory shape", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace(
+    "      const owned = await resources.setup({",
+    "      if (true) throw new Error('acquisition is unreachable');\n      const owned = await resources.setup({",
+  ));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
 void test("an additional unscoped File acquisition is not accepted as the supported factory", async t => {
   const root = await projectFor(t);
   const body = await author(root, text => text.replace(

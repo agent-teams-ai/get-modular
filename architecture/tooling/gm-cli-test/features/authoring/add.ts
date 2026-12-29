@@ -96,7 +96,7 @@ function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression 
     || call.arguments.length !== 1) return false;
   const declaration = call.parent.parent;
   if (!ast.isVariableDeclarationList(declaration.parent) || !ast.isVariableStatement(declaration.parent.parent)
-    || declaration.parent.parent.parent !== factory.body) return false;
+    || declaration.parent.parent.parent !== factory.body || factory.body.statements[0] !== declaration.parent.parent) return false;
   const acquisition = property(call.arguments[0], "setup");
   const cleanup = property(call.arguments[0], "cleanup");
   if (acquisition === undefined || cleanup === undefined
