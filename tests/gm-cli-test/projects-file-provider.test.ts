@@ -105,3 +105,70 @@ void test("the File provider must bind through the Projects-owned adapter", asyn
   assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
   assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });
+
+void test("a File provider whose cleanup does not close the acquired owner is refused", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace("cleanup: (store) => store.close(),", "cleanup: (_store) => {},"));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
+void test("the File provider must acquire through the owner with its acquisition signal", async t => {
+  for (const [name, replacement] of [
+    ["no acquisition", "setup: ({ signal }) => { throw new Error(String(signal)); },"],
+    ["wrong signal", "setup: ({ signal }) => openFileProjectStore(seed, undefined, files),"],
+  ] as const) {
+    await t.test(name, async child => {
+      const root = await projectFor(child);
+      const original = await readFile(join(project, moduleFile), "utf8");
+      const changed = original.replace("setup: ({ signal }) => openFileProjectStore(seed, signal, files),", replacement);
+      assert.notEqual(changed, original);
+      await author(root, () => changed);
+      const result = await execute(root, "--write");
+      assert.equal(result.exitCode, 2);
+      assert.match(result.stdout, /add\.manual-module/u);
+      assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+      assert.equal(await readFile(join(root, moduleFile), "utf8"), "// Author owns acquisition, cleanup and business behavior.\n" + changed);
+    });
+  }
+});
+
+void test("the supported scoped File shape accepts local aliases and direct block callbacks", async t => {
+  const root = await projectFor(t);
+  await author(root, text => text
+    .replace("async (_dependencies, { resources }) => {", "async (_dependencies, { resources: lifetime }) => {")
+    .replace("await resources.setup({", "await lifetime.setup({")
+    .replace("setup: ({ signal }) => openFileProjectStore(seed, signal, files),", "setup: ({ signal: cancel }) => { return openFileProjectStore(seed, cancel, files); },")
+    .replace("cleanup: (store) => store.close(),", "cleanup: async (owner) => { await owner.close(); },"));
+  assert.equal((await execute(root, "--write")).exitCode, 0);
+  assert.equal((await execute(root, "--check")).exitCode, 0);
+});
+
+void test("a scoped acquisition hidden in an uncalled helper does not qualify the factory", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace(
+    "      const owned = await resources.setup({\n",
+    "      async function unused() {\n      const owned = await resources.setup({\n",
+  ).replace("      const port = observe(owned.port);", "      return owned;\n      }\n      const owned = await openFileProjectStore(seed, new AbortController().signal, files);\n      const port = observe(owned.port);"));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
+void test("an additional unscoped File acquisition is not accepted as the supported factory", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace(
+    "      const port = observe(owned.port);",
+    "      const extra = await openFileProjectStore(seed, new AbortController().signal, files);\n      void extra;\n      const port = observe(owned.port);",
+  ));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});

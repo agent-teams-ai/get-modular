@@ -40,21 +40,76 @@ function entryCall(entry: Declaration) {
   return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()) };
 }
 
-function hasScopedCallbacks(body: ast.Node): boolean {
-  let found = false;
+function objectBinding(parameter: ast.ParameterDeclaration | undefined, key: string): string | undefined {
+  if (parameter === undefined || !ast.isObjectBindingPattern(parameter.name)) return undefined;
+  const matches = parameter.name.elements.filter(element =>
+    !element.dotDotDotToken && !element.initializer && element.name !== undefined && ast.isIdentifier(element.name)
+    && (element.propertyName?.getText() ?? element.name.getText()) === key);
+  return matches.length === 1 ? matches[0]!.name?.getText() : undefined;
+}
+
+function callbackExpression(callback: ast.ArrowFunction | ast.FunctionExpression): ast.Expression | undefined {
+  if (!ast.isBlock(callback.body)) return callback.body;
+  if (callback.body.statements.length !== 1) return undefined;
+  const statement = callback.body.statements[0]!;
+  return ast.isReturnStatement(statement) || ast.isExpressionStatement(statement) ? statement.expression : undefined;
+}
+
+function directExpression(expression: ast.Expression | undefined): ast.Expression | undefined {
+  while (expression !== undefined && (ast.isAwaitExpression(expression) || ast.isParenthesizedExpression(expression))) {
+    expression = expression.expression;
+  }
+  return expression;
+}
+
+function bindsName(name: ast.BindingName | undefined, expected: string): boolean {
+  if (name === undefined) return false;
+  if (ast.isIdentifier(name)) return name.text === expected;
+  return name.elements.some(element => ast.isBindingElement(element) && bindsName(element.name, expected));
+}
+
+// This is a deliberately narrow recognition of the authored tutorial fixture, not a proof of arbitrary factory semantics.
+function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression | ast.FunctionDeclaration, adapter: string): boolean {
+  const resources = objectBinding(factory.parameters[1], "resources");
+  if (resources === undefined || factory.body === undefined || !ast.isBlock(factory.body)
+    || factory.parameters.some(parameter => bindsName(parameter.name, adapter))) return false;
+  const calls: ast.CallExpression[] = [];
+  const acquisitions: ast.CallExpression[] = [];
+  let shadowed = false;
   const visit = (node: ast.Node): void => {
-    if (ast.isCallExpression(node) && ast.isPropertyAccessExpression(node.expression) && node.expression.name.getText() === "setup") {
-      const [options] = node.arguments;
-      const acquisition = property(options, "setup");
-      const cleanup = property(options, "cleanup");
-      found ||= acquisition !== undefined && cleanup !== undefined
-        && (ast.isArrowFunction(acquisition) || ast.isFunctionExpression(acquisition))
-        && (ast.isArrowFunction(cleanup) || ast.isFunctionExpression(cleanup));
-    }
+    if (ast.isCallExpression(node) && ast.isPropertyAccessExpression(node.expression)
+      && ast.isIdentifier(node.expression.expression) && node.expression.expression.text === resources
+      && node.expression.name.text === "setup") calls.push(node);
+    if (ast.isCallExpression(node) && ast.isIdentifier(node.expression) && node.expression.text === adapter) acquisitions.push(node);
+    if (ast.isVariableDeclaration(node) && bindsName(node.name, adapter)) shadowed = true;
+    if (node.kind === ast.SyntaxKind.Parameter && bindsName((node as ast.ParameterDeclaration).name, adapter)) shadowed = true;
+    if ((ast.isFunctionDeclaration(node) || ast.isClassDeclaration(node)) && node.name?.getText() === adapter) shadowed = true;
     node.forEachChild(visit);
   };
-  body.forEachChild(visit);
-  return found;
+  factory.body.forEachChild(visit);
+  if (shadowed || calls.length !== 1) return false;
+  const call = calls[0]!;
+  if (!ast.isAwaitExpression(call.parent) || !ast.isVariableDeclaration(call.parent.parent)
+    || call.arguments.length !== 1) return false;
+  const declaration = call.parent.parent;
+  if (!ast.isVariableDeclarationList(declaration.parent) || !ast.isVariableStatement(declaration.parent.parent)
+    || declaration.parent.parent.parent !== factory.body) return false;
+  const acquisition = property(call.arguments[0], "setup");
+  const cleanup = property(call.arguments[0], "cleanup");
+  if (acquisition === undefined || cleanup === undefined
+    || (!ast.isArrowFunction(acquisition) && !ast.isFunctionExpression(acquisition))
+    || (!ast.isArrowFunction(cleanup) && !ast.isFunctionExpression(cleanup))) return false;
+  const signal = objectBinding(acquisition.parameters[0], "signal");
+  const acquire = directExpression(callbackExpression(acquisition));
+  const owner = cleanup.parameters[0]?.name;
+  const release = directExpression(callbackExpression(cleanup));
+  return signal !== undefined && acquire !== undefined && ast.isCallExpression(acquire)
+    && acquisitions.length === 1 && acquisitions[0] === acquire
+    && ast.isIdentifier(acquire.expression) && acquire.expression.text === adapter
+    && acquire.arguments.length >= 2 && ast.isIdentifier(acquire.arguments[1]!) && acquire.arguments[1]!.text === signal
+    && owner !== undefined && ast.isIdentifier(owner) && release !== undefined && ast.isCallExpression(release)
+    && ast.isPropertyAccessExpression(release.expression) && ast.isIdentifier(release.expression.expression)
+    && release.expression.expression.text === owner.text && release.expression.name.text === "close" && release.arguments.length === 0;
 }
 
 function hasEntry(
@@ -77,6 +132,7 @@ function hasEntry(
   if (!ast.isVariableDeclaration(bound) || bound.initializer !== declaration) {
     return false;
   }
+  let fileAdapter: string | undefined;
   if (requireScopedFile) {
     const scope = adapter !== undefined && ast.isIdentifier(adapter) && !parameters.includes(adapter.getText())
       ? entry.file.imports.get(adapter.getText()) : undefined;
@@ -90,10 +146,12 @@ function hasEntry(
       return false;
     }
     const [local, link] = bodyAdapter;
+    if (parameters.includes(local)) return false;
     const boundAdapter = project.binding(entry.file, local, link.node);
     if (boundAdapter.file.path !== fileAdapterSource || !ast.isFunctionDeclaration(boundAdapter.node)) {
       return false;
     }
+    fileAdapter = local;
   }
   const binding = ast.isIdentifier(factory) ? project.binding(entry.file, factory.getText(), factory).node : factory;
   const factoryNode = ast.isVariableDeclaration(binding) ? binding.initializer : binding;
@@ -102,7 +160,7 @@ function hasEntry(
     return false;
   }
   const body = factoryNode.body;
-  return body !== undefined && (!requireScopedFile || hasScopedCallbacks(body)) && (!ast.isBlock(body)
+  return body !== undefined && (!requireScopedFile || (fileAdapter !== undefined && hasScopedCallbacks(factoryNode, fileAdapter))) && (!ast.isBlock(body)
     || (body.statements.length > 0 && !(body.statements.length === 1 && body.statements[0]?.kind === ast.SyntaxKind.ThrowStatement)));
 }
 
@@ -281,7 +339,10 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
   }
   return {
     ...noEdits, ...ids, edits,
-    messages: ["Select the new group in the separate File root and set independent expectations after applying these files."],
+    messages: [
+      "The scoped factory matches a supported shape; run ownership tests to verify acquisition and cleanup.",
+      "Select the new group in the separate File root and set independent expectations after applying these files.",
+    ],
   };
 }
 
