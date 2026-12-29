@@ -18,6 +18,13 @@ Foundation 4.5.0 leaves bare references ambiguous without an owner-supplied reso
 
 The optional CLI integration consumes the Foundation observation through the existing check formatter. A bare check does not require Foundation or FMS.
 
+`gm check --snapshot <file>` also checks one explicit composition snapshot's
+internal consistency. Its path is relative to the invocation directory, just
+like `gm explain --snapshot`. The result reports snapshot coverage separately
+from installation, CMS and Foundation findings. A valid snapshot does not
+prove that it came from the current build or that any factory ran; use the
+consumer's trusted current-root test to establish that relationship.
+
 Run `gm check --foundation --project <dir> --json` from the qualified tool installation.
 The source roots come from the selected project's canonical
 `architecture/feature-module-standard.json`. The report gives installation,

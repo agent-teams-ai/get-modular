@@ -7,6 +7,7 @@ import process from "node:process";
 import test from "node:test";
 import { createProcessExecutor } from "node-or-bun";
 import { createNodeProcessAdapter } from "node-or-bun/node";
+import { compileComposition, type CompositionProfile, type ModuleDeclaration } from "@get-modular/core";
 import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
 import type { ReviewedCms } from "../../architecture/tooling/gm-cli-test/cms-check.ts";
 import { inspectCheck } from "../../architecture/tooling/gm-cli-test/doctor.ts";
@@ -104,7 +105,7 @@ test("help and usage stay ahead of any project read and expose only implemented 
   assert.deepEqual(json(checkHelp.stdout), {
     version: 1, command: "help", status: "ok", checks: [], issues: [],
     data: {
-      usage: "Usage: gm check [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--json] [--help]",
+      usage: "Usage: gm check [--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>] [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--snapshot <file>] [--json] [--help]",
       commands: ["check"],
     },
   });
@@ -134,6 +135,79 @@ test("help and usage stay ahead of any project read and expose only implemented 
   }
   assert.equal((await runCommand(["--help"], root, uncalled)).exitCode, 0);
   assert.deepEqual(await readdir(root), []);
+});
+
+test("check combines one snapshot check with installation and Foundation without losing findings", async t => {
+  const root = await fixture(t);
+  const calls: string[] = [];
+  const base = async () => ({
+    checks: ["installation-check"],
+    findings: [{ status: "failed" as const, issue: { code: "graph.range-mismatch", path: "package.json" } }],
+    inspection: { installation: "failed" as const, cms: "not-requested" as const },
+  });
+  const foundation = async () => {
+    calls.push("foundation");
+    return { checks: ["foundation-check"], findings: [{ status: "incomplete" as const, issue: { code: "foundation.alias-unknown", path: "src/a.ts" } }] };
+  };
+  const snapshot = async (path: string) => {
+    calls.push(path);
+    return { checks: ["snapshot-byte-budget", "snapshot-v1-shape", "composition-replay"], findings: [],
+      data: { assurance: "self-consistency", origin: "unknown", runtime: "unobserved" } };
+  };
+  const result = await runCommand(["check", "--project", "app", "--foundation", "--snapshot", "plan.json", "--json"],
+    root, base, undefined, foundation, snapshot);
+  assert.equal(result.exitCode, 2);
+  const output = json(result.stdout) as { status: string; issues: { code: string; path?: string }[]; data: { coverage: Record<string, string> } };
+  assert.equal(output.status, "incomplete");
+  assert.deepEqual(output.issues, [
+    { code: "foundation.alias-unknown", path: "src/a.ts" }, { code: "graph.range-mismatch", path: "package.json" },
+  ]);
+  assert.deepEqual(output.data.coverage, { installation: "failed", cms: "not-requested", foundation: "incomplete", snapshot: "ok" });
+  assert.deepEqual(calls.sort(), ["foundation", join(root, "plan.json")].sort());
+  const never = async () => assert.fail("invalid options must not read the project");
+  for (const args of [["check", "--snapshot"], ["check", "--snapshot", ""], ["doctor", "--snapshot", "plan.json"],
+    ["check", "--snapshot", "plan.json", "--snapshot", "other.json"]]) {
+    assert.equal((await runCommand(args, root, never)).exitCode, 64);
+  }
+});
+
+test("check verifies an actual snapshot without claiming its build or runtime", async t => {
+  const root = await fixture(t);
+  const declarations: readonly ModuleDeclaration[] = [{
+    kind: "get-modular.module-declaration", schemaVersion: 1, moduleId: "example/check/root", implementationId: "example/check/root/default",
+    owner: { authority: "example", path: ["check"] }, provides: [], slots: [],
+  }];
+  const profile: CompositionProfile = {
+    kind: "get-modular.composition-profile", schemaVersion: 1, profileId: "example/check/profile",
+    roots: ["example/check/root"], selections: [{ moduleId: "example/check/root", implementationId: "example/check/root/default" }], bindings: [],
+  };
+  const compiled = await compileComposition({ declarations, profile });
+  assert.ok("plan" in compiled);
+  const envelope = { version: 1, kind: "composition-snapshot", buildId: `sha256:${"1".repeat(64)}`,
+    packages: { "@get-modular/core": "0.9.0" }, declarations, plan: compiled.plan, digest: compiled.digest };
+  await writeFile(join(root, "package.json"), JSON.stringify({ name: "check-snapshot" }));
+  await writeFile(join(root, "plan.json"), JSON.stringify(envelope));
+  const accepted = await run(root, "check", "--snapshot", "plan.json", "--json");
+  assert.equal(accepted.exitCode, 0, accepted.stdout);
+  const result = json(accepted.stdout) as { checks: string[]; data: { snapshot: unknown; coverage: Record<string, string> } };
+  assert.ok(result.checks.includes("composition-replay"));
+  assert.deepEqual(result.data.snapshot, { assurance: "self-consistency", origin: "unknown", runtime: "unobserved" });
+  assert.equal(result.data.coverage.snapshot, "ok");
+  const text = await run(root, "check", "--snapshot", "plan.json");
+  assert.match(text.stdout, /current-build origin and runtime remain unverified/u);
+  await writeFile(join(root, "plan.json"), JSON.stringify({ ...envelope, digest: `gm-plan:v1:sha-256:${"0".repeat(64)}` }));
+  const mismatch = await run(root, "check", "--snapshot", "plan.json", "--json");
+  assert.equal(mismatch.exitCode, 1, mismatch.stdout);
+  assert.deepEqual((json(mismatch.stdout) as { issues: unknown[] }).issues, [
+    { code: "snapshot.plan-mismatch", details: { coordinate: "digest" } },
+  ]);
+  await writeFile(join(root, "package.json"), "not json");
+  await writeFile(join(root, "plan.json"), "not json");
+  const partial = await run(root, "check", "--snapshot", "plan.json", "--json");
+  assert.equal(partial.exitCode, 2, partial.stdout);
+  assert.deepEqual((json(partial.stdout) as { issues: unknown[] }).issues, [
+    { code: "manifest.invalid-json", path: "package.json" }, { code: "snapshot.invalid-json" },
+  ]);
 });
 
 test("missing, invalid and unreadable manifests have separate outcomes without raw errors", async t => {

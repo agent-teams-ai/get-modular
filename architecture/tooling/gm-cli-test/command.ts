@@ -14,8 +14,8 @@ const help = {
     description: "doctor  Check the selected project's manifest, installed packages and declared shared identities.",
   },
   check: {
-    usage: `Usage: gm check ${sharedOptions} [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--json] [--help]`,
-    description: "check   Check installation and optional CMS profile and Foundation source coverage.",
+    usage: `Usage: gm check ${sharedOptions} [--cms-profile <relative path> --cms-format ef-host-v1] [--foundation] [--snapshot <file>] [--json] [--help]`,
+    description: "check   Check installation and optional CMS profile, Foundation coverage and snapshot consistency.",
   },
   explain: {
     usage: "Usage: " + explainUsage,
@@ -33,7 +33,7 @@ type Request =
   | InitRequest
   | AddRequest
   | { readonly kind: "inspection"; readonly command: InspectionCommand; readonly directory: string;
-      readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest; readonly foundation: boolean };
+      readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest; readonly foundation: boolean; readonly snapshot?: string };
 
 function parseInspection(args: readonly string[]): Request {
   const first = args[0];
@@ -46,6 +46,7 @@ function parseInspection(args: readonly string[]): Request {
   let directory = ".";
   let cmsProfile: string | undefined;
   let cmsFormat: string | undefined;
+  let snapshot: string | undefined;
   const identities: SharedIdentity[] = [];
   const options = args.slice(command ? 1 : 0).values();
   for (const flag of options) {
@@ -65,15 +66,16 @@ function parseInspection(args: readonly string[]): Request {
     if (flags.has(flag)) return { kind: "usage", command, code: "usage.duplicate-option" };
     flags.add(flag);
     if (flag === "--help" || flag === "--json" || (flag === "--foundation" && command === "check")) continue;
-    if ((flag === "--cms-profile" || flag === "--cms-format") && command === "check") {
+    if ((flag === "--cms-profile" || flag === "--cms-format" || flag === "--snapshot") && command === "check") {
       const value = options.next().value;
       if (value === undefined || value.trim() === "" || value.startsWith("-")) {
-        return { kind: "usage", command, code: "usage.cms-option-value-required" };
+        return { kind: "usage", command, code: flag === "--snapshot" ? "usage.snapshot-value-required" : "usage.cms-option-value-required" };
       }
       if (flag === "--cms-profile") {
         cmsProfile = projectPath(value);
         if (cmsProfile === undefined) return { kind: "usage", command, code: "usage.cms-profile-relative" };
-      } else cmsFormat = value;
+      } else if (flag === "--cms-format") cmsFormat = value;
+      else snapshot = value;
       continue;
     }
     if (flag !== "--project" || command === null) {
@@ -92,7 +94,8 @@ function parseInspection(args: readonly string[]): Request {
   if (flags.has("--help") || args.length === 0) return { kind: "help", topic: command ?? "all" };
   if (command !== null) {
     const cms = cmsProfile !== undefined && cmsFormat !== undefined ? { path: cmsProfile, format: cmsFormat } : undefined;
-    return { kind: "inspection", command, directory, identities, foundation: flags.has("--foundation"), ...(cms === undefined ? {} : { cms }) };
+    return { kind: "inspection", command, directory, identities, foundation: flags.has("--foundation"),
+      ...(cms === undefined ? {} : { cms }), ...(snapshot === undefined ? {} : { snapshot }) };
   }
   return { kind: "usage", command, code: "usage.command-required" };
 }
@@ -133,6 +136,18 @@ function combineCheck(
   };
 }
 
+function combineSnapshot(base: Observation, snapshot: Observation, inspection: InspectionObservation["inspection"], cmsRequested: boolean): Observation {
+  const data = jsonObject(base.data) ? base.data : { installation: base.data ?? null };
+  const coverage = jsonObject(data["coverage"]) ? data["coverage"]
+    : inspection ?? { installation: "unknown", cms: cmsRequested ? "unknown" : "not-requested" };
+  return {
+    checks: [...base.checks, ...snapshot.checks],
+    findings: [...base.findings, ...snapshot.findings],
+    data: { ...data, coverage: { ...coverage, snapshot: statusFor(snapshot) },
+      snapshot: snapshot.data ?? { assurance: "unverified" } },
+  };
+}
+
 function text(result: Report): string {
   const coverage = jsonObject(result.data) ? result.data["coverage"] : undefined;
   const scopes = jsonObject(coverage)
@@ -153,6 +168,8 @@ function text(result: Report): string {
       const graph = result.issues.some(issue => issue.code.startsWith("graph."));
       const cms = result.issues.some(issue => issue.code.startsWith("cms."));
       const action = result.command === "explain" ? "Review the selected snapshot and query."
+        : result.issues.some(issue => issue.code.startsWith("snapshot."))
+        ? "Review the selected snapshot and run the owning project's current-build gate."
         : result.issues.some(issue => issue.code === "graph.import-context-unavailable")
         ? "Run the CLI with node --experimental-import-meta-resolve and retry."
         : result.issues.some(issue => issue.code === "graph.shared-identity-diverged")
@@ -175,7 +192,10 @@ function text(result: Report): string {
         const cms = result.checks.includes("cms-profile")
           ? "CMS profile inputs were checked. The declared enforcement script was not run."
           : "No CMS profile was selected.";
-        return "Run the project's own governance gate to qualify adoption.\n" + cms + "\nChecked: " + result.checks.join(", ") + "\n" + scopes + skipped;
+        const snapshot = jsonObject(result.data) && result.data["snapshot"] !== undefined
+          ? "Snapshot self-consistency was checked; current-build origin and runtime remain unverified.\n" : "";
+        return "Run the project's own governance gate to qualify adoption.\n" + cms + "\n" + snapshot
+          + "Checked: " + result.checks.join(", ") + "\n" + scopes + skipped;
       }
       const action = result.checks.includes("installed-dependency-graph")
         ? "Run the Host's separate behavior tests."
@@ -192,6 +212,7 @@ export async function runCommand(
   ) => Promise<InspectionObservation>,
   executeExplain?: (request: ExplainRequest, cwd: string) => Promise<{ readonly observation: Observation; readonly text?: string }>,
   executeFoundation?: (project: string) => Promise<Observation>,
+  executeSnapshot?: (path: string) => Promise<Observation>,
 ): Promise<{ readonly exitCode: number; readonly stdout: string }> {
   const request = parse(args, executeExplain !== undefined);
   let result: Report;
@@ -243,16 +264,28 @@ export async function runCommand(
     case "inspection": {
       const project = resolve(cwd, request.directory);
       const base = inspect(project, request.identities, request.command, request.cms);
+      let observation: Observation;
+      let installation: InspectionObservation;
       if (request.foundation) {
         const unavailable: Observation = {
           checks: [], findings: [{ status: "incomplete", issue: { code: "foundation.unavailable" } }],
         };
         const foundation = Promise.resolve().then(() => executeFoundation?.(project)).catch(() => undefined);
-        const [installation, extension] = await Promise.all([base, foundation]);
-        result = reportFor("check", combineCheck(installation, extension ?? unavailable, request.cms !== undefined));
+        const [checked, extension] = await Promise.all([base, foundation]);
+        installation = checked;
+        observation = combineCheck(installation, extension ?? unavailable, request.cms !== undefined);
       } else {
-        result = reportFor(request.command, await base);
+        installation = await base;
+        observation = installation;
       }
+      if (request.snapshot !== undefined) {
+        const path = resolve(cwd, request.snapshot);
+        const snapshot = await Promise.resolve().then(() => executeSnapshot?.(path))
+          .catch(() => undefined);
+        const unavailable: Observation = { checks: [], findings: [{ status: "incomplete", issue: { code: "snapshot.unavailable" } }] };
+        observation = combineSnapshot(observation, snapshot ?? unavailable, installation.inspection, request.cms !== undefined);
+      }
+      result = reportFor(request.command, observation);
       break;
     }
   }
