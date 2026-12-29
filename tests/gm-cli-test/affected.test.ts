@@ -526,12 +526,14 @@ void test("advisory Git selection derives changes from exact commit objects", as
     runFixtureGit(directory, "config", "user.name", "iliya");
     runFixtureGit(directory, "config", "user.email", "iliyazelenkog@gmail.com");
     await mkdir(join(directory, "src"));
+    await writeFile(join(directory, "README.md"), "base\n");
     await writeFile(join(directory, privateValidation), "export const valid = 1;\n");
     await writeFile(join(directory, "src/renamed.ts"), "export const name = 1;\n");
     await writeFile(join(directory, "src/deleted.ts"), "export const gone = 1;\n");
     runFixtureGit(directory, "add", ".");
     runFixtureGit(directory, "commit", "--quiet", "-m", "test: base");
     const gitBase = runFixtureGit(directory, "rev-parse", "HEAD");
+    await writeFile(join(directory, "README.md"), "head\n");
     await writeFile(join(directory, privateValidation), "export const valid = 2;\n");
     await rename(join(directory, "src/renamed.ts"), join(directory, "src/new-name.ts"));
     await rm(join(directory, "src/deleted.ts"));
@@ -542,9 +544,14 @@ void test("advisory Git selection derives changes from exact commit objects", as
 
     await t.test("modified content and both rename sides are retained", async () => {
       await writeFile(join(directory, "src/untracked.ts"), "not in HEAD");
-      const actual = await readCommitDiff(directory, gitBase, gitHead);
+      // A local Git setting must not hide changes above a supplied subdirectory.
+      runFixtureGit(directory, "config", "diff.relative", "true");
+      const relativeOnly = runFixtureGit(join(directory, "src"), "diff", "--name-only", "-z", gitBase, gitHead, "--");
+      assert.ok(!relativeOnly.split("\0").includes("README.md"), "the configured Git default omits an outside file");
+      const actual = await readCommitDiff(join(directory, "src"), gitBase, gitHead);
       assert.equal(actual.status, "complete");
       assert.deepEqual(actual.diff.changes, [
+        { kind: "modified", path: "README.md" },
         { kind: "added", path: "src/added.ts" },
         { kind: "deleted", path: "src/deleted.ts" },
         { kind: "added", path: "src/new-name.ts" },
@@ -574,6 +581,9 @@ void test("advisory Git selection derives changes from exact commit objects", as
     });
 
     await t.test("invalid, absent, unrelated and tag object IDs fail closed", async () => {
+      const unchanged = await readCommitDiff(directory, gitHead, gitHead);
+      assert.equal(unchanged.status, "complete");
+      assert.deepEqual(unchanged.diff.changes, []);
       runFixtureGit(directory, "-c", "tag.gpgSign=false", "tag", "-a", "fixture-tag", "-m", "tag", gitHead);
       const tag = runFixtureGit(directory, "rev-parse", "refs/tags/fixture-tag");
       for (const [left, right, reason] of [["HEAD", gitHead, "invalid-commit"],
@@ -606,6 +616,23 @@ void test("advisory Git selection derives changes from exact commit objects", as
       const partial = await readCommitDiff(directory, gitBase, gitHead);
       assert.equal(partial.status, "incomplete");
       if (partial.status === "incomplete") assert.equal(partial.reason, "partial-clone");
+      runFixtureGit(directory, "config", "--unset", "remote.origin.promisor");
+    });
+
+    await t.test("graft metadata cannot make unrelated commits appear related", async () => {
+      const tree = runFixtureGit(directory, "rev-parse", `${gitHead}^{tree}`);
+      const unrelated = runFixtureGit(directory, "commit-tree", tree, "-m", "test: unrelated");
+      await mkdir(join(directory, ".git", "info"), { recursive: true });
+      await writeFile(join(directory, ".git", "info", "grafts"), `${gitHead} ${unrelated}\n`);
+      runFixtureGit(directory, "merge-base", "--is-ancestor", unrelated, gitHead);
+      const result = await readCommitDiff(directory, unrelated, gitHead);
+      assert.equal(result.status, "incomplete");
+      if (result.status === "incomplete") assert.equal(result.reason, "grafts");
+      const linked = join(shallowParent, "linked");
+      runFixtureGit(directory, "worktree", "add", "--quiet", "--detach", linked, gitHead);
+      const linkedResult = await readCommitDiff(linked, unrelated, gitHead);
+      assert.equal(linkedResult.status, "incomplete");
+      if (linkedResult.status === "incomplete") assert.equal(linkedResult.reason, "grafts");
     });
   } finally {
     await rm(shallowParent, { recursive: true, force: true });
