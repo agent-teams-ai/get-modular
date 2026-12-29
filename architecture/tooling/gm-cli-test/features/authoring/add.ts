@@ -48,11 +48,12 @@ function objectBinding(parameter: ast.ParameterDeclaration | undefined, key: str
   return matches.length === 1 ? matches[0]!.name?.getText() : undefined;
 }
 
-function callbackExpression(callback: ast.ArrowFunction | ast.FunctionExpression): ast.Expression | undefined {
+function callbackExpression(callback: ast.ArrowFunction | ast.FunctionExpression, allowAwaitStatement: boolean): ast.Expression | undefined {
   if (!ast.isBlock(callback.body)) return callback.body;
   if (callback.body.statements.length !== 1) return undefined;
   const statement = callback.body.statements[0]!;
-  return ast.isReturnStatement(statement) || ast.isExpressionStatement(statement) ? statement.expression : undefined;
+  return ast.isReturnStatement(statement) || (allowAwaitStatement && ast.isExpressionStatement(statement)
+    && ast.isAwaitExpression(statement.expression)) ? statement.expression : undefined;
 }
 
 function directExpression(expression: ast.Expression | undefined): ast.Expression | undefined {
@@ -75,19 +76,21 @@ function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression 
     || factory.parameters.some(parameter => bindsName(parameter.name, adapter))) return false;
   const calls: ast.CallExpression[] = [];
   const acquisitions: ast.CallExpression[] = [];
+  let adapterReferences = 0;
   let shadowed = false;
   const visit = (node: ast.Node): void => {
     if (ast.isCallExpression(node) && ast.isPropertyAccessExpression(node.expression)
       && ast.isIdentifier(node.expression.expression) && node.expression.expression.text === resources
       && node.expression.name.text === "setup") calls.push(node);
     if (ast.isCallExpression(node) && ast.isIdentifier(node.expression) && node.expression.text === adapter) acquisitions.push(node);
+    if (ast.isIdentifier(node) && node.text === adapter) adapterReferences++;
     if (ast.isVariableDeclaration(node) && bindsName(node.name, adapter)) shadowed = true;
     if (node.kind === ast.SyntaxKind.Parameter && bindsName((node as ast.ParameterDeclaration).name, adapter)) shadowed = true;
     if ((ast.isFunctionDeclaration(node) || ast.isClassDeclaration(node)) && node.name?.getText() === adapter) shadowed = true;
     node.forEachChild(visit);
   };
   factory.body.forEachChild(visit);
-  if (shadowed || calls.length !== 1) return false;
+  if (shadowed || calls.length !== 1 || adapterReferences !== 1) return false;
   const call = calls[0]!;
   if (!ast.isAwaitExpression(call.parent) || !ast.isVariableDeclaration(call.parent.parent)
     || call.arguments.length !== 1) return false;
@@ -100,9 +103,9 @@ function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression 
     || (!ast.isArrowFunction(acquisition) && !ast.isFunctionExpression(acquisition))
     || (!ast.isArrowFunction(cleanup) && !ast.isFunctionExpression(cleanup))) return false;
   const signal = objectBinding(acquisition.parameters[0], "signal");
-  const acquire = directExpression(callbackExpression(acquisition));
+  const acquire = directExpression(callbackExpression(acquisition, false));
   const owner = cleanup.parameters[0]?.name;
-  const release = directExpression(callbackExpression(cleanup));
+  const release = directExpression(callbackExpression(cleanup, true));
   return signal !== undefined && acquire !== undefined && ast.isCallExpression(acquire)
     && acquisitions.length === 1 && acquisitions[0] === acquire
     && ast.isIdentifier(acquire.expression) && acquire.expression.text === adapter

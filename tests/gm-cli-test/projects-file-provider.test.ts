@@ -116,9 +116,22 @@ void test("a File provider whose cleanup does not close the acquired owner is re
   assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });
 
+void test("a File provider must await or return its asynchronous cleanup", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace(
+    "cleanup: (store) => store.close(),", "cleanup: async (store) => { store.close(); },",
+  ));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
 void test("the File provider must acquire through the owner with its acquisition signal", async t => {
   for (const [name, replacement] of [
     ["no acquisition", "setup: ({ signal }) => { throw new Error(String(signal)); },"],
+    ["unreturned acquisition", "setup: ({ signal }) => { openFileProjectStore(seed, signal, files); },"],
     ["wrong signal", "setup: ({ signal }) => openFileProjectStore(seed, undefined, files),"],
   ] as const) {
     await t.test(name, async child => {
@@ -165,6 +178,19 @@ void test("an additional unscoped File acquisition is not accepted as the suppor
   const body = await author(root, text => text.replace(
     "      const port = observe(owned.port);",
     "      const extra = await openFileProjectStore(seed, new AbortController().signal, files);\n      void extra;\n      const port = observe(owned.port);",
+  ));
+  const result = await execute(root, "--write");
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stdout, /add\.manual-module/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
+void test("an aliased second File acquisition is not accepted as the supported factory", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, text => text.replace(
+    "      const port = observe(owned.port);",
+    "      const otherOpen = openFileProjectStore;\n      const extra = await otherOpen(seed, new AbortController().signal, files);\n      void extra;\n      const port = observe(owned.port);",
   ));
   const result = await execute(root, "--write");
   assert.equal(result.exitCode, 2);
