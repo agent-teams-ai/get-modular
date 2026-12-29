@@ -65,6 +65,21 @@ assert.equal(missing.status, "failed");
 if (missing.status !== "failed") throw new Error("missing wiring was accepted");
 assert.equal(missing.error.code, "assembly.prepare.unresolved-binding");
 assert.equal(dir, "", "invalid plan must not acquire store");
+
+// Keep the existing input and Projects root, but omit History from the selected graph.
+const [fileStore, projects] = existing.modules;
+const missingHistory = await api.prepare({
+  profileId: "test/summary/missing-history", modules: [fileStore, projects, summary],
+  roots: { projects: existing.roots.projects, summary }, inputs: existing.inputs,
+});
+assert.equal(missingHistory.status, "failed");
+if (missingHistory.status !== "failed") throw new Error("missing History was accepted");
+assert.equal(missingHistory.error.code, "assembly.prepare.unresolved-binding");
+assert.deepEqual(missingHistory.error.cause, [{
+  consumerImplementationId: "test/history/summary/default", slotId: "history",
+  capabilityId: "example/history/tab", cardinality: "required", groupPath: [], candidates: [],
+}]);
+assert.equal(dir, "", "missing History must be rejected before acquisition");
 const prepared = await api.prepare({
   profileId: "test/summary/file", modules: [...existing.modules, summary],
   roots: { ...existing.roots, summary }, inputs: existing.inputs,
