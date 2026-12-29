@@ -69,6 +69,49 @@ isolation, concurrent disposal and packed dependency graphs. The
 [PR #240](https://github.com/agent-teams-ai/get-modular/pull/240) owns current review,
 execution and merge evidence. The same packaged practices guide owns usage rules.
 
+## Identity executor candidate
+
+At Identity commit [`ad8c6a3d`](https://github.com/agent-teams-ai/identity/tree/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb),
+the selected path is Promise Assembly with Resources, not native Effect. Its
+[root](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/packages/identity/src/composition/identity.root.ts)
+rejects a JavaScript delivery caller without `scope` with `TypeError` before
+acquisition. The selected Assembly/Core 0.9.0 and Resources 0.3.0 cohort also
+validates all declared owning scopes before the first factory, after initial
+cancellation and input admission; acquisition authenticates again. This
+preflight is not a lease. Identity's [qualification record](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/docs/architecture/get-modular-resource-preflight-readiness.md)
+retains the exact public-package controls and pending deployment obligations.
+The existing [JavaScript guard test](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/packages/identity/tests/features/account/composition.fixture.ts)
+asserts the error and zero acquisitions. Before removing the guard, repeat a
+negative public-call test on the exact new cohort: a missing, closed or foreign
+scope must refuse before *any* factory or publisher acquisition; review the
+changed public error as well as the zero-acquisition result.
+
+The server's [outer scope](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/apps/server/src/composition/server.root.ts)
+owns the PostgreSQL pool. Account borrows it and registers each JetStream
+publisher in the supplied Resources scope; it does not close the pool. The
+[delivery worker](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/apps/server/src/composition/event-delivery.ts)
+starts a running promise before returning, and its close interrupts waiting and
+joins that loop before the scope cleans up earlier publisher resources. This is
+the server-owned path; an independently invoked delivery call needs its own
+owner and settlement proof. The [outbox use case](https://github.com/agent-teams-ai/identity/blob/ad8c6a3d967551cd9f1bf052f9f01ea0b08265cb/packages/identity/src/features/account/application/use-cases/deliver-account-events.ts)
+retains at-least-once semantics when publish or acknowledgement is uncertain;
+an Effect failure or interruption cannot itself prove that the external effect
+did not occur.
+
+Native Effect remains a candidate only if typed acquisition failures, native
+Layers or structured interruption and joining solve a concrete Identity need.
+Before adoption, test the actual selected executor with a borrowed pool that is
+closed once by its existing owner; hold a delivery across shutdown and show
+that publishers close only after that work settles; and lose a publication
+response and reconcile the original outbox identity before a retry. A library
+test or installed package cannot qualify these product properties. No Identity
+dependency, product code or production activation is changed by this review.
+
+Identity's retained CMS pin is `a89136533ee2fbb3072dcb116efcf25f920ebe2e`.
+The source delta to `1f16208` adds a native testing-input recipe; it does not
+itself migrate the Identity pin or qualify that recipe in Identity. Record and
+review any future pin migration with the consumer's own checks.
+
 ## Implementation candidate
 
 The current source uses Effect **4.1.4**, TypeScript **7.0.2** and the repository's

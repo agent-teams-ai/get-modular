@@ -48,6 +48,18 @@ not readiness. The source owner must outlive every consumer, and publication
 admission does not acknowledge handler completion. The rules below explain
 failure, cancellation and ownership details when adapting the examples.
 
+### Choose an executor for an existing Host
+
+Keep a lightweight Promise/Resources root when its explicit scope and joined
+work already meet the Host's needs. Consider native Effect when a specific Host
+benefits from typed acquisition failures, native Layers, or structured
+interruption and joining; qualify its actual execution and cleanup again rather
+than treating a Promise wrapper as a native migration. Keep domain packages
+independent of the executor and do not give one resource two lifetime owners.
+The [Identity candidate review](https://github.com/agent-teams-ai/get-modular/blob/main/research/effect-integration-2026-11/README.md#identity-executor-candidate)
+records one scoped decision and the evidence still needed for that Host. It is
+not an adoption claim.
+
 ## Mistakes to catch first
 
 | Mistake | Correct approach |
