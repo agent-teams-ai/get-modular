@@ -144,9 +144,11 @@ Host needs it. LMU already owns that coordination for this lifetime.
 
 From the GM checkout, use `bun run assembly:build`,
 `bun run assembly:typecheck`, `bun run assembly:test` and
-`bun run conformance:check`. The live fixture and installed replay join
-these runners when implemented. Until then, the commands qualify their
-currently registered tests.
+`bun run conformance:check`. The Assembly test runner includes the live
+fixture. Its installed replay is opt-in: without `GM_PROJECTS_LIVE_ARCHIVE_DIR`
+it is skipped; an opted-in run also requires `GM_PROJECTS_LIVE_NPM_CACHE`.
+See the [live fixture instructions](variants/live/README.md) for the exact
+inputs and commands. Running the default suite does not accept the live profile.
 
 From the LMU checkout, follow its [first-update tutorial][tutorial] and
 [composed fixture][composed] prerequisites. Run the existing provider
