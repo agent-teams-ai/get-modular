@@ -546,3 +546,41 @@ test("Foundation admits the declared package-development to root-development con
   assert.equal(report.outcome, "passed", JSON.stringify(report));
   assert.equal(rules(report), "");
 });
+
+test("Effect Projects integration admits its TEST facade and rejects private fixture imports", async () => {
+  const integration = "packages/effect/tests/extended-projects.test.ts";
+  const facade = "tests/qualification/consumer-fixtures/projects-history/native-session.ts";
+  const journey = "tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts";
+  const privateSource = "tests/qualification/consumer-fixtures/projects-history/src/private.ts";
+  const configuration = structuredClone(policy);
+  configuration.packageRoots = ["packages/effect"];
+  configuration.rootPackage = true;
+  configuration.governedRoots = ["packages/effect/tests", "tests"];
+  configuration.boundaries = configuration.boundaries.filter(boundary =>
+    ["effect-development", "repository.development"].includes(boundary.id));
+  const development = configuration.boundaries.find(boundary => boundary.id === "repository.development");
+  development.roots = [facade, journey, privateSource];
+  development.entrypoints = [facade, journey];
+  development.allow = { boundaries: [], packages: [], builtins: [], runtimeReferences: [] };
+  const integrationBoundary = configuration.boundaries.find(boundary => boundary.id === "effect-development");
+  integrationBoundary.roots = [integration];
+  integrationBoundary.entrypoints = [integration];
+  integrationBoundary.allow = { boundaries: ["repository.development"], packages: [], builtins: [], runtimeReferences: [] };
+  const files = new Map([
+    ["package.json", JSON.stringify({ name: "@get-modular/repository", private: true, type: "module" })],
+    ["pnpm-workspace.yaml", 'packages:\n  - "packages/*"\n'],
+    ["packages/effect/package.json", JSON.stringify({ name: "@get-modular/effect", private: true, type: "module" })],
+    [facade, "export const fixture = 1;\n"],
+    [journey, "export const seed = 1;\n"],
+    [privateSource, "export const secret = 1;\n"],
+    [integration, 'import { fixture } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts"; import { seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts"; console.log(fixture, seed);\n'],
+  ]);
+  const allowed = await runPolicyFixture(new Map(files), structuredClone(configuration));
+  assert.equal(allowed.outcome, "passed", JSON.stringify(allowed));
+  files.set(integration, 'import { secret } from "../../../tests/qualification/consumer-fixtures/projects-history/src/private.ts"; console.log(secret);\n');
+  const rejected = await runPolicyFixture(files, structuredClone(configuration));
+  assert.equal(rejected.outcome, "violations", JSON.stringify(rejected));
+  assert.ok(rejected.capabilities[0].diagnostics.some(item =>
+    item.ruleId === "architecture.source-dependencies.cross-package-relative-import"
+    && item.location.path === integration && item.relatedLocations?.some(location => location.path === privateSource)), JSON.stringify(rejected));
+});

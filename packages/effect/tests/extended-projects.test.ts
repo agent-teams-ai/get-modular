@@ -5,14 +5,10 @@ import { required } from "@get-modular/core";
 import { Cause, Context, Effect, Exit } from "effect";
 import { effectFor, implement } from "../dist/index.js";
 import {
-  nodeProjectStoreFiles, ProjectSession,
-  type HistoryCapabilities, type ProjectStoreFiles,
+  HistoryTab, nodeProjectStoreFiles, ProjectSession,
+  type HistoryCapabilities, type HistoryTabPort, type ProjectHistoryPort, type ProjectStoreFiles, type ProjectsPort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
-import type { ProjectsPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/contracts/projects.ts";
-import type { ProjectHistoryPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/contracts/project-history.ts";
-import type { HistoryTabPort } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/history/contracts/history-tab.ts";
-import { HistoryTab } from "../../../tests/qualification/consumer-fixtures/projects-history/src/features/history/composition/history.contracts.ts";
-import { P7, seed } from "../../../tests/qualification/consumer-fixtures/projects-history/p7-fixture.ts";
+import { P7, seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts";
 import { nativeProjectsFileSelection } from "./projects-adapter.ts";
 
 const declaration = declareModule({
@@ -118,12 +114,39 @@ const cancelledProgram = Effect.gen(function* () {
   inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writableProjectIds: [] } } },
 })));
 const cancelled = Effect.runPromiseExit(cancelledProgram, { signal: controller.signal });
-await entered.promise;
-controller.abort();
-await aborted.promise;
-assert.equal(removed, 1, "physical close waits for the accepted read to settle");
-release.resolve();
-const exit = await cancelled;
+// The timer diagnoses a stalled test; the actual ordering comes from the read
+// and interruption barriers, never from elapsed time.
+async function bounded<T>(label: string, value: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([value, new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error(`projects.extended.watchdog:${label}`)), 10_000);
+    })]);
+  } finally { if (timer !== undefined) clearTimeout(timer); }
+}
+const completedEarly = cancelled.then(() => { throw new Error("projects.extended.completed-before-barrier"); });
+let primary: unknown;
+let failed = false;
+let exit: Awaited<typeof cancelled> | undefined;
+try {
+  await bounded("entered", Promise.race([entered.promise, completedEarly]));
+  controller.abort();
+  await bounded("aborted", Promise.race([aborted.promise, completedEarly]));
+  assert.equal(removed, 1, "physical close waits for the accepted read to settle");
+} catch (error) {
+  failed = true;
+  primary = error;
+} finally {
+  controller.abort();
+  release.resolve();
+  try { exit = await bounded("settlement", cancelled); }
+  catch (cleanupError) {
+    if (failed) throw new AggregateError([primary, cleanupError], "projects.extended.cleanup-failed", { cause: primary });
+    throw cleanupError;
+  }
+}
+if (failed) throw primary;
+assert.ok(exit);
 assert.ok(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
 assert.equal(removed, 2);
 await assert.rejects(stat(dir), { code: "ENOENT" });

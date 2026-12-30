@@ -31,6 +31,10 @@ export class ProjectsTechnicalFailure extends Error {
 }
 
 export type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
+export { HistoryTab } from "./src/features/history/composition/history.contracts.ts";
+export type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
+export type { ProjectHistoryPort } from "./src/features/projects/contracts/project-history.ts";
+export type { ProjectsPort } from "./src/features/projects/contracts/projects.ts";
 export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
 export type { ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
 export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
