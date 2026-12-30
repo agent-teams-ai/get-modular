@@ -20,11 +20,13 @@ const cli = join(dirname(foundationManifestPath), foundationBin);
 const policyPath = "architecture/foundation/source-dependencies.yaml";
 const policy = parse(await readFile(policyPath, "utf8"));
 const sourcePaths = [];
+const sourceFilePattern = "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}";
+const normalizeSourcePath = path => path.replaceAll("\\", "/");
 // Hostile fixtures exercise the production Core/Assembly graph. Full-repo
 // generated and test trees stay on the live check, not this disposable copy.
 for (const root of ["packages/core/src", "packages/assembly/src"]) {
-  for await (const path of glob(`${root}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`)) {
-    sourcePaths.push(path.replaceAll("\\", "/"));
+  for await (const path of glob(`${root}/**/${sourceFilePattern}`)) {
+    sourcePaths.push(normalizeSourcePath(path));
   }
 }
 // Standalone execution requires pnpm assembly:build, as do the aggregate gates.
@@ -587,10 +589,11 @@ test("Effect Projects integration admits its TEST facade and rejects private fix
 
 test("Foundation rejects Projects application dependencies on its contracts in actual source", async () => {
   const base = "tests/qualification/consumer-fixtures/projects-history/";
+  assert.equal(normalizeSourcePath("src\\features\\projects\\application\\probe.ts"), "src/features/projects/application/probe.ts");
   const configuration = parse(await readFile(base + "source-dependencies.yaml", "utf8"));
   const paths = [];
   for (const directory of configuration.governedRoots) {
-    for await (const path of glob(`${base}${directory}/**/*.ts`)) paths.push(path.slice(base.length));
+    for await (const path of glob(`${base}${directory}/**/${sourceFilePattern}`)) paths.push(normalizeSourcePath(path).slice(base.length));
   }
   const files = new Map(await Promise.all(paths.map(async path => [path, await readFile(base + path, "utf8")])));
   files.set("package.json", JSON.stringify({ name: "projects-source-policy-test", private: true, type: "module" }));
@@ -608,6 +611,8 @@ test("Foundation rejects Projects application dependencies on its contracts in a
     mutant.set(subject, `${files.get(subject)}\n${forbidden}\n`);
     const result = await runPolicyFixture(mutant, structuredClone(configuration));
     assert.equal(result.outcome, "violations", JSON.stringify(result));
-    assert.match(rules(result), /architecture\.source-dependencies\.forbidden-boundary-dependency/u);
+    assert.ok(result.capabilities[0].diagnostics.some(item =>
+      item.ruleId === "architecture.source-dependencies.forbidden-boundary-dependency"
+      && item.location.path === subject), JSON.stringify(result));
   }
 });
