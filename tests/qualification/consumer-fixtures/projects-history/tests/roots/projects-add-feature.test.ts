@@ -52,7 +52,14 @@ test("adding the History feature to an existing Projects root preserves its sour
     const config = join(directory, "tsconfig.json");
     const check = async (root: string) => {
       await writeFile(config, JSON.stringify({ extends: join(repository, "tests/tsconfig.native-tooling.json"), files: [root], include: [] }));
-      await runFile(process.execPath, [join(repository, "node_modules/typescript/bin/tsc"), "-p", config, "--noEmit"]);
+      try {
+        await runFile(process.execPath, [join(repository, "node_modules/typescript/bin/tsc"), "-p", config, "--noEmit"]);
+      } catch (error) {
+        if (error && typeof error === "object" && "stdout" in error && typeof error.stdout === "string") {
+          throw new Error(`Projects add-feature typecheck failed:\n${error.stdout}`, { cause: error });
+        }
+        throw error;
+      }
     };
     const load = async <T>(relative: string): Promise<T> => import(pathToFileURL(join(directory, relative)).href) as Promise<T>;
     await check("src/composition/projects-borrowed.root.ts");

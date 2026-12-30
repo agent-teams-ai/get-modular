@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { linkProjectsWorkspacePackages } from "./projects-workspace-packages.ts";
+
+const repository = resolve(import.meta.dirname, "../..");
+const fixture = join(repository, "tests/qualification/consumer-fixtures/projects-history");
+
+test("static Projects client executes in an isolated scope without LMU", async t => {
+  const root = await mkdtemp(join(tmpdir(), "gm-projects-static-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "tests"));
+  await cp(join(fixture, "src"), join(root, "src"), { recursive: true });
+  await cp(join(fixture, "tests/projects-client.ts"), join(root, "tests/projects-client.ts"));
+  await cp(join(fixture, "tests/projects-oracle.ts"), join(root, "tests/projects-oracle.ts"));
+  await linkProjectsWorkspacePackages(root, ["core", "assembly"]);
+  await writeFile(join(root, "package.json"), '{"type":"module"}\n');
+  const source = `
+    import assert from "node:assert/strict";
+    import { assemblyFor } from "@get-modular/assembly";
+    import { composeProjectsBorrowed } from "./src/composition/projects-borrowed.root.ts";
+    import { createMemoryProjectStore } from "./src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
+    import { createProjectWriteAuthority } from "./src/features/projects/composition/write-authority.ts";
+    import { ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
+    import { projectsClient } from "./tests/projects-client.ts";
+    import { assertProjectsParity } from "./tests/projects-oracle.ts";
+    const prepared = await composeProjectsBorrowed(assemblyFor());
+    assert.equal(prepared.status, "prepared");
+    const run = await prepared.prepared.run({inputs:{store:{[ProjectStore.id]:createMemoryProjectStore({projectId:"p1",name:"Seed",revision:0,history:[]})},session:{[ProjectSession.id]:{readableProjectIds:["p1"],writeAuthority:createProjectWriteAuthority(["p1"]).authority}}}});
+    assert.equal(run.status, "succeeded");
+    const client = projectsClient(run.roots.projects);
+    assert.equal("startUpdate" in client, false);
+    assert.deepEqual(await client.history({projectId:"p1"}, {signal:new AbortController().signal}), {kind:"found",projectId:"p1",revision:0,entries:[]});
+    await assertProjectsParity(client, new AbortController().signal);
+    assert.throws(() => import.meta.resolve("live-module-updates"), {code:"ERR_MODULE_NOT_FOUND"});
+  `;
+  await writeFile(join(root, "static-test.mjs"), source);
+  const executed = spawnSync(process.execPath, ["static-test.mjs"], { cwd: root, encoding: "utf8", env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" } });
+  assert.equal(executed.status, 0, `${executed.stdout}\n${executed.stderr}`);
+  const compiler = join(repository, "node_modules/typescript/bin/tsc");
+  const declaration = spawnSync(process.execPath, [compiler, "--declaration", "--emitDeclarationOnly", "--allowImportingTsExtensions", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--target", "ES2024", "--skipLibCheck", "--outDir", join(root, "types"), join(root, "tests/projects-client.ts")], { cwd: root, encoding: "utf8", env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" } });
+  assert.equal(declaration.status, 0, `${declaration.stdout}\n${declaration.stderr}`);
+  const types = await readFile(join(root, "types/tests/projects-client.d.ts"), "utf8");
+  assert.doesNotMatch(types, /live-module-updates/u);
+  assert.match(types, /ProjectsPort/u);
+  assert.match(types, /ProjectHistoryPort/u);
+});

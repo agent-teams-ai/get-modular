@@ -75,12 +75,14 @@ function returned(outcome: InvocationOutcome<ProjectsLiveResponse>): ProjectsLiv
 export function createProjectsLiveFacade(runtime: InvocationFacade<ProjectsLiveArgs, ProjectsLiveResponse>): ProjectsPort & ProjectHistoryPort {
   return Object.freeze({
     renameProject: async (input: RenameInput, options: CallOptions) => {
-      const value = returned(await runtime.invoke({ operation: "rename", input }, options));
+      const captured = Object.freeze({ projectId: input.projectId, name: input.name, expectedRevision: input.expectedRevision });
+      const value = returned(await runtime.invoke({ operation: "rename", input: captured }, { signal: options.signal }));
       if (value.operation !== "rename") throw new Error("Projects live rename received a history response");
       return value.result;
     },
     readHistory: async (input: ReadHistoryInput, options: CallOptions) => {
-      const value = returned(await runtime.invoke({ operation: "history", input }, options));
+      const captured = Object.freeze({ projectId: input.projectId });
+      const value = returned(await runtime.invoke({ operation: "history", input: captured }, { signal: options.signal }));
       if (value.operation !== "history") throw new Error("Projects live history received a rename response");
       return value.result;
     },

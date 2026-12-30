@@ -21,6 +21,7 @@ const contract = Object.freeze({ id: "example/projects/rename", revision: "1" })
 const profile = "cooperative-operation-v1";
 const domainId = contract.id;
 const src = fileURLToPath(new URL("../src/", import.meta.url));
+const projectsBDigest = "456af7899b256bc9da9b339dd491318c8381cc320e84f39ab0a7efbd8c89aa2a";
 
 function createTestAuthority() {
   let head: Head = { generationId: "A", revision: "0" };
@@ -118,7 +119,7 @@ function createTestAuthority() {
   };
 }
 
-async function admittedRequests(directory: string) {
+async function admittedRequests(directory: string, deferB = false) {
   const files = [
     "composition/create-projects-live-preparation.ts",
     "composition/projects-borrowed.root.ts",
@@ -135,12 +136,29 @@ async function admittedRequests(directory: string) {
     const marker = Buffer.from(`Projects generation ${generationId}`);
     await writeFile(join(directory, generationId), marker);
     const closureId = createHash("sha256")
-      .update(JSON.stringify([sourceId, generationId, contract, profile, renameDeclaration.provides]))
+      .update(JSON.stringify([sourceId, generationId, generationId === "B" ? projectsBDigest : null, contract, profile, renameDeclaration.provides]))
       .update(marker).digest("hex");
     const candidate: CandidateDescription = Object.freeze({ generationId, closureId, contract, profile });
     return Object.freeze({ attemptId: `projects-replace-${generationId.toLowerCase()}`, candidate });
   }
-  return { A: await admit("A"), B: await admit("B"), C: await admit("C"), admit };
+  const A = await admit("A");
+  let B = deferB ? undefined : await admit("B");
+  let bPending: Promise<UpdateRequest> | undefined;
+  let bAdmissionCount = 0;
+  const C = await admit("C");
+  return {
+    A, get B() { assert.ok(B, "B has not been admitted"); return B; }, C, admit,
+    async admitB() {
+      if (B) return B;
+      if (!bPending) {
+        bAdmissionCount += 1;
+        bPending = admit("B").then(value => { B = value; return value; }, error => { bPending = undefined; throw error; });
+      }
+      return bPending;
+    },
+    get bAdmitted() { return B !== undefined; },
+    get bAdmissionCount() { return bAdmissionCount; },
+  };
 }
 
 const expectedProvides = [
@@ -255,16 +273,22 @@ type LiveHostOptions = Readonly<{
   holdReady?: boolean;
   holdCleanup?: boolean;
   beforeInvoke?: NonNullable<Parameters<typeof createProjectsLivePreparation>[0]["beforeInvoke"]>;
+  beforeRead?: (...args: Parameters<Parameters<typeof createProjectsLivePreparation>[0]["store"]["read"]>) => void | Promise<void>;
   failC?: Error;
   holdPreparing?: readonly string[];
   holdClosing?: readonly string[];
   cleanupFailures?: Readonly<Record<string, Error>>;
   limits?: Partial<UpdateLimits>;
+  distinctB?: boolean;
+  replaceBWithA?: boolean;
+  replacementEnabled?: boolean;
+  deferB?: boolean;
 }>;
 
 export async function openLiveHost({
-  holdReady = false, holdCleanup = false, beforeInvoke, failC,
-  holdPreparing = [], holdClosing = [], cleanupFailures = {}, limits = {},
+  holdReady = false, holdCleanup = false, beforeInvoke, beforeRead, failC,
+  holdPreparing = [], holdClosing = [], cleanupFailures = {}, limits = {}, distinctB = false, replaceBWithA = false,
+  replacementEnabled = true, deferB = false,
 }: LiveHostOptions = {}) {
   const directory = await mkdtemp(join(tmpdir(), "projects-live-"));
   const routing = createTestAuthority();
@@ -278,6 +302,7 @@ export async function openLiveHost({
   const generations = new Map(Object.entries(markers));
   const options = new AbortController();
   const ids = Object.freeze(["p1"]);
+  let readableIds: readonly string[] = ids;
   const writeOwner = createProjectWriteAuthority(ids);
   let external: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
   let initialOwner: GenerationOwner | undefined;
@@ -290,6 +315,10 @@ export async function openLiveHost({
   let storeReleases = 0;
   let businessCalls = 0;
   let businessWrites = 0;
+  let bLoads = 0;
+  let bRootCalls = 0;
+  let bReads = 0;
+  let bSelections = 0;
 
   function closeUntransferred() {
     if (initialClosing) return initialClosing;
@@ -326,10 +355,13 @@ export async function openLiveHost({
   }
 
   try {
-    const { admit, ...requests } = await admittedRequests(directory);
+    const admitted = await admittedRequests(directory, deferB || !replacementEnabled);
+    const { admit } = admitted;
+    const requests = { A: admitted.A, get B() { return admitted.B; }, C: admitted.C };
     const store = await openFileProjectStore({ projectId: "p1", name: "Seed", revision: 0, history: [] }, options.signal);
     external = store;
-    const candidates = new Map(Object.values(requests).map(({ candidate }) => [candidate.generationId, candidate]));
+    const candidates = new Map([requests.A, requests.C].map(({ candidate }) => [candidate.generationId, candidate]));
+    if (admitted.bAdmitted) candidates.set(requests.B.candidate.generationId, requests.B.candidate);
     function compatible(candidate: CandidateDescription) {
       return isDeepStrictEqual(candidates.get(candidate.generationId), candidate) &&
         isDeepStrictEqual(renameDeclaration.provides, expectedProvides);
@@ -345,7 +377,10 @@ export async function openLiveHost({
     }
     const preparation = createProjectsLivePreparation({
       store: {
-        read: store.port.read,
+        async read(input, callOptions) {
+          if (beforeRead) await beforeRead(input, callOptions);
+          return store.port.read(input, callOptions);
+        },
         async renameProject(input, callOptions, authority) {
           businessCalls += 1;
           const result = await store.port.renameProject(input, callOptions, authority);
@@ -354,7 +389,7 @@ export async function openLiveHost({
         },
       },
       ...(beforeInvoke ? { beforeInvoke } : {}),
-      session: { readableProjectIds: ids, writeAuthority: writeOwner.authority },
+      session: { get readableProjectIds() { return readableIds; }, writeAuthority: writeOwner.authority },
       async resolveAdmittedRoot(candidate, resources) {
         assert.ok(compatible(candidate));
         const id = candidate.generationId;
@@ -368,6 +403,13 @@ export async function openLiveHost({
         marker.resourceAcquired.resolve();
         await marker.allowReady.promise;
         if (id === "C" && failC) throw failC;
+        if (id === "B" && distinctB) {
+          bLoads += 1;
+          const bytes = await readFile(fileURLToPath(new URL("./projects-b.ts", import.meta.url)));
+          assert.equal(createHash("sha256").update(bytes).digest("hex"), projectsBDigest);
+          const selected = replaceBWithA ? composeProjectsBorrowed : (await import("./projects-b.ts")).projectsB(() => { bReads += 1; });
+          return api => { bRootCalls += 1; return selected(api); };
+        }
         return marker.compose;
       },
     });
@@ -380,11 +422,27 @@ export async function openLiveHost({
       store: store.port, admitGeneration,
       businessCalls: () => businessCalls,
       businessWrites: () => businessWrites,
+      bLoads: () => bLoads,
+      bRootCalls: () => bRootCalls,
+      bReads: () => bReads,
+      bSelections: () => bSelections,
+      bAdmissions: () => admitted.bAdmissionCount,
+      async requestB() {
+        if (!replacementEnabled) return { status: "disabled" } as const;
+        assert.ok(runtime, "the Host must be started before replacement");
+        bSelections += 1;
+        if (!admitted.bAdmitted) {
+          const request = await admitted.admitB();
+          candidates.set(request.candidate.generationId, request.candidate);
+        }
+        return runtime.startUpdate(requests.B);
+      },
       hasInitialOwner: () => initialOwner !== undefined,
       runtimeReleases: () => runtimeReleases,
       localReleases: () => localReleases,
       storeReleases: () => storeReleases,
       revokeWrite: () => writeOwner.revoke("p1"),
+      revokeRead: () => { readableIds = Object.freeze([]); },
       closeUntransferred, closeRuntime, close,
       start() {
         assert.strictEqual(initialOwner, owner);

@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { assemblyFor } from "@get-modular/assembly";
+import { composeProjectsBorrowed } from "../src/composition/projects-borrowed.root.ts";
+import { createMemoryProjectStore } from "../src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import { ProjectSession, ProjectStore, type ProjectsCapabilities } from "../src/features/projects/composition/projects.contracts.ts";
+import { openLiveHost } from "./live-host.ts";
+import { projectsClient } from "./projects-client.ts";
+import { assertProjectsParity } from "./projects-oracle.ts";
+
+const seed = { projectId: "p1", name: "Seed", revision: 0, history: [] };
+const history = { kind: "found", projectId: "p1", revision: 0, entries: [] };
+const query = { projectId: "p1" };
+const options = { signal: new AbortController().signal };
+
+async function staticClient() {
+  const store = createMemoryProjectStore(seed);
+  const owner = createProjectWriteAuthority(["p1"]);
+  const prepared = await composeProjectsBorrowed(assemblyFor<ProjectsCapabilities>());
+  assert.equal(prepared.status, "prepared");
+  const result = await prepared.prepared.run({ inputs: {
+    store: { [ProjectStore.id]: store },
+    session: { [ProjectSession.id]: { readableProjectIds: ["p1"], writeAuthority: owner.authority } },
+  } });
+  assert.equal(result.status, "succeeded");
+  return projectsClient(result.roots.projects);
+}
+
+function assertBWasCalled(count: number) {
+  assert.equal(count, 1, "the distinct B implementation must execute a history call");
+}
+
+async function waitEntered<T>(entered: Promise<T>, operation: Promise<unknown>, controller: AbortController): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("operation did not enter its TEST barrier");
+      controller.abort(error);
+      reject(error);
+    }, 5_000);
+  });
+  const early = operation.then(() => { throw new Error("operation settled before its TEST barrier"); }, error => { throw error; });
+  try { return await Promise.race([entered, early, timeout]); }
+  finally { if (timer) clearTimeout(timer); }
+}
+
+async function cleanupWithPrimary(primary: unknown, cleanup: () => Promise<void>): Promise<void> {
+  try { await cleanup(); }
+  catch (error) {
+    if (primary !== undefined) throw new AggregateError([primary, error], "TEST operation and cleanup both failed");
+    throw error;
+  }
+}
+
+test("one Projects client works in static, disabled and live modes", { timeout: 30_000 }, async () => {
+  const fixed = await staticClient();
+  assert.deepEqual(await fixed.history(query, options), history);
+  assert.equal("startUpdate" in fixed, false);
+  await assertProjectsParity(fixed, options.signal);
+
+  const off = await openLiveHost({ distinctB: true, replacementEnabled: false });
+  let offPrimary: unknown;
+  try {
+    const { facade } = off.start();
+    const client = projectsClient(facade);
+    assert.deepEqual(await off.requestB(), { status: "disabled" });
+    assert.equal(off.bSelections(), 0);
+    assert.equal(off.bAdmissions(), 0);
+    assert.equal(off.bLoads(), 0);
+    assert.equal(off.markers.B.preparations(), 0);
+    assert.equal(off.bRootCalls(), 0);
+    assert.equal(off.publicationCalls(), 0);
+    assert.equal(off.businessWrites(), 0);
+    assert.deepEqual(await client.history(query, options), history);
+    await assertProjectsParity(client, options.signal);
+  } catch (error) { offPrimary = error; throw error; }
+  finally { await cleanupWithPrimary(offPrimary, async () => {
+    await off.close();
+    await off.markers.A.assertClosed();
+    assert.equal(off.storeReleases(), 1);
+  }); }
+
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  const heldController = new AbortController();
+  const heldOptions = { signal: heldController.signal };
+  let reads = 0;
+  const on = await openLiveHost({ distinctB: true, deferB: true, async beforeRead(_input, callOptions) {
+    reads++;
+    if (callOptions.signal === heldOptions.signal) { entered.resolve(); await release.promise; }
+  } });
+  let held: Promise<unknown> | undefined;
+  let primary: unknown;
+  try {
+    const { facade } = on.start();
+    const client = projectsClient(facade);
+    held = client.history(query, heldOptions);
+    await waitEntered(entered.promise, held, heldController);
+    const update = await on.requestB();
+    assert.equal(update.status, "started");
+    assert.equal(on.bSelections(), 1);
+    assert.equal(on.bAdmissions(), 1);
+    assert.equal((await update.handle.firstPublication).status, "committed");
+    assert.equal(await on.markers.A.read(), "Projects generation A");
+    assert.equal(on.markers.A.releases(), 0);
+    assert.deepEqual(await client.history(query, options), history);
+    assert.equal(on.bLoads(), 1);
+    assert.equal(on.bRootCalls(), 1);
+    assertBWasCalled(on.bReads());
+    const afterParity = await assertProjectsParity(client, options.signal);
+    release.resolve();
+    assert.deepEqual(await held, afterParity);
+    assert.equal((await update.handle.completion).publication.status, "committed");
+    await on.markers.A.assertClosed();
+    const readsBeforeRevoke = reads;
+    on.revokeRead();
+    assert.deepEqual(await client.history(query, options), { kind: "rejected", reason: "forbidden" });
+    assert.equal(reads, readsBeforeRevoke, "revoked reads do not reach the store");
+    assert.equal(on.bReads(), 4);
+  } catch (error) { primary = error; throw error; }
+  finally { await cleanupWithPrimary(primary, async () => { release.resolve(); heldController.abort(); if (held) await Promise.allSettled([held]); await on.close(); }); }
+  await on.markers.B.assertClosed();
+  assert.equal(on.storeReleases(), 1);
+});
+
+test("a B marker cannot disguise the A implementation", { timeout: 30_000 }, async () => {
+  const host = await openLiveHost({ distinctB: true, deferB: true, replaceBWithA: true });
+  try {
+    const { facade } = host.start();
+    const update = await host.requestB();
+    assert.equal(update.status, "started");
+    assert.equal((await update.handle.firstPublication).status, "committed");
+    assert.deepEqual(await projectsClient(facade).history(query, options), history);
+    assert.equal(host.bLoads(), 1);
+    assert.equal(host.bRootCalls(), 1);
+    assert.throws(() => assertBWasCalled(host.bReads()), /distinct B implementation/u);
+  } finally { await host.close(); }
+});
+
+test("live client snapshots rename inputs before deferred dispatch", { timeout: 30_000 }, async () => {
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const host = await openLiveHost({ async beforeInvoke(_context, call) {
+    if (call.operation === "rename") { entered.resolve(); await release.promise; }
+  } });
+  let pending: Promise<unknown> | undefined;
+  let primary: unknown;
+  try {
+    const client = projectsClient(host.start().facade);
+    const request = { projectId: "p1", name: "First", expectedRevision: 0 };
+    pending = client.rename(request, { signal: controller.signal });
+    await waitEntered(entered.promise, pending, controller);
+    request.name = "Tampered";
+    request.expectedRevision = 99;
+    release.resolve();
+    assert.deepEqual(await pending, { kind: "applied", revision: 1 });
+    assert.deepEqual(await client.history(query, options), {
+      kind: "found", projectId: "p1", revision: 1,
+      entries: [{ projectId: "p1", previousName: "Seed", name: "First", revision: 1 }],
+    });
+  } catch (error) { primary = error; throw error; }
+  finally { await cleanupWithPrimary(primary, async () => { release.resolve(); controller.abort(); if (pending) await Promise.allSettled([pending]); await host.close(); }); }
+});
+
+test("live client snapshots history inputs before deferred dispatch", { timeout: 30_000 }, async () => {
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const host = await openLiveHost({ async beforeInvoke(_context, call) {
+    if (call.operation === "history") { entered.resolve(); await release.promise; }
+  } });
+  let pending: Promise<unknown> | undefined;
+  let primary: unknown;
+  try {
+    const client = projectsClient(host.start().facade);
+    const request = { projectId: "p1" };
+    pending = client.history(request, { signal: controller.signal });
+    await waitEntered(entered.promise, pending, controller);
+    request.projectId = "different";
+    release.resolve();
+    assert.deepEqual(await pending, history);
+  } catch (error) { primary = error; throw error; }
+  finally { await cleanupWithPrimary(primary, async () => { release.resolve(); controller.abort(); if (pending) await Promise.allSettled([pending]); await host.close(); }); }
+});
+
+test("live client keeps the original signal when options are replaced", { timeout: 30_000 }, async () => {
+  const entered = Promise.withResolvers<AbortSignal>(), release = Promise.withResolvers<void>();
+  const original = new AbortController(), replacement = new AbortController();
+  const host = await openLiveHost({ async beforeInvoke(_context, call, callOptions) {
+    if (call.operation === "rename") { entered.resolve(callOptions.signal); await release.promise; }
+  } });
+  let pending: Promise<unknown> | undefined;
+  let primary: unknown;
+  try {
+    const client = projectsClient(host.start().facade);
+    const mutableOptions = { signal: original.signal };
+    pending = client.rename({ projectId: "p1", name: "First", expectedRevision: 0 }, mutableOptions);
+    assert.strictEqual(await waitEntered(entered.promise, pending, original), original.signal);
+    mutableOptions.signal = replacement.signal;
+    original.abort(new Error("original caller cancelled"));
+    release.resolve();
+    await assert.rejects(pending);
+    assert.equal(replacement.signal.aborted, false);
+    assert.deepEqual(await host.store.read(query, options), seed);
+  } catch (error) { primary = error; throw error; }
+  finally { await cleanupWithPrimary(primary, async () => { release.resolve(); original.abort(); if (pending) await Promise.allSettled([pending]); await host.close(); }); }
+});

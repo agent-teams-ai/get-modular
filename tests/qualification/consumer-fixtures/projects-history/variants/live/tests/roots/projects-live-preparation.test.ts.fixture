@@ -99,7 +99,7 @@ test("the stable facade preserves technical failures and rejects a mismatched op
   const mismatch = createProjectsLiveFacade({
     async invoke(request, forwarded) {
       assert.deepEqual(request, { operation: "rename", input: rename });
-      assert.strictEqual(forwarded, options);
+      assert.strictEqual(forwarded.signal, options.signal);
       return {
         status: "returned", generationId: "A",
         value: { operation: "history", result: { kind: "rejected", reason: "not-found" } },

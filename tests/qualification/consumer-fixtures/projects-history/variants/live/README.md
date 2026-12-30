@@ -63,3 +63,12 @@ The native test uses an Effect Scope for each Projects generation. The Scope
 finalizes its descriptor and native services. LMU manages admission and waits
 for that Scope's cleanup report. The Host retains ownership of the borrowed
 store across generation changes.
+
+The modes test exercises the same Projects client against the borrowed static
+root, a Host with replacement disabled, and a live A-to-B replacement. Its B
+root is a separate TEST implementation; the Host checks its source digest and
+the test observes a real B history invocation. A control that returns A under
+the B marker fails that observation. The static isolation test runs separately
+without resolving LMU and checks the client's emitted declarations. These tests
+establish only the selected synthetic profiles, not production plugin admission
+or general live-update readiness.

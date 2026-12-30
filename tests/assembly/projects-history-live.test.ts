@@ -28,6 +28,8 @@ const liveSources = [
   "native-live.ts",
   "src/composition/create-projects-live-preparation.ts",
   "tests/live-host.ts",
+  "tests/projects-b.ts",
+  "tests/projects-modes.test.ts",
   "tests/live-preparation.test.ts",
   "tests/live-publication.test.ts",
   "tests/live-replacement.test.ts",
@@ -119,6 +121,7 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
   await copyFile(join(repository, compilerHelper), join(consumer, compilerHelper));
   const subject = join(consumer, fixturePath);
   await copySources(fixture, subject);
+  await copyFile(join(repository, "tests/tsconfig.native-tooling.json"), join(consumer, "tests/tsconfig.native-tooling.json"));
   await copyFile(join(fixture, "native-session.ts"), join(subject, "native-session.ts"));
   for (const path of liveSources) {
     const target = join(subject, path);
@@ -126,18 +129,24 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
     await copyFile(join(variant, `${path}.fixture`), target);
   }
   await writeFile(join(consumer, "tsconfig.json"), JSON.stringify({
-    extends: resolve(import.meta.dirname, "../tsconfig.native-tooling.json"),
+    extends: "./tests/tsconfig.native-tooling.json",
     files: [], include: [`${fixturePath}/src/**/*.ts`, `${fixturePath}/tests/**/*.ts`],
   }));
   await runNode([join(consumer, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"], consumer);
   const report = await runNode(["--test", "--test-reporter=tap", "tests/**/*.test.ts"], subject);
   const total = /^# tests (\d+)$/mu.exec(report)?.[1];
   assert.ok(total && Number(total) >= 84, report);
+  assert.match(report, /^ok \d+ - one Projects client works in static, disabled and live modes$/mu);
+  assert.match(report, /^ok \d+ - a B marker cannot disguise the A implementation$/mu);
+  assert.match(report, /^ok \d+ - live client snapshots rename inputs before deferred dispatch$/mu);
+  assert.match(report, /^ok \d+ - live client snapshots history inputs before deferred dispatch$/mu);
+  assert.match(report, /^ok \d+ - live client keeps the original signal when options are replaced$/mu);
   assert.equal(report.match(/^ok \d+ - .*native Projects/mgu)?.length, 5, report);
   assert.match(report, /^ok \d+ - a native finalizer defect remains the original debt and explicit retry cannot repeat Scope finalizers$/mu);
   assert.match(report, new RegExp(`^# pass ${total}$`, "mu"));
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {
     assert.match(report, new RegExp(`^# ${outcome} 0$`, "mu"));
   }
+  context.diagnostic(report);
   context.diagnostic(`Frozen public LMU 0.6.0, adapter 0.4.0, and Effect 4.2.2: ${total} tests passed; strict TypeScript passed.`);
 });
