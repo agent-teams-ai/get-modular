@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Cause, Deferred, Effect, Exit, Fiber, Stream } from "effect";
 import {
-  decodeProjectDocument, NativeProjectsRoots,
+  createProjectWriteAuthority, decodeProjectDocument, NativeProjectsRoots,
   nodeProjectStoreFiles, openFileProjectStore, projectOperations, ProjectSession, ProjectStore, ProjectsTechnicalFailure,
   type HistoryCapabilities, type ProjectSnapshot, type ProjectStoreFiles, type ProjectStorePort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
@@ -14,7 +14,7 @@ import { effectFor } from "../dist/index.js";
 import { prepareNativeProjectsBorrowed, prepareNativeProjectsFile } from "./projects-adapter.ts";
 
 const input = { session: { [ProjectSession.id]: Object.freeze({
-  readableProjectIds: Object.freeze([P7.projectId]), writableProjectIds: Object.freeze([P7.projectId]),
+  readableProjectIds: Object.freeze([P7.projectId]), writeAuthority: createProjectWriteAuthority(Object.freeze([P7.projectId])).authority,
 }) } };
 const event = (completed: number) => Object.freeze({ jobId: P7.projectId, completed });
 const confirmedHistory = (revision: number, entries: ProjectSnapshot["history"]) => ({

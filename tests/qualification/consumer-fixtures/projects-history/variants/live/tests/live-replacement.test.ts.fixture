@@ -204,7 +204,7 @@ test("an old admitted rename rechecks a revoked write grant", { timeout }, async
     await entered.promise;
     const update = updateHandle(runtime.startUpdate(host.requests.B));
     assert.equal((await update.firstPublication).status, "committed");
-    host.revokeWrite();
+    await host.revokeWrite();
     proceed.resolve();
     assert.deepEqual(await oldRename, {
       status: "returned", generationId: "A", value: { operation: "rename", result: { kind: "rejected", reason: "forbidden" } },

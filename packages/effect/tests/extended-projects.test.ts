@@ -5,7 +5,7 @@ import { required } from "@get-modular/core";
 import { Cause, Context, Effect, Exit } from "effect";
 import { effectFor, implement } from "../dist/index.js";
 import {
-  HistoryTab, nodeProjectStoreFiles, ProjectSession,
+  createProjectWriteAuthority, HistoryTab, nodeProjectStoreFiles, ProjectSession,
   type HistoryCapabilities, type HistoryTabPort, type ProjectHistoryPort, type ProjectStoreFiles, type ProjectsPort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
 import { P7, seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts";
@@ -98,7 +98,7 @@ const program = Effect.gen(function* () {
   assert.equal(removed, 0);
 });
 await Effect.runPromise(program.pipe(Effect.provide(prepared.prepared.layer(Roots, {
-  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writableProjectIds: [P7.projectId] } } },
+  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writeAuthority: createProjectWriteAuthority([P7.projectId]).authority } } },
 }))));
 assert.equal(removed, 1);
 await assert.rejects(stat(dir), { code: "ENOENT" });
@@ -111,7 +111,7 @@ const cancelledProgram = Effect.gen(function* () {
     catch: cause => cause,
   });
 }).pipe(Effect.provide(prepared.prepared.layer(Roots, {
-  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writableProjectIds: [] } } },
+  inputs: { session: { [ProjectSession.id]: { readableProjectIds: [P7.projectId], writeAuthority: createProjectWriteAuthority([]).authority } } },
 })));
 const cancelled = Effect.runPromiseExit(cancelledProgram, { signal: controller.signal });
 // The timer diagnoses a stalled test; the actual ordering comes from the read

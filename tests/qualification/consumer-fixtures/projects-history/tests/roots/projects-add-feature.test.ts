@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -59,7 +60,7 @@ test("adding the History feature to an existing Projects root preserves its sour
     const { createMemoryProjectStore } = await load<typeof import("../../src/features/projects/composition/store-memory-adapter.ts")>("src/features/projects/composition/store-memory-adapter.ts");
     const { ProjectSession, ProjectStore } = await load<typeof import("../../src/features/projects/composition/projects.contracts.ts")>("src/features/projects/composition/projects.contracts.ts");
     const store = createMemoryProjectStore();
-    const session = Object.freeze({ readableProjectIds: ["p1"], writableProjectIds: ["p1"] });
+    const session = Object.freeze({ readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority(["p1"]).authority });
     const inputs = { session: { [ProjectSession.id]: session }, store: { [ProjectStore.id]: store } };
     const options = { signal: new AbortController().signal };
     const initial = await composeProjectsBorrowed(assemblyFor<ProjectsCapabilities>());

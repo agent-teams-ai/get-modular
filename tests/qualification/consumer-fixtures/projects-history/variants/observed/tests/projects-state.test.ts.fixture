@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { assemblyFor, group, wrapEntry } from "@get-modular/assembly";
@@ -28,7 +29,7 @@ function inputs(projectId: string, canRead: boolean, reported: unknown[]) {
   return {
     session: { [ProjectSession.id]: Object.freeze({
       readableProjectIds: Object.freeze(canRead ? [projectId] : []),
-      writableProjectIds: Object.freeze([projectId]),
+      writeAuthority: createProjectWriteAuthority(Object.freeze([projectId])).authority,
     }) },
     view: { [ProjectView.id]: Object.freeze({ projectId }) },
     errors: { [ProjectErrors.id]: Object.freeze({
@@ -186,8 +187,8 @@ await test("a read of revision 5 cannot publish after accepting revision 6", asy
         activeReads -= 1;
       }
     },
-    async renameProject(input, options) {
-      const result = await store.renameProject(input, options);
+    async renameProject(input, options, authority) {
+      const result = await store.renameProject(input, options, authority);
       if (result.kind === "applied" && result.revision === 6) committedSix.resolve();
       return result;
     },

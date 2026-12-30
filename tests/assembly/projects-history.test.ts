@@ -1,8 +1,10 @@
+import { createProjectWriteAuthority } from "../qualification/consumer-fixtures/projects-history/src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assemblyFor, group, wrapEntry } from "@get-modular/assembly";
 
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/projects.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/features/projects/write-revocation.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-ownership.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-contract.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-admission-types.ts";
@@ -31,8 +33,8 @@ import {
 } from "../qualification/consumer-fixtures/projects-history/src/features/store-memory/composition/project-store-memory.module.ts";
 
 const readableProjectIds = Object.freeze(["p1"]);
-const writer = Object.freeze({ readableProjectIds, writableProjectIds: Object.freeze(["p1"]) });
-const reader = Object.freeze({ readableProjectIds, writableProjectIds: Object.freeze([]) });
+const writer = Object.freeze({ readableProjectIds, writeAuthority: createProjectWriteAuthority(["p1"]).authority });
+const reader = Object.freeze({ readableProjectIds, writeAuthority: createProjectWriteAuthority([]).authority });
 
 test("one prepared memory root gives each run its own state and borrowed session", async () => {
   const preparation = await composeProjectsMemory(assemblyFor<ProjectsMemoryCapabilities>());
@@ -120,13 +122,13 @@ test("the memory store serializes competing rename requests and checks revision 
   const options = { signal: new AbortController().signal };
 
   assert.deepEqual(await Promise.all([
-    store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options),
-    store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options),
+    store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options, writer.writeAuthority),
+    store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options, writer.writeAuthority),
   ]), [
     { kind: "applied", revision: 2 },
     { kind: "rejected", reason: "revision-conflict" },
   ]);
-  assert.deepEqual(await store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 2 }, options),
+  assert.deepEqual(await store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 2 }, options, writer.writeAuthority),
     { kind: "unchanged", revision: 2 });
   assert.deepEqual(await store.read({ projectId: "p1" }, options), {
     projectId: "p1", name: "Beta", revision: 2, history: [
@@ -141,10 +143,10 @@ test("cancelling an admitted queued request releases its turn without writing hi
   const cancelQueued = new AbortController();
   const reason = new Error("queued rename cancelled");
 
-  const first = store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options);
-  const queued = store.renameProject({ projectId: "p1", name: "Cancelled", expectedRevision: 2 }, cancelQueued);
+  const first = store.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, options, writer.writeAuthority);
+  const queued = store.renameProject({ projectId: "p1", name: "Cancelled", expectedRevision: 2 }, cancelQueued, writer.writeAuthority);
   const cancelled = assert.rejects(queued, (error: unknown) => error === reason);
-  const next = store.renameProject({ projectId: "p1", name: "Gamma", expectedRevision: 2 }, options);
+  const next = store.renameProject({ projectId: "p1", name: "Gamma", expectedRevision: 2 }, options, writer.writeAuthority);
   cancelQueued.abort(reason);
 
   assert.deepEqual(await Promise.all([first, cancelled, next]), [

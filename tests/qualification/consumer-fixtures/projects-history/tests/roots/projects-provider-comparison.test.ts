@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -27,7 +28,7 @@ const groups = [projectsGroup, historyGroup, storeMemoryGroup, storeFileGroup] a
 const roots = { projects: renameModule, history: historyModule, memoryStore: projectStoreMemoryModule, fileStore: projectStoreFileModule };
 const sessionEntry = { session: projectSessionInput };
 const projectIds = Object.freeze(["p1"]);
-const value = Object.freeze({ readableProjectIds: projectIds, writableProjectIds: projectIds });
+const value = Object.freeze({ readableProjectIds: projectIds, writeAuthority: createProjectWriteAuthority(projectIds).authority });
 const validInputs = { session: { [ProjectSession.id]: value } };
 const complete = { complete: true, settled: true, debts: [] };
 const query = { projectId: "p1" };

@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, open, rm, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -104,7 +105,7 @@ async function fixture(options: Readonly<{
   }
   const native = createNativeProjectsLivePreparation({
     api: effectFor<HistoryCapabilities>(),
-    session: { readableProjectIds: [project.projectId], writableProjectIds: [project.projectId] },
+    session: { readableProjectIds: [project.projectId], writeAuthority: createProjectWriteAuthority([project.projectId]).authority },
     store: store.port,
     selectAdmittedMarker(candidate) {
       assert.ok(isAdmitted(candidate));

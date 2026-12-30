@@ -11,6 +11,7 @@ import type { ModuleDeclaration } from "@get-modular/core";
 import { composeProjectsFile, type ProjectsFileCapabilities } from "./consumer-fixtures/projects-history/src/composition/projects-file.root.ts";
 import { composeProjectsMemory, type ProjectsMemoryCapabilities } from "./consumer-fixtures/projects-history/src/composition/projects-memory.root.ts";
 import { ProjectSession } from "./consumer-fixtures/projects-history/src/features/projects/composition/projects.contracts.ts";
+import { createProjectWriteAuthority } from "./consumer-fixtures/projects-history/src/features/projects/composition/write-authority.ts";
 import type { projectSessionInput } from "./consumer-fixtures/projects-history/src/features/projects/composition/projects.inputs.ts";
 
 type BuildIdentity = {
@@ -20,7 +21,7 @@ type BuildIdentity = {
 
 const packageNames = ["@get-modular/core", "@get-modular/assembly", "@get-modular/resources"] as const;
 const privateCallerOptions = { inputs: { session: {
-  [ProjectSession.id]: { readableProjectIds: ["d41-private-caller-project"], writableProjectIds: [] },
+  [ProjectSession.id]: { readableProjectIds: ["d41-private-caller-project"], writeAuthority: createProjectWriteAuthority([]).authority },
 } } } satisfies { readonly inputs: RunInputs<{ readonly session: typeof projectSessionInput }> };
 
 function identifyBuild(): BuildIdentity {

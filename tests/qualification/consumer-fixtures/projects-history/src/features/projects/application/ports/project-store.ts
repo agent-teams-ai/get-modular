@@ -1,3 +1,10 @@
+export type ProjectWriteAuthority = Readonly<{
+  canWrite: (projectId: string) => boolean;
+  commit: <T>(projectId: string, signal: AbortSignal, action: () => Promise<T>) => Promise<
+    { readonly kind: "forbidden" } | { readonly kind: "authorized"; readonly value: T }
+  >;
+}>;
+
 export type RenameInput = Readonly<{
   projectId: string;
   name: string;
@@ -24,9 +31,9 @@ export type ProjectSnapshot = Readonly<{
 export type StoreRenameResult =
   | { readonly kind: "applied"; readonly revision: number }
   | { readonly kind: "unchanged"; readonly revision: number }
-  | { readonly kind: "rejected"; readonly reason: "not-found" | "revision-conflict" };
+  | { readonly kind: "rejected"; readonly reason: "not-found" | "revision-conflict" | "forbidden" };
 
 export type ProjectStore = {
   readonly read: (input: ReadProjectInput, options: CallOptions) => Promise<ProjectSnapshot | null>;
-  readonly renameProject: (input: RenameInput, options: CallOptions) => Promise<StoreRenameResult>;
+  readonly renameProject: (input: RenameInput, options: CallOptions, authority: ProjectWriteAuthority) => Promise<StoreRenameResult>;
 };

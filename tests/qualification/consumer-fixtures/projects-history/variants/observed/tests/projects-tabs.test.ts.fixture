@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { assemblyFor, declareModule, entriesOf, group, implement, wrapEntry } from "@get-modular/assembly";
@@ -41,7 +42,7 @@ function createRun(context: TestContext, reports: unknown[] = []) {
   return {
     scope: scope.resources,
     inputs: {
-      session: { [ProjectSession.id]: Object.freeze({ readableProjectIds: Object.freeze(["p1"]), writableProjectIds: Object.freeze(["p1"]) }) },
+      session: { [ProjectSession.id]: Object.freeze({ readableProjectIds: Object.freeze(["p1"]), writeAuthority: createProjectWriteAuthority(Object.freeze(["p1"])).authority }) },
       view: { [ProjectView.id]: Object.freeze({ projectId: "p1" }) },
       errors: { [ProjectErrors.id]: { report(cause: unknown): undefined { reports.push(cause); return undefined; } } },
     },
@@ -224,7 +225,7 @@ await test("a reverse History dependency rejects the cycle before any factory or
     const memory = createMemoryProjectStore({ projectId: "p1", name: "Alpha", revision: 1, history: [] });
     const port: typeof memory = {
       read(input, options) { calls.queries += 1; return memory.read(input, options); },
-      renameProject(input, options) { calls.writes += 1; return memory.renameProject(input, options); },
+      renameProject(input, options, authority) { calls.writes += 1; return memory.renameProject(input, options, authority); },
     };
     return { instance: port, capabilities: { [ProjectStore.id]: port } };
   });

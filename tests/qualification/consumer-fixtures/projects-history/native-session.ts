@@ -40,6 +40,7 @@ export type { ProjectStoreFiles } from "./src/features/projects/composition/stor
 export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
 export { decodeProjectDocument } from "./src/features/projects/adapters/outbound/store-file/project-document.ts";
 export { createMemoryProjectStore } from "./src/features/projects/composition/store-memory-adapter.ts";
+export { createProjectWriteAuthority } from "./src/features/projects/composition/write-authority.ts";
 
 export const nativeProjectsDeclarations = {
   session: projectSessionDeclaration,

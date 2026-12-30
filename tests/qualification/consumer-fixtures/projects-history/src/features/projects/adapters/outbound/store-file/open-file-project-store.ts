@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { ProjectSnapshot, ProjectStorePort } from "../../../contracts/project-store.ts";
+import type { ProjectWriteAuthority } from "../../../contracts/write-authority.ts";
 import { nodeProjectStoreFiles } from "./node-project-store-files.ts";
 import { decodeProjectDocument, encodeProjectDocument } from "./project-document.ts";
 import type { ProjectStoreFiles } from "./project-store-files.ts";
@@ -19,7 +20,8 @@ async function cleanupAndReject(cause: unknown, cleanup: () => Promise<void>): P
 
 async function replaceDocument(
   files: ProjectStoreFiles, paths: StorePaths, contents: string, signal: AbortSignal,
-): Promise<void> {
+  authorization?: Readonly<{ authority: ProjectWriteAuthority; projectId: string }>,
+): Promise<boolean> {
   signal.throwIfAborted();
   let ownsStaging = false;
   try {
@@ -30,10 +32,23 @@ async function replaceDocument(
       await writer.write(contents, signal);
     }
     signal.throwIfAborted();
-    await files.replace(paths.staging, paths.current);
+    if (authorization) {
+      const decision = await authorization.authority.commit(authorization.projectId, signal, async () => {
+        signal.throwIfAborted();
+        await files.replace(paths.staging, paths.current);
+      });
+      if (decision.kind === "forbidden") {
+        ownsStaging = false;
+        await files.removeStaging(paths.staging);
+        return false;
+      }
+    } else {
+      await files.replace(paths.staging, paths.current);
+    }
+    return true;
   } catch (cause) {
     if (!ownsStaging) throw cause;
-    await cleanupAndReject(cause, () => files.removeStaging(paths.staging));
+    return cleanupAndReject(cause, () => files.removeStaging(paths.staging));
   }
 }
 
@@ -74,16 +89,23 @@ export async function openFileProjectStore(
       const snapshot = await readSnapshot(signal);
       return projectId === snapshot.projectId ? snapshot : null;
     }),
-    renameProject: ({ projectId, name, expectedRevision }, { signal }) => enqueue(async () => {
+    renameProject: ({ projectId, name, expectedRevision }, { signal }, authority) => enqueue(async () => {
       const snapshot = await readSnapshot(signal);
-      if (projectId !== snapshot.projectId) return { kind: "rejected", reason: "not-found" };
-      if (expectedRevision !== snapshot.revision) return { kind: "rejected", reason: "revision-conflict" };
-      if (name === snapshot.name) return { kind: "unchanged", revision: snapshot.revision };
+      const admission = await authority.commit(projectId, signal, async () => {
+        signal.throwIfAborted();
+        if (projectId !== snapshot.projectId) return { kind: "rejected", reason: "not-found" } as const;
+        if (expectedRevision !== snapshot.revision) return { kind: "rejected", reason: "revision-conflict" } as const;
+        if (name === snapshot.name) return { kind: "unchanged", revision: snapshot.revision } as const;
+        return null;
+      });
+      if (admission.kind === "forbidden") return { kind: "rejected", reason: "forbidden" };
+      if (admission.value !== null) return admission.value;
 
       const revision = snapshot.revision + 1;
       const entry = { projectId, previousName: snapshot.name, name, revision };
       const next = { projectId, name, revision, history: [...snapshot.history, entry] };
-      await replaceDocument(files, paths, encodeProjectDocument(next), signal);
+      const committed = await replaceDocument(files, paths, encodeProjectDocument(next), signal, { authority, projectId });
+      if (!committed) return { kind: "rejected", reason: "forbidden" };
       return { kind: "applied", revision };
     }),
   };

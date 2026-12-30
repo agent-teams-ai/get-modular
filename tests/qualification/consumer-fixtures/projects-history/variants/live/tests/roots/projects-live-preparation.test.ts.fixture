@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -18,7 +19,7 @@ import { openFileProjectStore } from "../../src/features/projects/adapters/outbo
 import { storeMemoryGroup } from "../../src/features/store-memory/composition/store-memory.group.ts";
 
 const ids = Object.freeze(["p1", "missing"]);
-const session = Object.freeze({ readableProjectIds: ids, writableProjectIds: ids });
+const session = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(ids).authority });
 const seed = Object.freeze({ projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]) });
 const rename = { projectId: "p1", name: "Beta", expectedRevision: 1 };
 

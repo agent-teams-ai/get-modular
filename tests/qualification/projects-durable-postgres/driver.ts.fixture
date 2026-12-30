@@ -10,6 +10,7 @@ import { startCluster, sql } from "./fixtures/cluster.ts";
 import { descriptors, flockProof, object, observed, processGone, startOwner } from "./fixtures/native-owner.ts";
 import { startPostgresHostProxy } from "./fixtures/postgres-host-proxy.ts";
 import { acquireProjectsOwner, borrowProjectsStore, StaleProjectsOwner } from "./projects-store.ts";
+import { createProjectWriteAuthority } from "./projects/src/features/projects/composition/write-authority.ts";
 
 const root = import.meta.dirname;
 assert.equal(root, process.env["PROJECTS_DURABLE_TEST_STAGE"]);
@@ -265,7 +266,7 @@ try {
     const stale = borrowProjectsStore(witness, { domainId: scope.domainId, epoch: "1" }, {
       async beforeOwnerCheck() { staleArrived.resolve(); await releaseStale.promise; },
     });
-    const late = stale.renameProject({ projectId: "p1", name: "Stale", expectedRevision: 1 }, callOptions);
+    const late = stale.renameProject({ projectId: "p1", name: "Stale", expectedRevision: 1 }, callOptions, createProjectWriteAuthority(["p1"]).authority);
     void late.catch(() => {});
     try {
       await observed(staleArrived.promise);
@@ -323,7 +324,7 @@ try {
     const old = borrowProjectsStore(witness, { domainId: scope.domainId, epoch: "1" }, {
       async afterOwnerCheck() { locked.resolve(); await release.promise; },
     });
-    const commit = old.renameProject({ projectId: "p1", name: "Before takeover", expectedRevision: 0 }, callOptions);
+    const commit = old.renameProject({ projectId: "p1", name: "Before takeover", expectedRevision: 0 }, callOptions, createProjectWriteAuthority(["p1"]).authority);
     void commit.catch(() => {});
     try {
       await observed(locked.promise);

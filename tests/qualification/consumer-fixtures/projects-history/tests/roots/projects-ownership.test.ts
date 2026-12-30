@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import { access, open, type FileHandle } from "node:fs/promises";
 import test from "node:test";
@@ -23,8 +24,8 @@ import { projectStoreFileModule } from "../../src/features/store-file/compositio
 import type { StoreFileCapabilities } from "../../src/features/store-file/composition/store-file.contracts.ts";
 
 const ids = Object.freeze(["p1"]);
-const writer = Object.freeze({ readableProjectIds: ids, writableProjectIds: ids });
-const reader = Object.freeze({ readableProjectIds: ids, writableProjectIds: Object.freeze([]) });
+const writer = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(ids).authority });
+const reader = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(Object.freeze([])).authority });
 const inputs = { session: { [ProjectSession.id]: writer } };
 const seed = Object.freeze({ projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]) });
 const query = { projectId: "p1" };

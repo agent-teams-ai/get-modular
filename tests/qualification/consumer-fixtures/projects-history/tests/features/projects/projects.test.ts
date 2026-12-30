@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -11,15 +12,15 @@ import { createProjectStoreFake } from "./project-store-fake.ts";
 
 const authorized = Object.freeze({
   readableProjectIds: Object.freeze(["p1", "missing"]),
-  writableProjectIds: Object.freeze(["p1", "missing"]),
+  writeAuthority: createProjectWriteAuthority(Object.freeze(["p1", "missing"])).authority,
 });
 const readOnly = Object.freeze({
   readableProjectIds: Object.freeze(["p1"]),
-  writableProjectIds: Object.freeze([]),
+  writeAuthority: createProjectWriteAuthority(Object.freeze([])).authority,
 });
 const privateSession = Object.freeze({
   readableProjectIds: Object.freeze([]),
-  writableProjectIds: Object.freeze([]),
+  writeAuthority: createProjectWriteAuthority(Object.freeze([])).authority,
 });
 const freshOptions = () => ({ signal: new AbortController().signal });
 
@@ -33,9 +34,9 @@ function ports(store: ProjectStorePort, session: ProjectSession = authorized): P
 test("Projects declares one stable revision for each capability", () => {
   assert.deepEqual([Projects, ProjectStore, ProjectHistory, ProjectSessionContract].map(({ id, revision }) => [id, revision]), [
     ["example/projects/rename", 1],
-    ["example/projects/store", 1],
+    ["example/projects/store", 2],
     ["example/projects/history", 1],
-    ["example/projects/session", 1],
+    ["example/projects/session", 2],
   ]);
 });
 
@@ -156,8 +157,8 @@ test("a late abort preserves the committed result", async () => {
   const { store } = createProjectStoreFake();
   const abortAfterCommit: ProjectStorePort = {
     read: store.read,
-    renameProject: async (input, options) => {
-      const committed = await store.renameProject(input, options);
+    renameProject: async (input, options, authority) => {
+      const committed = await store.renameProject(input, options, authority);
       controller.abort(new Error("cancelled after commit"));
       return committed;
     },

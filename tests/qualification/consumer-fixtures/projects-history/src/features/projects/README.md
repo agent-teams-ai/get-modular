@@ -4,7 +4,7 @@
 
 - Purpose: rename a project with an expected revision and read its confirmed rename history.
 - Parent: none.
-- Publishes: `example/projects/rename` r1 for commands and `example/projects/history` r1 for queries. Projects defines `example/projects/store` r1 and `example/projects/session` r1 for the store and session providers.
+- Publishes: `example/projects/rename` r1 for commands and `example/projects/history` r1 for queries. Projects defines `example/projects/store` r2 and `example/projects/session` r2 for the store and session providers.
 - Consumes: the store and the Host's borrowed session through their respective ports.
 - Modules: `example/projects/rename/default` handles rename and the confirmed history query.
 - Sub-features: none.

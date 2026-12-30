@@ -8,15 +8,15 @@ import type { projectStoreFileModule } from "../../src/features/store-file/compo
 import type { projectStoreMemoryModule } from "../../src/features/store-memory/composition/project-store-memory.module.ts";
 
 function rejectWrongRevision(store: ProjectStorePort): void {
-  const StoreV2 = defineContract<ProjectStorePort>()({ id: ProjectStore.id, revision: 2 });
+  const StoreV1 = defineContract<ProjectStorePort>()({ id: ProjectStore.id, revision: 1 });
   const mismatched = declareModule({
     moduleId: "example/test/stale-provider",
     implementationId: "example/test/stale-provider/default",
     owner: { authority: "example", path: ["test"] },
-    provides: [StoreV2.provide()],
+    provides: [StoreV1.provide()],
     slots: [],
   });
-  // @ts-expect-error The feature map accepts the r1 provider token only.
+  // @ts-expect-error The feature map accepts the r2 provider token only.
   implement<ProjectsCapabilities>()(mismatched, async () => ({ instance: {}, capabilities: { [ProjectStore.id]: store } }));
 }
 

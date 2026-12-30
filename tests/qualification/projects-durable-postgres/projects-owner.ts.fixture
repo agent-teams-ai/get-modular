@@ -15,6 +15,7 @@ import { acquireProjectsOwner, borrowProjectsStore, installProjectsSchema } from
 import { createProjectsLivePreparation } from "./projects/src/composition/create-projects-live-preparation.ts";
 import { composeProjectsBorrowed } from "./projects/src/composition/projects-borrowed.root.ts";
 import { renameDeclaration } from "./projects/src/features/projects/composition/rename.declaration.ts";
+import { createProjectWriteAuthority } from "./projects/src/features/projects/composition/write-authority.ts";
 
 function string(value: unknown) { assert.equal(typeof value, "string"); return value as string; }
 const input = object(JSON.parse(string(process.argv[2])));
@@ -90,7 +91,7 @@ async function attach() {
   const compatible = (candidate: CandidateDescription) => isDeepStrictEqual(admitted.get(candidate.generationId), candidate);
   return await requiredSession().attach({
     preparation: createProjectsLivePreparation({
-      store, session: { readableProjectIds: ["p1"], writableProjectIds: ["p1"] },
+      store, session: { readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority(["p1"]).authority },
       async resolveAdmittedRoot(candidate, resources) {
         assert.ok(compatible(candidate));
         const { generationId } = candidate;

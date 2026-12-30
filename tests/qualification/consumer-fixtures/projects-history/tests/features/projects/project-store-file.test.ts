@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,6 +8,7 @@ import { nodeProjectStoreFiles } from "../../../src/features/projects/adapters/o
 import { openFileProjectStore } from "../../../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
 import type { ProjectStoreFiles } from "../../../src/features/projects/adapters/outbound/store-file/project-store-files.ts";
 
+const authority = createProjectWriteAuthority(["p1"]).authority;
 const seed = Object.freeze({ projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]) });
 const rename = { projectId: "p1", name: "Beta", expectedRevision: 1 };
 const confirmed = { projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 };
@@ -63,7 +65,7 @@ for (const failure of ["write", "replace"] as const) {
     const original = await readFile(current, "utf8");
     armed = true;
 
-    await assert.rejects(owned.port.renameProject(rename, options), (error: unknown) => error === reason);
+    await assert.rejects(owned.port.renameProject(rename, options, authority), (error: unknown) => error === reason);
     assert.equal(openHandles, 0);
     assert.equal(await readFile(current, "utf8"), original);
     assert.deepEqual(await readdir(tracked.directory()), ["projects.json"]);
@@ -123,7 +125,7 @@ test("aborting after staging but before replacement keeps the old document", asy
   t.after(() => owned.close());
   stopAfterWrite = true;
 
-  await assert.rejects(owned.port.renameProject(rename, controller), (error: unknown) => error === reason);
+  await assert.rejects(owned.port.renameProject(rename, controller, authority), (error: unknown) => error === reason);
   assert.equal(replacements, 1, "only the seed was committed");
   assert.deepEqual(await readdir(tracked.directory()), ["projects.json"]);
   assert.deepEqual(await owned.port.read({ projectId: "p1" }, new AbortController()), seed);
@@ -147,7 +149,7 @@ for (const mode of ["late abort", "lost result"] as const) {
     t.after(() => owned.close());
     armed = true;
 
-    const result = owned.port.renameProject(rename, controller);
+    const result = owned.port.renameProject(rename, controller, authority);
     if (mode === "late abort") {
       assert.deepEqual(await result, { kind: "applied", revision: 2 });
       assert.equal(controller.signal.aborted, true);
@@ -190,8 +192,8 @@ test("file owner stops admission and retains its directory until queued calls se
   blockNext = true;
 
   try {
-    const first = owned.port.renameProject(rename, options);
-    const competitor = owned.port.renameProject({ ...rename, name: "Gamma" }, options);
+    const first = owned.port.renameProject(rename, options, authority);
+    const competitor = owned.port.renameProject({ ...rename, name: "Gamma" }, options, authority);
     const results = Promise.all([first, competitor]);
     try {
       await entering.promise;
@@ -238,12 +240,12 @@ test("cancelling behind an active file writer leaves the next queued rename usab
   const reason = new Error("cancel the queued file rename");
   const owned = await openFileProjectStore(seed, options.signal, tracked.files);
   blockNext = true;
-  const first = owned.port.renameProject(rename, options);
+  const first = owned.port.renameProject(rename, options, authority);
   try {
     await writing.promise;
-    const skipped = owned.port.renameProject({ ...rename, name: "Cancelled", expectedRevision: 2 }, cancelled);
+    const skipped = owned.port.renameProject({ ...rename, name: "Cancelled", expectedRevision: 2 }, cancelled, authority);
     const expectedCancellation = assert.rejects(skipped, (error: unknown) => error === reason);
-    const next = owned.port.renameProject({ ...rename, name: "Gamma", expectedRevision: 2 }, options);
+    const next = owned.port.renameProject({ ...rename, name: "Gamma", expectedRevision: 2 }, options, authority);
     const settled = Promise.all([first, expectedCancellation, next]);
     cancelled.abort(reason);
     release.resolve();

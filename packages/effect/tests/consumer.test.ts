@@ -9,7 +9,7 @@ import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Stream } 
 import { effectFor, implement, input, InvalidInputs } from "../dist/index.js";
 import { BootFailure, prepared } from "./support.ts";
 import {
-  createMemoryProjectStore, NativeProjectsRoots, nodeProjectStoreFiles, openFileProjectStore, projectOperations,
+  createMemoryProjectStore, createProjectWriteAuthority, NativeProjectsRoots, nodeProjectStoreFiles, openFileProjectStore, projectOperations,
   ProjectsTechnicalFailure, runProjectsSession, startNativeProjects, type HistoryCapabilities, type ProjectStoreFiles, type ProjectStorePort,
 } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
 
@@ -286,7 +286,7 @@ test("typed fake composition omits the live provider and its private resource gr
 
 const project = { projectId: "p1" } as const;
 const projectSeed = { ...project, name: "Alpha", revision: 1, history: [] } as const;
-const projectSession = { session: { "example/projects/session": { readableProjectIds: ["p1"], writableProjectIds: ["p1"] } } };
+const projectSession = { session: { "example/projects/session": { readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority(["p1"]).authority } } };
 const emptyHistory = { kind: "found", ...project, revision: 1, entries: [] } as const;
 
 function observeProjectFiles(overrides: Partial<ProjectStoreFiles> = {}, beforeRemove?: () => Promise<void>) {
@@ -347,7 +347,7 @@ test("native Projects builds select a single file provider and keep two local se
   try {
     const firstBuild = outcome.prepared.layer(NativeProjectsRoots, { inputs: projectSession });
     const nextBuild = outcome.prepared.layer(NativeProjectsRoots, {
-      inputs: { session: { "example/projects/session": { readableProjectIds: ["p1"], writableProjectIds: [] } } },
+      inputs: { session: { "example/projects/session": { readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority([]).authority } } },
     });
     assert.notEqual(firstBuild, nextBuild);
     await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
@@ -725,8 +725,8 @@ test("native Projects confirms a committed rename after its observer was interru
     const seedHandle = custody.handle();
     const store: ProjectStorePort = {
       ...storeOwner.port,
-      renameProject: (value, options) => {
-        const operation = storeOwner.port.renameProject(value, options);
+      renameProject: (value, options, authority) => {
+        const operation = storeOwner.port.renameProject(value, options, authority);
         submitted.resolve({ operation, signal: options.signal });
         return operation;
       },

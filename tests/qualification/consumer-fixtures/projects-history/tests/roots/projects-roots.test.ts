@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -17,9 +18,9 @@ import { storeFileGroup } from "../../src/features/store-file/composition/store-
 import { storeMemoryGroup } from "../../src/features/store-memory/composition/store-memory.group.ts";
 
 const ids = Object.freeze(["p1"]);
-const session = Object.freeze({ readableProjectIds: ids, writableProjectIds: ids });
-const writeOnly = Object.freeze({ readableProjectIds: Object.freeze([]), writableProjectIds: ids });
-const readOnly = Object.freeze({ readableProjectIds: ids, writableProjectIds: Object.freeze([]) });
+const session = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(ids).authority });
+const writeOnly = Object.freeze({ readableProjectIds: Object.freeze([]), writeAuthority: createProjectWriteAuthority(ids).authority });
+const readOnly = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(Object.freeze([])).authority });
 const inputs = { session: { [ProjectSession.id]: session } };
 const rename = { projectId: "p1", name: "Beta", expectedRevision: 1 };
 const query = { projectId: "p1" };

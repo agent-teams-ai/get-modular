@@ -1,3 +1,5 @@
+import type { ProjectWriteAuthority } from "./write-authority.ts";
+
 export type RenameInput = Readonly<{
   projectId: string;
   name: string;
@@ -16,7 +18,7 @@ export type CallOptions = Readonly<{ signal: AbortSignal }>;
 
 export type ProjectSession = Readonly<{
   readableProjectIds: readonly string[];
-  writableProjectIds: readonly string[];
+  writeAuthority: ProjectWriteAuthority;
 }>;
 
 export type ProjectsPort = {

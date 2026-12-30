@@ -1,3 +1,4 @@
+import { createProjectWriteAuthority } from "../../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,6 +10,7 @@ import { projectStoreFileModule } from "../../../src/features/store-file/composi
 import { projectStoreMemoryModule } from "../../../src/features/store-memory/composition/project-store-memory.module.ts";
 import { createProjectStoreFake } from "./project-store-fake.ts";
 
+const authority = createProjectWriteAuthority(["p1", "absent"]).authority;
 const request = { projectId: "p1", name: "Beta", expectedRevision: 1 };
 const seed = { projectId: "p1", name: "Alpha", revision: 1, history: [] };
 const query = { projectId: "p1" };
@@ -20,7 +22,7 @@ const suite = contractSuite(ProjectStore, {
     assert.ok(Object.isFrozen(initial));
     assert.ok(Object.isFrozen(initial?.history));
 
-    assert.deepEqual(await store.renameProject(request, { signal }), { kind: "applied", revision: 2 });
+    assert.deepEqual(await store.renameProject(request, { signal }, authority), { kind: "applied", revision: 2 });
     assert.deepEqual(initial, seed);
     const renamed = await store.read(query, { signal });
     assert.deepEqual(renamed, { projectId: "p1", name: "Beta", revision: 2, history: [
@@ -30,21 +32,21 @@ const suite = contractSuite(ProjectStore, {
   },
   "reports absence for reads and writes": async (store, { signal }) => {
     assert.equal(await store.read({ projectId: "absent" }, { signal }), null);
-    assert.deepEqual(await store.renameProject({ ...request, projectId: "absent" }, { signal }),
+    assert.deepEqual(await store.renameProject({ ...request, projectId: "absent" }, { signal }, authority),
       { kind: "rejected", reason: "not-found" });
     assert.deepEqual(await store.read(query, { signal }), seed);
   },
   "checks the revision before treating the name as unchanged": async (store, { signal }) => {
-    assert.deepEqual(await store.renameProject({ ...request, name: "Alpha", expectedRevision: 0 }, { signal }),
+    assert.deepEqual(await store.renameProject({ ...request, name: "Alpha", expectedRevision: 0 }, { signal }, authority),
       { kind: "rejected", reason: "revision-conflict" });
-    assert.deepEqual(await store.renameProject({ ...request, name: "Alpha" }, { signal }),
+    assert.deepEqual(await store.renameProject({ ...request, name: "Alpha" }, { signal }, authority),
       { kind: "unchanged", revision: 1 });
     assert.deepEqual(await store.read(query, { signal }), seed);
   },
   "admits one commit when two requests start from the same revision": async (store, { signal }) => {
     const start = Promise.withResolvers<void>();
     const candidates = ["Beta", "Gamma"] as const;
-    const attempts = candidates.map((name) => start.promise.then(() => store.renameProject({ ...request, name }, { signal })));
+    const attempts = candidates.map((name) => start.promise.then(() => store.renameProject({ ...request, name }, { signal }, authority)));
     start.resolve();
 
     const results = await Promise.all(attempts);
@@ -62,7 +64,7 @@ const suite = contractSuite(ProjectStore, {
     const options = { signal: AbortSignal.abort(reason) };
 
     await assert.rejects(store.read(query, options), (error: unknown) => error === reason);
-    await assert.rejects(store.renameProject(request, options), (error: unknown) => error === reason);
+    await assert.rejects(store.renameProject(request, options, authority), (error: unknown) => error === reason);
     assert.deepEqual(await store.read(query, { signal }), seed);
   },
 });
