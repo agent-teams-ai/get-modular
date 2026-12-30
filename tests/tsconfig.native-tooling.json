@@ -103,7 +103,6 @@
     "../packages/core/tests/package/build-closure.test.ts",
     "construction-witness-projection.test.ts",
     "effect-admission.test.ts",
-    "gm-cli-test/command.test.ts",
     "gm-cli-test/foundation-installed.test.ts",
     "gm-cli-test/affected.test.ts",
     "gm-cli-test/authoring.test.ts",

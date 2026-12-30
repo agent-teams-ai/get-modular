@@ -16,6 +16,7 @@
     "assembly/projects-prepare-failure.test.ts",
     "qualification/projects-failure-export.ts",
     "../architecture/tooling/gm-cli-test/run.ts",
+    "gm-cli-test/command.test.ts",
     "qualification/projects-export.ts",
     "assembly/optional-event-adapters.test.ts",
     "assembly/selected-source-delivery.test.ts"
