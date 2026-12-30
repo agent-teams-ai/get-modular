@@ -19,5 +19,8 @@ export type ReadHistoryResult =
   | { readonly kind: "rejected"; readonly reason: "not-found" | "forbidden" };
 
 export type ProjectHistoryPort = {
+  /** A successful store read is released only while the current session can read.
+   * A cancellation observed after that read rejects with the signal reason before
+   * the final authorization decision; store failures remain failures. */
   readonly readHistory: (input: ReadHistoryInput, options: CallOptions) => Promise<ReadHistoryResult>;
 };

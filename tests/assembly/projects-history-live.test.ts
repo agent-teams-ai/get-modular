@@ -138,9 +138,17 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
   assert.ok(total && Number(total) >= 84, report);
   assert.match(report, /^ok \d+ - one Projects client works in static, disabled and live modes$/mu);
   assert.match(report, /^ok \d+ - a B marker cannot disguise the A implementation$/mu);
+  assert.match(report, /^ok \d+ - B rechecks captured P7 when the original input changes to P8$/mu);
   assert.match(report, /^ok \d+ - live client snapshots rename inputs before deferred dispatch$/mu);
   assert.match(report, /^ok \d+ - live client snapshots history inputs before deferred dispatch$/mu);
   assert.match(report, /^ok \d+ - live client keeps the original signal when options are replaced$/mu);
+  assert.match(report, /^ok \d+ - late A history refuses revoked read permission$/mu);
+  assert.match(report, /^ok \d+ - late B history refuses revoked read permission$/mu);
+  for (const generation of ["A", "B"]) {
+    for (const outcome of ["revoked", "abort", "store-failure"]) {
+      assert.match(report, new RegExp(`^ok \\d+ - ${generation} rechecks access after store settlement: ${outcome}$`, "mu"));
+    }
+  }
   assert.equal(report.match(/^ok \d+ - .*native Projects/mgu)?.length, 5, report);
   assert.match(report, /^ok \d+ - a native finalizer defect remains the original debt and explicit retry cannot repeat Scope finalizers$/mu);
   assert.match(report, new RegExp(`^# pass ${total}$`, "mu"));

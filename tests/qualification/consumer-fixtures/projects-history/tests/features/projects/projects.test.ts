@@ -118,6 +118,45 @@ test("readHistory of an authorized unknown project reports not-found", async () 
   assert.deepEqual(calls, { reads: 1, renames: 0 });
 });
 
+test("readHistory retains the original request and signal until its response", async () => {
+  const { store } = createProjectStoreFake();
+  const original = new AbortController();
+  const replacement = new AbortController();
+  const reason = new Error("original read cancelled");
+  const mutableOptions = { signal: original.signal };
+  const input = { projectId: "p1" };
+  const observed: ProjectStorePort = {
+    ...store,
+    async read(request, options) {
+      const snapshot = await store.read(request, options);
+      input.projectId = "other";
+      mutableOptions.signal = replacement.signal;
+      original.abort(reason);
+      return snapshot;
+    },
+  };
+  await assert.rejects(ports(observed).readHistory(input, mutableOptions), error => error === reason);
+  assert.equal(replacement.signal.aborted, false);
+});
+
+test("readHistory rechecks the captured project ID rather than a mutated input", async () => {
+  const { store } = createProjectStoreFake();
+  const input = { projectId: "P7" };
+  const session: ProjectSession = { readableProjectIds: ["P7"], writeAuthority: createProjectWriteAuthority([]).authority };
+  const observed: ProjectStorePort = {
+    ...store,
+    async read(request, options) {
+      options.signal.throwIfAborted();
+      input.projectId = "P8";
+      return request.projectId === "P7"
+        ? { projectId: "P7", name: "Seven", revision: 7, history: [{ projectId: "P7", previousName: "Old seven", name: "Seven", revision: 7 }] }
+        : { projectId: "P8", name: "Eight", revision: 8, history: [{ projectId: "P8", previousName: "Old eight", name: "Eight", revision: 8 }] };
+    },
+  };
+  assert.deepEqual(await ports(observed, session).readHistory(input, freshOptions()),
+    { kind: "found", projectId: "P7", revision: 7, entries: [{ projectId: "P7", previousName: "Old seven", name: "Seven", revision: 7 }] });
+});
+
 test("earlier history stays frozen after a subsequent rename", async () => {
   const { store } = createProjectStoreFake();
   const projects = ports(store);

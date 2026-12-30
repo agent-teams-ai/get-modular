@@ -137,6 +137,29 @@ test("a B marker cannot disguise the A implementation", { timeout: 30_000 }, asy
   } finally { await host.close(); }
 });
 
+test("B rechecks captured P7 when the original input changes to P8", async () => {
+  const { projectsB } = await import("./projects-b.ts");
+  const input = { projectId: "P7" };
+  const owner = createProjectWriteAuthority([]);
+  const underlying = createMemoryProjectStore(seed);
+  const store = { ...underlying, async read(request: { readonly projectId: string }, callOptions: { readonly signal: AbortSignal }) {
+    callOptions.signal.throwIfAborted();
+    input.projectId = "P8";
+    return request.projectId === "P7"
+      ? { projectId: "P7", name: "Seven", revision: 7, history: [{ projectId: "P7", previousName: "Old seven", name: "Seven", revision: 7 }] }
+      : { projectId: "P8", name: "Eight", revision: 8, history: [{ projectId: "P8", previousName: "Old eight", name: "Eight", revision: 8 }] };
+  } };
+  const prepared = await projectsB(() => {})(assemblyFor<ProjectsCapabilities>());
+  assert.equal(prepared.status, "prepared");
+  const result = await prepared.prepared.run({ inputs: {
+    store: { [ProjectStore.id]: store },
+    session: { [ProjectSession.id]: { readableProjectIds: ["P7"], writeAuthority: owner.authority } },
+  } });
+  assert.equal(result.status, "succeeded");
+  assert.deepEqual(await result.roots.projects.readHistory(input, options),
+    { kind: "found", projectId: "P7", revision: 7, entries: [{ projectId: "P7", previousName: "Old seven", name: "Seven", revision: 7 }] });
+});
+
 test("live client snapshots rename inputs before deferred dispatch", { timeout: 30_000 }, async () => {
   const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
   const controller = new AbortController();
@@ -204,3 +227,72 @@ test("live client keeps the original signal when options are replaced", { timeou
   } catch (error) { primary = error; throw error; }
   finally { await cleanupWithPrimary(primary, async () => { release.resolve(); original.abort(); if (pending) await Promise.allSettled([pending]); await host.close(); }); }
 });
+
+for (const generation of ["A", "B"] as const) {
+  test(`late ${generation} history refuses revoked read permission`, { timeout: 30_000 }, async () => {
+    const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+    const controller = new AbortController();
+    let armed = false;
+    const host = await openLiveHost({ distinctB: true, deferB: true, async beforeRead() {
+      if (armed) { entered.resolve(); await release.promise; }
+    } });
+    let pending: Promise<unknown> | undefined;
+    let primary: unknown;
+    try {
+      const client = projectsClient(host.start().facade);
+      if (generation === "B") {
+        const update = await host.requestB();
+        assert.equal(update.status, "started");
+        assert.equal((await update.handle.firstPublication).status, "committed");
+      }
+      assert.deepEqual(await client.rename({ projectId: "p1", name: "Private", expectedRevision: 0 }, options),
+        { kind: "applied", revision: 1 });
+      armed = true;
+      pending = client.history(query, { signal: controller.signal });
+      await waitEntered(entered.promise, pending, controller);
+      host.revokeRead();
+      release.resolve();
+      assert.deepEqual(await pending, { kind: "rejected", reason: "forbidden" });
+      if (generation === "B") assertBWasCalled(host.bReads());
+    } catch (error) { primary = error; throw error; }
+    finally { await cleanupWithPrimary(primary, async () => { release.resolve(); controller.abort(); if (pending) await Promise.allSettled([pending]); await host.close(); }); }
+  });
+
+  for (const outcome of ["revoked", "abort", "store-failure"] as const) {
+    test(`${generation} rechecks access after store settlement: ${outcome}`, { timeout: 30_000 }, async () => {
+      const controller = new AbortController();
+      const reason = new Error(`original ${outcome}`);
+      let revoke: () => void = () => { throw new Error("Host is not ready"); };
+      const host = await openLiveHost({ distinctB: true, deferB: true, afterRead() {
+        revoke();
+        if (outcome === "abort") controller.abort(reason);
+        if (outcome === "store-failure") throw reason;
+      } });
+      revoke = host.revokeRead;
+      try {
+        const client = projectsClient(host.start().facade);
+        if (generation === "B") {
+          const update = await host.requestB();
+          assert.equal(update.status, "started");
+          assert.equal((await update.handle.firstPublication).status, "committed");
+        }
+        assert.deepEqual(await client.rename({ projectId: "p1", name: "Private", expectedRevision: 0 }, options),
+          { kind: "applied", revision: 1 });
+        const pending = client.history(query, { signal: controller.signal });
+        if (outcome === "revoked") {
+          assert.deepEqual(await pending, { kind: "rejected", reason: "forbidden" });
+        } else {
+          await assert.rejects(pending, error => {
+            let current: unknown = error;
+            for (let depth = 0; depth < 4; depth++) {
+              if (current === reason) return true;
+              current = current && typeof current === "object" && "cause" in current ? current.cause : undefined;
+            }
+            return false;
+          });
+        }
+        if (generation === "B") assertBWasCalled(host.bReads());
+      } finally { controller.abort(); await host.close(); }
+    });
+  }
+}

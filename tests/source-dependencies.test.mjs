@@ -584,3 +584,30 @@ test("Effect Projects integration admits its TEST facade and rejects private fix
     item.ruleId === "architecture.source-dependencies.cross-package-relative-import"
     && item.location.path === integration && item.relatedLocations?.some(location => location.path === privateSource)), JSON.stringify(rejected));
 });
+
+test("Foundation rejects Projects application dependencies on its contracts in actual source", async () => {
+  const base = "tests/qualification/consumer-fixtures/projects-history/";
+  const configuration = parse(await readFile(base + "source-dependencies.yaml", "utf8"));
+  const paths = [];
+  for (const directory of configuration.governedRoots) {
+    for await (const path of glob(`${base}${directory}/**/*.ts`)) paths.push(path.slice(base.length));
+  }
+  const files = new Map(await Promise.all(paths.map(async path => [path, await readFile(base + path, "utf8")])));
+  files.set("package.json", JSON.stringify({ name: "projects-source-policy-test", private: true, type: "module" }));
+  files.set("pnpm-workspace.yaml", "packages: []\n");
+  const baseline = await runPolicyFixture(new Map(files), structuredClone(configuration));
+  assert.equal(baseline.outcome, "passed", JSON.stringify(baseline));
+  const subject = "src/features/projects/application/use-cases/read-project-history.ts";
+  assert.ok(files.has(subject));
+  for (const forbidden of [
+    'import type { ReadHistoryResult as Forbidden } from "../../contracts/project-history.ts";',
+    'export type { ReadHistoryResult } from "../../contracts/project-history.ts";',
+    'void import("../../contracts/project-history.ts");',
+  ]) {
+    const mutant = new Map(files);
+    mutant.set(subject, `${files.get(subject)}\n${forbidden}\n`);
+    const result = await runPolicyFixture(mutant, structuredClone(configuration));
+    assert.equal(result.outcome, "violations", JSON.stringify(result));
+    assert.match(rules(result), /architecture\.source-dependencies\.forbidden-boundary-dependency/u);
+  }
+});

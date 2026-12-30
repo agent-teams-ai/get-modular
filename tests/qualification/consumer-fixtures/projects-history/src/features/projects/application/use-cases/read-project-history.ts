@@ -17,10 +17,16 @@ export async function readProjectHistory(
   { store, session }: ReadHistoryDependencies,
   { input, options }: Readonly<{ input: ReadProjectInput; options: CallOptions }>,
 ): Promise<ReadHistoryResult> {
-  if (!session.readableProjectIds.includes(input.projectId)) {
+  const projectId = input.projectId;
+  const signal = options.signal;
+  if (!session.readableProjectIds.includes(projectId)) {
     return Object.freeze({ kind: "rejected", reason: "forbidden" });
   }
-  const snapshot = await store.read(input, options);
+  const snapshot = await store.read({ projectId }, { signal });
+  signal.throwIfAborted();
+  if (!session.readableProjectIds.includes(projectId)) {
+    return Object.freeze({ kind: "rejected", reason: "forbidden" });
+  }
   if (snapshot === null) {
     return Object.freeze({ kind: "rejected", reason: "not-found" });
   }

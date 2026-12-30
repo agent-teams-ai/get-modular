@@ -21,7 +21,7 @@ const contract = Object.freeze({ id: "example/projects/rename", revision: "1" })
 const profile = "cooperative-operation-v1";
 const domainId = contract.id;
 const src = fileURLToPath(new URL("../src/", import.meta.url));
-const projectsBDigest = "456af7899b256bc9da9b339dd491318c8381cc320e84f39ab0a7efbd8c89aa2a";
+const projectsBDigest = "12d0550086e4299ade8f57256d289074b6114535e4cc5ec76a826f75b4bbbf44";
 
 function createTestAuthority() {
   let head: Head = { generationId: "A", revision: "0" };
@@ -274,6 +274,7 @@ type LiveHostOptions = Readonly<{
   holdCleanup?: boolean;
   beforeInvoke?: NonNullable<Parameters<typeof createProjectsLivePreparation>[0]["beforeInvoke"]>;
   beforeRead?: (...args: Parameters<Parameters<typeof createProjectsLivePreparation>[0]["store"]["read"]>) => void | Promise<void>;
+  afterRead?: (...args: Parameters<Parameters<typeof createProjectsLivePreparation>[0]["store"]["read"]>) => void | Promise<void>;
   failC?: Error;
   holdPreparing?: readonly string[];
   holdClosing?: readonly string[];
@@ -286,7 +287,7 @@ type LiveHostOptions = Readonly<{
 }>;
 
 export async function openLiveHost({
-  holdReady = false, holdCleanup = false, beforeInvoke, beforeRead, failC,
+  holdReady = false, holdCleanup = false, beforeInvoke, beforeRead, afterRead, failC,
   holdPreparing = [], holdClosing = [], cleanupFailures = {}, limits = {}, distinctB = false, replaceBWithA = false,
   replacementEnabled = true, deferB = false,
 }: LiveHostOptions = {}) {
@@ -379,7 +380,9 @@ export async function openLiveHost({
       store: {
         async read(input, callOptions) {
           if (beforeRead) await beforeRead(input, callOptions);
-          return store.port.read(input, callOptions);
+          const snapshot = await store.port.read(input, callOptions);
+          if (afterRead) await afterRead(input, callOptions);
+          return snapshot;
         },
         async renameProject(input, callOptions, authority) {
           businessCalls += 1;
