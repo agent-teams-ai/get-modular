@@ -68,7 +68,7 @@ await test("real Projects snapshots explain different providers and the reverse 
     const explanation = record(payload(result.stdout).data);
     assert.deepEqual(explanation.providerImplementationIds, [provider]);
     assert.equal(explanation.capabilityId, "example/projects/store");
-    assert.equal(explanation.token, "example/projects/store/r1");
+    assert.equal(explanation.token, "example/projects/store/r2");
     assert.deepEqual(explanation.cardinality, { kind: "required" });
     assert.deepEqual(explanation.pathFromRoot, [rename]);
     const text = run(parent, gm, ["explain", rename, "--slot", "store", "--snapshot", select(name)]);

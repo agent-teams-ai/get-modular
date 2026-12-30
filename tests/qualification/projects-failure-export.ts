@@ -44,7 +44,7 @@ function capture(failure: PreparationFailure): PrepareFailureReport {
   return report;
 }
 
-const RevisedStore = defineContract<ProjectStorePort>()({ id: ProjectStore.id, revision: 2 });
+const RevisedStore = defineContract<ProjectStorePort>()({ id: ProjectStore.id, revision: 1 });
 const wrongStore = implement<CapabilitiesOf<typeof RevisedStore>>()(
   declareModule({
     moduleId: "example/projects/store-revised",
