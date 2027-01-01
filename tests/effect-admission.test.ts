@@ -99,7 +99,7 @@ test("descriptor-derived maps preserve exact values and reject invalid maps at P
     const code = /^\/\/ Expect (TS\d+)$/u.exec(line)?.[1];
     return code === undefined ? [] : [[fixture, index + 2, code]];
   });
-  assert.equal(expected.length, 13, "the fixture must keep every rejecting control");
+  assert.equal(expected.length, 17, "the fixture must keep every rejecting control");
 
   for (const { path: compiler, version } of supportedCompilers()) {
     for (const [module, resolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]] as const) {

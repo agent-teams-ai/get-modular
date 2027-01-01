@@ -1,6 +1,6 @@
 import {
   assemblyFor, declareModule, defineContract, implement, input,
-  type AnyContract, type CapabilitiesOf, type CapabilitySchema, type Contract,
+  type AnyContract, type CapabilitiesOf, type CapabilitySchema, type Contract, type IsUnion,
 } from "@get-modular/assembly";
 import { implement as implementEffect } from "../dist/index.js";
 import { Effect } from "effect";
@@ -89,5 +89,53 @@ input<Invalid>()(empty);
 // Expect TS2345
 implementEffect<Invalid>()(empty, effectFactory);
 
-export type CapabilityMapAssertions = MatchingValue | OptionalValue | UndefinedValue | NeverValue | PreservedMap | InferredValue;
+type UntypedValue = ReturnType<typeof JSON.parse>;
+const Untyped = defineContract<UntypedValue>()({ id: "fixture/impossible", revision: 1 });
+const FormatterV2 = defineContract<Format>()({ id: "fixture/format", revision: 2 });
+type FormatterAtV2 = Omit<typeof Formatter, "revision"> & { readonly revision: 2 };
+interface MatchingProjectedRevision extends CapabilitiesOf<FormatterAtV2 | typeof FormatterV2> {}
+// Expect TS2312
+interface ProjectedRevisionConflict extends CapabilitiesOf<FormatterAtV2 | typeof Formatter> {}
+// Expect TS2312
+interface NeverAndUntypedConflict extends CapabilitiesOf<typeof Impossible | typeof Untyped> {}
+type RevisionConflict = CapabilitiesOf<typeof Formatter | typeof FormatterV2>["invalid capability contracts"];
+type ExactRevisionDiagnostic = Assert<Equal<RevisionConflict, "fixture/format: conflicting value or revision">>;
+
+type FormatterMetadata = Pick<typeof Formatter, "id" | "revision" | "provide" | "slot">;
+type RebindFormatterValue<D> = {
+  [K in keyof D]: K extends symbol
+    ? NonNullable<D[K]> extends (value: Format) => Format ? (value: number) => number : D[K]
+    : D[K];
+};
+type ReboundFormatter = FormatterMetadata & Partial<Readonly<RebindFormatterValue<typeof Formatter>>>;
+const NumberFormatter = defineContract<number>()({ id: "fixture/format", revision: 1 });
+interface MatchingReboundValue extends CapabilitiesOf<ReboundFormatter | typeof NumberFormatter> {}
+type ReboundValue = Assert<Equal<MatchingReboundValue["fixture/format"]["value"], number>>;
+// Expect TS2312
+interface ReboundValueConflict extends CapabilitiesOf<ReboundFormatter | typeof Formatter> {}
+
+type ErasedFormatter = Omit<AnyContract, "id" | "revision"> & Pick<typeof Formatter, "id" | "revision">;
+const UnknownFormatter = defineContract<unknown>()({ id: "fixture/format", revision: 1 });
+interface MatchingErasedValue extends CapabilitiesOf<FormatterMetadata | ErasedFormatter | typeof UnknownFormatter> {}
+type ErasedProjectionValue = Assert<Equal<MatchingErasedValue["fixture/format"]["value"], unknown>>;
+// Expect TS2312
+interface ErasedValueConflict extends CapabilitiesOf<ErasedFormatter | typeof Formatter> {}
+
+type UnionOfValues<T extends object, Whole = T[keyof T]> = IsUnion<T[keyof T], Whole>;
+type UnionAssertions = [
+  Assert<Equal<UnionOfValues<{ left: "left"; right: "right" }>, true>>,
+  Assert<Equal<UnionOfValues<{ left?: "left" }>, true>>,
+  Assert<Equal<UnionOfValues<{ left: "left" }, "left" | "right">, true>>,
+  Assert<Equal<UnionOfValues<{ left: "left" }, "right">, never>>,
+  Assert<Equal<IsUnion<"left" | "right", UntypedValue>, false>>,
+  Assert<Equal<IsUnion<UntypedValue, "left">, false>>,
+  Assert<Equal<IsUnion<unknown, UntypedValue>, false>>,
+  Assert<Equal<IsUnion<"left", unknown>, true>>,
+  Assert<Equal<IsUnion<never>, never>>,
+  Assert<Equal<IsUnion<"left", never>, never>>,
+];
+
+export type CapabilityMapAssertions =
+  | MatchingValue | OptionalValue | UndefinedValue | NeverValue | PreservedMap | InferredValue
+  | MatchingProjectedRevision | ExactRevisionDiagnostic | ReboundValue | ErasedProjectionValue | UnionAssertions;
 void metadata; void metadataToken;
