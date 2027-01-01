@@ -63,7 +63,7 @@ void test("a possible parameterized export gets an unqualified manual hint witho
     assert.match(messages, /makeProjectStoreFileModule\(directory, mode\) is the only matching export and projectStoreFileModule is not exported/u);
     assert.match(messages, /does not choose call arguments, a composition directory, a mode or a resource owner/u);
     assert.match(messages, /does not execute project code to check acquisition and cleanup/u);
-    assert.match(messages, /store-file\.contracts\.ts, src\/features\/store-file\/composition\/project-store-file\.declaration\.ts, src\/features\/store-file\/composition\/store-file\.group\.ts/u);
+    assert.ok(messages.includes(`previews only ${generated.map(name => composition + "/" + name).join(", ")}.`), messages);
     assert.deepEqual(report.data.edits, []);
     assert.deepEqual(await readdir(join(root, composition)), entries);
     assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
@@ -101,11 +101,18 @@ void test("a parameterized File export is refused before an adapter or cleanup d
   const bridge = "src/features/projects/composition/store-file-adapter.ts";
   for (const [name, prepare] of [
     ["substituted adapter", async (root: string) => {
-      await writeFile(join(root, bridge), "export function openFileProjectStore() { throw new Error('mock'); }\n");
+      const path = join(root, bridge);
+      const before = await readFile(path, "utf8");
+      const substituted = "export function openFileProjectStore() { throw new Error('mock'); }\n";
+      assert.notEqual(substituted, before);
+      await writeFile(path, substituted);
     }],
     ["missing cleanup", async (root: string) => {
       const path = join(root, moduleFile);
-      await writeFile(path, (await readFile(path, "utf8")).replace("        cleanup: (store) => store.close(),\n", ""));
+      const before = await readFile(path, "utf8");
+      const withoutCleanup = before.replace("        cleanup: (store) => store.close(),\n", "");
+      assert.notEqual(withoutCleanup, before);
+      await writeFile(path, withoutCleanup);
     }],
   ] as const) {
     await t.test(name, async child => {
@@ -478,4 +485,23 @@ void test("a failed File provider write leaves no partial mechanical file", asyn
     await chmod(directory, 0o755);
   }
   assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+});
+
+void test("a concrete entry that calls the factory with arguments stays manual", async t => {
+  const root = await projectFor(t);
+  const original = await readFile(join(project, moduleFile), "utf8");
+  const argumented = original.replace(
+    "export const projectStoreFileModule = makeProjectStoreFileModule();",
+    "export const projectStoreFileModule = makeProjectStoreFileModule(defaultSeed);",
+  );
+  assert.notEqual(argumented, original);
+  const body = await author(root, () => argumented);
+  const result = await execute(root, "--write", "--json");
+  assert.equal(result.exitCode, 2, result.stdout);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.issues.length, 1);
+  assert.equal(report.issues[0].code, "add.manual-module");
+  assert.deepEqual(report.data.edits, []);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });

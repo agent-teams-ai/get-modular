@@ -486,12 +486,11 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
     try {
       refusal = await inspectSources(sources, project => fileEntryRefusal(project, request));
     } catch (inspectionError) {
-      if (!(inspectionError instanceof ManualResolution)) throw inspectionError;
+      if (inspectionError instanceof ManualResolution) throw cause;
+      throw inspectionError;
     }
-    return refusal ?? {
-      ...noEdits, moduleId: request.moduleId, implementationId: request.implementationId,
-      diagnostics: [diagnostic("authoring.unresolved-export", fileEntry)],
-    };
+    if (refusal === undefined) throw cause;
+    return refusal;
   }
 }
 

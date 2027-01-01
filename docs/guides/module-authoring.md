@@ -673,26 +673,29 @@ Resources scope. Runtime application code has no CLI dependency.
 The same command prepares only the three mechanical files: the complete
 contracts map, the declaration and the group. It previews or writes them after
 the author supplies one concrete `projectStoreFileModule` entry whose narrow
-scoped factory shape it recognizes statically. It never executes project code,
-never chooses a provider, a directory or an adapter, and accepts only the
-Projects-owned `openFileProjectStore` adapter import.
+scoped factory shape it recognizes statically, and only when that entry calls
+the factory with no arguments. It never executes project code, never chooses a
+provider, a directory or an adapter, and accepts only the Projects-owned
+`openFileProjectStore` adapter import.
 
-No generator exists for a parameterized File factory. Two read-only refusals
-name the remaining manual work, and neither writes a file:
+A parameterized File factory stays manual: this command deliberately provides
+no generator that would pick its call arguments, composition directory, mode or
+resource owner. Two read-only refusals name the remaining manual work, and
+neither writes a file:
 
 | Diagnostic | Input | Reason |
 | --- | --- | --- |
-| `add.possible-parameterized-export` | Only a `makeProjectStoreFileModule(...)` function declaration with parameters is exported | No concrete `projectStoreFileModule` entry exists; the tool does not pick call arguments, a composition directory, a mode or a resource owner, and does not execute project code to check acquisition and cleanup |
-| `authoring.unresolved-export` | No `projectStoreFileModule` export at all, including a constant, an arrow function or a zero-argument factory | A concrete module entry is required before the declaration, contracts map and group can be prepared |
+| `add.possible-parameterized-export` | Only a `makeProjectStoreFileModule(...)` function declaration with parameters is exported; `projectStoreFileModule` is not | No concrete entry exists for the declaration or group, and the tool does not pick call arguments, a composition directory, a mode or a resource owner or execute project code to check acquisition and cleanup |
+| `authoring.unresolved-export` | No `projectStoreFileModule` export, and `makeProjectStoreFileModule` is absent or is a constant, arrow function or zero-argument factory | A concrete module entry is required before the declaration, contracts map and group can be prepared |
 
 Author `projectStoreFileModule` at the call site that owns the composition
 directory, mode and resource; a later run then previews the three mechanical
 files. When the entry exists but its shape does not match — a substituted
-adapter, a cleanup that does not close the acquired owner, an extra acquisition
-or unknown wiring — the command returns `add.manual-module` and still writes
-nothing. The preview stays idempotent: a repeat over a complete provider
-produces zero edits and keeps author comments in the module and in the
-mechanical files.
+adapter, a cleanup that does not close the acquired owner, a factory call with
+arguments, an extra acquisition or unknown wiring — the command returns
+`add.manual-module` and still writes nothing. The preview stays idempotent: a
+repeat over a complete provider produces zero edits and keeps author comments
+in the module and in the mechanical files.
 
 ## 6. Ports as factory functions
 
