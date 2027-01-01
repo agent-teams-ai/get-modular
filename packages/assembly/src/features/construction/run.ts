@@ -24,16 +24,18 @@ const intrinsicThen = getOwnDescriptor(promisePrototype, "then");
 const intrinsicConstructor = getOwnDescriptor(promisePrototype, "constructor");
 const intrinsicSpecies = getOwnDescriptor(intrinsicPromise, speciesKey);
 const descriptorFields = ["value", "writable", "get", "set", "enumerable", "configurable"] as const;
+function hasKey(value: PropertyKey | undefined): value is PropertyKey {return value !== undefined;}
 function sameDescriptor(left: PropertyDescriptor | undefined, right: PropertyDescriptor | undefined): boolean {
   if (left === undefined || right === undefined) {return false;}
   for (let index = 0; index < descriptorFields.length; index++) {
-    const key = descriptorFields[index]!;
+    const key = descriptorFields[index];
+    if (!hasKey(key)) {return false;}
     const leftOwn = hasOwn(left, key);
     if (leftOwn !== hasOwn(right, key) || (leftOwn && left[key] !== right[key])) {return false;}
   }
   return true;
 }
-const ignoreSettlement = () => undefined;
+const ignoreSettlement = () => {};
 function observeRejectedUnsupported(carrier: object, ownConstructor: PropertyDescriptor | undefined): void {
   // Never read an own constructor accessor or consult a user-supplied species.
   if (ownConstructor !== undefined && (!hasOwn(ownConstructor, "value") || ownConstructor.value !== intrinsicPromise)) {return;}
@@ -48,7 +50,9 @@ function observeRejectedUnsupported(carrier: object, ownConstructor: PropertyDes
     // Intrinsic then performs the native Promise brand check before species.
     // Its two callbacks never return a product or throw. Fake Promise-shaped
     // objects fail the brand check without reading their `then` property.
-    void intrinsicApply(intrinsicThen.value, carrier, [ignoreSettlement, ignoreSettlement]);
+    const intrinsic: unknown = intrinsicThen.value;
+    if (typeof intrinsic !== "function") {return;}
+    void intrinsicApply(intrinsic, carrier, [ignoreSettlement, ignoreSettlement]);
   } catch {
     // Unsupported fake carriers or altered intrinsics remain unassimilated.
   }
@@ -72,7 +76,8 @@ async function observe(carrier: unknown): Promise<ObservedSettlement> {
   let hasConstructor = false;
   for (let index = 0; index < keys.length; index++) {if (keys[index] === "constructor") {hasConstructor = true; break;}}
   for (let index = 0; index < keys.length; index++) {
-    const key = keys[index]!;
+    const key = keys[index];
+    if (!hasKey(key)) {throw new TypeError("Factory Promise has invalid own keys");}
     // Node async context tracking attaches opaque symbol data to native Promises.
     const descriptor = getOwnDescriptor(carrier, key);
     if (descriptor === undefined || typeof key !== "symbol" || !hasOwn(descriptor, "value")) {
