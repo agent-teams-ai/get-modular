@@ -57,8 +57,9 @@ separate Linux qualification and frozen registry inputs.
 ## Live update profile
 
 This profile selects a trusted cooperative Node TEST for replacement of a
-whole Projects run. Its composition, installed replay and live acceptance
-remain pending. The profile is fixture-only and product adoption is pending.
+whole Projects run. Its installed replay and live acceptance passed on the
+synthetic TEST cohort described below; the profile is fixture-only and product
+adoption remains pending.
 
 The [nine LMU fields][profile] apply under the [Consumer Module Standard][cms]
 and [ADR-0026][adr]. R0.2 found no previous Projects pin. Its first pin selected
@@ -81,7 +82,7 @@ prepares evidence rather than accepting a pin; the review above is the fixture's
 recorded decision. Its Effect smoke recipe controls are in
 `packages/effect/tests/testing.test.ts`; Projects ownership and layout controls
 are in `tests/roots/`. This pin review does not accept the pending live profile
-or product adoption. The release archives below remain pinned to their original
+or product adoption. The installed archives above remain pinned to their own
 source; this standards-only pin is not a package upgrade.
 
 The current reviewed pin selects `db4dcbbaecfa23d231d199c5c640e11621e21128`,
@@ -92,7 +93,7 @@ the Promise and native Effect compositions. The [comparison receipt][cms-compari
 and [retained source evidence][cms-archive] bind the predecessor, current document
 and both diffs. The evidence archive has SHA-256
 `6c9e2b73db86bd23e2816991596a0b8ee9df5a91f0c9d3356a99ee0260f15bc8`. The
-package archive pins and pending live qualification still follow this profile's
+package archive pins and installed live qualification follow this profile's
 own evidence.
 
 | Field | Selected TEST behavior |
@@ -104,7 +105,7 @@ own evidence.
 | State, access and effect policy | The external Host owns one store and a session whose write authority outlives all generations. This TEST keeps one authorized session per domain. The store is the single writer for project state and history. Projects checks access on entry and passes the same session-owned authority to the receiver. Revocation and conditional commit share its FIFO boundary: revocation is effective when its promise settles; an already-started file replacement completes before the queued revocation. The memory write and the file replace execute within that boundary; file staging is removed if authorization is refused. Expected revision remains the store's responsibility. An uncertain effect requires authoritative readback before retry. Preserve `applied` after commit. This is a synthetic in-process authority, not a distributed or production authorization claim. |
 | Custody and cleanup | Each generation owns its preparation and native marker. The Host retains initial custody and closes it on a refused constructor. Successful `createUpdateRuntime` transfers its release to LMU. Partial, late and retired work retain the original owner. Independently observe marker closure and `runtime.inspect().ownershipReleased` before the external Host closes its store. |
 | Publication and observations | Observe `handle.firstPublication` for the original publication result and prove B with an actual invocation. Observe `handle.completion`, current inspection and physical release separately. Reconcile unknown publication with `handle.reconcile()` for the original request. Observe original cleanup and use `retryCleanup` only for eligible settled debt. |
-| Budgets and fallback | Set `maxAttempts: 8` for retained original attempts, `maxCandidates: 2` for candidate custody, `maxRetainedPredecessors: 2` for held predecessors and retirement reservations, and `maxActiveWork: 8` for admitted roots and descendants across all generations. These are TEST values. Report `attempt-capacity`, `candidate-capacity`, `retention-capacity`, `work-capacity` and `update-in-progress` explicitly. Drain or resolve the actual owner. Renew after safe shutdown. Use the existing static roots pending live qualification. |
+| Budgets and fallback | Set `maxAttempts: 8` for retained original attempts, `maxCandidates: 2` for candidate custody, `maxRetainedPredecessors: 2` for held predecessors and retirement reservations, and `maxActiveWork: 8` for admitted roots and descendants across all generations. These are TEST values. Report `attempt-capacity`, `candidate-capacity`, `retention-capacity`, `work-capacity` and `update-in-progress` explicitly. Drain or resolve the actual owner. Renew after safe shutdown. Use the installed static roots; the live profile is qualified only as the synthetic TEST cohort below. |
 | Providing inputs and verification | Use the exact versions and checks below. Qualify useful A and B, held work, a partially acquired C, stale writes, lost acknowledgement and owner cleanup on the installed Host. |
 
 ### Replacement preview and refusal checks
@@ -138,18 +139,27 @@ Host needs it. LMU already owns that coordination for this lifetime.
 
 ### Providing inputs and qualification
 
-- Get Modular source `f9b4a0e679505540c019cfe4a518c3af19698269` provides
-  Core and Assembly 0.9.0, Resources 0.3.0, and Conformance 0.7.0 for TEST
-  checks. Use the exact [GM release archives][gm-release].
-- LMU source `afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252` provides
-  `live-module-updates` 0.6.0 ([release][lmu-release]).
-  Its [public API][lmu-src] provides `firstPublication`, `reconcile`,
+- Get Modular source `d3795123d463a28bc264f220b32aeda24dbb109a` (tree
+  `53096f38bc1b9e20efbbfb302e9eadeb487e8fdb`) provides Core and Assembly
+  0.9.0, Resources 0.3.0, Conformance 0.7.0 and the native Effect adapter
+  0.4.0 for TEST checks. The archives are local TEST packs of that source, not
+  the published registry bytes; their SHA-256 digests and the exact build and
+  pack commands are recorded in the
+  [live fixture instructions](variants/live/README.md).
+- Live Module Updates source `44ff77c30c918ab7fdf703230fbb209d921d0d1e`
+  provides `live-module-updates` 0.6.0. Its archive was packed from that
+  source, and its `dist` bytes equal a fresh build of that commit. Its
+  [public API][lmu-src] provides `firstPublication`, `reconcile`,
   `retryCleanup` and the four limits. `requestStop` is outside that
-  preparation contract.
-- Use Node 26.12.1 and TypeScript 7.0.2. Build GM source with Bun 1.4.3
-  using its reviewed frozen lock. Run the fixture's installed execution
-  in a disposable consumer with a strict lockfile and those public archives.
-  Record candidate, archive and lock digests. Verify imports resolve from the
+  preparation contract. Earlier published archives
+  (`f9b4a0e679505540c019cfe4a518c3af19698269` for Get Modular and
+  `afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252` for LMU) remain the historical
+  cohort and their digests remain in repository history.
+- Use Node 26.12.1 or newer and TypeScript 7.0.2. Build GM source with Bun
+  1.4.3 using its reviewed frozen lock. Run the fixture's installed execution
+  in a disposable consumer with a strict lockfile and those archives. Record
+  candidate, archive and lock digests, keeping version, archive SHA-256, peer
+  ranges, entry and source distinct. Verify imports resolve from the
   installation's public exports. When listing compiler libraries explicitly,
   include `ESNext.Disposable` for the Resources scope declarations.
 
@@ -190,9 +200,7 @@ profile after its own installed positive, rejecting and recovery cases run.
 [cohort]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/plans/competitive-extension-implementation-plan.md#c1--source-checked-affected-set-implementation-not-a-second-compiler
 [effect]: ../../../../packages/effect/README.md
 [kernel]: ../../../../packages/lifecycle-kernel/README.md
-[gm-release]: https://github.com/agent-teams-ai/get-modular/actions/runs/52073825903
-[lmu-release]: https://github.com/agent-teams-ai/live-module-updates/actions/runs/52088063734/attempts/1
-[lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/src/features/update-operation/application
+[lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/44ff77c30c918ab7fdf703230fbb209d921d0d1e/src/features/update-operation/application
 [tutorial]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/tutorials/first-live-update.md
 [composed]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/tests/qualification/composed-document/README.md
 
