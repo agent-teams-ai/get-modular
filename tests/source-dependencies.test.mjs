@@ -398,6 +398,7 @@ test("Foundation keeps private construction files behind the feature entrypoints
 
 for (const [name, statement, rule] of [
   ["Node builtin", 'import "node:fs";', "forbidden-builtin-dependency"],
+  ["child_process", 'import "node:child_process";', "forbidden-builtin-dependency"],
   ["development package", 'import "@agent-teams/engineering-foundation";', "forbidden-package-dependency"],
   ["dynamic import", 'const target = "somewhere"; void import(target);', "unresolved-runtime-reference"],
 ]) {
@@ -407,6 +408,13 @@ for (const [name, statement, rule] of [
     });
     assert.equal(report.outcome, "violations", JSON.stringify(report));
     assert.ok(rules(report).includes(`architecture.source-dependencies.${rule}`), rules(report));
+    if (name === "child_process") {
+      assert.ok(report.capabilities[0].diagnostics.some(item =>
+        item.ruleId === "architecture.source-dependencies.forbidden-builtin-dependency"
+        && item.location.path === assemblyFactoryPath
+        && item.subject === "assembly-construction->node:child_process"
+        && item.evidence.some(evidence => evidence.kind === "specifier" && evidence.value === "node:child_process")), JSON.stringify(report));
+    }
   });
 }
 

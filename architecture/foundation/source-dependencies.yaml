@@ -1075,6 +1075,8 @@ boundaries:
         - "@get-modular/core"
       builtins:
         - node:assert/strict
+        # Isolated test processes contain prototype and Promise mutations.
+        - node:child_process
         - node:test
         - node:async_hooks
       runtimeReferences: []
