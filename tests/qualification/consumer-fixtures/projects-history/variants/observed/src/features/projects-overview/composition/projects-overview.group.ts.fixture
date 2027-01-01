@@ -1,0 +1,7 @@
+import { group } from "@get-modular/assembly";
+
+import { projectsOverviewModule } from "./projects-overview.module.ts";
+
+export const projectsOverviewGroup = group("projects-overview", [
+  projectsOverviewModule,
+]);

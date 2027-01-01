@@ -20,11 +20,13 @@ const cli = join(dirname(foundationManifestPath), foundationBin);
 const policyPath = "architecture/foundation/source-dependencies.yaml";
 const policy = parse(await readFile(policyPath, "utf8"));
 const sourcePaths = [];
+const sourceFilePattern = "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}";
+const normalizeSourcePath = path => path.replaceAll("\\", "/");
 // Hostile fixtures exercise the production Core/Assembly graph. Full-repo
 // generated and test trees stay on the live check, not this disposable copy.
 for (const root of ["packages/core/src", "packages/assembly/src"]) {
-  for await (const path of glob(`${root}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`)) {
-    sourcePaths.push(path.replaceAll("\\", "/"));
+  for await (const path of glob(`${root}/**/${sourceFilePattern}`)) {
+    sourcePaths.push(normalizeSourcePath(path));
   }
 }
 // Standalone execution requires pnpm assembly:build, as do the aggregate gates.
@@ -396,6 +398,7 @@ test("Foundation keeps private construction files behind the feature entrypoints
 
 for (const [name, statement, rule] of [
   ["Node builtin", 'import "node:fs";', "forbidden-builtin-dependency"],
+  ["child_process", 'import "node:child_process";', "forbidden-builtin-dependency"],
   ["development package", 'import "@agent-teams/engineering-foundation";', "forbidden-package-dependency"],
   ["dynamic import", 'const target = "somewhere"; void import(target);', "unresolved-runtime-reference"],
 ]) {
@@ -405,6 +408,13 @@ for (const [name, statement, rule] of [
     });
     assert.equal(report.outcome, "violations", JSON.stringify(report));
     assert.ok(rules(report).includes(`architecture.source-dependencies.${rule}`), rules(report));
+    if (name === "child_process") {
+      assert.ok(report.capabilities[0].diagnostics.some(item =>
+        item.ruleId === "architecture.source-dependencies.forbidden-builtin-dependency"
+        && item.location.path === assemblyFactoryPath
+        && item.subject === "assembly-construction->node:child_process"
+        && item.evidence.some(evidence => evidence.kind === "specifier" && evidence.value === "node:child_process")), JSON.stringify(report));
+    }
   });
 }
 
@@ -545,4 +555,88 @@ test("Foundation admits the declared package-development to root-development con
     'import type { InputIdentity } from "../../../tests/qualification/lifecycle-qualification-contracts.mts";\nexport type Identity = InputIdentity;\n'));
   assert.equal(report.outcome, "passed", JSON.stringify(report));
   assert.equal(rules(report), "");
+});
+
+test("Effect Projects integration admits explicit TEST entries while rejecting private and self-package imports", async () => {
+  const integration = "packages/effect/tests/extended-projects.test.ts";
+  const facade = "tests/qualification/consumer-fixtures/projects-history/native-session.ts";
+  const journey = "tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts";
+  const client = "tests/qualification/consumer-fixtures/projects-history/tests/projects-client.ts";
+  const oracle = "tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts";
+  const privateSource = "tests/qualification/consumer-fixtures/projects-history/src/private.ts";
+  const configuration = structuredClone(policy);
+  configuration.packageRoots = ["packages/effect"];
+  configuration.rootPackage = true;
+  configuration.governedRoots = ["packages/effect/tests", "tests"];
+  configuration.boundaries = configuration.boundaries.filter(boundary =>
+    ["effect-development", "repository.development"].includes(boundary.id));
+  const development = configuration.boundaries.find(boundary => boundary.id === "repository.development");
+  assert.ok(development.entrypoints.includes(client), "Projects client must be a declared TEST entrypoint");
+  assert.ok(development.entrypoints.includes(oracle), "Projects oracle must be a declared TEST entrypoint");
+  development.roots = [facade, journey, client, oracle, privateSource];
+  development.entrypoints = [facade, journey, client, oracle];
+  development.allow = { boundaries: [], packages: [], builtins: [], runtimeReferences: [] };
+  const integrationBoundary = configuration.boundaries.find(boundary => boundary.id === "effect-development");
+  integrationBoundary.roots = [integration];
+  integrationBoundary.entrypoints = [integration];
+  integrationBoundary.allow = { boundaries: ["repository.development"], packages: [], builtins: [], runtimeReferences: [] };
+  const files = new Map([
+    ["package.json", JSON.stringify({ name: "@get-modular/repository", private: true, type: "module" })],
+    ["pnpm-workspace.yaml", 'packages:\n  - "packages/*"\n'],
+    ["packages/effect/package.json", JSON.stringify({ name: "@get-modular/effect", private: true, type: "module",
+      exports: { ".": "./dist/index.js", "./testing": "./dist/testing.js" } })],
+    [facade, "export const fixture = 1;\n"],
+    [journey, "export const seed = 1;\n"],
+    [client, "export const client = 1;\n"],
+    [oracle, "export const oracle = 1;\n"],
+    [privateSource, "export const secret = 1;\n"],
+    [integration, 'import { fixture } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts"; import { seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts"; import { client } from "../../../tests/qualification/consumer-fixtures/projects-history/tests/projects-client.ts"; import { oracle } from "../../../tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts"; console.log(fixture, seed, client, oracle);\n'],
+  ]);
+  const allowed = await runPolicyFixture(new Map(files), structuredClone(configuration));
+  assert.equal(allowed.outcome, "passed", JSON.stringify(allowed));
+  files.set(integration, 'import { secret } from "../../../tests/qualification/consumer-fixtures/projects-history/src/private.ts"; console.log(secret);\n');
+  const rejected = await runPolicyFixture(files, structuredClone(configuration));
+  assert.equal(rejected.outcome, "violations", JSON.stringify(rejected));
+  assert.ok(rejected.capabilities[0].diagnostics.some(item =>
+    item.ruleId === "architecture.source-dependencies.cross-package-relative-import"
+    && item.location.path === integration && item.relatedLocations?.some(location => location.path === privateSource)), JSON.stringify(rejected));
+  for (const specifier of ["@get-modular/effect", "@get-modular/effect/testing"]) {
+    files.set(integration, `import ${JSON.stringify(specifier)};\n`);
+    const rejectedSelf = await runPolicyFixture(new Map(files), structuredClone(configuration));
+    assert.equal(rejectedSelf.outcome, "violations", JSON.stringify(rejectedSelf));
+    assert.ok(rejectedSelf.capabilities[0].diagnostics.some(item =>
+      item.ruleId === "architecture.source-dependencies.self-package-import-boundary-unresolved"
+      && item.location.path === integration
+      && item.evidence?.some(evidence => evidence.kind === "specifier" && evidence.value === specifier)), JSON.stringify(rejectedSelf));
+  }
+});
+
+test("Foundation rejects Projects application dependencies on its contracts in actual source", async () => {
+  const base = "tests/qualification/consumer-fixtures/projects-history/";
+  assert.equal(normalizeSourcePath("src\\features\\projects\\application\\probe.ts"), "src/features/projects/application/probe.ts");
+  const configuration = parse(await readFile(base + "source-dependencies.yaml", "utf8"));
+  const paths = [];
+  for (const directory of configuration.governedRoots) {
+    for await (const path of glob(`${base}${directory}/**/${sourceFilePattern}`)) paths.push(normalizeSourcePath(path).slice(base.length));
+  }
+  const files = new Map(await Promise.all(paths.map(async path => [path, await readFile(base + path, "utf8")])));
+  files.set("package.json", JSON.stringify({ name: "projects-source-policy-test", private: true, type: "module" }));
+  files.set("pnpm-workspace.yaml", "packages: []\n");
+  const baseline = await runPolicyFixture(new Map(files), structuredClone(configuration));
+  assert.equal(baseline.outcome, "passed", JSON.stringify(baseline));
+  const subject = "src/features/projects/application/use-cases/read-project-history.ts";
+  assert.ok(files.has(subject));
+  for (const forbidden of [
+    'import type { ReadHistoryResult as Forbidden } from "../../contracts/project-history.ts";',
+    'export type { ReadHistoryResult } from "../../contracts/project-history.ts";',
+    'void import("../../contracts/project-history.ts");',
+  ]) {
+    const mutant = new Map(files);
+    mutant.set(subject, `${files.get(subject)}\n${forbidden}\n`);
+    const result = await runPolicyFixture(mutant, structuredClone(configuration));
+    assert.equal(result.outcome, "violations", JSON.stringify(result));
+    assert.ok(result.capabilities[0].diagnostics.some(item =>
+      item.ruleId === "architecture.source-dependencies.forbidden-boundary-dependency"
+      && item.location.path === subject), JSON.stringify(result));
+  }
 });

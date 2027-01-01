@@ -279,7 +279,7 @@ jobs:
       - impact
     if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
-    timeout-minutes: ${{ matrix.lane == 'governance' && 20 || 15 }}
+    timeout-minutes: ${{ matrix.lane == 'governance' && 25 || matrix.lane == 'packaging' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix: *check-lane-matrix
@@ -395,7 +395,8 @@ jobs:
       - impact
     if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
-    timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
+    # Release-custody tests and governance validation can together exceed 20 minutes.
+    timeout-minutes: ${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
     env: *node24-root-runtime
     strategy:
       fail-fast: false
@@ -495,8 +496,8 @@ jobs:
       - impact
     if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
-    # Static qualification repeatedly exhausted the 15-minute runner budget.
-    timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}
+    # Governance may need extra time; static and packaging can exceed 15 minutes.
+    timeout-minutes: ${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}
     env:
       ROOT_CI_NODE_VERSION: 26.11.1
       ROOT_CI_RUNTIME_PROFILE: node

@@ -18,6 +18,12 @@ TypeScript 7.0.2 through N1000 with fresh matching source qualification; see
 [Complete descriptor-aggregate qualification](#complete-descriptor-aggregate-qualification).
 Process RSS remains separately collected or explicitly `not-collected`.
 
+The source generator still emits one base per imported union and retains the
+complete descriptor union. The compiled CMS example checks disagreements
+through separate bases (TS2320) and also through a single combined base
+(TS2312). This additional check is separate from the historical growth receipt
+below, which belongs to its exact source and compiler input.
+
 ## Complete descriptor-aggregate qualification
 
 The [2026-10-23 current receipt](descriptor-aggregate-evidence/2026-10-23/observations.json)
@@ -545,9 +551,33 @@ The owner accepted ADR-0047 on 2026-12-14. The reviewed CMS source was
 requirement, product adoption or G1 activation is inferred. Earlier growth
 measurements remain historical. Current-source verification remains mandatory.
 
-### Current native smoke input guidance review
+## Wide, one-lifetime subject
 
-The exact current CMS source is `0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf`,
+After the ordinary Assembly, Resources and Conformance outputs are built, run
+`node tests/qualification/consumer-fixtures/growth/measure-wide.ts --help` and
+`node tests/qualification/consumer-fixtures/growth/measure-wide.ts` from the
+repository root. The command runs a 20-module control and two rejecting mutations
+before one 3,000-module profile. Pass `--reduced` to run only those controls.
+It retains generated files and logs in its printed
+temporary directory. An external supervisor enforces 180 s per compiler stage,
+120 s per runtime stage and 600 s in total. A failed or timed-out stage fails the
+command; caps are fixed and not enlarged on failure.
+
+The target is one static Promise composition over 30 groups of 100 factories and
+one borrowed seed, with one lifetime per run. Its explicit census is 3,030 tree nodes, 3,001 selected entries,
+3,299 distinct dependency edges, one root and longest path of 103 nodes. The
+independent verifier checks every provider pin, actual reachability and order,
+each provider's read count, seed values 17/23, and closure. The reduced wrong
+provider changes the result and fails its pin; removing an earlier group terminal
+fails prepare with nine unreachable selections and zero factory calls.
+
+This is a shallow scalar graph in one lifetime. Grouping does not isolate failure
+or reduce the selected graph. This subject does not qualify ordered-many, network
+or storage latency, plugins, native Effect interruption or live replacement.
+
+### Historical native smoke input guidance review
+
+The reviewed CMS source is `0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf`,
 blob `206c0f71800fd5cd90add62a705e131137e64bc4`, SHA-256
 `71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f`.
 The document, exact delta and review are retained in
@@ -558,3 +588,15 @@ fixture does not select native Effect; its source predicates and composition
 remain unchanged. Earlier measurements retain their source identities, G1 stays
 on HOLD and production adoption is unchanged. Current-source verification remains
 mandatory.
+
+### Current descriptor-union guidance review
+
+The exact CMS source is `db4dcbbaecfa23d231d199c5c640e11621e21128`,
+blob `e80bd5676a387a94a2365376a1e3bc73ecf13f9d`, SHA-256
+`3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096`.
+The document, exact delta, comparison and review are retained in
+`architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/`.
+The flat Growth fixture retains complete literal descriptor unions and separate
+interface bases with the same selected graph. The compiled CMS probes check
+rejected conflicts in separate bases and in one combined base. G1 remains on
+HOLD, and earlier measurements retain their exact source identities.

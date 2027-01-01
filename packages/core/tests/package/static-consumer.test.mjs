@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -10,6 +10,7 @@ import test from 'node:test';
 import { m1NodeEnvironment } from '../qualification-support/support/m1-packed-consumers.mjs';
 import { readPackageArchive } from '../qualification-support/support/package-archive.mjs';
 import { staticConsumerSource, staticConsumerTests } from '../qualification-support/support/static-consumer-source.mjs';
+import { readNpmPackResult } from './npm-pack-result.mjs';
 
 const repo = fileURLToPath(new URL('../../../../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -75,15 +76,16 @@ test('a static report app compiles and executes through freshly installed Core',
   const consumerEnv = environment('install-cache');
   assert.equal(run(node, [compiler, '--version'], consumer, consumerEnv).trim(), 'Version 7.0.2');
 
-  const packed = JSON.parse(run(node, [npm, 'pack', '--ignore-scripts', '--json',
-    '--workspaces=false', '--pack-destination', temporary], join(repo, 'packages/core'), packEnv));
-  assert.equal(packed.length, 1);
-  assert.match(packed[0].filename, /^[A-Za-z0-9_.-]+\.tgz$/u);
-  const archive = join(temporary, packed[0].filename);
+  const manifest = JSON.parse(await readFile(join(repo, 'packages/core/package.json'), 'utf8'));
+  const packed = readNpmPackResult(run(node, [npm, 'pack', '--ignore-scripts', '--json',
+    '--workspaces=false', '--pack-destination', temporary], join(repo, 'packages/core'), packEnv), manifest);
+  assert.deepEqual((await readdir(temporary)).filter(name => name.endsWith('.tgz')), [packed.filename],
+    'pack must create exactly the reported archive');
+  const archive = join(temporary, packed.filename);
   const bytes = await readFile(archive);
   const identity = { sha256: hash(bytes),
     integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64') };
-  assert.equal(packed[0].integrity, identity.integrity);
+  assert.equal(packed.integrity, identity.integrity);
   const audited = readPackageArchive(bytes, identity);
   assert.ok(audited.files.has('dist/index.js') && audited.files.has('dist/index.d.ts'));
 

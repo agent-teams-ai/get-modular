@@ -119,6 +119,7 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0047", "path": "docs/decisions/0047-validate-declared-resource-scope-before-promise-construction.md", "immutableDigest": "sha256:f7c035042588ae63099d5c08467148c7ca542cddcbf7fd1f634924ada91406fc"},
     {"id": "ADR-0048", "path": "docs/decisions/0048-qualify-the-effect-adapter-on-effect-4-2-2.md", "immutableDigest": "sha256:0587b0c2ae26ac2542f6cdc0c8c9fa141c96ec94d5750042c29dbed0f3de6770"},
     {"id": "ADR-0049", "path": "docs/decisions/0049-admit-the-testing-subpath-of-the-native-effect-adapter.md", "immutableDigest": "sha256:f047910e824b601272836bf70715bf0eedaad342e4a0a99c86a5b0c7d4d4ecb4"},
+    {"id": "ADR-0050", "path": "docs/decisions/0050-reject-incompatible-descriptors-in-capability-unions.md", "immutableDigest": "sha256:55f1bec9f1bcf17a1ab7e38f88d821568f587eb7af9f5a2ebaa03854d801798a"},
   ]);
   const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", checkpoint.evidence.base,
     "docs/decisions"], { encoding: "utf8" }).trim().split("\n");
@@ -206,9 +207,11 @@ test("observations bind historical lock bytes, production importers and reviewed
     "sha256:10ab5f59997da8163b24fdab534d73782ef3bfe0af6365f110f99ad1b8a2de4c");
   assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-scope-preflight-20261214/common-assembly.txt")),
     "sha256:2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317");
-  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.txt")), digest(currentCms));
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/common-assembly.txt")),
+    "sha256:71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f");
+  assert.equal(digest(readFileSync("architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/common-assembly.txt")), digest(currentCms));
   assert.equal(digest(currentCms),
-    "sha256:71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f",
+    "sha256:3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096",
     "the current CMS successor must match its separately reviewed bytes");
   // Package versions are observations at the evidence base; later releases move the working tree.
   for (const [name, version] of Object.entries(checkpoint.evidence.packages)) {

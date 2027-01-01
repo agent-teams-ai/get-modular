@@ -1,0 +1,11 @@
+import { declareModule } from "@get-modular/assembly";
+
+import { ProjectView } from "./projects.contracts.ts";
+
+export const projectViewDeclaration = declareModule({
+  moduleId: "example/projects/view",
+  implementationId: "example/projects/view/input",
+  owner: { authority: "example", path: ["projects"] },
+  provides: [ProjectView.provide()],
+  slots: [],
+});

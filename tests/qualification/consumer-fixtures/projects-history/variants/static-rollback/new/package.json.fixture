@@ -1,0 +1,9 @@
+{
+  "name": "gm-new-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@get-modular/core": "0.9.0",
+    "@get-modular/assembly": "0.9.0"
+  }
+}

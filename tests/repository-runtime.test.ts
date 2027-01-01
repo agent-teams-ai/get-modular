@@ -14,6 +14,30 @@ import { assertRetainedHistory, retainHistory } from "../architecture/tooling/ru
 import { provisionedPnpmCli } from "../architecture/tooling/runtime/command.ts";
 
 const repository = resolve(import.meta.dirname, "..");
+
+test("dist-backed CLI tests are typechecked after the Core build", async () => {
+  const readConfig = async (name: string): Promise<{ files: string[] }> =>
+    JSON.parse(await readFile(join(repository, "tests", name), "utf8")) as { files: string[] };
+  const native = await readConfig("tsconfig.native-tooling.json");
+  const assembly = await readConfig("tsconfig.assembly-tooling.json");
+  const cliTest = "gm-cli-test/command.test.ts";
+  assert.equal(native.files.includes(cliTest), false, "cold tooling cannot require built package exports");
+  assert.equal(assembly.files.includes(cliTest), true, "the CLI test must remain in strict typechecking");
+  const manifest = JSON.parse(await readFile(join(repository, "package.json"), "utf8")) as {
+    scripts: Record<string, string>;
+  };
+  for (const gate of ["check", "check:fast"]) {
+    const script = manifest.scripts[gate];
+    assert.ok(script);
+    const build = script.indexOf("run assembly:build");
+    const typecheck = script.indexOf("run assembly:typecheck");
+    assert.ok(build >= 0 && typecheck > build, `${gate} must build before the dist-backed test is typechecked`);
+  }
+  assert.match(manifest.scripts["assembly:typecheck"] ?? "", /-p tests\/tsconfig\.assembly-tooling\.json --noEmit/u);
+  assert.match(manifest.scripts.check ?? "", /run governance:test/u);
+  assert.match(manifest.scripts["governance:test"] ?? "", /tests\/gm-cli-test\/command\.test\.ts/u);
+});
+
 const pnpmProbePaths = [
   "packages/observation/tests/support/pnpm-probe.ts",
   "packages/lifecycle-kernel/tests/support/pnpm-probe.ts",

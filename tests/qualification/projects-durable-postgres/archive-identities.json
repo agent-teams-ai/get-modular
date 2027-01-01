@@ -1,0 +1,37 @@
+[
+  {
+    "name": "@get-modular/core",
+    "version": "0.9.0",
+    "file": "get-modular-core-0.9.0.tgz",
+    "sha256": "28af90220718db68f400362dfb081302631803ea37401ebf0c8e1d61326ff63f",
+    "integrity": "sha512-h2vQBCjA8qq9cg0NutO7+Yr5XCeV+8g7FV9x2NuCKasqwkazJVqZ5naw0PcywqUmxkCXenrygXCHIlkyFCN7pA=="
+  },
+  {
+    "name": "@get-modular/assembly",
+    "version": "0.9.0",
+    "file": "get-modular-assembly-0.9.0.tgz",
+    "sha256": "f90a3d31064cc09cc9fe16eee57c9d4018439cfb760aa6fc6caac717ddf0a11d",
+    "integrity": "sha512-LFjMMV6NdCcH4VqWymINdGtPYXLhsDEByyoplhkIhoxnKDgoLNDdG1LhWvMO96foEbWkF3dOrFg0UKl0OtraFg=="
+  },
+  {
+    "name": "@get-modular/resources",
+    "version": "0.3.0",
+    "file": "get-modular-resources-0.3.0.tgz",
+    "sha256": "aab43a315247050ac2315913bdbcbce6304196265b940d367d86042810266a7b",
+    "integrity": "sha512-+iYMhlWc+BdghulCrjQDyEZKwLam2lCM9/fMOiiLq6zVNlI7AYKUx/Rw0c14Xqx8oeTkbEp7dccdp0RJniD1vA=="
+  },
+  {
+    "name": "@get-modular/conformance",
+    "version": "0.7.0",
+    "file": "get-modular-conformance-0.7.0.tgz",
+    "sha256": "7b34524444c53145b01692e3fd7e9dc28d6f3b667eeac857d727e26809d5ce53",
+    "integrity": "sha512-nS/9ssr61nTlgSuBFCKx0Y4W1tagohbbnkBDEUkvOYzRjpveiQzwrtYuU6LFGLcs7kFKCRLnYScOnryDVlHUnQ=="
+  },
+  {
+    "name": "live-module-updates",
+    "version": "0.6.0",
+    "file": "live-module-updates-0.6.0.tgz",
+    "sha256": "daa5d5ba5bb9ba3d320178658fbb716912e24a5de1f8d881ab62d31d68272963",
+    "integrity": "sha512-8QmFeimPNSEwrHrfwMbZJfdOEyNUyMfxQUvkFT4D7Ufz/SPmK+XSKUgAuWMUK9lvMuxoqDAbvAPt7qng+SyBQQ=="
+  }
+]

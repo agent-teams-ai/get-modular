@@ -1,0 +1,16 @@
+import type { ProjectViewState } from "./project-projection.ts";
+
+export type ProjectTabContext = Readonly<{
+  projectId: string;
+  readProject(): ProjectViewState;
+}>;
+
+export type ProjectTabHandle = Readonly<{
+  readView(): Readonly<{ title: ProjectViewState }>;
+  close(): void | Promise<Readonly<{ complete: boolean }>>;
+}>;
+
+export type ProjectTabPort = Readonly<{
+  id: string;
+  open(context: ProjectTabContext): Promise<ProjectTabHandle>;
+}>;

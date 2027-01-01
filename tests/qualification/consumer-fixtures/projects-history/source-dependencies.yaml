@@ -1,0 +1,44 @@
+# Narrow TEST profile: Projects application, domain and contract boundaries only.
+# This is not a complete consumer-wide policy or production adoption claim.
+schemaVersion: 3
+workspace:
+  kind: pnpm
+  manifest: pnpm-workspace.yaml
+rootPackage: true
+packageRoots: []
+governedRoots:
+  - src/features/projects/application
+  - src/features/projects/domain
+  - src/features/projects/contracts
+boundaries:
+  - id: projects-application
+    roots: [src/features/projects/application]
+    entrypoints:
+      - src/features/projects/application/ports/project-store.ts
+      - src/features/projects/application/use-cases/read-project-history.ts
+      - src/features/projects/application/use-cases/rename-project.ts
+    allow:
+      boundaries: [projects-domain]
+      packages: []
+      builtins: []
+      runtimeReferences: []
+  - id: projects-domain
+    roots: [src/features/projects/domain]
+    entrypoints: [src/features/projects/domain/validate-project-name.ts]
+    allow:
+      boundaries: []
+      packages: []
+      builtins: []
+      runtimeReferences: []
+  - id: projects-contracts
+    roots: [src/features/projects/contracts]
+    entrypoints:
+      - src/features/projects/contracts/project-history.ts
+      - src/features/projects/contracts/project-store.ts
+      - src/features/projects/contracts/projects.ts
+      - src/features/projects/contracts/write-authority.ts
+    allow:
+      boundaries: []
+      packages: []
+      builtins: []
+      runtimeReferences: []

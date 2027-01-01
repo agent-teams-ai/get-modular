@@ -226,6 +226,11 @@
       "id": "ADR-0049",
       "path": "docs/decisions/0049-admit-the-testing-subpath-of-the-native-effect-adapter.md",
       "immutableDigest": "sha256:f047910e824b601272836bf70715bf0eedaad342e4a0a99c86a5b0c7d4d4ecb4"
+    },
+    {
+      "id": "ADR-0050",
+      "path": "docs/decisions/0050-reject-incompatible-descriptors-in-capability-unions.md",
+      "immutableDigest": "sha256:55f1bec9f1bcf17a1ab7e38f88d821568f587eb7af9f5a2ebaa03854d801798a"
     }
   ]
 }

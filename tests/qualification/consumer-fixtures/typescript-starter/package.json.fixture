@@ -2,6 +2,7 @@
   "name": "get-modular-typescript-starter-test",
   "private": true,
   "type": "module",
+  "exports": "./index.mjs",
   "engines": {
     "node": ">=24.18.0 <25 || >=26.10.0 <27"
   },

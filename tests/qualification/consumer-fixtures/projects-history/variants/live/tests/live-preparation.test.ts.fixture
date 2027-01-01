@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import type { StartUpdateResult } from "live-module-updates";
+import { authorityContractCases } from "live-module-updates/testing";
+
+import { openAuthorityFixture, openLiveHost } from "./live-host.ts";
+
+const timeout = 10000;
+const query = { operation: "history", input: { projectId: "p1" } } as const;
+const seed = { projectId: "p1", name: "Seed", revision: 0, history: [] };
+const history = { operation: "history", result: { kind: "found", projectId: "p1", revision: 0, entries: [] } };
+
+function updateHandle(start: StartUpdateResult) {
+  assert.equal(start.status, "started");
+  return start.handle;
+}
+
+for (const { name, run } of authorityContractCases(openAuthorityFixture)) {
+  test(`TEST Projects authority: ${name}`, { timeout }, run);
+}
+
+test("a stale initial constructor leaves the real A owner with the Host", { timeout }, async () => {
+  const host = await openLiveHost();
+  try {
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+    const baseline = host.authority.read();
+    const changed = await host.authority.publish({
+      ...host.requests.B,
+      domainId: baseline.domainId,
+      expectedHead: baseline.head,
+      basis: baseline.basis,
+    });
+    assert.equal(changed.status, "committed");
+    assert.equal(host.observeHead().generationId, "B");
+    assert.throws(() => host.start(), {
+      message: "Initial generation must match the actual canonical authority head",
+    });
+    assert.equal(host.hasInitialOwner(), true);
+    assert.equal(host.runtimeReleases(), 0);
+    assert.equal(host.localReleases(), 0);
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+
+    await host.closeUntransferred();
+    assert.equal(host.hasInitialOwner(), false);
+    assert.equal(host.localReleases(), 1);
+    assert.equal(host.runtimeReleases(), 0);
+    await host.markers.A.assertClosed();
+    assert.deepEqual(await host.store.read(query.input, host.options), seed);
+  } finally {
+    await host.close();
+  }
+  await assert.rejects(host.store.read(query.input, host.options), /Projects file store is closed/u);
+});
+
+test("readiness gates publication and useful routing to B", { timeout }, async () => {
+  const host = await openLiveHost({ holdReady: true });
+  const { A, B } = host.markers;
+  try {
+    const { runtime, facade } = host.start();
+    assert.equal(host.hasInitialOwner(), false);
+    await host.closeUntransferred();
+    assert.equal(host.localReleases(), 0);
+    assert.equal(await A.read(), "Projects generation A");
+
+    const update = updateHandle(runtime.startUpdate(host.requests.B));
+    await B.prepareEntered.promise;
+    await B.resourceAcquired.promise;
+    assert.equal(update.inspect().preparation.status, "pending");
+    assert.equal(update.inspect().publication.status, "not-requested");
+    assert.equal(host.publicationCalls(), 0);
+    assert.equal(host.observeHead().generationId, "A");
+    assert.equal(B.releases(), 0);
+    assert.equal(await B.read(), "Projects generation B");
+    assert.deepEqual(await runtime.invoke(query, host.options), { status: "returned", generationId: "A", value: history });
+
+    B.allowReady.resolve();
+    assert.equal((await update.firstPublication).status, "committed");
+    assert.deepEqual(await runtime.invoke(query, host.options), { status: "returned", generationId: "B", value: history });
+    assert.deepEqual(await facade.readHistory(query.input, host.options), history.result);
+    assert.equal(host.publicationCalls(), 1);
+    assert.equal((await update.completion).publication.status, "committed");
+    await A.assertClosed();
+
+    assert.equal((await host.closeRuntime()).complete, true);
+    assert.equal(runtime.inspect().ownershipReleased, true);
+    assert.equal(host.runtimeReleases(), 1);
+    await B.assertClosed();
+    assert.deepEqual(await host.store.read(query.input, host.options), seed);
+  } finally {
+    B.allowReady.resolve();
+    await host.close();
+  }
+});
+
+test("an incompatible candidate reaches neither preparation nor publication", { timeout }, async () => {
+  const host = await openLiveHost();
+  try {
+    const { runtime } = host.start();
+    const update = updateHandle(runtime.startUpdate({
+      ...host.requests.B,
+      candidate: { ...host.requests.B.candidate, contract: { id: "example/projects/rename", revision: "2" } },
+    }));
+    const result = await update.completion;
+    assert.deepEqual(result.planning, { status: "refused", reason: "projects-artifact-contract-mismatch" });
+    assert.equal(result.preparation.status, "not-started");
+    assert.equal((await update.firstPublication).status, "not-requested");
+    assert.equal(host.markers.B.preparations(), 0);
+    assert.equal(host.markers.B.rootCalls(), 0);
+    assert.equal(host.publicationCalls(), 0);
+    assert.deepEqual(await runtime.invoke(query, host.options), { status: "returned", generationId: "A", value: history });
+  } finally {
+    await host.close();
+  }
+});
+
+test("shutdown waits for the original B preparation and physical cleanup", { timeout }, async () => {
+  const host = await openLiveHost({ holdReady: true, holdCleanup: true });
+  const { A, B } = host.markers;
+  try {
+    const { runtime } = host.start();
+    const update = updateHandle(runtime.startUpdate(host.requests.B));
+    await B.prepareEntered.promise;
+    await B.resourceAcquired.promise;
+    const close = host.closeRuntime();
+    let closingSettled = false;
+    void close.then(() => { closingSettled = true; });
+    assert.strictEqual(host.closeRuntime(), close);
+
+    assert.equal(await B.read(), "Projects generation B");
+    assert.deepEqual(await host.store.read(query.input, host.options), seed);
+    assert.equal(B.releases(), 0);
+    assert.equal(B.cleanupStarted(), false);
+    assert.equal(closingSettled, false);
+    assert.equal(runtime.inspect().ownershipReleased, false);
+    assert.equal(update.inspect().preparation.status, "pending");
+    assert.equal(host.publicationCalls(), 0);
+
+    B.allowReady.resolve();
+    await B.cleanupEntered.promise;
+    assert.equal(await B.read(), "Projects generation B");
+    assert.equal(B.releases(), 0);
+    assert.equal(closingSettled, false);
+    assert.equal(runtime.inspect().ownershipReleased, false);
+    assert.equal(host.publicationCalls(), 0);
+
+    B.allowCleanup.resolve();
+    assert.equal((await close).complete, true);
+    assert.equal((await update.firstPublication).status, "not-requested");
+    assert.equal(runtime.inspect().ownershipReleased, true);
+    assert.equal(host.publicationCalls(), 0);
+    assert.equal(host.runtimeReleases(), 1);
+    await A.assertClosed();
+    await B.assertClosed();
+    assert.deepEqual(await host.store.read(query.input, host.options), seed);
+  } finally {
+    B.allowReady.resolve();
+    B.allowCleanup.resolve();
+    await host.close();
+  }
+});

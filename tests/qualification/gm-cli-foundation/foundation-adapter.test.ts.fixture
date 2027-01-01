@@ -1,0 +1,933 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, sep } from "node:path";
+import { test, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  observeSourceGraph,
+  type ObserveSourceGraphInput,
+  type SourceGraph,
+  type SourceGraphEdge,
+  type SourceGraphFileExports,
+  type SourceGraphReferenceKind,
+} from "@agent-teams/engineering-foundation/source-graph";
+import { STANDARD } from "@agent-teams/feature-module-standard";
+import { readFeatureProfile, checkFeatureModuleOnDisk, type FeatureProfile } from "@agent-teams/feature-module-standard/node";
+import { compileComposition, required, type CompositionProfile, type ModuleDeclaration } from "@get-modular/core";
+import { checkModuleLayout, type ModuleLayoutRecords } from "@get-modular/conformance";
+import { checkFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/check-foundation.ts";
+import { inspectFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/inspect-foundation.ts";
+import { mapModuleLayout } from "../../architecture/tooling/gm-cli-test/adapters/foundation/map-module-layout.ts";
+import { loadTrustedFoundation } from "../../architecture/tooling/gm-cli-test/adapters/foundation/load-trusted-foundation.ts";
+import { readFoundationSource } from "../../architecture/tooling/gm-cli-test/adapters/foundation/read-source-graph.ts";
+import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
+import { readVerifiedSnapshot } from "../../architecture/tooling/gm-cli-test/read-snapshot.ts";
+
+type Same<Left, Right> = [Left] extends [Right] ? [Right] extends [Left] ? true : false : false;
+type Verify<Checks extends readonly true[]> = Checks;
+type PublicContract = Verify<[
+  Same<ObserveSourceGraphInput, {
+    readonly consumerRoot: string;
+    readonly roots: readonly string[];
+    readonly signal?: AbortSignal;
+  }>,
+  Same<Awaited<ReturnType<typeof observeSourceGraph>>, SourceGraph>,
+  Same<keyof SourceGraph,
+    | "files" | "edges" | "external" | "unresolved" | "unresolvedRuntimeReferences" | "parseFailures" | "runtimeExports">,
+  Same<SourceGraphEdge, {
+    readonly from: string;
+    readonly to: string;
+    readonly mode: "runtime" | "type-only";
+    readonly kind: SourceGraphReferenceKind;
+    readonly line: number;
+  }>,
+  Same<keyof SourceGraphFileExports, "path" | "status" | "exports" | "unsupported">,
+  Same<ModuleLayoutRecords, {
+    readonly files: readonly string[];
+    readonly imports: readonly { readonly from: string; readonly to: string; readonly mode: "type" | "value" }[];
+    readonly useCaseExports: Readonly<Record<string, readonly {
+      readonly name: string;
+      readonly kind: "function" | "value";
+    }[]>>;
+  }>,
+]>;
+
+const project = "src/features/projects";
+const useCase = project + "/application/use-cases/rename-project.ts";
+const domain = project + "/domain/rules.ts";
+const profilePath = "architecture/feature-module-standard.json";
+
+// The checked profile is a data file in the selected consumer, independent of tool package resolution.
+async function fixture(t: TestContext) {
+  const root = await mkdtemp(join(tmpdir(), "gm-cli-fms-contract-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, "architecture"));
+  await mkdir(join(root, project, "application/use-cases"), { recursive: true });
+  await mkdir(join(root, project, "domain"), { recursive: true });
+  await writeFile(join(root, domain), [
+    "export type RenameInput = { name: string };",
+    "export function normalize(input: RenameInput): string { return input.name.trim(); }",
+  ].join("\n"));
+  await writeFile(join(root, useCase), [
+    'import { normalize } from "../../domain/rules.ts";',
+    'import type { RenameInput } from "../../domain/rules.ts";',
+    "export function renameProject(input: RenameInput): string { return normalize(input); }",
+    'throw new Error("The analysis imported the consumer");',
+  ].join("\n"));
+  return root;
+}
+
+function profile(standard: Readonly<{ id: string; version: string; digest: string }> = STANDARD) {
+  return {
+    schemaVersion: 1,
+    standard,
+    modules: [{
+      id: "projects",
+      role: "portable-feature",
+      root: ".",
+      sourceRoot: "src",
+      featuresRoots: ["src/features"],
+      features: [{
+        id: "projects",
+        root: project,
+        layers: [
+          { role: "application", root: project + "/application" },
+          { role: "domain", root: project + "/domain" },
+        ],
+      }],
+      surfaces: { public: [], compositionSurface: [] },
+      moduleComposition: [],
+      useEdges: [],
+      testRoots: [],
+    }],
+  };
+}
+
+test("the private CLI fixture uses the installed Foundation and Conformance public contracts", async t => {
+  const declarationCheck: PublicContract = [true, true, true, true, true, true];
+  assert.ok(declarationCheck.every(Boolean));
+  const root = await fixture(t);
+  const request: ObserveSourceGraphInput = { consumerRoot: root, roots: ["src"], signal: new AbortController().signal };
+  const graph: SourceGraph = await observeSourceGraph(request);
+  assert.deepEqual(graph.files, [useCase, domain]);
+  assert.deepEqual(graph.edges, [
+    { from: useCase, to: domain, mode: "runtime", kind: "static", line: 1 },
+    { from: useCase, to: domain, mode: "type-only", kind: "static-type", line: 2 },
+  ]);
+  assert.deepEqual(graph.parseFailures, []);
+  assert.deepEqual(graph.external, []);
+  assert.deepEqual(graph.unresolved, []);
+  assert.deepEqual(graph.unresolvedRuntimeReferences, []);
+  assert.deepEqual(graph.runtimeExports.find(row => row.path === useCase), {
+    path: useCase, status: "complete", exports: [{ name: "renameProject", kind: "function", line: 3 }], unsupported: [],
+  });
+
+  // Exercise the published layout contract without introducing the later source-graph adapter.
+  const records: ModuleLayoutRecords = {
+    files: [useCase, domain],
+    imports: [
+      { from: useCase, to: domain, mode: "value" },
+      { from: useCase, to: domain, mode: "type" },
+    ],
+    useCaseExports: { [useCase]: [{ name: "renameProject", kind: "function" }] },
+  };
+  assert.deepEqual(checkModuleLayout(records).violations, []);
+});
+
+test("the public FMS decoder accepts the installed standard at the canonical profile path", async t => {
+  const root = await fixture(t);
+  await writeFile(join(root, profilePath), JSON.stringify(profile()));
+  const selected = (await readFeatureProfile(root)).modules;
+  assert.deepEqual(selected.map(({ id, sourceRoot, testRoots }) => ({ id, sourceRoot, testRoots })), [
+    { id: "projects", sourceRoot: "src", testRoots: [] },
+  ]);
+  const [module] = selected;
+  assert.ok(module);
+  const report = await checkFeatureModuleOnDisk(module.config);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.diagnostics, []);
+});
+
+test("the public FMS decoder rejects a different standard and does not load an alternate path", async t => {
+  const root = await fixture(t);
+  const alternate = join(root, "architecture/custom-fms-profile.json");
+  await writeFile(alternate, JSON.stringify(profile()));
+  await assert.rejects(() => readFeatureProfile(root), { code: "ENOENT", path: join(root, profilePath) });
+
+  const wrong = { ...STANDARD, digest: "sha256:" + "0".repeat(64) };
+  await writeFile(join(root, profilePath), JSON.stringify(profile(wrong)));
+  await assert.rejects(() => readFeatureProfile(root), /adopted standard differs from the installed standard/u);
+});
+
+const port = "src/features/projects/application/ports/project-store.ts";
+const manualEdge: SourceGraphEdge = { from: useCase, to: port, mode: "type-only", kind: "static-type", line: 1 };
+const manualExport: SourceGraphFileExports = {
+  path: useCase, status: "complete", exports: [{ name: "renameProject", kind: "function", line: 3 }], unsupported: [],
+};
+const manualGraph: SourceGraph = {
+  files: [port, useCase],
+  edges: [manualEdge],
+  external: [],
+  unresolved: [],
+  unresolvedRuntimeReferences: [],
+  parseFailures: [],
+  runtimeExports: [{ path: port, status: "complete", exports: [], unsupported: [] }, manualExport],
+};
+const expectedRecords: ModuleLayoutRecords = {
+  files: [port, useCase],
+  imports: [{ from: useCase, to: port, mode: "type" }],
+  useCaseExports: { [useCase]: [{ name: "renameProject", kind: "function" }] },
+};
+
+async function mappedProfile(t: TestContext): Promise<{ root: string; mapping: FeatureProfile }> {
+  const root = await fixture(t);
+  await writeFile(join(root, profilePath), JSON.stringify(profile()));
+  return { root, mapping: await readFeatureProfile(root) };
+}
+
+test("map only observed imports and completed exports, keeping their original source metadata", async t => {
+  const { mapping } = await mappedProfile(t);
+  const input = { graph: manualGraph, productionFiles: [useCase, port], profile: mapping };
+  const result = mapModuleLayout(input);
+  assert.deepEqual(result.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(result.records, expectedRecords);
+  assert.deepEqual(checkModuleLayout(result.records).violations, []);
+  assert.strictEqual(result.graph, manualGraph);
+  assert.deepEqual(result.graph.edges[0], { from: useCase, to: port, mode: "type-only", kind: "static-type", line: 1 });
+  assert.equal(result.graph.runtimeExports[1]?.exports[0]?.line, 3);
+  assert.deepEqual(Object.keys(result.records).sort(), ["files", "imports", "useCaseExports"]);
+
+  const runtime = mapModuleLayout({
+    ...input,
+    graph: { ...manualGraph, edges: [{ ...manualEdge, mode: "runtime", kind: "static" }] },
+  });
+  assert.deepEqual(runtime.records.imports, [{ from: useCase, to: port, mode: "value" }]);
+});
+
+test("a parsed production census excludes declared tests and reports missing and extra observations", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  const testRoot = "src/features/projects/tests";
+  const testFile = testRoot + "/rename.test.ts";
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{ ...module, testRoots: [testRoot], testFeaturesRoot: testRoot }],
+  }));
+  const mapping = await readFeatureProfile(root);
+  const graph: SourceGraph = {
+    ...manualGraph,
+    files: [...manualGraph.files, testFile, "src/features/projects/domain/unselected.ts"],
+    edges: [...manualGraph.edges, { ...manualEdge, from: testFile }],
+    parseFailures: [testFile],
+  };
+  const result = mapModuleLayout({ graph, productionFiles: [port, useCase, testFile, domain], profile: mapping });
+  assert.deepEqual(result.records, expectedRecords);
+  assert.deepEqual(result.coverage, { source: false, exports: true, layout: true });
+  assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.source-file-unobserved", path: domain },
+    { code: "foundation.source-file-unselected", path: "src/features/projects/domain/unselected.ts" },
+  ]);
+  assert.strictEqual(result.graph, graph);
+
+  const empty = mapModuleLayout({ graph: { ...manualGraph, files: [], edges: [] }, productionFiles: [], profile: mapping });
+  assert.deepEqual(empty.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.source-census-empty", path: "src" },
+  ]);
+});
+
+test("missing or unsupported use-case export facts never become zero exports", async t => {
+  const { mapping } = await mappedProfile(t);
+  for (const [runtimeExports, expected] of [
+    [[], { code: "foundation.source-export-unobserved", path: useCase }],
+    [[{ ...manualExport, status: "unsupported", unsupported: [{ kind: "reexport", line: 3 }] }],
+      { code: "foundation.source-export-incomplete", path: useCase, details: { status: "unsupported", unsupported: [{ kind: "reexport", line: 3 }] } }],
+    [[manualExport, manualExport], { code: "foundation.source-export-duplicate", path: useCase }],
+  ] as const) {
+    const graph = { ...manualGraph, runtimeExports };
+    const result = mapModuleLayout({ graph, productionFiles: [port, useCase], profile: mapping });
+    assert.deepEqual(result.coverage, { source: true, exports: false, layout: true });
+    assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [expected]);
+    assert.equal(Object.hasOwn(result.records.useCaseExports, useCase), false);
+    assert.deepEqual(result.records.imports, expectedRecords.imports);
+    assert.strictEqual(result.graph.runtimeExports, runtimeExports);
+  }
+});
+
+test("CLI carries incomplete imports and an independent known violation together with exit 2", async t => {
+  const { root, mapping } = await mappedProfile(t);
+  const graph: SourceGraph = {
+    ...manualGraph,
+    parseFailures: [useCase],
+    runtimeExports: [{ path: useCase, status: "parse-failure", exports: [], unsupported: [] }],
+    unresolved: [{ from: useCase, specifier: "../missing.js", mode: "type-only", kind: "static-type", line: 2 }],
+    unresolvedRuntimeReferences: [{ from: useCase, kind: "dynamic", line: 4 }],
+  };
+  const result = mapModuleLayout({ graph, productionFiles: [port, useCase], profile: mapping });
+  assert.deepEqual(result.coverage, { source: false, exports: false, layout: true });
+  const cli = await runCommand(["check", "--project", root, "--json"], root, async () => ({
+    ...result.observation,
+    findings: [...result.observation.findings, { status: "failed", issue: { code: "layer-direction", path: port } }],
+  }));
+  assert.equal(cli.exitCode, 2);
+  assert.ok(!cli.stdout.includes(root));
+  assert.deepEqual(JSON.parse(cli.stdout).issues, [
+    { code: "foundation.source-export-incomplete", path: useCase, details: { status: "parse-failure", unsupported: [] } },
+    { code: "foundation.source-parse-failure", path: useCase },
+    { code: "foundation.source-unresolved-import", path: useCase, subject: "../missing.js",
+      details: { mode: "type-only", kind: "static-type", line: 2 } },
+    { code: "foundation.source-unresolved-runtime-reference", path: useCase, details: { kind: "dynamic", line: 4 } },
+    { code: "layer-direction", path: port },
+  ]);
+  assert.deepEqual(result.records.imports, expectedRecords.imports);
+});
+
+test("keep proved external imports and leave unverified lookalikes incomplete", async t => {
+  const { mapping } = await mappedProfile(t);
+  const known = { from: useCase, specifier: "@get-modular/assembly", mode: "type-only", kind: "static-type", line: 3 } as const;
+  const alias = { ...known, specifier: "@projects/domain/validate-project-name", line: 4 };
+  const builtin = { ...known, specifier: "node:fs", line: 5 };
+  const anotherOccurrence = { ...known, line: 6 };
+  const graph = { ...manualGraph, external: [known, alias, builtin, anotherOccurrence] };
+  const result = mapModuleLayout({
+    graph, productionFiles: [port, useCase], profile: mapping, verifiedExternalImports: new Set([known]),
+  });
+  assert.equal(result.coverage.source, false);
+  assert.deepEqual(result.observation.findings.map(({ issue: { subject, details } }) => [subject, details?.line]), [
+    ["@projects/domain/validate-project-name", 4],
+    ["node:fs", 5],
+    ["@get-modular/assembly", 6],
+  ]);
+  assert.strictEqual(result.graph.external, graph.external);
+});
+
+test("a custom FMS layout never becomes complete literal CMS layout", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  const alternate = "src/areas/projects";
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{
+      ...module, featuresRoots: ["src/areas"],
+      features: [{ id: "projects", root: alternate, layers: [
+        { role: "application", root: alternate + "/application" },
+      ] }],
+    }],
+  }));
+  const path = alternate + "/application/use-cases/rename-project.ts";
+  const graph = { ...manualGraph, files: [path], edges: [], runtimeExports: [{ ...manualExport, path }] };
+  const result = mapModuleLayout({ graph, productionFiles: [path], profile: await readFeatureProfile(root) });
+  assert.deepEqual(result.coverage, { source: true, exports: true, layout: false });
+  assert.deepEqual(result.observation.findings.map(({ issue }) => issue), [
+    { code: "foundation.cms-layout-unmapped", path: "src/areas" },
+    { code: "foundation.cms-layout-unmapped", path: alternate },
+  ]);
+  assert.deepEqual(result.records.files, [path]);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => result.observation)).exitCode, 2);
+});
+
+test("read real installed graph, keep alias and self-import unresolved and preserve reexport coverage", async t => {
+  const { root, mapping } = await mappedProfile(t);
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok, JSON.stringify(trusted));
+  const request = { projectRoot: root, productionRoots: ["src"] };
+  const first = await readFoundationSource(request, trusted.value);
+  assert.ok(first.ok);
+  const complete = mapModuleLayout({ graph: first.value, productionFiles: [useCase, domain], profile: mapping });
+  assert.deepEqual(complete.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(checkModuleLayout(complete.records).violations, []);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => complete.observation)).exitCode, 0);
+
+  await writeFile(join(root, "tsconfig.json"), '{"extends":"./tsconfig.base.json"}');
+  await writeFile(join(root, "tsconfig.base.json"), JSON.stringify({
+    compilerOptions: { baseUrl: ".", paths: { "@projects/domain/*": ["src/features/projects/domain/*"] } },
+  }));
+  await writeFile(join(root, "package.json"), JSON.stringify({
+    name: "@projects/self",
+    exports: { "./rules": "./src/features/projects/domain/rules.ts" },
+  }));
+  await writeFile(join(root, useCase), [
+    'import type { RenameInput } from "@projects/domain/rules";',
+    'import { normalize } from "@projects/self/rules";',
+    'export { normalize as renameProject } from "../../domain/rules.ts";',
+    'throw new Error("The analysis imported the consumer");',
+  ].join("\n"));
+  const second = await readFoundationSource(request, trusted.value);
+  assert.ok(second.ok);
+  const partial = mapModuleLayout({ graph: second.value, productionFiles: [useCase, domain], profile: mapping });
+  assert.deepEqual(partial.coverage, { source: false, exports: false, layout: true });
+  assert.deepEqual(partial.graph.external.map(({ specifier, line }) => [specifier, line]), [
+    ["@projects/domain/rules", 1], ["@projects/self/rules", 2],
+  ]);
+  assert.deepEqual(partial.records.imports, [{ from: useCase, to: domain, mode: "value" }]);
+  assert.deepEqual(partial.graph.runtimeExports.find(({ path }) => path === useCase)?.unsupported, [{ kind: "reexport", line: 3 }]);
+  assert.equal(Object.hasOwn(partial.records.useCaseExports, useCase), false);
+  assert.equal((await runCommand(["check", "--project", root, "--json"], root, async () => partial.observation)).exitCode, 2);
+});
+
+test("source paths remain distinct from feature groups, module IDs and capability bindings", async t => {
+  const { root } = await mappedProfile(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{ ...module, features: module.features.map(feature => ({ ...feature, id: "projects-group" })) }],
+  }));
+  const mapped = mapModuleLayout({
+    graph: manualGraph, productionFiles: [useCase, port], profile: await readFeatureProfile(root),
+  });
+  assert.deepEqual(mapped.records, expectedRecords);
+
+  const sharedId = "example/projects/rename";
+  const rename = sharedId + "/default";
+  const providerId = "example/projects/command";
+  const provider = providerId + "/default";
+  const capability = { capabilityId: sharedId, compatibility: {
+    family: "exact", familyVersion: 1, token: "example/projects/rename/r1",
+  } } as const;
+  const owner = { authority: "example", path: ["projects"] };
+  const declarations: readonly ModuleDeclaration[] = [
+    {
+      kind: "get-modular.module-declaration", schemaVersion: 1, owner,
+      moduleId: sharedId, implementationId: rename, provides: [],
+      slots: [{ ...capability, slotId: "command", cardinality: required() }],
+    },
+    {
+      kind: "get-modular.module-declaration", schemaVersion: 1, owner,
+      moduleId: providerId, implementationId: provider, provides: [capability], slots: [],
+    },
+  ];
+  const composition: CompositionProfile = {
+    kind: "get-modular.composition-profile", schemaVersion: 1, profileId: "example/projects-proof", roots: [sharedId],
+    selections: [{ moduleId: sharedId, implementationId: rename }, { moduleId: providerId, implementationId: provider }],
+    bindings: [{ consumerImplementationId: rename, slotId: "command", providerImplementationIds: [provider] }],
+  };
+  const compiled = await compileComposition({ declarations, profile: composition });
+  assert.ok("plan" in compiled, JSON.stringify(compiled));
+  const snapshot = join(root, "snapshot.json");
+  await writeFile(snapshot, JSON.stringify({
+    version: 1, kind: "composition-snapshot", buildId: "sha256:" + "1".repeat(64),
+    packages: { "@get-modular/core": "0.9.0" }, declarations, plan: compiled.plan, digest: compiled.digest,
+  }));
+  const replay = await readVerifiedSnapshot(snapshot);
+  assert.equal(replay.kind, "verified", JSON.stringify(replay));
+  assert.deepEqual(replay.plan.roots, [sharedId]);
+  assert.deepEqual(replay.plan.bindings, [{
+    consumerImplementationId: rename, slotId: "command", providerImplementationIds: [provider], ...capability,
+  }]);
+  assert.deepEqual(mapped.records.imports, [{ from: useCase, to: port, mode: "type" }]);
+
+  const missingProvider = await compileComposition({
+    declarations,
+    profile: { ...composition, selections: [{ moduleId: sharedId, implementationId: rename }], bindings: [] },
+  });
+  assert.ok(!("plan" in missingProvider));
+  assert.deepEqual(missingProvider.diagnostics.map(({ code }) => code), ["binding.missing"]);
+});
+
+async function checkOnDisk(root: string, configure?: (decoded: FeatureProfile) => FeatureProfile) {
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok, JSON.stringify(trusted));
+  const projectRoot = await realpath(root);
+  const decoded = await trusted.value.fms.readFeatureProfile(projectRoot);
+  const observed = await readFoundationSource({ projectRoot, productionRoots: ["src"] }, trusted.value);
+  assert.ok(observed.ok, JSON.stringify(observed));
+  const productionFiles = (await readdir(join(projectRoot, "src"), { recursive: true }))
+    .filter(name => /\.[cm]?tsx?$/u.test(name)).map(name => "src/" + name.split(sep).join("/"));
+  const selected = configure?.(decoded) ?? decoded;
+  const mapping = mapModuleLayout({ graph: observed.value, productionFiles, profile: selected });
+  return checkFoundation({ projectRoot, profile: selected, mapping }, trusted.value);
+}
+
+const contracts = project + "/contracts/projects.ts";
+const history = "src/features/history";
+const historyModule = history + "/composition/history.module.ts";
+const historyDeclaration = 'import { historyDeclaration } from "./history.declaration.ts";\n';
+
+async function projectsForChecks(t: TestContext) {
+  const root = await fixture(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  await mkdir(join(root, project, "contracts"));
+  await mkdir(join(root, history, "composition"), { recursive: true });
+  await writeFile(join(root, contracts), 'export const contract = "Projects";\n');
+  await writeFile(join(root, history, "composition/history.declaration.ts"), 'export const historyDeclaration = "History";\n');
+  await writeFile(join(root, historyModule), historyDeclaration + 'export const moduleId = "example/history";\n');
+  await writeFile(join(root, history, "composition/history.group.ts"), 'import "./history.module.ts";\n');
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{
+      ...module,
+      features: [
+        { id: "projects", root: project, layers: [
+          { role: "application", root: project + "/application" },
+          { role: "domain", root: project + "/domain" },
+          { role: "contracts", root: project + "/contracts" },
+        ] },
+        { id: "history", root: history, layers: [{ role: "composition", root: history + "/composition" }] },
+      ],
+    }],
+  }));
+  return root;
+}
+
+test("run both installed checkers and retain FMS growth warnings as observations", async t => {
+  const root = await projectsForChecks(t);
+  await mkdir(join(root, "tests/features/history"), { recursive: true });
+  await writeFile(join(root, "tests/features/history/ownership.group.ts"),
+    'import "../../../src/features/history/composition/history.module.ts";\n');
+  const profileFile = join(root, profilePath);
+  const declared = JSON.parse(await readFile(profileFile, "utf8"));
+  declared.modules[0].testRoots = ["tests"];
+  declared.modules[0].testFeaturesRoot = "tests/features";
+  await writeFile(profileFile, JSON.stringify(declared));
+  const result = await checkOnDisk(root, decoded => ({
+    modules: decoded.modules.map(module => ({
+      ...module, config: { ...module.config, budgets: [
+        { subject: "projects", metric: "sourceFiles", max: 0 },
+        { subject: "history", metric: "testFiles", max: 0 },
+      ] },
+    })),
+  }));
+  assert.deepEqual(result.findings, []);
+  assert.ok(result.checks.includes("fms.on-disk:projects"));
+  assert.ok(result.checks.includes("conformance.module-layout"));
+  assert.deepEqual(result.data, { foundation: {
+    cms: "ok", coverage: { source: true, exports: true, layout: true }, skipped: [], limits: ["fms.empty-directories-unobserved"],
+    fms: [{
+      module: "projects", status: "ok", diagnostics: [],
+      budgetWarnings: [
+        { subject: "history", metric: "testFiles", value: 1, max: 0 },
+        { subject: "projects", metric: "sourceFiles", value: 3, max: 0 },
+      ],
+    }],
+  } });
+  const cli = await runCommand(["check", "--project", root, "--json"], root, async () => result);
+  assert.equal(cli.exitCode, 0);
+});
+
+test("FMS layer-direction stays visible when an unresolved alias blocks CMS layout", async t => {
+  const root = await projectsForChecks(t);
+  await appendFile(join(root, useCase), '\nimport { contract } from "../../contracts/projects.ts";\n');
+  const complete = await checkOnDisk(root);
+  assert.deepEqual(complete.findings.map(({ issue: { code, path } }) => [code, path]), [["layer-direction", useCase]]);
+  assert.ok(complete.checks.includes("conformance.module-layout"));
+
+  await appendFile(join(root, useCase), 'import { hidden } from "@projects/domain/rules";\n');
+  const partial = await checkOnDisk(root);
+  assert.ok(partial.checks.includes("fms.on-disk:projects"));
+  assert.ok(!partial.checks.includes("conformance.module-layout"));
+  const args = ["check", "--project", root];
+  const json = await runCommand([...args, "--json"], root, async () => partial);
+  const text = await runCommand(args, root, async () => partial);
+  assert.equal(json.exitCode, 2);
+  assert.equal(text.exitCode, 2);
+  const report = JSON.parse(json.stdout);
+  assert.equal(report.status, "incomplete");
+  assert.deepEqual(report.issues.map(({ code, path, subject }: {
+    code: string; path: string; subject: string;
+  }) => [code, path, subject]), [
+    ["foundation.source-external-unverified", useCase, "@projects/domain/rules"],
+    ["layer-direction", useCase, "projects"],
+  ]);
+  for (const { code, path, subject } of report.issues) assert.ok(text.stdout.includes([code, path, subject].join(" ")));
+  assert.ok(!json.stdout.includes(root));
+  assert.ok(!text.stdout.includes(root));
+});
+
+test("Conformance keeps the use-case and history declaration violation details on complete records", async t => {
+  const root = await projectsForChecks(t);
+  const original = await readFile(join(root, useCase), "utf8");
+  await appendFile(join(root, useCase), "\nexport const secondExport = true;\n");
+  const extra = await checkOnDisk(root);
+  assert.deepEqual(extra.findings.map(({ issue: { code, path, subject } }) => [code, path, subject]), [
+    ["conformance.layout.violation", useCase, "use-case-export"],
+  ]);
+  assert.equal((await runCommand(["check", "--json"], root, async () => extra)).exitCode, 1);
+
+  await writeFile(join(root, useCase), original);
+  const previous = await readFile(join(root, historyModule), "utf8");
+  assert.ok(previous.includes(historyDeclaration));
+  await writeFile(join(root, historyModule), previous.replace(historyDeclaration, ""));
+  const missing = await checkOnDisk(root);
+  assert.ok(missing.findings.some(({ issue }) => issue.code === "conformance.layout.violation" &&
+    issue.path === historyModule && issue.subject === "module-declaration"));
+  assert.equal((await runCommand(["check", "--json"], root, async () => missing)).exitCode, 1);
+});
+
+test("unsupported use-case reexports remain incomplete without running Conformance", async t => {
+  const root = await projectsForChecks(t);
+  await writeFile(join(root, useCase), 'export { normalize as renameProject } from "../../domain/rules.ts";\n');
+  const result = await checkOnDisk(root);
+  assert.ok(!result.checks.includes("conformance.module-layout"));
+  assert.ok(result.findings.some(({ status, issue }) => status === "incomplete" &&
+    issue.code === "foundation.source-export-incomplete" && issue.path === useCase));
+  assert.equal((await runCommand(["check", "--json"], root, async () => result)).exitCode, 2);
+});
+
+test("a decoded test root symlink cannot expand the FMS runner's disk scope", async t => {
+  const root = await projectsForChecks(t);
+  const outside = await mkdtemp(join(tmpdir(), "gm-foundation-unselected-test-"));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  await symlink(outside, join(root, "tests"), "dir");
+  const profileFile = join(root, profilePath);
+  const original = JSON.parse(await readFile(profileFile, "utf8"));
+  original.modules[0].testRoots = ["tests"];
+  original.modules[0].testFeaturesRoot = "tests";
+  await writeFile(profileFile, JSON.stringify(original));
+  const result = await checkOnDisk(root);
+  assert.deepEqual(result.findings, [{
+    status: "incomplete", issue: { code: "foundation.fms-path-uncontained", path: "tests", subject: "projects" },
+  }]);
+  assert.ok(!result.checks.includes("fms.on-disk:projects"));
+  assert.ok(!result.checks.includes("conformance.module-layout"));
+});
+
+test("a Host root cannot import a private nested feature group", async t => {
+  const root = await fixture(t);
+  const [module] = profile().modules;
+  assert.ok(module);
+  const child = project + "/features/payments";
+  const rootFile = "src/composition/app.root.ts";
+  const group = child + "/composition/payments.group.ts";
+  await mkdir(join(root, project, "composition"));
+  await mkdir(join(root, child, "composition"), { recursive: true });
+  await mkdir(join(root, "src/composition"));
+  await writeFile(join(root, group), 'export const paymentsGroup = "payments";\n');
+  await writeFile(join(root, project, "composition/projects.group.ts"), 'import "../features/payments/composition/payments.group.ts";\n');
+  await writeFile(join(root, rootFile), 'import "../features/projects/composition/projects.group.ts";\n');
+  const [projects] = module.features;
+  assert.ok(projects);
+  await writeFile(join(root, profilePath), JSON.stringify({
+    ...profile(),
+    modules: [{
+      ...module,
+      features: [
+        { ...projects, layers: [...projects.layers, { role: "composition", root: project + "/composition" }] },
+        { id: "payments", root: child, layers: [{ role: "composition", root: child + "/composition" }] },
+      ],
+      surfaces: { public: [], compositionSurface: [group, project + "/composition/projects.group.ts"] },
+      moduleComposition: [rootFile],
+    }],
+  }));
+  assert.deepEqual((await checkOnDisk(root)).findings, []);
+
+  await appendFile(join(root, rootFile), 'import "../features/projects/features/payments/composition/payments.group.ts";\n');
+  const broken = await checkOnDisk(root);
+  const layout = broken.findings.find(({ issue }) => issue.subject === "root-imports-sub-feature-group");
+  assert.ok(layout);
+  assert.equal(layout.issue.path, rootFile);
+  const violations = layout.issue.details?.["violations"];
+  assert.ok(Array.isArray(violations));
+  assert.equal(violations[0]?.relatedPath, group);
+});
+
+test("the exact M2.3 adapters use their own feature contracts and sibling composition uses curated surfaces", async t => {
+  const root = await mkdtemp(join(tmpdir(), "gm-foundation-projects-m23-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await cp(new URL("../qualification/consumer-fixtures/projects-history/src", import.meta.url), join(root, "src"), { recursive: true });
+  await mkdir(join(root, "architecture"));
+  const [module] = profile().modules;
+  assert.ok(module);
+  const features = [
+    ["projects", ["adapters", "application", "composition", "contracts", "domain"]],
+    ["history", ["application", "composition", "contracts"]],
+    ["store-file", ["composition"]],
+    ["store-memory", ["composition"]],
+  ] as const;
+  const featureRoots = features.map(([id, roles]) => ({
+    id, root: "src/features/" + id, layers: roles.map(role => ({ role, root: "src/features/" + id + "/" + role })),
+  }));
+  const profileFor = (declared: typeof featureRoots) => ({
+    ...profile(), modules: [{
+      ...module,
+      features: declared,
+      surfaces: {
+        public: ["projects.ts", "project-history.ts", "project-store.ts"].map(name => project + "/contracts/" + name),
+        internalApi: ["store-file-adapter.ts", "store-memory-adapter.ts"].map(name => project + "/composition/" + name),
+        compositionContract: features.map(([name]) => "src/features/" + name + "/composition/" + name + ".contracts.ts"),
+        compositionSurface: [
+          ...features.map(([name]) => "src/features/" + name + "/composition/" + name + ".group.ts"),
+          historyModule, project + "/composition/projects.inputs.ts", project + "/composition/rename.module.ts",
+        ],
+      },
+      moduleComposition: ["open-projects.ts", "projects-borrowed.root.ts", "projects-file.root.ts", "projects-memory.root.ts"]
+        .map(name => "src/composition/" + name),
+      useEdges: ["history", "store-file", "store-memory"].map(from => ({ from, to: "projects" })),
+    }],
+  });
+  await writeFile(join(root, profilePath), JSON.stringify(profileFor(featureRoots)));
+  const graph = await observeSourceGraph({ consumerRoot: root, roots: ["src"] });
+  const ownedImports = [
+    [project + "/adapters/outbound/store-file/open-file-project-store.ts", project + "/contracts/project-store.ts"],
+    [project + "/adapters/outbound/store-file/project-document.ts", project + "/contracts/project-history.ts"],
+    [project + "/adapters/outbound/store-file/project-document.ts", project + "/contracts/project-store.ts"],
+    [project + "/adapters/outbound/store-memory/create-memory-project-store.ts", project + "/contracts/project-store.ts"],
+  ];
+  for (const [from, to] of ownedImports) {
+    assert.ok(graph.edges.some(edge => edge.from === from && edge.to === to && edge.mode === "type-only"), `${from} -> ${to}`);
+  }
+  for (const kind of ["file", "memory"]) {
+    const from = `src/features/store-${kind}/composition/project-store-${kind}.module.ts`;
+    const to = `${project}/composition/store-${kind}-adapter.ts`;
+    assert.ok(graph.edges.some(edge => edge.from === from && edge.to === to && edge.mode === "runtime"), `${from} -> ${to}`);
+  }
+  const partial = await checkOnDisk(root);
+  assert.ok(partial.checks.includes("fms.on-disk:projects"), JSON.stringify(partial.findings.filter(({ issue }) => issue.code.startsWith("foundation.fms"))));
+  assert.ok(!partial.checks.includes("conformance.module-layout"));
+  assert.ok(partial.findings.some(({ issue }) => issue.code === "foundation.source-external-unverified" &&
+    issue.subject === "@get-modular/assembly"));
+  assert.deepEqual(partial.findings.filter(({ status }) => status === "failed"), []);
+  assert.equal((await runCommand(["check", "--json"], root, async () => partial)).exitCode, 2);
+
+  // The consumer name is independent of its declaration namespace and its FMS feature IDs.
+  await writeFile(join(root, "package.json"), '{"name":"@external/projects-check"}\n');
+  const crossFeatureUseCase = history + "/application/use-cases/read-project-history.ts";
+  const originalUseCase = await readFile(join(root, crossFeatureUseCase), "utf8");
+  await appendFile(join(root, crossFeatureUseCase),
+    '\nimport type { validateProjectName } from "../../../projects/domain/validate-project-name.ts";\n' +
+    'export type IllicitProjectImplementation = typeof validateProjectName;\n');
+  const manual = (await checkOnDisk(root)).findings.find(({ issue }) => issue.code === "deep-import");
+  assert.ok(manual, "FMS must still reject the actual cross-feature deep import");
+  assert.equal(manual.issue.path, crossFeatureUseCase);
+  assert.equal(manual.issue.subject, "projects");
+  const output = cli(root, "check", "--foundation", "--json");
+  assert.equal(output.status, 2, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.ok(report.issues.some(({ code }: { code: string }) => code === "foundation.source-external-unverified"));
+  assert.deepEqual(report.issues.find(({ code }: { code: string }) => code === "deep-import"), manual.issue);
+  await writeFile(join(root, crossFeatureUseCase), originalUseCase);
+
+  const sibling = "src/features/store-file/adapters";
+  const illegal = sibling + "/cross-feature.ts";
+  await mkdir(join(root, sibling), { recursive: true });
+  await writeFile(join(root, illegal), 'import type { ProjectStorePort } from "../../projects/contracts/project-store.ts";\n');
+  await writeFile(join(root, profilePath), JSON.stringify(profileFor(featureRoots.map(feature => feature.id !== "store-file"
+    ? feature : { ...feature, layers: [...feature.layers, { role: "adapters", root: sibling }] }))));
+  const regression = await checkOnDisk(root);
+  assert.deepEqual(regression.findings.filter(({ status }) => status === "failed").map(({ issue }) => [issue.code, issue.path, issue.details?.["line"]]),
+    [["layer-direction", illegal, 1]]);
+
+  await appendFile(join(root, useCase), '\nimport { contract } from "../../contracts/projects.ts";\n');
+  const invalid = await checkOnDisk(root);
+  assert.ok(invalid.findings.some(({ issue }) => issue.code === "layer-direction" && issue.path === useCase));
+  assert.equal((await runCommand(["check", "--json"], root, async () => invalid)).exitCode, 2);
+});
+
+test("declared but unmapped test roots stay incomplete while production Conformance runs", async t => {
+  const root = await projectsForChecks(t);
+  await mkdir(join(root, "tests"));
+  await writeFile(join(root, "tests/unmapped.test.ts"), 'throw new Error("do not execute the consumer tests");\n');
+  const profileFile = join(root, profilePath);
+  const declared = JSON.parse(await readFile(profileFile, "utf8"));
+  declared.modules[0].testRoots = ["tests"];
+  await writeFile(profileFile, JSON.stringify(declared));
+  const result = await checkOnDisk(root);
+  assert.deepEqual(result.findings, [{
+    status: "incomplete", issue: { code: "foundation.fms-test-root-unmapped", path: profilePath, subject: "projects" },
+  }]);
+  assert.ok(result.checks.includes("fms.on-disk:projects"));
+  assert.ok(result.checks.includes("conformance.module-layout"));
+  assert.equal((await runCommand(["check", "--json"], root, async () => result)).exitCode, 2);
+});
+
+const cliEntry = fileURLToPath(new URL("../../architecture/tooling/gm-cli-test/run.ts", import.meta.url));
+
+function cli(project: string, ...args: readonly string[]) {
+  return cliFrom(cliEntry, project, args);
+}
+
+function cliFrom(entry: string, project: string, args: readonly string[]) {
+  const result = spawnSync(process.execPath, [
+    "--experimental-import-meta-resolve", entry, ...args, "--project", project,
+  ], { encoding: "utf8", timeout: 15_000, env: { ...process.env, NODE_OPTIONS: "", NODE_PATH: "" } });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.stderr, "");
+  return result;
+}
+
+test("the installed CLI explicitly selects Foundation and keeps the CMS profile a separate request", async t => {
+  const project = await projectsForChecks(t);
+  await writeFile(join(project, "package.json"), '{"name":"private-projects"}\n');
+
+  const bare = cli(project, "check", "--json");
+  assert.equal(bare.status, 0, bare.stdout);
+  assert.deepEqual(JSON.parse(bare.stdout), {
+    version: 1, command: "check", status: "ok", checks: ["project-manifest"], issues: [],
+    data: { installation: { scope: ["project-manifest"] }, cms: { review: "not-requested", enforcementExecuted: false } },
+  });
+
+  const qualified = await inspectFoundation(project);
+  assert.deepEqual(qualified.findings, []);
+  const complete = cli(project, "check", "--foundation", "--json");
+  assert.equal(complete.status, 0, complete.stdout);
+  const report = JSON.parse(complete.stdout);
+  assert.deepEqual(report.data.coverage, { installation: "ok", cms: "not-requested", foundation: "ok" });
+  assert.deepEqual(report.data.foundation.coverage, { source: true, exports: true, layout: true });
+  assert.deepEqual(report.data.foundation.skipped, []);
+  assert.equal(report.checks.filter((name: string) => name === "fms.on-disk:projects").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "conformance.module-layout").length, 1);
+  assert.match(cli(project, "check", "--foundation").stdout,
+    /Coverage · installation ok, cms not-requested, foundation ok/u);
+
+  for (const args of [["doctor", "--foundation"], ["check", "--foundation", "--foundation"], ["check", "--foundation", "--cms-profile", profilePath]]) {
+    assert.equal(cli(project, ...args, "--json").status, 64);
+  }
+});
+
+const cmsPath = "architecture/host-consumer-profile.json";
+const cmsEvidence = "docs/research/evidence/cms-review-a891365.tar.gz";
+const fullCheck = ["check", "--foundation", "--cms-profile", cmsPath, "--cms-format", "ef-host-v1", "--json"];
+
+async function installCmsExample(subject: string) {
+  const artifacts = join(import.meta.dirname, "fixtures/foundation");
+  const profileBytes = await readFile(join(artifacts, "ef-host-v1.json"));
+  const cms = JSON.parse(profileBytes.toString("utf8")) as {
+    readonly roots: readonly string[];
+    readonly declarations: readonly string[];
+  };
+  await mkdir(join(subject, dirname(cmsEvidence)), { recursive: true });
+  await cp(join(artifacts, "cms-review-a891365.tar.gz"), join(subject, cmsEvidence));
+  await writeFile(join(subject, cmsPath), profileBytes);
+  await writeFile(join(subject, "package.json"), JSON.stringify({
+    name: "private-projects", scripts: { "architecture:host-profile": "node sentinel.mjs && node --test" },
+  }));
+  await writeFile(join(subject, "sentinel.mjs"),
+    "import { writeFileSync } from 'node:fs'; writeFileSync(new URL('sentinel-ran', import.meta.url), 'executed');");
+  for (const source of [...cms.roots, ...cms.declarations]) {
+    await mkdir(join(subject, dirname(source)), { recursive: true });
+    await writeFile(join(subject, source), "throw new Error('CMS fixture must stay inert');");
+  }
+}
+
+function fullReport(output: ReturnType<typeof cli>, expected: number) {
+  assert.equal(output.status, expected, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.equal(report.data.coverage.cms, "ok");
+  assert.equal(report.data.cms.review, "not-supplied");
+  assert.equal(report.data.cms.enforcementExecuted, false);
+  return report;
+}
+
+test("full installed check keeps static CMS evidence and Foundation findings distinct", async t => {
+  const subject = await projectsForChecks(t);
+  await installCmsExample(subject);
+  const complete = fullReport(cli(subject, ...fullCheck), 0);
+  assert.deepEqual(complete.data.coverage, { installation: "ok", cms: "ok", foundation: "ok" });
+  assert.deepEqual(complete.issues, []);
+  assert.equal(complete.checks.filter((check: string) => check === "conformance.module-layout").length, 1);
+
+  const noFoundation = await mkdtemp(join(dirname(dirname(dirname(cliEntry))), "without-foundation-"));
+  t.after(() => rm(noFoundation, { recursive: true, force: true }));
+  const tooling = join(noFoundation, "architecture/tooling");
+  await mkdir(tooling, { recursive: true });
+  await cp(dirname(cliEntry), join(tooling, "gm-cli-test"), { recursive: true });
+  await cp(join(dirname(dirname(cliEntry)), "codemods"), join(tooling, "codemods"), { recursive: true });
+  const missing = fullReport(cliFrom(join(tooling, "gm-cli-test/run.ts"), subject, fullCheck), 2);
+  assert.deepEqual(missing.issues, [{ code: "foundation.package-missing", subject: "@agent-teams/engineering-foundation" }]);
+
+  const original = await readFile(join(subject, useCase), "utf8");
+  const alias = '\nimport type { Hidden } from "@projects/domain/hidden";';
+  await writeFile(join(subject, useCase), original + alias);
+  assert.deepEqual(fullReport(cli(subject, ...fullCheck), 2).issues.map(({ code, path }: { code: string; path: string }) =>
+    [code, path]), [["foundation.source-external-unverified", useCase]]);
+
+  await appendFile(join(subject, useCase), '\nimport { contract } from "../../contracts/projects.ts";\n');
+  assert.deepEqual(fullReport(cli(subject, ...fullCheck), 2).issues.map(({ code, path }: { code: string; path: string }) =>
+    [code, path]), [["foundation.source-external-unverified", useCase], ["layer-direction", useCase]]);
+
+  await writeFile(join(subject, useCase), original + '\nconst path = "./extension.ts"; void import(path);\n');
+  const computed = fullReport(cli(subject, ...fullCheck), 2);
+  assert.deepEqual(computed.issues.map(({ code, path }: { code: string; path: string }) => [code, path]),
+    [["foundation.source-unresolved-runtime-reference", useCase], ["unresolved-runtime-reference", useCase]]);
+
+  await writeFile(join(subject, useCase), original);
+  await rename(join(subject, "src/features"), join(subject, "src/areas"));
+  const fms = await readFile(join(subject, profilePath), "utf8");
+  await writeFile(join(subject, profilePath), fms.replaceAll("src/features", "src/areas"));
+  const layout = fullReport(cli(subject, ...fullCheck), 2);
+  assert.ok(layout.issues.some(({ code, path }: { code: string; path: string }) =>
+    code === "foundation.cms-layout-unmapped" && path === "src/areas"), layout.issues);
+  assert.deepEqual(layout.data.foundation.skipped, ["conformance.module-layout"]);
+  await assert.rejects(readFile(join(subject, "sentinel-ran")), { code: "ENOENT" });
+});
+
+async function installPeerExample(project: string) {
+  await writeFile(join(project, "index.mjs"), 'throw new Error("The CLI must not execute the host");\n');
+  await writeFile(join(project, "package.json"), JSON.stringify({ name: "private-projects", main: "./index.mjs", dependencies: {
+    "peer-surface": "1.0.0", "peer-kit": "2.0.0",
+  } }));
+  for (const manifest of [
+    { name: "peer-surface", version: "1.0.0", peerDependencies: { "peer-kit": "^1.0.0" } },
+    { name: "peer-kit", version: "2.0.0" },
+  ]) {
+    const directory = join(project, "node_modules", manifest.name);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, "package.json"), JSON.stringify({ ...manifest, exports: "./index.mjs" }));
+    await writeFile(join(directory, "index.mjs"), 'throw new Error("The CLI must not execute peer code");\n');
+  }
+}
+
+test("the real command keeps peer, CMS and FMS violations alongside incomplete source coverage", async t => {
+  const project = await projectsForChecks(t);
+  await installPeerExample(project);
+  await appendFile(join(project, useCase),
+    '\nimport { contract } from "../../contracts/projects.ts";\nimport type { Hidden } from "@projects/domain/hidden";\n');
+  await appendFile(join(project, domain), 'import type { Hidden } from "@projects/domain/hidden";\n');
+  const cms = "architecture/host-consumer-profile.json";
+  const args = ["check", "--foundation", "--cms-profile", cms, "--cms-format", "ef-host-v1"];
+  const output = cli(project, ...args, "--json");
+  assert.equal(output.status, 2, output.stdout);
+  const report = JSON.parse(output.stdout);
+  assert.equal(report.status, "incomplete");
+  assert.deepEqual(report.data.coverage, { installation: "failed", cms: "failed", foundation: "incomplete" }, output.stdout);
+  assert.deepEqual(report.data.foundation.skipped, ["conformance.module-layout"]);
+  assert.equal(report.checks.filter((name: string) => name === "project-manifest").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "cms-profile").length, 1);
+  assert.equal(report.checks.filter((name: string) => name === "fms.on-disk:projects").length, 1);
+  assert.deepEqual(report.issues.map(({ code, path, subject }: { code: string; path: string; subject?: string }) => [code, path, subject]), [
+    ["cms.profile-missing", cms, undefined],
+    ["foundation.source-external-unverified", useCase, "@projects/domain/hidden"],
+    ["foundation.source-external-unverified", domain, "@projects/domain/hidden"],
+    ["graph.range-mismatch", "node_modules/peer-surface/package.json", "peer-kit"],
+    ["layer-direction", useCase, "projects"],
+  ]);
+  const text = cli(project, ...args);
+  assert.equal(text.status, 2);
+  assert.match(text.stdout, /Coverage · installation failed, cms failed, foundation incomplete/u);
+  assert.match(text.stdout, /Skipped · conformance\.module-layout/u);
+  for (const { code, path, subject } of report.issues) {
+    assert.ok(text.stdout.includes([code, path, subject].filter(Boolean).join(" ")));
+  }
+  assert.ok(!text.stdout.includes(project));
+});
+
+test("the dispatcher invokes selected checks once and incomplete Foundation keeps existing findings", async t => {
+  const project = await projectsForChecks(t);
+  let baseChecks = 0;
+  let foundationChecks = 0;
+  const inspect = async () => {
+    baseChecks++;
+    return { checks: ["project-manifest"], findings: [{
+      status: "failed" as const, issue: { code: "manifest.missing", path: "package.json" },
+    }] };
+  };
+  const executeFoundation = async () => {
+    foundationChecks++;
+    throw new Error("private error data");
+  };
+  const bare = await runCommand(["check", "--json"], project, inspect, undefined, executeFoundation);
+  assert.equal(bare.exitCode, 1);
+  assert.deepEqual([baseChecks, foundationChecks], [1, 0]);
+  const requested = await runCommand(["check", "--foundation", "--json"], project, inspect, undefined, executeFoundation);
+  assert.equal(requested.exitCode, 2);
+  assert.deepEqual([baseChecks, foundationChecks], [2, 1]);
+  assert.deepEqual(JSON.parse(requested.stdout).issues, [
+    { code: "foundation.unavailable" }, { code: "manifest.missing", path: "package.json" },
+  ]);
+  assert.ok(!requested.stdout.includes("private error data"));
+});

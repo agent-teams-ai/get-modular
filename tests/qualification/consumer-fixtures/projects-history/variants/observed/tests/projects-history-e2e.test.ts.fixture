@@ -1,0 +1,286 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import test, { type TestContext } from "node:test";
+import { assemblyFor, group } from "@get-modular/assembly";
+import { delivered, liveSubscriptions, settled } from "@get-modular/observation/testing";
+import { createScope } from "@get-modular/resources";
+
+import { H, P7, fifth, seed, sixth } from "../p7-fixture.ts";
+import { composeProjectsStateFile } from "../src/composition/projects-state-file.root.ts";
+import { composeProjectsStateMemory } from "../src/composition/projects-state-memory.root.ts";
+import type { HistoryCapabilities, OpenHistoryTab } from "../src/features/history/composition/history.contracts.ts";
+import type { ProjectsScreenCapabilities, ProjectsScreenPort } from "../src/features/projects-screen/composition/projects-screen.contracts.ts";
+import { ProjectErrors, ProjectSession, ProjectView } from "../src/features/projects/composition/projects.contracts.ts";
+import type { ProjectSnapshot, ProjectStorePort } from "../src/features/projects/contracts/project-store.ts";
+import type { ProjectTabHandle } from "../src/features/projects/contracts/project-tab.ts";
+import { nodeProjectStoreFiles } from "../src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { decodeProjectDocument } from "../src/features/projects/adapters/outbound/store-file/project-document.ts";
+import type { ProjectStoreFiles } from "../src/features/projects/adapters/outbound/store-file/project-store-files.ts";
+import { makeProjectStoreFileModule } from "../src/features/store-file/composition/project-store-file.module.ts";
+import type { StoreFileCapabilities } from "../src/features/store-file/composition/store-file.contracts.ts";
+import { makeProjectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";
+import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
+
+const call = { signal: new AbortController().signal };
+const clean = { complete: true, settled: true, debts: [] };
+
+type Kind = "memory" | "file";
+type ScreenCapabilities = HistoryCapabilities & ProjectsScreenCapabilities;
+
+function historyHandle(handle: ProjectTabHandle): asserts handle is OpenHistoryTab {
+  assert.ok("refresh" in handle && typeof handle.refresh === "function" && "entries" in handle.readView());
+}
+
+async function openHistory(screen: ProjectsScreenPort) {
+  const opened = await screen.openTabs();
+  const history = opened.find(({ id }) => id === "history");
+  assert.ok(history?.status === "opened");
+  historyHandle(history.handle);
+  return history.handle;
+}
+
+function assertView(tab: OpenHistoryTab, expected: ProjectSnapshot) {
+  const { projectId, name, revision, history } = expected;
+  assert.deepEqual(tab.readView(), {
+    title: { kind: "ready", projectId, name, revision },
+    entries: { kind: "ready", page: { revision, entries: history } },
+  });
+}
+
+async function start(
+  context: TestContext, kind: Kind, readable = true, writable = true, replace = nodeProjectStoreFiles.replace,
+) {
+  const owner = createScope({ name: `projects-e2e-${kind}` });
+  context.after(async () => assert.deepEqual(await owner.control.close(), clean));
+  let directory: string | undefined;
+  let authority: ProjectStorePort | undefined;
+  let nextRead: ((signal: AbortSignal) => Promise<void>) | undefined;
+  const calls = { reads: 0, writes: 0, removals: 0 };
+  const reports: unknown[] = [];
+  const files: ProjectStoreFiles = {
+    ...nodeProjectStoreFiles,
+    replace,
+    async createDirectory() {
+      directory = await nodeProjectStoreFiles.createDirectory();
+      return directory;
+    },
+    async removeDirectory(path) {
+      calls.removals += 1;
+      await nodeProjectStoreFiles.removeDirectory(path);
+    },
+  };
+  const observe = (store: ProjectStorePort): ProjectStorePort => {
+    authority = store;
+    return {
+      async read(input, options) {
+        calls.reads += 1;
+        const intercept = nextRead;
+        nextRead = undefined;
+        const snapshot = await store.read(input, options);
+        if (intercept) await intercept(options.signal);
+        return snapshot;
+      },
+      renameProject(input, options, authority) {
+        calls.writes += 1;
+        return store.renameProject(input, options, authority);
+      },
+    };
+  };
+  const prepared = kind === "memory"
+    ? await composeProjectsStateMemory(assemblyFor<StoreMemoryCapabilities & ScreenCapabilities>(),
+      group("store-memory", [makeProjectStoreMemoryModule(seed, observe)]))
+    : await composeProjectsStateFile(assemblyFor<StoreFileCapabilities & ScreenCapabilities>(),
+      group("store-file", [makeProjectStoreFileModule(seed, files, observe)]));
+  assert.equal(prepared.status, "prepared");
+  const run = await prepared.prepared.run({
+    scope: owner.resources,
+    inputs: {
+      session: { [ProjectSession.id]: Object.freeze({
+        readableProjectIds: Object.freeze(readable ? ["P7"] : []),
+        writeAuthority: createProjectWriteAuthority(Object.freeze(writable ? ["P7"] : [])).authority,
+      }) },
+      view: { [ProjectView.id]: P7 },
+      errors: { [ProjectErrors.id]: { report(cause: unknown): undefined { reports.push(cause); return undefined; } } },
+    },
+  });
+  assert.equal(run.status, "succeeded");
+  assert.ok(authority);
+  const store = authority;
+  async function storedBytes() {
+    assert.equal(kind, "file");
+    assert.ok(directory);
+    return nodeProjectStoreFiles.read(join(directory, "projects.json"), call.signal);
+  }
+  return {
+    ...run.roots, owner, reports, calls, storedBytes,
+    readAuthority: () => store.read(P7, call),
+    interceptRead(intercept: (signal: AbortSignal) => Promise<void>) {
+      assert.equal(nextRead, undefined);
+      nextRead = intercept;
+    },
+  };
+}
+
+for (const kind of ["memory", "file"] as const) {
+  await test(`P7 commits the same history with the ${kind} root through close, reopen and refresh`, { timeout: 5000 }, async (context) => {
+    const host = await start(context, kind);
+    const { projects, screen } = host;
+    const first = await openHistory(screen);
+    await settled();
+    assertView(first, seed);
+    const fault = new Error("secondary display callback failed");
+    const display = host.owner.resources.child({ name: "e2e-display" });
+    const facet = projects.state;
+    facet.watch(facet.read(["project"]), {
+      name: "history/P7/secondary-display", resources: display.resources,
+      onChange() { throw fault; },
+    });
+    assert.deepEqual(await projects.renameProject({ ...P7, name: "Парус", expectedRevision: 4 }, call),
+      { kind: "applied", revision: 5 });
+    await settled();
+    const atFive = { ...P7, name: "Парус", revision: 5, history: [...H, fifth] };
+    assertView(first, atFive);
+    assert.deepEqual(await host.readAuthority(), atFive);
+    assert.equal(host.reports.length, 1);
+    const listenerFailure = host.reports[0];
+    assert.ok(listenerFailure && typeof listenerFailure === "object");
+    assert.equal(Reflect.get(listenerFailure, "subscription"), "history/P7/secondary-display");
+    assert.equal(Reflect.get(listenerFailure, "cause"), fault);
+    assert.deepEqual(await display.control.close(), clean);
+
+    for (const [name, revision, expected] of [
+      ["Берег", 4, { kind: "rejected", reason: "revision-conflict" }],
+      ["Парус", 5, { kind: "unchanged", revision: 5 }],
+      ["", 5, { kind: "rejected", reason: "invalid-name" }],
+    ] as const) {
+      assert.deepEqual(await projects.renameProject({ ...P7, name, expectedRevision: revision }, call), expected);
+      assert.deepEqual(await host.readAuthority(), atFive);
+      assertView(first, atFive);
+    }
+
+    assert.deepEqual(await first.close(), clean);
+    assert.equal(liveSubscriptions(facet), 0);
+    assert.deepEqual(await projects.renameProject({ ...P7, name: "Берег", expectedRevision: 5 }, call),
+      { kind: "applied", revision: 6 });
+    const atSix = { ...P7, name: "Берег", revision: 6, history: [...H, fifth, sixth] };
+    assert.deepEqual(await host.readAuthority(), atSix, "authority retains both committed renames while History is closed");
+    if (kind === "file") assert.deepEqual(decodeProjectDocument(await host.storedBytes()), atSix);
+    assertView(first, atFive);
+
+    const reopened = await openHistory(screen);
+    await settled();
+    assertView(reopened, atSix);
+    const readFailure = new Error("history query failed once");
+    host.interceptRead(async () => { throw readFailure; });
+    reopened.refresh();
+    await settled();
+    assert.deepEqual(reopened.readView().entries, {
+      kind: "failed", code: "read-failed", last: { revision: 6, entries: atSix.history },
+    });
+    assert.equal(host.reports[1], readFailure);
+    const writes = host.calls.writes;
+    for (let repeat = 0; repeat < 2; repeat += 1) {
+      reopened.refresh();
+      await settled();
+      assertView(reopened, atSix);
+    }
+    assert.equal(host.calls.writes, writes);
+    assert.deepEqual(await host.readAuthority(), atSix);
+    assert.deepEqual(await reopened.close(), clean);
+    assert.equal(liveSubscriptions(facet), 0);
+  });
+
+  await test(`P7 applies the ${kind} root's write and read permissions before store access`, async (context) => {
+    const reader = await start(context, kind, true, false);
+    const readable = await openHistory(reader.screen);
+    await settled();
+    assertView(readable, seed);
+    const reads = reader.calls.reads;
+    assert.deepEqual(await reader.projects.renameProject({ ...P7, name: "Парус", expectedRevision: 4 }, call),
+      { kind: "rejected", reason: "forbidden" });
+    assert.deepEqual([reader.calls.reads, reader.calls.writes], [reads, 0]);
+    assert.deepEqual(await readable.close(), clean);
+
+    const denied = await start(context, kind, false, true);
+    const hidden = await openHistory(denied.screen);
+    await settled();
+    assert.deepEqual(hidden.readView(), { title: { kind: "forbidden" }, entries: { kind: "rejected", reason: "forbidden" } });
+    assert.deepEqual(denied.projects.state.read(["project"]).values.project, { kind: "forbidden" });
+    assert.deepEqual(await denied.projects.readHistory(P7, call), { kind: "rejected", reason: "forbidden" });
+    assert.deepEqual([denied.calls.reads, denied.calls.writes], [0, 0]);
+    assert.deepEqual(await hidden.close(), clean);
+  });
+
+  await test(`P7 ${kind} query aborts and holds its dependency until the accepted read settles`, { timeout: 5000 }, async (context) => {
+    const host = await start(context, kind);
+    const left = await openHistory(host.screen);
+    const right = await openHistory(host.screen);
+    await settled();
+    const started = Promise.withResolvers<void>();
+    const aborted = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    host.interceptRead(async (signal) => {
+      signal.addEventListener("abort", () => aborted.resolve(), { once: true });
+      started.resolve();
+      await release.promise; // The accepted query remains outstanding after the adapter read.
+    });
+    try {
+      left.refresh();
+      await started.promise;
+      const keep = left.readView();
+      const source = host.projects.state;
+      let closed = false;
+      const closing = left.close().then((report) => { closed = true; return report; });
+      await aborted.promise;
+      assert.equal(liveSubscriptions(source), 1);
+      assert.deepEqual(await host.projects.renameProject({ ...P7, name: "Парус", expectedRevision: 4 }, call),
+        { kind: "applied", revision: 5 });
+      await delivered({ stores: [source] });
+      assert.deepEqual(right.readView().title, { ...P7, kind: "ready", name: "Парус", revision: 5 });
+      assert.equal(closed, false);
+      assert.equal(host.calls.removals, 0);
+      assert.equal((await host.readAuthority())?.revision, 5);
+
+      const shutdown = host.owner.control.close();
+      if (kind === "file") assert.equal(decodeProjectDocument(await host.storedBytes()).revision, 5);
+      assert.equal(host.calls.removals, 0);
+      release.resolve();
+      assert.deepEqual(await closing, clean);
+      assert.deepEqual(await shutdown, clean);
+      assert.equal(host.calls.removals, kind === "file" ? 1 : 0);
+      assert.deepEqual(left.readView(), keep);
+      assert.equal(liveSubscriptions(source), 0);
+      assert.deepEqual(host.reports, []);
+    } finally {
+      release.resolve();
+    }
+  });
+}
+
+await test("P7 file bytes survive a rejected replace and authority resolves a lost commit response", async (context) => {
+  let failure: "before" | "after" | undefined;
+  const cause = new Error("file replace response lost");
+  const host = await start(context, "file", true, true, async (from, to) => {
+    if (failure === "before") throw cause;
+    await nodeProjectStoreFiles.replace(from, to);
+    if (failure === "after") throw cause;
+  });
+  const initial = await host.storedBytes();
+  const request = { ...P7, name: "Парус", expectedRevision: 4 };
+  failure = "before";
+  await assert.rejects(host.projects.renameProject(request, call), (error: unknown) => error === cause);
+  assert.equal(await host.storedBytes(), initial);
+  assert.deepEqual(await host.readAuthority(), seed);
+  failure = "after";
+  await assert.rejects(host.projects.renameProject(request, call), (error: unknown) => error === cause);
+  const atFive = { ...P7, name: "Парус", revision: 5, history: [...H, fifth] };
+  assert.deepEqual(await host.readAuthority(), atFive);
+  assert.deepEqual(decodeProjectDocument(await host.storedBytes()), atFive);
+  await host.projects.refreshProjectProjection();
+  const history = await openHistory(host.screen);
+  await settled();
+  assertView(history, atFive);
+  assert.equal(host.calls.writes, 2);
+  assert.deepEqual(await history.close(), clean);
+});

@@ -11,6 +11,7 @@ import { readPackageArchive } from '../qualification-support/support/package-arc
 import { auditM1DeclarationClosure } from '../qualification-support/support/m1-declarations-closure.ts';
 import { auditM1JavaScriptClosure } from '../qualification-support/support/m1-javascript-closure.ts';
 import { prepareM1PackedConsumers, m1NodeEnvironment, m2RuntimeNames as runtimeNames } from '../qualification-support/support/m1-packed-consumers.mjs';
+import { readNpmPackResult } from './npm-pack-result.mjs';
 
 const repo = fileURLToPath(new URL('../../../../', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -76,6 +77,8 @@ test('packed M2 exposes one root across Node and TypeScript consumers', async t 
     cache: join(packContext, 'cache'), userconfig, globalconfig, osEnvironment });
   const args = [npm.path, 'pack', '--ignore-scripts', '--json', '--pack-destination', temporary];
   const cwd = join(repo, 'packages/core');
+  const manifestBytes = await readFile(join(cwd, 'package.json'));
+  const manifest = JSON.parse(manifestBytes);
   const result = spawnSync(node.path, args, { cwd, env, encoding: 'utf8',
     timeout: 60_000, maxBuffer: 4_000_000, killSignal: 'SIGKILL', windowsHide: true });
   // Capture the pack outcome before any assertion or JSON parsing can throw.
@@ -90,9 +93,9 @@ test('packed M2 exposes one root across Node and TypeScript consumers', async t 
   assert.equal(result.signal, null, `child terminated by ${result.signal}`);
   assert.ok(Number.isInteger(result.status), 'child must complete with an exit status');
   assert.equal(result.status, 0, packObservation.stdout + packObservation.stderr);
-  const inventory = JSON.parse(result.stdout);
-  assert.equal(inventory.length, 1);
-  const packed = inventory[0];
+  const packed = readNpmPackResult(result.stdout, manifest);
+  assert.deepEqual((await readdir(temporary)).filter(name => name.endsWith('.tgz')), [packed.filename],
+    'pack must create exactly the reported archive');
   assert.ok(packed.files.every(file => !/(?:^|\/)(?:tests|self-composition|dist-seed|dist-stage0|dist-qualification)(?:\/|$)|witness-variant|\.variant\./u.test(file.path)),
     'the actual packed inventory excludes qualification roots and the replacement provider');
   assert.match(packed.filename, /^[A-Za-z0-9_.-]+\.tgz$/u);
@@ -109,8 +112,8 @@ test('packed M2 exposes one root across Node and TypeScript consumers', async t 
       'ModuleDeclaration', 'PlanDigest'].map(name => ({ name, kind: 'type' }))
       .concat(runtimeNames.map(name => ({ name, kind: 'value' }))),
     'the physical declarations preserve all accepted signatures, shapes and owners');
-  const manifestBytes = await readFile(join(repo, 'packages/core/package.json'));
-  const manifest = JSON.parse(manifestBytes);
+  assert.deepEqual(await readFile(join(cwd, 'package.json')), manifestBytes,
+    'the source manifest remains unchanged while packing and auditing');
   assert.deepEqual(audited.files.get('package.json'), manifestBytes);
   assert.deepEqual(audited.inventory.map(({ path, size, mode }) => ({ path, size, mode })),
     [...packed.files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0),

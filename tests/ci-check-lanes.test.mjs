@@ -144,12 +144,12 @@ function validateLanes(value, manifest = packageJson) {
       "default runtime or candidate selection drift");
     assert.equal(job["runs-on"], os);
     assert.equal(job["timeout-minutes"], host === "node24-windows"
-      ? "${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
+      ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
       : host === "node26-windows"
-        ? "${{ (matrix.lane == 'governance' || matrix.lane == 'static') && 20 || 15 }}"
+        ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
         : host === "windows"
-          ? "${{ matrix.lane == 'governance' && 20 || 15 }}"
-          : 15);
+          ? "${{ matrix.lane == 'governance' && 25 || matrix.lane == 'packaging' && 20 || 15 }}"
+          : 15, `${host}: checked lane time budget`);
     assert.equal(job.strategy["fail-fast"], false);
     assert.deepEqual(job.needs, ["impact"], "every lane waits for the trusted scope selection");
     assert.equal(job["continue-on-error"], undefined);
@@ -831,6 +831,11 @@ test("the feature profile rejects removing parity tests from the complete gate",
     docsIndex: await read("docs/README.md"), agentInstructions: await read("AGENTS.md"), packageJson,
   };
   assert.doesNotThrow(() => validateFeatureModuleStandardProfile(inputs));
+  const withoutFoundationQualification = clone(packageJson);
+  withoutFoundationQualification.scripts["foundation:check"] = withoutFoundationQualification.scripts["foundation:check"]
+    .replace(" && node --test tests/gm-cli-test/foundation-installed.test.ts", "");
+  assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: withoutFoundationQualification }),
+    /foundation:check/u);
   for (const path of ["tests/ci-check-lanes.test.mjs", "tests/ci-workflow.test.ts"]) {
     const omitted = clone(packageJson);
     omitted.scripts["governance:test"] = omitted.scripts["governance:test"].replace(` ${path}`, "");

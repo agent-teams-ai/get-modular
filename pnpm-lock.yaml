@@ -15,6 +15,9 @@ catalogs:
     '@types/node':
       specifier: 24.19.1
       version: 24.19.1
+    '@types/semver':
+      specifier: 7.8.0
+      version: 7.8.0
     ajv:
       specifier: 8.20.0
       version: 8.20.0
@@ -48,6 +51,9 @@ catalogs:
     pnpm:
       specifier: 11.20.0
       version: 11.20.0
+    semver:
+      specifier: 7.8.5
+      version: 7.8.5
     tar:
       specifier: 7.5.22
       version: 7.5.22
@@ -107,6 +113,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.1
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
       ajv:
         specifier: 'catalog:'
         version: 8.20.0
@@ -140,6 +149,9 @@ importers:
       pnpm:
         specifier: 'catalog:'
         version: 11.20.0
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.5
       stack-toolchain:
         specifier: 0.1.1
         version: 0.1.1
@@ -1158,6 +1170,9 @@ packages:
 
   '@types/node@24.19.1':
     resolution: {integrity: sha512-aS3/DG0oM05K0RIXXP+hKjinGG5IgSSVGzswZxW3O0sS3pH4/fycXundUC9XsszgKCk4gHXylTEK6hyFxVxnoQ==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/unist@2.0.11':
     resolution: {integrity: sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA==}
@@ -2717,6 +2732,8 @@ snapshots:
   '@types/node@24.19.1':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/semver@7.8.0': {}
 
   '@types/unist@2.0.11': {}
 

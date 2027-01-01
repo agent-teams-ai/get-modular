@@ -1,0 +1,130 @@
+import { implement } from "@get-modular/assembly";
+import { createStore } from "@get-modular/observation";
+import { scoped } from "@get-modular/resources";
+
+import { readProjectHistory } from "../application/use-cases/read-project-history.ts";
+import { renameProject } from "../application/use-cases/rename-project.ts";
+import type { ProjectHistoryPort } from "../contracts/project-history.ts";
+import type { ProjectsPort } from "../contracts/projects.ts";
+import {
+  ProjectHistory, Projects, ProjectState, type ProjectProjection, type ProjectsCapabilities,
+  type ProjectViewState, type ProjectionFailure,
+} from "./projects.contracts.ts";
+import { renameDeclaration } from "./rename.declaration.ts";
+
+export const renameModule = implement<ProjectsCapabilities>()(
+  renameDeclaration,
+  async (dependencies, { resources }) => {
+    const { store, session, view: { projectId }, errors } = dependencies;
+    const { signal } = resources;
+
+    async function readProjection(): Promise<ProjectViewState> {
+      if (!session.readableProjectIds.includes(projectId)) return { kind: "forbidden" };
+      const snapshot = await store.read({ projectId }, { signal });
+      signal.throwIfAborted();
+      if (!snapshot) return { kind: "not-found" };
+      if (snapshot.projectId !== projectId) throw new Error("Project store returned a different project");
+      return { kind: "ready", projectId, name: snapshot.name, revision: snapshot.revision };
+    }
+
+    const initial = await readProjection();
+    signal.throwIfAborted();
+    const projection = createStore<ProjectProjection>({ project: initial }, {
+      name: "projects/confirmed-view",
+      resources,
+      reportError: (event) => errors.report(event),
+    });
+    const state = projection.readonly();
+    let confirmed = initial.kind === "ready" ? initial : undefined;
+    let requiredRevision = confirmed?.revision ?? 0;
+    let refreshRequested = false;
+    let pendingRefresh: Promise<void> | undefined;
+
+    function publishStale(code: ProjectionFailure): void {
+      if (!confirmed || signal.aborted) return;
+      const current = state.read(["project"]).values.project;
+      if (current.kind === "stale" && current.confirmed === confirmed &&
+        current.requiredRevision === requiredRevision && current.code === code) return;
+      projection.set({ project: { kind: "stale", confirmed, requiredRevision, code } });
+    }
+
+    async function refreshOnce(): Promise<void> {
+      let next: ProjectViewState;
+      try {
+        next = await readProjection();
+      } catch (cause) {
+        if (signal.aborted) return;
+        publishStale("read-failed");
+        errors.report(cause);
+        return;
+      }
+      if (signal.aborted) return;
+      const current = state.read(["project"]).values.project;
+      if (next.kind === "ready") {
+        // The lower bound includes both applied commands and published revisions.
+        if (next.revision < requiredRevision) {
+          if (!refreshRequested) publishStale("revision-behind");
+          return;
+        }
+        if (next.revision === confirmed?.revision && next.name !== confirmed.name) {
+          publishStale("inconsistent-revision");
+          errors.report(new Error("Project store changed the name without advancing the revision"));
+          return;
+        }
+        if (current.kind === "ready" && current.revision === next.revision) return;
+        requiredRevision = next.revision;
+        confirmed = next;
+      } else {
+        if (next.kind === "not-found" && (confirmed !== undefined || requiredRevision !== 0)) {
+          if (!refreshRequested) publishStale("revision-behind");
+          return;
+        }
+        if (current.kind === next.kind) return;
+        confirmed = undefined;
+      }
+      projection.set({ project: next });
+    }
+
+    function refreshProjectProjection(): Promise<void> {
+      if (signal.aborted) return Promise.resolve();
+      refreshRequested = true;
+      pendingRefresh ??= Promise.resolve().then(async () => {
+        try {
+          while (refreshRequested && !signal.aborted) {
+            refreshRequested = false;
+            await refreshOnce();
+          }
+        } finally {
+          pendingRefresh = undefined;
+        }
+      });
+      return pendingRefresh;
+    }
+
+    // Registered after the store, so reverse cleanup waits for the accepted read.
+    resources.use({ async [Symbol.asyncDispose]() { await pendingRefresh; } }, "projects/confirmed-view/drain");
+
+    const commands: ProjectsPort = {
+      async renameProject(input, options) {
+        const result = await renameProject(dependencies, { input, options });
+        if (result.kind === "applied" && input.projectId === projectId) {
+          requiredRevision = Math.max(requiredRevision, result.revision);
+          try {
+            await refreshProjectProjection();
+          } catch (cause) {
+            errors.report(cause);
+          }
+        }
+        return result;
+      },
+    };
+    const queries: ProjectHistoryPort = {
+      readHistory: (input, options) => readProjectHistory(dependencies, { input, options }),
+    };
+    return {
+      instance: { ...commands, ...queries, state, refreshProjectProjection },
+      capabilities: { [Projects.id]: commands, [ProjectHistory.id]: queries, [ProjectState.id]: state },
+    };
+  },
+  scoped,
+);

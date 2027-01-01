@@ -1,0 +1,32 @@
+import { implement } from "@get-modular/assembly";
+
+import type { ProjectTabContext } from "../../projects/contracts/project-tab.ts";
+import {
+  ProjectsScreen, type OpenProjectTab, type ProjectsScreenCapabilities, type ProjectsScreenPort,
+} from "./projects-screen.contracts.ts";
+import { projectsScreenDeclaration } from "./projects-screen.declaration.ts";
+
+export const projectsScreenModule = implement<ProjectsScreenCapabilities>()(
+  projectsScreenDeclaration,
+  async ({ tabs, view: { projectId }, state, errors }) => {
+    const context: ProjectTabContext = Object.freeze({
+      projectId,
+      readProject: () => state.read(["project"]).values.project,
+    });
+    const screen: ProjectsScreenPort = {
+      async openTabs() {
+        const results = await Promise.all(tabs.map(async (tab): Promise<OpenProjectTab> => {
+          try {
+            const handle = await tab.open(context);
+            return Object.freeze({ id: tab.id, status: "opened", handle });
+          } catch (cause) {
+            errors.report(Object.freeze({ tab: tab.id, cause }));
+            return Object.freeze({ id: tab.id, status: "failed", code: "open-failed" });
+          }
+        }));
+        return Object.freeze(results);
+      },
+    };
+    return { instance: screen, capabilities: { [ProjectsScreen.id]: screen } };
+  },
+);

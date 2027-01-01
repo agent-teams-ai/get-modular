@@ -1,0 +1,253 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
+import { assemblyFor, declareModule, entriesOf, group, implement, wrapEntry } from "@get-modular/assembly";
+import { checkWiring, type WiringOracle } from "@get-modular/conformance";
+import { required } from "@get-modular/core";
+import { liveSubscriptions, settled } from "@get-modular/observation/testing";
+import { createScope, scoped } from "@get-modular/resources";
+
+import { composeProjectsStateMemory } from "../src/composition/projects-state-memory.root.ts";
+import { HistoryTab, type HistoryCapabilities } from "../src/features/history/composition/history.contracts.ts";
+import { historyGroup } from "../src/features/history/composition/history.group.ts";
+import { historyModule } from "../src/features/history/composition/history.module.ts";
+import { ProjectErrors, ProjectSession, ProjectStore, ProjectTab, ProjectView } from "../src/features/projects/composition/projects.contracts.ts";
+import type { ProjectTabContext } from "../src/features/projects/contracts/project-tab.ts";
+import { projectsGroup } from "../src/features/projects/composition/projects.group.ts";
+import { projectErrorsInput, projectSessionInput, projectViewInput } from "../src/features/projects/composition/projects.inputs.ts";
+import { renameDeclaration } from "../src/features/projects/composition/rename.declaration.ts";
+import { renameModule } from "../src/features/projects/composition/rename.module.ts";
+import { projectsOverviewGroup } from "../src/features/projects-overview/composition/projects-overview.group.ts";
+import { projectsOverviewModule } from "../src/features/projects-overview/composition/projects-overview.module.ts";
+import type { ProjectsScreenCapabilities } from "../src/features/projects-screen/composition/projects-screen.contracts.ts";
+import { projectsScreenGroup } from "../src/features/projects-screen/composition/projects-screen.group.ts";
+import { projectsScreenModule } from "../src/features/projects-screen/composition/projects-screen.module.ts";
+import { createMemoryProjectStore } from "../src/features/projects/adapters/outbound/store-memory/create-memory-project-store.ts";
+import type { StoreMemoryCapabilities } from "../src/features/store-memory/composition/store-memory.contracts.ts";
+import { storeMemoryGroup } from "../src/features/store-memory/composition/store-memory.group.ts";
+import { projectStoreMemoryModule } from "../src/features/store-memory/composition/project-store-memory.module.ts";
+
+type Capabilities = StoreMemoryCapabilities & HistoryCapabilities & ProjectsScreenCapabilities;
+const projectInputs = { session: projectSessionInput, view: projectViewInput, errors: projectErrorsInput };
+const tabGroups = [projectsOverviewGroup, historyGroup] as const;
+const closeReport = { complete: true, settled: true, debts: [] } as const;
+const overviewId = "example/projects-overview/panel/default";
+const historyId = "example/history/tab/observed";
+const screenId = "example/projects-screen/default";
+const renameId = "example/projects/rename/observed";
+
+function createRun(context: TestContext, reports: unknown[] = []) {
+  const scope = createScope({ name: "projects-screen-TEST" });
+  context.after(async () => assert.deepEqual(await scope.control.close(), closeReport));
+  return {
+    scope: scope.resources,
+    inputs: {
+      session: { [ProjectSession.id]: Object.freeze({ readableProjectIds: Object.freeze(["p1"]), writeAuthority: createProjectWriteAuthority(Object.freeze(["p1"])).authority }) },
+      view: { [ProjectView.id]: Object.freeze({ projectId: "p1" }) },
+      errors: { [ProjectErrors.id]: { report(cause: unknown): undefined { reports.push(cause); return undefined; } } },
+    },
+  };
+}
+
+const alternatives = {
+  profileId: "example/projects-screen-choices-test",
+  roots: { projects: renameModule, screen: projectsScreenModule },
+  inputs: projectInputs,
+};
+function tabsRow(...providerImplementationIds: string[]) {
+  return [{ consumerImplementationId: screenId, slotId: "tabs", providerImplementationIds }];
+}
+function prepareTabs(profile: "reversed" | "without History" | "empty") {
+  const api = assemblyFor<Capabilities>();
+  switch (profile) {
+    case "reversed":
+      return api.prepare({
+        ...alternatives,
+        modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup, projectsOverviewGroup, historyGroup],
+        bindings: tabsRow(historyId, overviewId),
+      });
+    case "without History":
+      return api.prepare({
+        ...alternatives,
+        modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup, projectsOverviewGroup],
+        bindings: tabsRow(overviewId),
+      });
+    case "empty":
+      return api.prepare({
+        ...alternatives,
+        modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup],
+        bindings: tabsRow(),
+      });
+  }
+}
+
+await test("the independent oracle matches both providers and the actual Overview then History order", async (context) => {
+  const prepared = await composeProjectsStateMemory(assemblyFor<Capabilities>());
+  assert.equal(prepared.status, "prepared");
+  const oracle: WiringOracle = {
+    providers: {
+      "example/projects/session": "example/projects/session/input",
+      "example/projects/view": "example/projects/view/input",
+      "example/projects/errors": "example/projects/errors/input",
+      "example/projects/store": "example/projects/store-memory/default",
+      "example/projects/rename": "example/projects/rename/observed",
+      "example/projects/state": "example/projects/rename/observed",
+      "example/projects/history": "example/projects/rename/observed",
+      "example/history/tab": "example/history/tab/observed",
+      "example/projects-screen": "example/projects-screen/default",
+      "example/projects/tab": ["example/projects-overview/panel/default", "example/history/tab/observed"],
+    },
+    roots: ["example/projects/rename/observed", "example/projects-screen/default"],
+    rows: [{ consumer: "example/projects-screen/default", slot: "tabs",
+      providers: ["example/projects-overview/panel/default", "example/history/tab/observed"] }],
+  };
+  const declarations = entriesOf([
+    projectsGroup, storeMemoryGroup, projectsScreenGroup, ...tabGroups,
+  ]).map(({ declaration }) => declaration);
+  checkWiring(prepared.composition, [oracle], {
+    declarations: [...declarations, projectSessionInput.declaration, projectViewInput.declaration, projectErrorsInput.declaration],
+  });
+
+  const run = createRun(context);
+  const outcome = await prepared.prepared.run(run);
+  assert.equal(outcome.status, "succeeded");
+  assert.deepEqual(Object.keys(outcome.roots).sort(), ["projects", "screen"]);
+  const opened = await outcome.roots.screen.openTabs();
+  assert.deepEqual(opened.map(({ id, status }) => [id, status]), [["overview", "opened"], ["history", "opened"]]);
+  assert.ok(Object.isFrozen(opened));
+  const [overview, history] = opened;
+  assert.ok(overview?.status === "opened" && history?.status === "opened");
+  const source = outcome.roots.projects.state;
+  assert.equal(liveSubscriptions(source), 1);
+  assert.deepEqual(await history.handle.close(), closeReport);
+  assert.equal(liveSubscriptions(source), 0);
+  assert.deepEqual(await outcome.roots.projects.renameProject(
+    { projectId: "p1", name: "Beta", expectedRevision: 1 }, { signal: run.scope.signal },
+  ), { kind: "applied", revision: 2 });
+  assert.deepEqual(overview.handle.readView().title, { kind: "ready", projectId: "p1", name: "Beta", revision: 2 });
+  assert.deepEqual(history.handle.readView().title, { kind: "ready", projectId: "p1", name: "Alpha", revision: 1 });
+  await overview.handle.close();
+  await settled();
+});
+
+for (const scenario of [
+  { name: "reversed", ids: ["history", "overview"] },
+  { name: "without History", ids: ["overview"] },
+  { name: "empty", ids: [] },
+] as const) {
+  await test(`the ${scenario.name} profile uses the explicit row and preserves mandatory history`, async (context) => {
+    const preparation = await prepareTabs(scenario.name);
+    assert.equal(preparation.status, "prepared",
+      preparation.status === "failed" ? JSON.stringify(preparation.diagnostics) : undefined);
+    const run = createRun(context);
+    const outcome = await preparation.prepared.run(run);
+    assert.equal(outcome.status, "succeeded");
+    const opened = await outcome.roots.screen.openTabs();
+    assert.deepEqual(opened.map(({ id }) => id), scenario.ids);
+    const ids = outcome.created.map(({ implementationId }) => implementationId);
+    assert.equal(ids.includes(historyId), scenario.ids.some((id) => id === "history"));
+    assert.equal(ids.includes(overviewId), scenario.ids.some((id) => id === "overview"));
+
+    const projects = outcome.roots.projects;
+    assert.deepEqual(await projects.renameProject(
+      { projectId: "p1", name: "Beta", expectedRevision: 1 }, { signal: run.scope.signal },
+    ), { kind: "applied", revision: 2 });
+    assert.deepEqual(await projects.readHistory({ projectId: "p1" }, { signal: run.scope.signal }), {
+      kind: "found", projectId: "p1", revision: 2,
+      entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
+    for (const entry of opened) {
+      assert.equal(entry.status, "opened");
+      await entry.handle.close();
+    }
+    assert.equal(liveSubscriptions(projects.state), 0);
+  });
+}
+
+await test("a rejected optional contribution surfaces its error and leaves the succeeding panel and rename usable", async (context) => {
+  const cause = new Error("Overview view open failed");
+  const reports: unknown[] = [];
+  const overview = wrapEntry(projectsOverviewModule, () => async () => {
+    const tab = {
+      id: "overview",
+      async open(project: ProjectTabContext) {
+        assert.ok(Object.isFrozen(project));
+        assert.equal(project.projectId, "p1");
+        assert.deepEqual(project.readProject(), { kind: "ready", projectId: "p1", name: "Alpha", revision: 1 });
+        throw cause;
+      },
+    };
+    return { instance: tab, capabilities: { [ProjectTab.id]: tab } };
+  });
+  const preparation = await assemblyFor<Capabilities>().prepare({
+    ...alternatives,
+    modules: [projectsGroup, storeMemoryGroup, projectsScreenGroup, group("projects-overview", [overview]), historyGroup],
+    bindings: tabsRow(overviewId, historyId),
+  });
+  assert.equal(preparation.status, "prepared",
+      preparation.status === "failed" ? JSON.stringify(preparation.diagnostics) : undefined);
+  const run = createRun(context, reports);
+  const outcome = await preparation.prepared.run(run);
+  assert.equal(outcome.status, "succeeded");
+  const opened = await outcome.roots.screen.openTabs();
+  assert.deepEqual(opened[0], { id: "overview", status: "failed", code: "open-failed" });
+  assert.deepEqual(reports, [{ tab: "overview", cause }]);
+  const second = opened[1];
+  assert.ok(second?.status === "opened");
+  assert.equal(second.id, "history");
+  assert.deepEqual(await outcome.roots.projects.renameProject(
+    { projectId: "p1", name: "Beta", expectedRevision: 1 }, { signal: run.scope.signal },
+  ), { kind: "applied", revision: 2 });
+  await settled();
+  assert.deepEqual(second.handle.readView().title, { kind: "ready", projectId: "p1", name: "Beta", revision: 2 });
+  assert.deepEqual(await second.handle.close(), closeReport);
+});
+
+await test("a reverse History dependency rejects the cycle before any factory or store work", async () => {
+  const calls = { factories: 0, queries: 0, writes: 0 };
+  const cycle = declareModule({
+    moduleId: renameDeclaration.moduleId,
+    implementationId: renameDeclaration.implementationId,
+    owner: renameDeclaration.owner,
+    provides: renameDeclaration.provides,
+    slots: [...renameDeclaration.slots, HistoryTab.slot("reverse-history", required())],
+  });
+  const rename = implement<Capabilities>()(cycle, async () => {
+    calls.factories += 1;
+    throw new Error("rejected Projects factory ran");
+  }, scoped);
+  const history = wrapEntry(historyModule, (factory) => (slots, context) => {
+    calls.factories += 1;
+    return factory(slots, context);
+  });
+  const store = wrapEntry(projectStoreMemoryModule, () => async () => {
+    calls.factories += 1;
+    const memory = createMemoryProjectStore({ projectId: "p1", name: "Alpha", revision: 1, history: [] });
+    const port: typeof memory = {
+      read(input, options) { calls.queries += 1; return memory.read(input, options); },
+      renameProject(input, options, authority) { calls.writes += 1; return memory.renameProject(input, options, authority); },
+    };
+    return { instance: port, capabilities: { [ProjectStore.id]: port } };
+  });
+  const screen = wrapEntry(projectsScreenModule, (factory) => (slots, context) => {
+    calls.factories += 1;
+    return factory(slots, context);
+  });
+  const outcome = await assemblyFor<Capabilities>().prepare({
+    profileId: "example/projects-screen-cycle-test",
+    modules: [
+      group("projects", [rename]), group("store-memory", [store]), group("projects-screen", [screen]),
+      group("history", [history]),
+    ],
+    roots: { projects: rename, screen },
+    inputs: projectInputs,
+    bindings: [{ consumerImplementationId: screenId, slotId: "tabs", providerImplementationIds: [historyId] }],
+  });
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.error.code, "assembly.prepare.core-rejected");
+  assert.deepEqual(outcome.diagnostics.map(({ code }) => code), ["graph.cycle"]);
+  const diagnostic = outcome.diagnostics[0];
+  assert.ok(diagnostic?.code === "graph.cycle");
+  assert.deepEqual(diagnostic.details.component, [historyId, renameId]);
+  assert.deepEqual(calls, { factories: 0, queries: 0, writes: 0 });
+});

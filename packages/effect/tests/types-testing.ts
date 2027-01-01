@@ -1,5 +1,5 @@
 import { declareModule, defineContract, type CapabilitiesOf } from "@get-modular/assembly";
-import { required } from "@get-modular/core";
+import { many, required } from "@get-modular/core";
 import { Context, Effect, Scope } from "effect";
 import { implement, input, type EffectAssembly } from "../dist/index.js";
 import { isolate, smoke } from "../dist/testing.js";
@@ -36,6 +36,15 @@ void isolate(entry, { dependencies: {} });
 void isolate(entry, { dependencies: { store: { read: () => "x" }, other: 1 } });
 // @ts-expect-error the dependency has the wrong type
 void isolate(entry, { dependencies: { store: { read: () => 1 } } });
+
+const collection = implement<Ports>()(declareModule({
+  moduleId: "types/readers", implementationId: "types/readers", owner: { authority: "types", path: ["reader"] },
+  provides: [], slots: [Store.slot("stores", many({ min: 1, max: 1 }))],
+}), ({ stores }) => Effect.succeed({ instance: stores, capabilities: {} }));
+const store = { read: () => "x" };
+void isolate(collection, { dependencies: { stores: [store] } });
+// @ts-expect-error a many slot still requires an array when its maximum is one
+void isolate(collection, { dependencies: { stores: store } });
 
 const storeInput = input<Ports>()(declareModule({
   moduleId: "types/store-input", implementationId: "types/store-input", owner: { authority: "types", path: ["reader"] },

@@ -35,7 +35,7 @@ const FOUNDATION_ADMISSION = Object.freeze({
   policy: SOURCE_DEPENDENCY_POLICY_PATH,
 });
 const FOUNDATION_CHECK_SCRIPT =
-  "node architecture/checks/compiler-floor.ts && node architecture/tooling/runtime/command.ts run foundation:migration:typecheck && node architecture/tooling/runtime/command.ts run foundation:migration:test && node architecture/checks/native-public-api-migration.ts && node architecture/tooling/runtime/command.ts run foundation:assert-dev-only && node architecture/tooling/runtime/command.ts run foundation:assert-registry";
+  "node architecture/checks/compiler-floor.ts && node architecture/tooling/runtime/command.ts run foundation:migration:typecheck && node architecture/tooling/runtime/command.ts run foundation:migration:test && node architecture/checks/native-public-api-migration.ts && node architecture/tooling/runtime/command.ts run foundation:assert-dev-only && node architecture/tooling/runtime/command.ts run foundation:assert-registry && node --test tests/gm-cli-test/foundation-installed.test.ts";
 // Leaf commands come first, so a table row can never replace a closed
 // definition below; a colliding row leaves its own admission unsatisfiable.
 const REQUIRED_SCRIPT_DEFINITIONS = Object.freeze({
@@ -70,8 +70,9 @@ const REQUIRED_SCRIPT_DEFINITIONS = Object.freeze({
   "lint:typed": "node architecture/tooling/runtime/command.ts tool agent-teams-foundation quality check --consumer .",
   "prelint:typed": "node architecture/checks/compiler-floor.ts",
   "governance:check": "node architecture/checks/governance.mjs",
-  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/ci-workflow.test.ts tests/codemods/codemods.test.mjs tests/cms-pin-review.test.ts",
+  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/ci-workflow.test.ts tests/codemods/codemods.test.mjs tests/codemods/scope-migration.test.ts tests/cms-pin-review.test.ts tests/gm-cli-test/command.test.ts tests/gm-cli-test/authoring.test.ts tests/gm-cli-test/init.test.ts tests/gm-cli-test/add.test.ts tests/gm-cli-test/projects-file-provider.test.ts tests/gm-cli-test/private-package-builder.test.ts tests/gm-cli-test/affected.test.ts",
   "qualification:resource-profile": "node tests/qualification/v1-resource-profile.mjs",
+  "qualification:foundation-source-graph": "node tests/gm-cli-test/foundation-installed.test.ts --required",
   "qualification:v1-diagnostics-protocol":
     "node --test tests/qualification/v1-diagnostics-protocol.mjs",
   "qualification:v1-graph-semantics":

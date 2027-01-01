@@ -1,0 +1,14 @@
+import { defineContract, type CapabilitiesOf } from "@get-modular/assembly";
+
+import type { ProjectsContracts } from "../../projects/composition/projects.contracts.ts";
+import type { ProjectTabHandle } from "../../projects/contracts/project-tab.ts";
+
+export type OpenProjectTab =
+  | Readonly<{ id: string; status: "opened"; handle: ProjectTabHandle }>
+  | Readonly<{ id: string; status: "failed"; code: "open-failed" }>;
+export type ProjectsScreenPort = Readonly<{ openTabs(): Promise<readonly OpenProjectTab[]> }>;
+
+export const ProjectsScreen = defineContract<ProjectsScreenPort>()({ id: "example/projects-screen", revision: 1 });
+
+export type ProjectsScreenContracts = ProjectsContracts | typeof ProjectsScreen;
+export interface ProjectsScreenCapabilities extends CapabilitiesOf<ProjectsContracts>, CapabilitiesOf<typeof ProjectsScreen> {}

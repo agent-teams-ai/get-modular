@@ -1,0 +1,559 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtemp, open, readFile, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { setImmediate as turn, setTimeout as observeAfter } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
+
+import { effectFor } from "@get-modular/effect";
+import { Cause } from "effect";
+import { createUpdateRuntime, type CleanupReport, type StartUpdateResult, type UpdateRequest } from "live-module-updates";
+
+import { createNativeProjectsLivePreparation } from "../native-live.ts";
+import { createProjectsLiveFacade } from "../src/composition/create-projects-live-preparation.ts";
+import type { HistoryCapabilities } from "../src/features/history/composition/history.contracts.ts";
+import { openFileProjectStore } from "../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+import { defaultLiveLimits, openAuthorityFixture, projectsBDigest } from "./live-host.ts";
+import { projectsClient } from "./projects-client.ts";
+import { assertProjectsParity } from "./projects-oracle.ts";
+
+const timeout = 10000;
+const project = { projectId: "p1" };
+const read = { operation: "history", input: project } as const;
+const expected = [{ projectId: "p1", previousName: "Seed", name: "Second", revision: 1 }];
+
+function marker(path: string, holdReady: boolean, holdCleanup: boolean, failure?: Error, cleanupDefect?: Error, unconfirmed = false) {
+  const readyEntered = Promise.withResolvers<void>();
+  const readyGate = Promise.withResolvers<void>();
+  const cleanupEntered = Promise.withResolvers<void>();
+  const cleanupGate = Promise.withResolvers<void>();
+  if (!holdReady) readyGate.resolve();
+  if (!holdCleanup) cleanupGate.resolve();
+  let descriptor: FileHandle | undefined;
+  const counts = { open: 0, release: 0 };
+  return {
+    counts, readyEntered, readyGate, cleanupEntered, cleanupGate,
+    async open(signal: AbortSignal) {
+      counts.open += 1;
+      signal.throwIfAborted();
+      descriptor = await open(path, "r");
+      return descriptor;
+    },
+    async ready() {
+      readyEntered.resolve();
+      await readyGate.promise;
+      if (failure) throw failure;
+    },
+    async release(file: FileHandle) {
+      assert.equal(file, descriptor);
+      counts.release += 1;
+      cleanupEntered.resolve();
+      await cleanupGate.promise;
+      if (!unconfirmed) await file.close();
+      if (cleanupDefect) throw cleanupDefect;
+    },
+    async read() {
+      assert.ok(descriptor);
+      const { buffer, bytesRead } = await descriptor.read(Buffer.alloc(16), 0, 16, 0);
+      return buffer.toString("utf8", 0, bytesRead);
+    },
+    async disposeUnconfirmedFixtureHandle() {
+      if (unconfirmed && descriptor !== undefined && descriptor.fd !== -1) await descriptor.close();
+    },
+    async assertClosed() {
+      assert.ok(descriptor);
+      await assert.rejects(descriptor.stat(), { code: "EBADF" });
+      assert.equal(counts.release, 1);
+    },
+  };
+}
+
+type Preparation = ReturnType<typeof createNativeProjectsLivePreparation>;
+type Custody = ReturnType<Preparation["open"]>;
+type Inputs = Parameters<typeof createNativeProjectsLivePreparation>[0];
+type BeforeInvoke = NonNullable<Inputs["beforeInvoke"]>;
+
+async function fixture(options: Readonly<{
+  distinctB?: boolean;
+  replaceBWithA?: boolean;
+  replacementEnabled?: boolean;
+  holdBReady?: boolean;
+  holdBCleanup?: boolean;
+  causeC?: Error;
+  defectC?: Error;
+  unconfirmedC?: boolean;
+  beforeInvoke?: BeforeInvoke;
+  replaceBReport?: (report: CleanupReport) => CleanupReport;
+}> = {}) {
+  const directory = await mkdtemp(join(tmpdir(), "projects-native-live-"));
+  const deferB = options.distinctB === true || options.replacementEnabled === false;
+  const authority = await openAuthorityFixture({ deferB });
+  const call = new AbortController();
+  let storeCloses = 0;
+  const store = await openFileProjectStore({ ...project, name: "Seed", revision: 0, history: [] }, call.signal);
+  const ids = ["A", "B", "C"] as const;
+  const domainId = authority.authority.read().domainId;
+  // These closure IDs are TEST identities, not content-addressed admission.
+  // The B source digest is checked separately immediately before its import.
+  let bCandidateCreations = 0;
+  function nativeB(candidate: UpdateRequest["candidate"]): UpdateRequest {
+    bCandidateCreations++;
+    return { attemptId: "native-B", candidate: { ...candidate, closureId: "projects-native-test/B" } };
+  }
+  let bRequest: UpdateRequest | undefined = deferB ? undefined : nativeB(authority.candidate);
+  const requests: Record<typeof ids[number], UpdateRequest> = {
+    A: { attemptId: "native-A", candidate: { ...authority.initial, generationId: "A", closureId: "projects-native-test/A" } },
+    get B() { assert.ok(bRequest, "B has not been admitted"); return bRequest; },
+    C: { attemptId: "native-C", candidate: { ...authority.successor, closureId: "projects-native-test/C" } },
+  };
+  for (const id of ids.filter(id => id !== "B" || !deferB)) await writeFile(join(directory, id), id);
+  let bMarkerCreations = 0;
+  function createBMarker() {
+    bMarkerCreations++;
+    return marker(join(directory, "B"), options.holdBReady === true, options.holdBCleanup === true);
+  }
+  let bMarker = deferB ? undefined : createBMarker();
+  const markers = {
+    A: marker(join(directory, "A"), false, false),
+    get B() { assert.ok(bMarker, "B marker has not been created"); return bMarker; },
+    C: marker(join(directory, "C"), false, false, options.causeC, options.defectC, options.unconfirmedC),
+  };
+  const admitted = new Map<string, UpdateRequest["candidate"]>([["A", requests.A.candidate], ["C", requests.C.candidate]]);
+  if (bRequest) admitted.set("B", bRequest.candidate);
+  let bPending: Promise<UpdateRequest> | undefined;
+  async function admitNativeB() {
+    if (bRequest) return bRequest;
+    bPending ??= (async () => {
+      const source = await authority.admitB();
+      const candidate = nativeB(source.candidate);
+      await writeFile(join(directory, "B"), "B", { flag: "wx" });
+      bMarker = createBMarker();
+      admitted.set("B", candidate.candidate);
+      bRequest = candidate;
+      return candidate;
+    })();
+    return bPending;
+  }
+  function isAdmitted(candidate: UpdateRequest["candidate"]): candidate is UpdateRequest["candidate"] & { generationId: typeof ids[number] } {
+    return ids.some(id => candidate.generationId === id && isDeepStrictEqual(candidate, admitted.get(id)));
+  }
+  let bLoads = 0;
+  let bReads = 0;
+  let bSelections = 0;
+  let businessCalls = 0;
+  const bindings: string[] = [];
+  const scopes: string[] = [];
+  const session = { readableProjectIds: [project.projectId], writeAuthority: createProjectWriteAuthority([project.projectId]).authority };
+  const nativeStore = {
+    ...store.port,
+    async renameProject(...args: Parameters<typeof store.port.renameProject>) {
+      businessCalls++;
+      return store.port.renameProject(...args);
+    },
+  };
+  const native = createNativeProjectsLivePreparation({
+    api: effectFor<HistoryCapabilities>(),
+    session,
+    store: nativeStore,
+    distinctB: options.distinctB === true,
+    replaceBWithA: options.replaceBWithA === true,
+    onBLoad: async () => {
+      const bytes = await readFile(new URL("./projects-b.ts", import.meta.url));
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), projectsBDigest);
+      bLoads++;
+    },
+    onBRead: () => { bReads++; },
+    observeInputs: (id, currentStore, currentSession) => {
+      assert.strictEqual(currentStore, nativeStore);
+      assert.strictEqual(currentSession, session);
+      bindings.push(id);
+    },
+    observeScope: id => { scopes.push(id); },
+    selectAdmittedMarker(candidate) {
+      assert.ok(isAdmitted(candidate));
+      return markers[candidate.generationId];
+    },
+    ...(options.beforeInvoke ? { beforeInvoke: options.beforeInvoke } : {}),
+  });
+  const observed = new Map<string, { custody: Custody; original?: Promise<CleanupReport> }>();
+  const preparation: Preparation = {
+    open(context) {
+      const id = context.request.candidate.generationId;
+      const custody = native.open(context);
+      const observation: { custody: Custody; original?: Promise<CleanupReport> } = { custody };
+      observed.set(id, observation);
+      return {
+        prepare: () => custody.prepare(),
+        close() {
+          const close = custody.close();
+          observation.original ??= close;
+          const replace = id === "B" ? options.replaceBReport : undefined;
+          return replace ? close.then(replace) : close;
+        },
+      };
+    },
+  };
+  const a = preparation.open({ domainId, request: requests.A, baseline: authority.authority.read() });
+  assert.equal(markers.A.counts.open, 0);
+  // Initial handoff is local until creation of the existing LMU owner succeeds.
+  try {
+    const initialized = await a.prepare();
+    const live = createUpdateRuntime({
+      domainId,
+      authority: authority.authority,
+      compatibility: { check: ({ candidate }) => isAdmitted(candidate)
+        ? { status: "compatible" }
+        : { status: "refused", reason: "native-test-admission" } },
+      initial: { candidate: requests.A.candidate, invoke: initialized.invoke.bind(initialized), release: a.close },
+      preparation,
+      limits: defaultLiveLimits,
+    });
+    return {
+      live, requests, markers, observed, call, store,
+      bLoads: () => bLoads, bReads: () => bReads, bSelections: () => bSelections,
+      bAdmissions: () => authority.bAdmissionCount(), bCandidateCreations: () => bCandidateCreations,
+      bMarkerCreations: () => bMarkerCreations, businessCalls: () => businessCalls,
+      async nativeBMarkerExists() {
+        try { await stat(join(directory, "B")); return true; }
+        catch (error) {
+          if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
+          throw error;
+        }
+      },
+      admitBForTest: admitNativeB,
+      bindings: () => [...bindings], scopes: () => [...scopes], storeCloses: () => storeCloses,
+      async requestB() {
+        if (options.replacementEnabled === false) return { status: "disabled" } as const;
+        bSelections++;
+        return live.startUpdate(await admitNativeB());
+      },
+      facade: createProjectsLiveFacade(live),
+      authority,
+      async dispose() {
+        for (const value of [markers.A, ...(bMarker ? [bMarker] : []), markers.C]) {
+          value.readyGate.resolve();
+          value.cleanupGate.resolve();
+        }
+        await live.close();
+        await markers.C.disposeUnconfirmedFixtureHandle();
+        storeCloses++;
+        await store.close();
+        await authority.dispose();
+        await rm(directory, { recursive: true });
+      },
+    };
+  } catch (cause) {
+    await a.close();
+    await store.close();
+    await authority.dispose();
+    await rm(directory, { recursive: true });
+    throw cause;
+  }
+}
+
+function handle(result: StartUpdateResult) {
+  assert.equal(result.status, "started");
+  return result.handle;
+}
+
+async function assertNoNativeB(host: Awaited<ReturnType<typeof fixture>>): Promise<void> {
+  assert.equal(host.bSelections(), 0);
+  assert.equal(host.bAdmissions(), 0, "B source admission must not run");
+  assert.equal(host.bCandidateCreations(), 0);
+  assert.equal(host.bMarkerCreations(), 0);
+  assert.equal(await host.authority.bMarkerExists(), false);
+  assert.equal(await host.nativeBMarkerExists(), false);
+  assert.equal(host.bLoads(), 0);
+  assert.equal(host.businessCalls(), 0);
+  assert.equal(host.authority.publicationCalls(), 0);
+  assert.deepEqual(host.bindings(), ["A"]);
+  assert.deepEqual(host.scopes(), ["A"]);
+}
+
+test("native Projects disabled replacement preserves the shared client", { timeout }, async () => {
+  const host = await fixture({ distinctB: true, replacementEnabled: false });
+  try {
+    const client = projectsClient(host.facade);
+    assert.deepEqual(await host.requestB(), { status: "disabled" });
+    await assertNoNativeB(host);
+    assert.deepEqual(await client.history(project, host.call), { kind: "found", ...project, revision: 0, entries: [] });
+    await assertProjectsParity(client, host.call.signal);
+    assert.equal(host.bAdmissions(), 0);
+    assert.equal(host.bMarkerCreations(), 0);
+    assert.equal((await host.live.close()).complete, true);
+  } finally { await host.dispose(); }
+  await host.markers.A.assertClosed();
+  assert.equal(host.storeCloses(), 1);
+});
+
+test("native Projects detects premature B admission when disabled", { timeout }, async () => {
+  const host = await fixture({ distinctB: true, replacementEnabled: false });
+  try {
+    await host.admitBForTest();
+    await assert.rejects(() => assertNoNativeB(host), /B source admission must not run/u);
+    assert.equal(await host.authority.bMarkerExists(), true);
+    assert.equal(await host.nativeBMarkerExists(), true);
+  } finally { await host.dispose(); }
+  await host.markers.A.assertClosed();
+  assert.equal(host.storeCloses(), 1);
+});
+
+async function nativeClientParity(replaceBWithA: boolean): Promise<void> {
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const pause = new AbortController();
+  const host = await fixture({ distinctB: true, replaceBWithA, holdBReady: true,
+    async beforeInvoke(context, call, options) {
+      if (context.generationId === "A" && call.operation === "history" && options === pause) {
+        entered.resolve();
+        await release.promise;
+      }
+    },
+  });
+  let held: Promise<unknown> | undefined;
+  let primary: unknown;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const client = projectsClient(host.facade);
+    held = host.live.invoke(read, pause);
+    const expired = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("A did not enter the TEST barrier")), 5_000);
+    });
+    await Promise.race([entered.promise, held.then(() => { throw new Error("A settled before the TEST barrier"); }), expired]);
+    if (timer) { clearTimeout(timer); timer = undefined; }
+    const update = await host.requestB();
+    assert.equal(update.status, "started");
+    assert.equal(host.bAdmissions(), 1);
+    assert.equal(host.bCandidateCreations(), 1);
+    assert.equal(host.bMarkerCreations(), 1);
+    await host.markers.B.readyEntered.promise;
+    assert.equal(host.authority.publicationCalls(), 0);
+    assert.equal(await host.markers.A.read(), "A");
+    host.markers.B.readyGate.resolve();
+    assert.equal((await update.handle.firstPublication).status, "committed");
+    assert.equal(host.markers.A.counts.release, 0);
+    assert.deepEqual(await client.history(project, host.call), { kind: "found", ...project, revision: 0, entries: [] });
+    assert.equal(host.bReads(), 1, "distinct B implementation must serve the client");
+    assert.equal(host.bLoads(), 1);
+    assert.equal(host.bSelections(), 1);
+    assert.deepEqual(host.bindings(), ["A", "B"]);
+    assert.deepEqual(host.scopes(), ["A", "B"]);
+    const final = await assertProjectsParity(client, host.call.signal);
+    release.resolve();
+    assert.deepEqual(await held, { status: "returned", generationId: "A", value: { operation: "history", result: final } });
+    await update.handle.completion;
+    await host.markers.A.assertClosed();
+    assert.equal(host.storeCloses(), 0);
+    assert.equal((await host.store.port.read(project, host.call))?.revision, 1);
+    assert.equal((await host.live.close()).complete, true);
+  } catch (error) { primary = error; throw error; }
+  finally {
+    if (timer) clearTimeout(timer);
+    release.resolve();
+    if (held) await Promise.allSettled([held]);
+    try {
+      await host.dispose();
+      await host.markers.A.assertClosed();
+      if (host.markers.B.counts.open > 0) await host.markers.B.assertClosed();
+      assert.equal(host.storeCloses(), 1);
+    } catch (error) {
+      if (primary !== undefined) throw new AggregateError([primary, error], "TEST operation and cleanup both failed");
+      throw error;
+    }
+  }
+}
+
+test("native Projects live replacement shares the same client and retains A", { timeout }, async () => {
+  await nativeClientParity(false);
+});
+
+test("native Projects detects A disguised as B", { timeout }, async () => {
+  await assert.rejects(() => nativeClientParity(true), /distinct B implementation must serve the client/u);
+});
+
+test("native Projects switches A to B while a held A call and its native owner survive", { timeout }, async () => {
+  const aEntered = Promise.withResolvers<void>();
+  const releaseA = Promise.withResolvers<void>();
+  const pause = new AbortController();
+  const causeC = new Error("C was not ready");
+  const host = await fixture({
+    holdBReady: true,
+    causeC,
+    async beforeInvoke(context, call, options) {
+      if (context.generationId === "A" && call.operation === "history" && options === pause) {
+        aEntered.resolve();
+        await releaseA.promise;
+      }
+    },
+  });
+  const { live, markers: { A, B, C }, facade, authority } = host;
+  try {
+    const old = live.invoke(read, pause);
+    await aEntered.promise;
+    const b = handle(live.startUpdate(host.requests.B));
+    await B.readyEntered.promise;
+    assert.equal(b.inspect().preparation.status, "pending");
+    assert.equal(authority.publicationCalls(), 0);
+    assert.equal(await B.read(), "B");
+    B.readyGate.resolve();
+    assert.equal((await b.firstPublication).status, "committed");
+    assert.equal(await A.read(), "A");
+    assert.equal(A.counts.release, 0);
+    assert.deepEqual(await facade.renameProject({ ...project, name: "Second", expectedRevision: 0 }, host.call), { kind: "applied", revision: 1 });
+    assert.deepEqual(await live.invoke(read, host.call), {
+      status: "returned", generationId: "B",
+      value: { operation: "history", result: { kind: "found", ...project, revision: 1, entries: expected } },
+    });
+    releaseA.resolve();
+    const outcome = await old;
+    assert.equal(outcome.status, "returned");
+    assert.equal(outcome.generationId, "A");
+    await b.completion;
+    await A.assertClosed();
+
+    const c = await handle(live.startUpdate(host.requests.C)).completion;
+    assert.equal(c.preparation.status, "failed");
+    assert.ok(c.preparation.cause instanceof Error);
+    assert.ok(Cause.isCause(c.preparation.cause.cause));
+    assert.equal(c.preparation.cause.cause.reasons.some(reason => Cause.isFailReason(reason) && reason.error === causeC), true);
+    assert.equal(c.publication.status, "not-requested");
+    assert.equal(authority.publicationCalls(), 1);
+    assert.equal(authority.observeHead().generationId, "B");
+    await C.assertClosed();
+    assert.deepEqual(await facade.readHistory(project, host.call), { kind: "found", ...project, revision: 1, entries: expected });
+    assert.equal((await live.close()).complete, true);
+    await B.assertClosed();
+    assert.equal((await host.store.port.read(project, host.call))?.revision, 1);
+  } finally {
+    releaseA.resolve();
+    await host.dispose();
+  }
+});
+
+test("native Projects close awaits preparation and held cleanup even after an observer leaves", { timeout }, async () => {
+  const host = await fixture({ holdBReady: true, holdBCleanup: true });
+  const { live, markers: { B }, authority } = host;
+  try {
+    const b = handle(live.startUpdate(host.requests.B));
+    await B.readyEntered.promise;
+    const closed = live.close();
+    assert.equal(live.close(), closed);
+    assert.equal(await Promise.race([closed.then(() => "closed"), turn("preparation held")]), "preparation held");
+    assert.equal(B.counts.release, 0);
+    assert.equal(await B.read(), "B");
+    assert.equal(b.inspect().preparation.status, "pending");
+    assert.deepEqual(await live.invoke(read, host.call), { status: "refused", reason: "boundary-closed" });
+    B.readyGate.resolve();
+    await B.cleanupEntered.promise;
+    const pending = b.inspect().candidateLifetime?.cleanup;
+    assert.equal(pending?.original.status, "pending");
+    assert.equal(pending?.latest.status, "pending");
+    assert.equal(live.inspect().candidates, 1);
+    assert.equal(await Promise.race([closed.then(() => "released"), observeAfter(0, "observer left")]), "observer left");
+    assert.equal(await B.read(), "B");
+    const owned = host.observed.get("B");
+    assert.ok(owned?.original);
+    assert.equal(owned.custody.close(), owned.original);
+    B.cleanupGate.resolve();
+    assert.equal((await closed).complete, true);
+    assert.deepEqual(await b.firstPublication, { status: "not-requested" });
+    assert.deepEqual(await owned.original, { settled: true, complete: true, debts: [] });
+    assert.equal((await b.completion).candidateLifetime?.cleanup.original.status, "settled");
+    assert.equal(authority.publicationCalls(), 0);
+    assert.equal(authority.observeHead().generationId, "A");
+    await B.assertClosed();
+    assert.equal((await host.store.port.read(project, host.call))?.revision, 0);
+  } finally {
+    await host.dispose();
+  }
+});
+
+test("a native finalizer defect remains the original debt and explicit retry cannot repeat Scope finalizers", { timeout }, async () => {
+  const defect = new Error("native generation cleanup defect");
+  const host = await fixture({ causeC: new Error("not ready"), defectC: defect });
+  try {
+    const c = handle(host.live.startUpdate(host.requests.C));
+    const result = await c.completion;
+    const original = result.candidateLifetime?.cleanup.original;
+    assert.equal(original?.status, "settled");
+    assert.equal(original.report.complete, false);
+    assert.equal(original.report.settled, true);
+    const [debt] = original.report.debts;
+    assert.ok(typeof debt === "object" && debt !== null && "cause" in debt && Cause.isCause(debt.cause));
+    assert.equal(debt.cause.reasons.some(reason => Cause.isDieReason(reason) && reason.defect === defect), true);
+
+    const owner = host.observed.get("C");
+    assert.ok(owner?.original);
+    assert.equal(owner.custody.close(), owner.original);
+    const runtimeClose = host.live.close();
+    assert.equal((await runtimeClose).complete, false);
+    assert.equal(host.live.close(), runtimeClose);
+    const retried = (await c.retryCleanup()).candidateLifetime?.cleanup;
+    assert.equal(retried?.retryCount, 1);
+    assert.equal(retried?.original, original);
+    assert.equal(retried?.latest.status, "settled");
+    assert.deepEqual(retried.latest.report.debts, [debt]);
+    assert.equal(owner.custody.close(), owner.original);
+    await host.markers.C.assertClosed();
+    assert.equal(host.authority.publicationCalls(), 0);
+    assert.equal((await host.store.port.read(project, host.call))?.revision, 0);
+  } finally {
+    await host.dispose();
+  }
+});
+
+test("native Projects retains cleanup debt when a returned finalizer has left the real descriptor open", { timeout }, async () => {
+  const host = await fixture({ causeC: new Error("not ready"), unconfirmedC: true });
+  try {
+    const c = handle(host.live.startUpdate(host.requests.C));
+    const result = await c.completion;
+    const original = result.candidateLifetime?.cleanup.original;
+    assert.equal(original?.status, "settled");
+    assert.equal(original.report.complete, false);
+    assert.equal(original.report.settled, true);
+    const [debt] = original.report.debts;
+    assert.ok(typeof debt === "object" && debt !== null && "cause" in debt && Cause.isCause(debt.cause));
+    assert.ok(debt.cause.reasons.some(reason => Cause.isDieReason(reason)
+      && reason.defect instanceof Error && reason.defect.message === "Native Projects marker release is unconfirmed"));
+    assert.equal(await host.markers.C.read(), "C");
+    assert.equal(host.authority.publicationCalls(), 0);
+    assert.equal((await host.live.close()).complete, false);
+    await c.retryCleanup();
+    assert.equal(host.markers.C.counts.release, 1);
+    assert.equal(await host.markers.C.read(), "C");
+  } finally {
+    // The fault-injecting owner disposes the retained test FD after recording the debt.
+    await host.dispose();
+  }
+});
+
+for (const reason of ["unsettled-observation", "inconsistent"] as const) {
+  test(`installed LMU rejects a native Projects ${reason} cleanup report`, { timeout }, async () => {
+    const host = await fixture({
+      replaceBReport: report => reason === "unsettled-observation"
+        ? { ...report, settled: false }
+        : { ...report, debts: ["unexpected claimed success debt"] },
+    });
+    try {
+      const b = handle(host.live.startUpdate(host.requests.B));
+      assert.equal((await b.firstPublication).status, "committed");
+      assert.equal((await host.live.close()).complete, false);
+      const cleanup = b.inspect().candidateLifetime?.cleanup;
+      assert.equal(cleanup?.original.status, "failed");
+      assert.ok(cleanup.original.cause instanceof Error);
+      assert.deepEqual(
+        Object.assign({}, cleanup.original.cause),
+        { code: "lmu.cleanup.invalid-report", reason },
+      );
+      assert.equal(cleanup?.latest.status, "failed");
+      assert.equal(cleanup.retryCount, 0);
+      // Even a physically closed FD cannot validate a contradictory report.
+      await host.markers.B.assertClosed();
+    } finally {
+      await host.dispose();
+    }
+  });
+}

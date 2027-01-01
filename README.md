@@ -85,7 +85,8 @@ consume both.
 - [`@get-modular/resources`](packages/resources/README.md) gives module
   instances ordered, cooperative cleanup scopes. A module registers how to
   release what it acquired; the Host decides when a scope closes, how long to
-  wait and whether to retry. `scoped()` needs Assembly 0.3.0 `run({ scope })`.
+  wait and whether to retry. Bind `scoped` as the third argument of
+  `implement` and pass the Resources facet to Assembly's `run({ scope })`.
 - [`@get-modular/conformance`](packages/conformance/README.md) is development
   tooling for module authors and contract owners: it builds one module the way a
   Host does, smoke-checks a composition root and runs a contract suite against
@@ -106,13 +107,13 @@ Core and Assembly are available from npm. Install both when the Host
 needs construction, or Core alone when it only needs a portable plan:
 
 ```sh
-npm install --save-exact @get-modular/core@0.8.0 @get-modular/assembly@0.8.0
+npm install --save-exact @get-modular/core@0.9.0 @get-modular/assembly@0.9.0
 ```
 
 For native Effect construction, install the integration and its qualified peer:
 
 ```sh
-npm install --save-exact @get-modular/effect@0.2.0 effect@4.2.2
+npm install --save-exact @get-modular/effect@0.4.0 effect@4.2.2
 ```
 
 These are selected exact versions. Use the

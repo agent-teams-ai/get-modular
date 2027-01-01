@@ -13,7 +13,7 @@ export const isModuleEntry: EntryStore<ExecutableFactory>["isModuleEntry"] = pro
 /** Creates a slot-free input entry `{ declaration }`. */
 export function input<C>() {
   return function inputEntry<const D extends ModuleDeclaration & { readonly slots: readonly [] }>(
-    declaration: D & ValidDeclaration<C, NoInfer<D>>,
+    declaration: D & NoInfer<ValidDeclaration<C, D>>,
   ): InputEntry<C, D> {
     return captureInput(declaration) as InputEntry<C, D>;
   };
@@ -24,7 +24,7 @@ function invalidFactory(message: string): never {
 }
 function validatorFor(adapter: object): ScopeValidator {
   const descriptor = Object.getOwnPropertyDescriptor(adapter, "validateRunScope");
-  if (descriptor === undefined || !("value" in descriptor) || typeof descriptor.value !== "function") {
+  if (descriptor === undefined || !Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function") {
     return invalidFactory("Context adapter requires an own synchronous scope validator");
   }
   return descriptor.value as ScopeValidator;
@@ -50,9 +50,9 @@ export function wrapEntry<E extends AnyEntry>(entry: E, wrap: (factory: EntryFac
 
 /** Creates a module entry; the optional adapter turns a factory for another context into one for `FactoryContext`. */
 export function implement<C>(): {
-  <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
+  <const D extends ModuleDeclaration, I>(declaration: D & NoInfer<ValidDeclaration<C, D>>,
     factory: ModuleFactory<C, NoInfer<D>, I> & { readonly validateRunScope?: never }): ModuleEntry<C, D, I, NoScope>;
-  <const D extends ModuleDeclaration, I, X, S>(declaration: D & ValidDeclaration<C, NoInfer<D>>,
+  <const D extends ModuleDeclaration, I, X, S>(declaration: D & NoInfer<ValidDeclaration<C, D>>,
     factory: ModuleFactory<C, NoInfer<D>, I, X> & { readonly validateRunScope?: never }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;
 } {
   function implementEntry(declaration: unknown, factory: unknown, adapter?: unknown): unknown {

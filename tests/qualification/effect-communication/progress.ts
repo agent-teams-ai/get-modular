@@ -52,7 +52,11 @@ export function progressFixture(options: {
   };
   return {
     source,
-    emit(event: ProgressEvent): void { for (const listener of [...listeners]) listener(event); },
+    emit(event: ProgressEvent): void {
+      for (const listener of [...listeners]) {
+        if (listeners.has(listener)) listener(event);
+      }
+    },
     // Deliberately exercise the most recently retired foreign callback.
     late(event: ProgressEvent): void { lastRetired?.(event); },
     inspect: () => ({ live: listeners.size, acquired, released }),

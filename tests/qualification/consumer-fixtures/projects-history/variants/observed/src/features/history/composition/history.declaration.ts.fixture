@@ -1,0 +1,18 @@
+import { declareModule } from "@get-modular/assembly";
+import { required } from "@get-modular/core";
+
+import { ProjectErrors, ProjectHistory, ProjectState, ProjectTab, ProjectView } from "../../projects/composition/projects.contracts.ts";
+import { HistoryTab } from "./history.contracts.ts";
+
+export const historyDeclaration = declareModule({
+  moduleId: "example/history/tab",
+  implementationId: "example/history/tab/observed",
+  owner: { authority: "example", path: ["history"] },
+  provides: [HistoryTab.provide(), ProjectTab.provide()],
+  slots: [
+    ProjectHistory.slot("history", required()),
+    ProjectState.slot("state", required()),
+    ProjectView.slot("view", required()),
+    ProjectErrors.slot("errors", required()),
+  ],
+});

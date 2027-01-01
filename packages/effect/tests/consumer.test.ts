@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdtemp, open, rm, writeFile, type FileHandle } from "node:fs/promises";
+import { mkdtemp, open, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { declareModule, defineContract, type CapabilitiesOf } from "@get-modular/assembly";
 import { required } from "@get-modular/core";
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Stream } from "effect";
-import { effectFor, implement, input } from "../dist/index.js";
+import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Stream } from "effect";
+import { effectFor, implement, input, InvalidInputs } from "../dist/index.js";
 import { BootFailure, prepared } from "./support.ts";
+import {
+  createMemoryProjectStore, createProjectWriteAuthority, NativeProjectsRoots, nodeProjectStoreFiles, openFileProjectStore, projectOperations,
+  ProjectsTechnicalFailure, runProjectsSession, startNativeProjects, type HistoryCapabilities, type ProjectStoreFiles, type ProjectStorePort,
+} from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts";
+
+import { prepareNativeProjectsBorrowed, prepareNativeProjectsFake, prepareNativeProjectsFile } from "./projects-adapter.ts";
 
 const File = defineContract<FileHandle>()({ id: "consumer/file", revision: 1 });
 interface ConsumerMap extends CapabilitiesOf<typeof File> {}
@@ -276,4 +282,595 @@ test("typed fake composition omits the live provider and its private resource gr
   assert.equal(acquisitions, 0);
   assert.equal((await Effect.runPromise(Effect.provide(VariantRoots, liveGraph.layer(VariantRoots)))).app, "database");
   assert.equal(acquisitions, 1);
+});
+
+const project = { projectId: "p1" } as const;
+const projectSeed = { ...project, name: "Alpha", revision: 1, history: [] } as const;
+const projectSession = { session: { "example/projects/session": { readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority(["p1"]).authority } } };
+const emptyHistory = { kind: "found", ...project, revision: 1, entries: [] } as const;
+
+function observeProjectFiles(overrides: Partial<ProjectStoreFiles> = {}, beforeRemove?: () => Promise<void>) {
+  const directories: string[] = [];
+  const handles = new Map<string, FileHandle>();
+  const closed: string[] = [];
+  const files: ProjectStoreFiles = {
+    ...nodeProjectStoreFiles,
+    ...overrides,
+    createDirectory: async () => {
+      const directory = await (overrides.createDirectory ?? nodeProjectStoreFiles.createDirectory)();
+      directories.push(directory);
+      return directory;
+    },
+    replace: async (from, to) => {
+      // The test's witness must release the destination before Windows can replace it.
+      await handles.get(to)?.close();
+      await nodeProjectStoreFiles.replace(from, to);
+      handles.set(to, await open(to, "r"));
+    },
+    removeDirectory: async directory => {
+      await beforeRemove?.();
+      await handles.get(join(directory, "projects.json"))?.close();
+      await (overrides.removeDirectory ?? nodeProjectStoreFiles.removeDirectory)(directory);
+      closed.push(directory);
+    },
+  };
+  const handle = (index = 0) => {
+    const directory = directories[index];
+    assert.ok(directory);
+    const witness = handles.get(join(directory, "projects.json"));
+    assert.ok(witness);
+    return witness;
+  };
+  const clear = async () => {
+    await Promise.all([...handles.values()].map(file => file.close()));
+    await Promise.all(directories.map(directory => nodeProjectStoreFiles.removeDirectory(directory)));
+  };
+  return { files, directories, closed, handle, clear };
+}
+
+test("native Projects builds select a single file provider and keep two local sessions independent", { timeout: 10000 }, async () => {
+  const custody = observeProjectFiles();
+  const outcome = await prepareNativeProjectsFile(effectFor<HistoryCapabilities>(), projectSeed, custody.files);
+  if (outcome.status !== "prepared") assert.fail(outcome.error.code);
+  assert.deepEqual(outcome.composition.plan.roots, ["example/history/tab", "example/projects/rename"]);
+  assert.deepEqual(outcome.composition.plan.bindings.map(row => [
+    row.consumerImplementationId, row.slotId, row.providerImplementationIds,
+  ]), [
+    ["example/history/tab/default", "history", ["example/projects/rename/default"]],
+    ["example/projects/rename/default", "session", ["example/projects/session/input"]],
+    ["example/projects/rename/default", "store", ["example/projects/store-file/default"]],
+  ]);
+  assert.deepEqual(custody.directories, []);
+  const secondReady = Deferred.makeUnsafe<void>();
+  const firstClosed = Deferred.makeUnsafe<void>();
+  const failures: unknown[] = [];
+  try {
+    const firstBuild = outcome.prepared.layer(NativeProjectsRoots, { inputs: projectSession });
+    const nextBuild = outcome.prepared.layer(NativeProjectsRoots, {
+      inputs: { session: { "example/projects/session": { readableProjectIds: ["p1"], writeAuthority: createProjectWriteAuthority([]).authority } } },
+    });
+    assert.notEqual(firstBuild, nextBuild);
+    await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+      const second = yield* Effect.forkScoped(runProjectsSession(failures, () => Effect.never, operations =>
+        Effect.gen(function* () {
+          assert.deepEqual(yield* operations.history(project), emptyHistory);
+          yield* Deferred.succeed(secondReady, undefined);
+          yield* Deferred.await(firstClosed);
+          assert.equal(custody.closed.length, 0);
+          return yield* operations.history(project);
+        }),
+      ));
+      yield* Effect.raceFirst(Deferred.await(secondReady), Fiber.join(second));
+      yield* runProjectsSession(failures, () => Effect.never, operations => Effect.gen(function* () {
+        assert.deepEqual(yield* operations.rename({ ...project, name: "Beta", expectedRevision: 1 }), {
+          kind: "applied", revision: 2,
+        });
+        assert.deepEqual(yield* operations.rename({ ...project, name: "Beta", expectedRevision: 1 }), {
+          kind: "rejected", reason: "revision-conflict",
+        });
+      }));
+      yield* Deferred.succeed(firstClosed, undefined);
+      assert.deepEqual(yield* Fiber.join(second), {
+        kind: "found", ...project, revision: 2,
+        entries: [{ ...project, previousName: "Alpha", name: "Beta", revision: 2 }],
+      });
+      assert.equal(custody.directories.length, 1);
+    })).pipe(Effect.provide(firstBuild)));
+    assert.deepEqual(await Effect.runPromise(runProjectsSession(failures, () => Effect.never, operations =>
+      Effect.gen(function* () {
+        assert.deepEqual(yield* operations.rename({ ...project, name: "Forbidden", expectedRevision: 1 }), {
+          kind: "rejected", reason: "forbidden",
+        });
+        return yield* operations.history(project);
+      }),
+    ).pipe(Effect.provide(nextBuild))), emptyHistory);
+    assert.deepEqual(failures, []);
+    assert.equal(custody.directories.length, 2);
+    assert.notEqual(custody.handle(), custody.handle(1));
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+    await Promise.all(custody.directories.map(directory => assert.rejects(stat(directory), { code: "ENOENT" })));
+  } finally { await custody.clear(); }
+});
+
+test("borrowed and fake native Projects inventories choose only their declared store", async () => {
+  const store = createMemoryProjectStore();
+  const borrowed = await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>());
+  const fake = await prepareNativeProjectsFake(effectFor<HistoryCapabilities>(), createMemoryProjectStore());
+  if (borrowed.status !== "prepared" || fake.status !== "prepared") assert.fail("native preparation refused");
+  assert.deepEqual(borrowed.composition.plan.bindings.find(row => row.slotId === "store")?.providerImplementationIds, [
+    "example/projects/store-input/borrowed",
+  ]);
+  assert.deepEqual(fake.composition.plan.bindings.find(row => row.slotId === "store")?.providerImplementationIds, [
+    "example/projects/store-memory/default",
+  ]);
+  const caller = new AbortController();
+  const cancelled = new Error("caller cancelled rename");
+  caller.abort(cancelled);
+  const failures: unknown[] = [];
+  await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+    const operations = yield* projectOperations(failures);
+    const failure = yield* Effect.flip(operations.rename({ ...project, name: "Refused", expectedRevision: 1 }, caller.signal));
+    assert.equal(failure.operation, "rename");
+    assert.equal(failure.cause, cancelled);
+    assert.deepEqual(yield* operations.rename({ ...project, name: "Borrowed", expectedRevision: 1 }), { kind: "applied", revision: 2 });
+  })).pipe(Effect.provide(borrowed.prepared.layer(NativeProjectsRoots, {
+    inputs: { ...projectSession, store: { "example/projects/store": store } },
+  }))));
+  assert.deepEqual(failures, [cancelled]);
+  assert.equal((await store.read(project, { signal: new AbortController().signal }))?.name, "Borrowed");
+  assert.deepEqual(await Effect.runPromise(runProjectsSession([], () => Effect.never, operations =>
+    operations.history(project),
+  ).pipe(Effect.provide(fake.prepared.layer(NativeProjectsRoots, { inputs: projectSession })))), emptyHistory);
+});
+
+for (const winner of ["worker-failure", "worker", "foreground"] as const) {
+  test(`native Projects waits for the dependent finalizer after ${winner}`, { timeout: 10000 }, async context => {
+    const custody = observeProjectFiles();
+    const started = Deferred.makeUnsafe<void>();
+    const finalizing = Deferred.makeUnsafe<void>();
+    const allowFinalizer = Deferred.makeUnsafe<void>();
+    const expectedFailure = new Error("Projects history worker failed");
+    let exitFlight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+    try {
+      const graph = prepared(await prepareNativeProjectsFile(effectFor<HistoryCapabilities>(), projectSeed, custody.files));
+      const program = runProjectsSession([], operations => Effect.scoped(Effect.gen(function* () {
+        yield* Effect.addFinalizer(() => Effect.gen(function* () {
+          yield* Deferred.succeed(finalizing, undefined);
+          yield* Deferred.await(allowFinalizer);
+          yield* Effect.promise(async () => {
+            const { buffer, bytesRead } = await custody.handle().read(new Uint8Array(1), 0, 1, 0);
+            assert.equal(bytesRead, 1);
+            assert.equal(new TextDecoder().decode(buffer), "{");
+          });
+        }));
+        assert.deepEqual(yield* operations.history(project), emptyHistory);
+        yield* Deferred.succeed(started, undefined);
+        if (winner === "worker-failure") return yield* Effect.fail(expectedFailure);
+        if (winner === "worker") return "worker";
+        return yield* Effect.never;
+      })), () => winner === "foreground"
+        ? Deferred.await(started).pipe(Effect.as("foreground"))
+        : Effect.never);
+      exitFlight = Effect.runPromiseExit(program.pipe(Effect.provide(graph.layer(NativeProjectsRoots, { inputs: projectSession }))),
+        { signal: context.signal });
+      await Effect.runPromise(Deferred.await(finalizing), { signal: context.signal });
+      assert.deepEqual(custody.closed, []);
+      assert.ok((await custody.handle().stat()).size > 0);
+      await Effect.runPromise(Deferred.succeed(allowFinalizer, undefined));
+      const exit = await exitFlight;
+      if (winner === "worker-failure") {
+        assert.ok(Exit.isFailure(exit));
+        assert.deepEqual(Cause.findErrorOption(exit.cause), Option.some(expectedFailure));
+      } else {
+        assert.deepEqual(exit, Exit.succeed(winner));
+      }
+      assert.deepEqual(custody.closed, custody.directories);
+      await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+    } finally {
+      await Effect.runPromise(Deferred.succeed(allowFinalizer, undefined));
+      await exitFlight;
+      await custody.clear();
+    }
+  });
+}
+
+test("native Projects drains the original rejected I/O after interrupting the Effect waiter", { timeout: 10000 }, async context => {
+  const attempted = Promise.withResolvers<AbortSignal>();
+  const letIoReject = Promise.withResolvers<void>();
+  const lateFailure = new Error("queued project read rejected after interruption");
+  const failures: unknown[] = [];
+  const controller = new AbortController();
+  const custody = observeProjectFiles();
+  let releaseStarted = false;
+  let exitFlight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    const graph = prepared(await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>()));
+    const program = Effect.scoped(Effect.gen(function* () {
+      const owned = yield* Effect.acquireRelease(
+        Effect.promise(() => openFileProjectStore(projectSeed, new AbortController().signal, custody.files)),
+        store => Effect.promise(() => {
+          releaseStarted = true;
+          return store.close();
+        }),
+      );
+      const store: ProjectStorePort = {
+        ...owned.port,
+        read: async (_value, { signal }) => {
+          attempted.resolve(signal);
+          await letIoReject.promise;
+          assert.ok((await custody.handle().stat()).size > 0);
+          throw lateFailure;
+        },
+      };
+      return yield* runProjectsSession(failures, () => Effect.never, operations => operations.history(project)).pipe(
+        Effect.provide(graph.layer(NativeProjectsRoots, {
+          inputs: { ...projectSession, store: { "example/projects/store": store } },
+        })),
+      );
+    }));
+    exitFlight = Effect.runPromiseExit(program, { signal: controller.signal });
+    const operationSignal = await Effect.runPromise(Effect.promise(() => attempted.promise), { signal: context.signal });
+    const aborted = Promise.withResolvers<void>();
+    operationSignal.addEventListener("abort", () => aborted.resolve(), { once: true });
+    controller.abort();
+    await Effect.runPromise(Effect.promise(() => aborted.promise), { signal: context.signal });
+    await new Promise(setImmediate);
+    assert.equal(releaseStarted, false);
+    assert.deepEqual(custody.closed, []);
+    assert.deepEqual(failures, []);
+    assert.ok((await custody.handle().stat()).size > 0);
+    letIoReject.resolve();
+    const exit = await exitFlight;
+    assert.ok(Exit.isFailure(exit));
+    assert.equal(Cause.hasInterruptsOnly(exit.cause), true);
+    assert.deepEqual(failures, [lateFailure]);
+    assert.equal(releaseStarted, true);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+  } finally {
+    controller.abort();
+    letIoReject.resolve();
+    await exitFlight;
+    await custody.clear();
+  }
+});
+
+test("native Projects assigns preparation, input, acquisition and cleanup failures to their owners", { timeout: 10000 }, async context => {
+  const diskFailure = new Error("exclusive open failed");
+  const cleanupFailure = new Error("file removal failed");
+  const profileId = "test/projects/native-file";
+  const implementationId = "example/projects/store-file/default";
+  let refuse = true;
+  let failClose = false;
+  let cleanupAttempts = 0;
+  const custody = observeProjectFiles({
+    openExclusive: async path => {
+      if (refuse) throw diskFailure;
+      return nodeProjectStoreFiles.openExclusive(path);
+    },
+  }, async () => {
+    cleanupAttempts += 1;
+    if (failClose) throw cleanupFailure;
+  });
+  try {
+    const api = effectFor<HistoryCapabilities>();
+    let getterReads = 0;
+    const invalid = await prepareNativeProjectsFile({
+      prepare: request => {
+        Object.defineProperty(request, "profileId", { get: () => { getterReads += 1; return profileId; } });
+        return api.prepare(request);
+      },
+    }, projectSeed, custody.files);
+    assert.equal(invalid.status, "failed");
+    assert.equal(invalid.error.code, "assembly.prepare.invalid-input");
+    assert.ok(invalid.error.cause instanceof Error);
+    assert.equal(getterReads, 0);
+    assert.deepEqual(custody.directories, []);
+    const selection = await prepareNativeProjectsFile(api, projectSeed, custody.files);
+    if (selection.status !== "prepared") assert.fail(selection.error.code);
+    assert.equal(selection.composition.plan.profileId, profileId);
+    assert.ok(selection.composition.plan.selections.some(row => row.implementationId === implementationId));
+    const graph = selection.prepared;
+    const live = graph.layer(NativeProjectsRoots, { inputs: projectSession });
+    const malformed: typeof live = Reflect.apply(graph.layer, undefined, [NativeProjectsRoots, { inputs: { session: {} } }]);
+    const scenario = runProjectsSession([], () => Effect.never, operations => operations.history(project));
+    const program = scenario.pipe(Effect.provide(live));
+    const externalAbort = new Error("caller cancelled startup before admission");
+    const refused = startNativeProjects(program, AbortSignal.abort(externalAbort));
+    assert.equal(refused.status, "not-started");
+    assert.equal(refused.cause, externalAbort);
+    assert.deepEqual(custody.directories, []);
+    const nativeAbort = startNativeProjects(Effect.interrupt.pipe(Effect.andThen(program)), context.signal);
+    assert.equal(nativeAbort.status, "started");
+    const interrupted = await nativeAbort.completion;
+    assert.ok(Exit.isFailure(interrupted) && Cause.hasInterruptsOnly(interrupted.cause));
+    assert.deepEqual(custody.directories, []);
+
+    const admission = await Effect.runPromise(Effect.flip(scenario.pipe(Effect.provide(malformed))));
+    assert.ok(admission instanceof InvalidInputs);
+    assert.equal(admission._tag, "InvalidInputs");
+    assert.ok(admission.cause instanceof Error);
+    assert.equal(admission.cause.message, "assembly.snapshot.shape");
+    assert.deepEqual(custody.directories, []);
+    const failed = await Effect.runPromise(Effect.flip(program));
+    assert.ok(failed instanceof ProjectsTechnicalFailure);
+    assert.equal(failed.operation, "open");
+    assert.equal(failed.cause, diskFailure);
+    assert.deepEqual(custody.closed, custody.directories);
+    const failedDirectory = custody.directories[0];
+    assert.ok(failedDirectory);
+    await assert.rejects(stat(failedDirectory), { code: "ENOENT" });
+    refuse = false;
+    assert.deepEqual(await Effect.runPromise(scenario.pipe(Effect.provide(live))), emptyHistory);
+    assert.equal(custody.directories.length, 2);
+    assert.notEqual(custody.directories[1], failedDirectory);
+    await assert.rejects(custody.handle(1).stat(), { code: "EBADF" });
+    assert.deepEqual(custody.closed, custody.directories);
+
+    failClose = true;
+    let readback: Effect.Success<typeof scenario> | undefined;
+    const failedClose = await Effect.runPromiseExit(scenario.pipe(
+      Effect.tap(value => Effect.sync(() => { readback = value; })),
+      Effect.provide(live),
+    ));
+    assert.deepEqual(readback, emptyHistory);
+    assert.ok(Exit.isFailure(failedClose));
+    assert.equal(Cause.hasFails(failedClose.cause), false);
+    const defects = failedClose.cause.reasons.filter(Cause.isDieReason);
+    assert.equal(defects.length, 1);
+    assert.equal(defects[0]?.defect, cleanupFailure);
+    assert.equal(cleanupAttempts, 3);
+    assert.equal(custody.closed.length, 2);
+    assert.equal(custody.directories.length, 3);
+    assert.ok((await custody.handle(2).stat()).size > 0);
+    context.diagnostic(JSON.stringify({
+      profileId, implementationId,
+      refusals: [
+        { phase: "preparation", owner: "composition root", code: invalid.error.code },
+        { phase: "inputs", owner: "native Layer boundary", tag: admission._tag },
+        { phase: "acquisition", owner: "file adapter", operation: failed.operation },
+        { phase: "cleanup", owner: "file provider", outcome: "incomplete", causeKind: defects[0]?._tag },
+      ],
+    }));
+  } finally { await custody.clear(); }
+});
+
+test("native Projects interruption joins late file acquisition and physical release before returning", { timeout: 10000 }, async context => {
+  const opening = Promise.withResolvers<void>();
+  const allowOpen = Promise.withResolvers<void>();
+  const closing = Promise.withResolvers<void>();
+  const allowClose = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const custody = observeProjectFiles({
+    createDirectory: async () => {
+      opening.resolve();
+      await allowOpen.promise;
+      return nodeProjectStoreFiles.createDirectory();
+    },
+  }, async () => {
+    closing.resolve();
+    await allowClose.promise;
+  });
+  let flight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  let completed = false;
+  let published = 0;
+  try {
+    const graph = prepared(await prepareNativeProjectsFile(effectFor<HistoryCapabilities>(), projectSeed, custody.files));
+    const layer = graph.layer(NativeProjectsRoots, { inputs: projectSession });
+    const scenario = runProjectsSession([], () => Effect.never, operations => Effect.gen(function* () {
+      published += 1;
+      return yield* operations.history(project);
+    })).pipe(Effect.provide(layer));
+    flight = Effect.runPromiseExit(scenario, { signal: controller.signal }).then(exit => { completed = true; return exit; });
+    await Effect.runPromise(Effect.promise(() => opening.promise), { signal: context.signal });
+    controller.abort();
+    assert.deepEqual(custody.directories, []);
+    allowOpen.resolve();
+    await Effect.runPromise(Effect.promise(() => closing.promise), { signal: context.signal });
+    assert.equal(published, 0);
+    assert.equal(completed, false);
+    assert.deepEqual(custody.closed, []);
+    const directory = custody.directories[0];
+    assert.ok(directory);
+    const late = custody.handle();
+    assert.ok((await late.stat()).size > 0);
+    allowClose.resolve();
+    const exit = await flight;
+    assert.ok(Exit.isFailure(exit));
+    assert.equal(Cause.hasInterruptsOnly(exit.cause), true);
+    assert.equal(published, 0);
+    await assert.rejects(late.stat(), { code: "EBADF" });
+    await assert.rejects(stat(directory), { code: "ENOENT" });
+    assert.deepEqual(await Effect.runPromise(scenario), emptyHistory);
+    assert.equal(published, 1);
+    assert.equal(custody.directories.length, 2);
+    assert.notEqual(custody.handle(1), late);
+    assert.deepEqual(custody.closed, custody.directories);
+  } finally {
+    controller.abort();
+    allowOpen.resolve();
+    allowClose.resolve();
+    await flight;
+    await custody.clear();
+  }
+});
+
+test("native Projects confirms a committed rename after its observer was interrupted", { timeout: 10000 }, async context => {
+  const custody = observeProjectFiles();
+  const submitted = Promise.withResolvers<{
+    readonly signal: AbortSignal;
+    readonly operation: ReturnType<ProjectStorePort["renameProject"]>;
+  }>();
+  const committed = Promise.withResolvers<void>();
+  const allowAcknowledgement = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  let replacements = 0;
+  let delivered = 0;
+  let joined = false;
+  let owner: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
+  let observer: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    const storeOwner = await openFileProjectStore(projectSeed, context.signal, {
+      ...custody.files,
+      replace: async (from, to) => {
+        await custody.files.replace(from, to);
+        replacements += 1;
+        if (replacements === 2) {
+          committed.resolve();
+          await allowAcknowledgement.promise;
+        }
+      },
+    });
+    owner = storeOwner;
+    const seedHandle = custody.handle();
+    const store: ProjectStorePort = {
+      ...storeOwner.port,
+      renameProject: (value, options, authority) => {
+        const operation = storeOwner.port.renameProject(value, options, authority);
+        submitted.resolve({ operation, signal: options.signal });
+        return operation;
+      },
+    };
+    const graph = prepared(await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>()));
+    const layer = graph.layer(NativeProjectsRoots, {
+      inputs: { ...projectSession, store: { "example/projects/store": store } },
+    });
+    const failures: unknown[] = [];
+    const started = startNativeProjects(runProjectsSession(failures, () => Effect.never, operations =>
+      operations.rename({ ...project, name: "Beta", expectedRevision: 1 }).pipe(
+        Effect.tap(() => Effect.sync(() => { delivered += 1; })),
+      ),
+    ).pipe(Effect.provide(layer)), controller.signal);
+    assert.equal(started.status, "started");
+    const original = started.completion;
+    observer = original.then(exit => { joined = true; return exit; });
+
+    await Effect.runPromise(Effect.promise(() => committed.promise), { signal: context.signal });
+    const committedHandle = custody.handle();
+    assert.notEqual(committedHandle, seedHandle);
+    await assert.rejects(seedHandle.stat(), { code: "EBADF" });
+    const committedDocument: unknown = JSON.parse(await committedHandle.readFile("utf8"));
+    assert.deepEqual(committedDocument, {
+      projects: [{ ...project, name: "Beta", revision: 2 }],
+      history: [{ ...project, previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
+    const { operation, signal } = await submitted.promise;
+    const elapsed = await Effect.runPromise(Effect.promise(() => original).pipe(Effect.timeoutOption(1)));
+    const observation = Option.isNone(elapsed) ? { status: "pending" } : { status: "settled", exit: elapsed.value };
+    assert.deepEqual(observation, { status: "pending" });
+    assert.equal(signal.aborted, false);
+    assert.equal(joined, false);
+    assert.deepEqual(custody.closed, []);
+    const cancelled = Promise.withResolvers<void>();
+    signal.addEventListener("abort", () => cancelled.resolve(), { once: true });
+    controller.abort();
+    await Effect.runPromise(Effect.promise(() => cancelled.promise), { signal: context.signal });
+    await new Promise(setImmediate);
+    assert.equal(joined, false);
+    assert.equal(delivered, 0);
+    assert.deepEqual(custody.closed, []);
+    assert.ok((await custody.handle().stat()).size > 0);
+
+    allowAcknowledgement.resolve();
+    assert.deepEqual(await operation, { kind: "applied", revision: 2 });
+    const exit = await observer;
+    assert.ok(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause));
+    assert.equal(delivered, 0);
+    assert.deepEqual(failures, []);
+    const entry = { ...project, previousName: "Alpha", name: "Beta", revision: 2 };
+    assert.deepEqual(await storeOwner.port.read(project, { signal: context.signal }), {
+      ...project, name: "Beta", revision: 2, history: [entry],
+    });
+    assert.deepEqual(await Effect.runPromise(runProjectsSession([], () => Effect.never, operations =>
+      operations.history(project),
+    ).pipe(Effect.provide(layer))), { kind: "found", ...project, revision: 2, entries: [entry] });
+    assert.equal(replacements, 2, "one seed and one rename");
+    assert.deepEqual(custody.closed, []);
+    context.diagnostic(JSON.stringify({
+      profileId: "test/projects/native-borrowed",
+      implementationId: "example/projects/rename/default",
+      observer: observation.status,
+      operation: { owner: "Projects", outcome: "applied", revision: 2 },
+      cleanup: { owner: "external store", outcome: "retained" },
+    }));
+    await storeOwner.close();
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+  } finally {
+    controller.abort();
+    allowAcknowledgement.resolve();
+    await observer;
+    if (custody.closed.length === 0) await owner?.close();
+    await custody.clear();
+  }
+});
+
+test("a timed-out observer retains a failed rename and reads the unchanged owner state", { timeout: 10000 }, async context => {
+  const custody = observeProjectFiles();
+  const writing = Promise.withResolvers<void>();
+  const settle = Promise.withResolvers<void>();
+  const diskFailure = new Error("rename refused before replacement");
+  let replacements = 0;
+  let owner: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
+  let flight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    owner = await openFileProjectStore(projectSeed, context.signal, {
+      ...custody.files,
+      replace: async (from, to) => {
+        replacements += 1;
+        if (replacements === 2) {
+          writing.resolve();
+          await settle.promise;
+          throw diskFailure;
+        }
+        await custody.files.replace(from, to);
+      },
+    });
+    const layer = prepared(await prepareNativeProjectsBorrowed(effectFor<HistoryCapabilities>()))
+      .layer(NativeProjectsRoots, { inputs: { ...projectSession, store: { "example/projects/store": owner.port } } });
+    const failures: unknown[] = [];
+    const started = startNativeProjects(runProjectsSession(failures, () => Effect.never, operations =>
+      operations.rename({ ...project, name: "Beta", expectedRevision: 1 }),
+    ).pipe(Effect.provide(layer)), context.signal);
+    assert.equal(started.status, "started");
+    flight = started.completion;
+    await writing.promise;
+    const observed = await Effect.runPromise(Effect.promise(() => flight!).pipe(Effect.timeoutOption(1)));
+    assert.ok(Option.isNone(observed));
+    assert.equal(replacements, 2);
+    assert.deepEqual(custody.closed, []);
+    assert.ok((await custody.handle().stat()).size > 0);
+
+    settle.resolve();
+    const exit = await flight;
+    assert.ok(Exit.isFailure(exit));
+    const reasons = exit.cause.reasons.filter(Cause.isFailReason);
+    assert.equal(reasons.length, 1);
+    const failure = reasons[0]?.error;
+    assert.ok(failure instanceof ProjectsTechnicalFailure);
+    assert.equal(failure.operation, "rename");
+    assert.strictEqual(failure.cause, diskFailure);
+    assert.deepEqual(failures, [diskFailure]);
+    assert.deepEqual(await owner.port.read(project, { signal: context.signal }), projectSeed);
+    assert.deepEqual(await Effect.runPromise(runProjectsSession([], () => Effect.never, operations =>
+      operations.history(project),
+    ).pipe(Effect.provide(layer))), emptyHistory);
+    assert.equal(replacements, 2, "one seed and one failed rename; readback did not write");
+    assert.equal(custody.directories.length, 1);
+    assert.deepEqual(custody.closed, []);
+    context.diagnostic(JSON.stringify({
+      profileId: "test/projects/native-borrowed",
+      implementationId: "example/projects/rename/default",
+      phase: "operation", owner: "Projects", observer: "pending",
+      settlement: "failed", operation: failure.operation, readbackRevision: 1,
+    }));
+    await owner.close();
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle().stat(), { code: "EBADF" });
+  } finally {
+    settle.resolve();
+    await flight;
+    if (custody.closed.length === 0) await owner?.close();
+    await custody.clear();
+  }
 });

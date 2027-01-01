@@ -8,6 +8,55 @@ type Settlement =
   | { readonly kind: "rejected"; readonly cause: unknown }
   | { readonly kind: "unsupported"; readonly cause: unknown };
 type ObservedSettlement = { readonly settlement: Settlement };
+// This fallback trusts Promise and its prototype, then, constructor and species;
+// Object.hasOwn/getOwnPropertyDescriptor/getPrototypeOf; Reflect.ownKeys/apply;
+// and Symbol.species as installed before module load. Capture without invoking
+// accessors and refuse fallback if the Promise descriptors subsequently change.
+const intrinsicPromise = Promise;
+const promisePrototype = intrinsicPromise.prototype;
+const hasOwn = Object.hasOwn;
+const getOwnDescriptor = Object.getOwnPropertyDescriptor;
+const getPrototype = Object.getPrototypeOf;
+const ownKeys = Reflect.ownKeys;
+const intrinsicApply = Reflect.apply;
+const speciesKey = Symbol.species;
+const intrinsicThen = getOwnDescriptor(promisePrototype, "then");
+const intrinsicConstructor = getOwnDescriptor(promisePrototype, "constructor");
+const intrinsicSpecies = getOwnDescriptor(intrinsicPromise, speciesKey);
+const descriptorFields = ["value", "writable", "get", "set", "enumerable", "configurable"] as const;
+function hasKey(value: PropertyKey | undefined): value is PropertyKey {return value !== undefined;}
+function sameDescriptor(left: PropertyDescriptor | undefined, right: PropertyDescriptor | undefined): boolean {
+  if (left === undefined || right === undefined) {return false;}
+  for (let index = 0; index < descriptorFields.length; index++) {
+    const key = descriptorFields[index];
+    if (!hasKey(key)) {return false;}
+    const leftOwn = hasOwn(left, key);
+    if (leftOwn !== hasOwn(right, key) || (leftOwn && left[key] !== right[key])) {return false;}
+  }
+  return true;
+}
+const ignoreSettlement = () => {};
+function observeRejectedUnsupported(carrier: object, ownConstructor: PropertyDescriptor | undefined): void {
+  // Never read an own constructor accessor or consult a user-supplied species.
+  if (ownConstructor !== undefined && (!hasOwn(ownConstructor, "value") || ownConstructor.value !== intrinsicPromise)) {return;}
+  if (intrinsicThen === undefined || !hasOwn(intrinsicThen, "value") || typeof intrinsicThen.value !== "function"
+    || intrinsicConstructor === undefined || !hasOwn(intrinsicConstructor, "value") || intrinsicConstructor.value !== intrinsicPromise
+    || intrinsicSpecies === undefined || !hasOwn(intrinsicSpecies, "get") || typeof intrinsicSpecies.get !== "function"
+    || !hasOwn(intrinsicSpecies, "set") || intrinsicSpecies.set !== undefined
+    || !sameDescriptor(intrinsicThen, getOwnDescriptor(promisePrototype, "then"))
+    || !sameDescriptor(intrinsicConstructor, getOwnDescriptor(promisePrototype, "constructor"))
+    || !sameDescriptor(intrinsicSpecies, getOwnDescriptor(intrinsicPromise, speciesKey))) {return;}
+  try {
+    // Intrinsic then performs the native Promise brand check before species.
+    // Its two callbacks never return a product or throw. Fake Promise-shaped
+    // objects fail the brand check without reading their `then` property.
+    const intrinsic: unknown = intrinsicThen.value;
+    if (typeof intrinsic !== "function") {return;}
+    void intrinsicApply(intrinsic, carrier, [ignoreSettlement, ignoreSettlement]);
+  } catch {
+    // Unsupported fake carriers or altered intrinsics remain unassimilated.
+  }
+}
 function nullRecord(): Record<string, unknown> {
   const value: Record<string, unknown> = {};
   Object.setPrototypeOf(value, null);
@@ -19,14 +68,22 @@ function observed(settlement: Settlement): ObservedSettlement {
   return Object.freeze(envelope);
 }
 async function observe(carrier: unknown): Promise<ObservedSettlement> {
-  if (carrier === null || typeof carrier !== "object" || Object.getPrototypeOf(carrier) !== Promise.prototype) {
+  if (carrier === null || typeof carrier !== "object" || getPrototype(carrier) !== promisePrototype) {
     throw new TypeError("Expected a current-realm ordinary Promise");
   }
   // In particular, reject an own constructor getter before species lookup.
-  for (const key of Reflect.ownKeys(carrier)) {
+  const keys = ownKeys(carrier);
+  let hasConstructor = false;
+  for (let index = 0; index < keys.length; index++) {if (keys[index] === "constructor") {hasConstructor = true; break;}}
+  for (let index = 0; index < keys.length; index++) {
+    const key = keys[index];
+    if (!hasKey(key)) {throw new TypeError("Factory Promise has invalid own keys");}
     // Node async context tracking attaches opaque symbol data to native Promises.
-    const descriptor = Object.getOwnPropertyDescriptor(carrier, key)!;
-    if (typeof key !== "symbol" || !("value" in descriptor)) {
+    const descriptor = getOwnDescriptor(carrier, key);
+    if (descriptor === undefined || typeof key !== "symbol" || !hasOwn(descriptor, "value")) {
+      const ownConstructor = !hasConstructor ? undefined
+        : key === "constructor" ? descriptor : getOwnDescriptor(carrier, "constructor");
+      observeRejectedUnsupported(carrier, ownConstructor);
       throw new TypeError("Factory Promise must have no own string properties or accessors");
     }
   }

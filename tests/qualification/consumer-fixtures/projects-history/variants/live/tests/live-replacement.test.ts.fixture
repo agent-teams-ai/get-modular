@@ -1,0 +1,263 @@
+import assert from "node:assert/strict";
+import { addAbortListener } from "node:events";
+import test from "node:test";
+
+import { assemblyFor } from "@get-modular/assembly";
+import type { StartUpdateResult } from "live-module-updates";
+
+import { composeProjectsLiveHistory, createProjectsLiveFacade } from "../src/composition/create-projects-live-preparation.ts";
+import type { HistoryCapabilities } from "../src/features/history/composition/history.contracts.ts";
+import { ProjectHistory } from "../src/features/projects/composition/projects.contracts.ts";
+import type { CallOptions } from "../src/features/projects/contracts/projects.ts";
+import { openLiveHost } from "./live-host.ts";
+
+const timeout = 10000;
+const read = { operation: "history", input: { projectId: "p1" } } as const;
+const rename = (name: string, expectedRevision: number) => ({
+  operation: "rename", input: { projectId: "p1", name, expectedRevision },
+} as const);
+const rows = [
+  { projectId: "p1", previousName: "Seed", name: "First", revision: 1 },
+  { projectId: "p1", previousName: "First", name: "Third", revision: 2 },
+  { projectId: "p1", previousName: "Third", name: "Fourth", revision: 3 },
+];
+const history = (revision: number) => ({
+  kind: "found", projectId: "p1", revision, entries: rows.slice(0, revision),
+});
+
+type Host = Awaited<ReturnType<typeof openLiveHost>>;
+type Runtime = ReturnType<Host["start"]>["runtime"];
+type BeforeInvoke = NonNullable<NonNullable<Parameters<typeof openLiveHost>[0]>["beforeInvoke"]>;
+type Continuation = Parameters<BeforeInvoke>[0];
+
+function updateHandle(start: StartUpdateResult) {
+  assert.equal(start.status, "started");
+  return start.handle;
+}
+
+async function openHistory(runtime: Runtime) {
+  const generations: string[] = [];
+  const facade = createProjectsLiveFacade({
+    async invoke(request, options) {
+      const outcome = await runtime.invoke(request, options);
+      if (outcome.status === "returned") generations.push(outcome.generationId);
+      return outcome;
+    },
+  });
+  const assembly = await composeProjectsLiveHistory(assemblyFor<HistoryCapabilities>());
+  assert.equal(assembly.status, "prepared");
+  const run = await assembly.prepared.run({ inputs: { projects: { [ProjectHistory.id]: facade } } });
+  assert.equal(run.status, "succeeded");
+  return {
+    generations,
+    read: (options: CallOptions) => run.roots.history.readHistory(read.input, options),
+  };
+}
+
+test("Projects keeps useful history across A, B and a partial C on one file store", { timeout }, async t => {
+  const cFailure = new Error("projects-c-prepare-failed");
+  const renameEntered = Promise.withResolvers<Continuation>();
+  const readEntered = Promise.withResolvers<void>();
+  const allowRename = Promise.withResolvers<void>();
+  const allowRead = Promise.withResolvers<void>();
+  const oldReadOptions = new AbortController();
+  const host = await openLiveHost({
+    holdReady: true,
+    failC: cFailure,
+    async beforeInvoke(context, call, options) {
+      if (context.generationId !== "A") return;
+      if (call.operation === "rename" && call.input.name === "Second") {
+        renameEntered.resolve(context);
+        await allowRename.promise;
+      }
+      if (call.operation === "history" && options === oldReadOptions) {
+        readEntered.resolve();
+        await allowRead.promise;
+      }
+    },
+  });
+  const { A, B, C } = host.markers;
+  try {
+    const { runtime, facade } = host.start();
+    const view = await openHistory(runtime);
+    const phase = (name: string, generation: string, revision: number, owner: string, attempt: string, code: string) => {
+      const head = host.observeHead();
+      t.diagnostic(JSON.stringify({ phase: name, attempt, generation, head: head.generationId, headRevision: head.revision,
+        dataRevision: revision, owner, code }));
+    };
+
+    assert.deepEqual(await facade.renameProject(rename("First", 0).input, host.options), { kind: "applied", revision: 1 });
+    assert.deepEqual(await view.read(host.options), history(1));
+    assert.deepEqual(view.generations, ["A"]);
+    phase("first", "A", 1, "A", host.requests.A.attemptId, "applied");
+
+    const oldRename = runtime.invoke(rename("Second", 1), host.options);
+    const oldRead = runtime.invoke(read, oldReadOptions);
+    const observer = new AbortController();
+    const observerCancelled = Promise.withResolvers<"observer-cancelled">();
+    using subscription = addAbortListener(observer.signal, () => observerCancelled.resolve("observer-cancelled"));
+    const observedRead = Promise.race([oldRead, observerCancelled.promise]);
+    const [continuation] = await Promise.all([renameEntered.promise, readEntered.promise]);
+    assert.equal(continuation.generationId, "A");
+
+    const updateB = updateHandle(runtime.startUpdate(host.requests.B));
+    await B.resourceAcquired.promise;
+    assert.equal(updateB.inspect().preparation.status, "pending");
+    B.allowReady.resolve();
+    assert.equal((await updateB.firstPublication).status, "committed");
+    observer.abort();
+    assert.equal(await observedRead, "observer-cancelled");
+    assert.equal(oldReadOptions.signal.aborted, false);
+    assert.equal(updateB.inspect().settled, false);
+    assert.equal(await A.read(), "Projects generation A");
+    assert.equal(A.releases(), 0);
+    assert.equal((await host.store.read(read.input, host.options))?.revision, 1);
+    phase("published-while-a-held", "B", 1, "A+B", host.requests.B.attemptId, "committed");
+
+    const third = await runtime.invoke(rename("Third", 1), host.options);
+    const afterCutover = await view.read(host.options);
+    assert.equal(view.generations.at(-1), "B");
+    assert.deepEqual(afterCutover, history(2));
+    assert.deepEqual(third, {
+      status: "returned", generationId: "B", value: { operation: "rename", result: { kind: "applied", revision: 2 } },
+    });
+    phase("new-write", "B", 2, "A+B", host.requests.B.attemptId, "applied");
+
+    allowRead.resolve();
+    assert.deepEqual(await oldRead, { status: "returned", generationId: "A", value: { operation: "history", result: history(2) } });
+    assert.deepEqual(await continuation.invoke(read, host.options), {
+      status: "returned", generationId: "A", value: { operation: "history", result: history(2) },
+    });
+    assert.deepEqual(await view.read(host.options), history(2));
+    assert.equal(view.generations.at(-1), "B");
+    assert.equal(await A.read(), "Projects generation A");
+
+    allowRename.resolve();
+    assert.deepEqual(await oldRename, {
+      status: "returned", generationId: "A", value: { operation: "rename", result: { kind: "rejected", reason: "revision-conflict" } },
+    });
+    assert.deepEqual(await continuation.invoke(read, host.options), { status: "refused", reason: "continuation-closed" });
+    assert.deepEqual(await view.read(host.options), history(2));
+
+    assert.equal((await updateB.completion).publication.status, "committed");
+    await A.assertClosed();
+    assert.equal(await B.read(), "Projects generation B");
+    assert.equal(host.storeReleases(), 0);
+    phase("held-a-conflict", "A", 2, "B", host.requests.B.attemptId, "revision-conflict");
+
+    const updateC = updateHandle(runtime.startUpdate(host.requests.C));
+    await C.resourceAcquired.promise;
+    const c = await updateC.completion;
+    assert.equal(c.preparation.status, "failed");
+    assert.strictEqual(c.preparation.cause, cFailure);
+    assert.equal(C.rootCalls(), 0);
+    assert.equal((await updateC.firstPublication).status, "not-requested");
+    assert.equal(host.publicationCalls(), 1);
+    await C.assertClosed();
+    const businessState = await view.read(host.options);
+    assert.deepEqual(businessState, history(2));
+    assert.equal(view.generations.at(-1), "B");
+    assert.equal(businessState.kind, "found");
+    phase("partial-c-closed", "C", 2, "B", host.requests.C.attemptId, "projects-c-prepare-failed");
+
+    assert.deepEqual(await facade.renameProject(rename("Fourth", businessState.revision).input, host.options),
+      { kind: "applied", revision: 3 });
+    assert.deepEqual(await view.read(host.options), history(3));
+    assert.equal(view.generations.at(-1), "B");
+    assert.equal((await host.closeRuntime()).complete, true);
+    assert.equal(runtime.inspect().ownershipReleased, true);
+    assert.equal(host.runtimeReleases(), 1);
+    assert.equal(host.localReleases(), 0);
+    await A.assertClosed();
+    await B.assertClosed();
+    await C.assertClosed();
+    assert.equal(host.storeReleases(), 0);
+    assert.deepEqual(await host.store.read(read.input, host.options), {
+      projectId: "p1", name: "Fourth", revision: 3, history: rows,
+    });
+    phase("runtime-closed", "B", 3, "external-store", host.requests.B.attemptId, "ownership-released");
+  } finally {
+    allowRead.resolve();
+    allowRename.resolve();
+    B.allowReady.resolve();
+    await host.close();
+  }
+  await host.close();
+  assert.equal(host.storeReleases(), 1);
+  await assert.rejects(host.store.read(read.input, host.options), /Projects file store is closed/u);
+});
+
+test("an old admitted rename rechecks a revoked write grant", { timeout }, async () => {
+  const entered = Promise.withResolvers<void>();
+  const proceed = Promise.withResolvers<void>();
+  const host = await openLiveHost({
+    async beforeInvoke(context, call) {
+      if (context.generationId === "A" && call.operation === "rename") {
+        entered.resolve();
+        await proceed.promise;
+      }
+    },
+  });
+  try {
+    const { runtime, facade } = host.start();
+    const oldRename = runtime.invoke(rename("Forbidden", 0), host.options);
+    await entered.promise;
+    const update = updateHandle(runtime.startUpdate(host.requests.B));
+    assert.equal((await update.firstPublication).status, "committed");
+    await host.revokeWrite();
+    proceed.resolve();
+    assert.deepEqual(await oldRename, {
+      status: "returned", generationId: "A", value: { operation: "rename", result: { kind: "rejected", reason: "forbidden" } },
+    });
+    assert.deepEqual(await facade.readHistory(read.input, host.options), history(0));
+    await update.completion;
+    await host.markers.A.assertClosed();
+  } finally {
+    proceed.resolve();
+    await host.close();
+  }
+});
+
+test("a cancelled admitted file write releases only at settlement and a new explicit request can succeed", { timeout }, async () => {
+  const entered = Promise.withResolvers<void>();
+  const proceed = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const cause = new Error("projects-caller-cancelled");
+  const host = await openLiveHost({
+    async beforeInvoke(context, call, options) {
+      if (context.generationId === "A" && call.operation === "rename" && options === controller) {
+        entered.resolve();
+        await proceed.promise;
+      }
+    },
+  });
+  try {
+    const { runtime, facade } = host.start();
+    const cancelled = runtime.invoke(rename("Never committed", 0), controller);
+    await entered.promise;
+    const update = updateHandle(runtime.startUpdate(host.requests.B));
+    assert.equal((await update.firstPublication).status, "committed");
+    controller.abort(cause);
+    assert.equal(update.inspect().settled, false);
+    assert.equal(await host.markers.A.read(), "Projects generation A");
+
+    proceed.resolve();
+    const result = await cancelled;
+    assert.deepEqual(result, { status: "failed", generationId: "A", cause });
+    assert.equal(result.status, "failed");
+    assert.strictEqual(result.cause, cause);
+    await update.completion;
+    await host.markers.A.assertClosed();
+
+    const confirmed = await facade.readHistory(read.input, host.options);
+    assert.deepEqual(confirmed, history(0));
+    assert.equal(confirmed.kind, "found");
+    assert.deepEqual(await facade.renameProject(rename("First", confirmed.revision).input, host.options),
+      { kind: "applied", revision: 1 });
+    assert.deepEqual(await facade.readHistory(read.input, host.options), history(1));
+    assert.equal(host.publicationCalls(), 1);
+  } finally {
+    proceed.resolve();
+    await host.close();
+  }
+});

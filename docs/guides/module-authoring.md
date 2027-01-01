@@ -314,19 +314,27 @@ export const checkoutDeclaration = declareModule({
 
 ```ts
 // src/features/orders/composition/checkout.module.ts
-import { implement } from "@get-modular/assembly";
+import { implement, type FactoryDependencies } from "@get-modular/assembly";
 import { checkoutOrder } from "../application/use-cases/checkout-order.js";
 import type { OrdersPort } from "../contracts/orders.js";
 import { checkoutDeclaration } from "./checkout.declaration.js";
-import type { OrdersCapabilities } from "./orders.contracts.js";
+import { Orders, type OrdersCapabilities } from "./orders.contracts.js";
+
+type CheckoutDependencies = FactoryDependencies<OrdersCapabilities, typeof checkoutDeclaration>;
+
+function wireCheckout(dependencies: CheckoutDependencies): OrdersPort {
+  return {
+    checkout: (orderId, cents) => checkoutOrder(dependencies, { orderId, cents }),
+  };
+}
 
 export const checkoutModule = implement<OrdersCapabilities>()(checkoutDeclaration, async (deps) => {
-  const port: OrdersPort = {
-    checkout: (orderId, cents) => checkoutOrder(deps, { orderId, cents }),
-  };
-  return { instance: port, capabilities: { "acme/orders/orders": port } };
+  const port = wireCheckout(deps);
+  return { instance: port, capabilities: { [Orders.id]: port } };
 });
 ```
+
+`FactoryDependencies` derives the helper's input type from the selected slots. Use the provided contract's `id` as the capability key.
 
 Its `isolate` test builds the module exactly as production does and passes typed
 fakes:
@@ -625,6 +633,40 @@ export const invoicingDeclaration = declareModule({
   provides: [Invoices.provide()], slots: [Discounts.slot("discounts", required())],
 });
 ```
+
+### Preview a complete map and group
+
+The [Projects file adapter](../../tests/qualification/consumer-fixtures/projects-history/src/features/store-file/composition/project-store-file.module.ts)
+owns its scoped factory and imports the file storage implementation from the Projects feature's
+[composition entry](../../tests/qualification/consumer-fixtures/projects-history/src/features/projects/composition/store-file-adapter.ts).
+The [authoring test](../../tests/gm-cli-test/authoring.test.ts)
+starts with that author-owned factory and its imports, an explicit empty map,
+and the adapter's empty group. It previews the same two changes as the
+handwritten composition.
+
+```diff
+-export type StoreFileContracts = never;
+-export interface StoreFileCapabilities {}
++export type StoreFileContracts = ProjectsContracts;
++export interface StoreFileCapabilities extends CapabilitiesOf<ProjectsContracts> {}
+```
+
+```diff
+ export const storeFileGroup = group("store-file", [
++  projectStoreFileModule,
+ ]);
+```
+
+Import the complete `ProjectsContracts` union even though the adapter provides
+only the store capability. The file root and its independent wiring oracle
+choose the provider explicitly. Applying the preview in a test copy preserves
+the factory's bytes. A second preview produces no edits.
+
+This preview handles explicit descriptor unions, separate mapped bases, and
+literal groups with static named imports. A signature or an ambiguous comment
+requires a manual edit that keeps the complete interface and its source
+contracts. The fixture uses ordinary Promise composition and its existing
+Resources scope. Runtime application code has no CLI dependency.
 
 ## 6. Ports as factory functions
 
@@ -1556,6 +1598,24 @@ export async function createSessions(transport: TransportPort) {
 }
 ```
 
+### Qualify a live replacement boundary
+
+Start with one whole compatible run and explicit borrowed inputs. Declare the
+[nine LMU profile fields][lmu-consumer-profile] in the consumer's architecture
+record before choosing the preparation adapter. The
+[Projects and History TEST profile](../../tests/qualification/consumer-fixtures/projects-history/README.md#live-update-profile)
+shows the planned boundary and acceptance cases.
+
+For finite calls, keep the stable facade outside the replaceable run. Borrow
+canonical state and session from their longer-lived owner. Give each generation
+its exact preparation and resource scope, and let the Host transfer that owner
+to the live operation. Check readiness, useful calls after publication and
+physical cleanup separately. Use the [Consumer Module Standard](../architecture/common-assembly.md#consumer-module-standard)
+to pin the actual composition and rejecting checks. Qualify a native Effect
+Host through its [own construction and Scope contract](../../packages/effect/README.md).
+
+[lmu-consumer-profile]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/architecture/agent-module-reference.md#declare-the-consumer-profile-before-implementing-its-adapter
+
 ## 15. Reading errors
 
 Identify errors by `code`, never by class or message.
@@ -1612,6 +1672,23 @@ The `0.4-0.5` codemod rewrites the call shapes (`bindFactory` to `implement`,
 `factories` to `modules`, `isolate(api, ...)` to `isolate(entry, ...)`) and prints
 what it cannot change under "fix by hand". It does not move files into the layout of
 this guide; that move is by hand.
+
+For `0.8-0.9`, run the existing checkout runner against the absolute path of a
+clean external Git checkout.
+
+```text
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --dry
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --check
+node <get-modular checkout>/architecture/tooling/codemods/run.mjs 0.8-0.9 <consumer checkout> --write
+```
+
+Preview analyzes the selected files in memory. A `[preview]` finding points to
+the proposed text and shows its line. Syntax diagnostics identify the original
+file location when the original fails to parse. `--check` returns 1 for pending
+edits or manual findings and 2 when analysis cannot finish. `--write` needs a
+clean checkout, tracked destination files, and complete analysis with no manual findings. Resolve any
+reported issues and review the proposed changes before writing. After writing,
+rerun `--check`, typecheck, and exercise cancellation and cleanup in the real Host.
 
 ## 17. Tests
 

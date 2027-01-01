@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { supportedCompilers } from "../architecture/tooling/test-assembly-types.mjs";
+import { invokeFixtureNode } from "./qualification/consumer-fixtures/support/materialize.mjs";
 import {
   assertLeafPackageTable, expectedLeafImporter, expectedPeerDependencies, LEAF_PACKAGES,
   leafFiles, leafImportPeers, leafPackageById, PRIVATE_CANDIDATE, PUBLIC_FILES,
@@ -84,4 +87,37 @@ test("the native package cannot make its registry peer optional or replace its c
     .some((violation: string) => /exactly its row peers/u.test(violation)));
   assert.ok(leafManifestViolations({ ...resources, files: [...PUBLIC_FILES, "docs/practices.md"] })
     .some((violation: string) => /requires the exact files list/u.test(violation)));
+});
+
+// Keep the typed fixture separate from the runtime suite so the compiler can report
+// each intentional error. The line and code checks also reject unrelated errors.
+test("descriptor-derived maps preserve exact values and reject invalid maps at Promise and native entry points", async t => {
+  const workspace = fileURLToPath(new URL("../", import.meta.url));
+  const fixture = "packages/effect/tests/capability-map-diagnostics.ts";
+  const source = await readFile(new URL(`../${fixture}`, import.meta.url), "utf8");
+  const expected = source.split(/\r?\n/u).flatMap((line, index) => {
+    const code = /^\/\/ Expect (TS\d+)$/u.exec(line)?.[1];
+    return code === undefined ? [] : [[fixture, index + 2, code]];
+  });
+  assert.equal(expected.length, 17, "the fixture must keep every rejecting control");
+
+  for (const { path: compiler, version } of supportedCompilers()) {
+    for (const [module, resolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]] as const) {
+      for (const exactOptional of ["false", "true"]) {
+        const label = `TypeScript ${version} ${resolution} exactOptionalPropertyTypes=${exactOptional}`;
+        const result = invokeFixtureNode([
+          compiler, "--ignoreConfig", "--strict", "--noEmit", "--skipLibCheck", "false",
+          "--target", "ES2024", "--module", module, "--moduleResolution", resolution,
+          "--exactOptionalPropertyTypes", exactOptional, "--pretty", "false", fixture,
+        ], workspace, label, 30000);
+        const output = `${result.stdout}\n${result.stderr}`.replaceAll("\\", "/");
+        const diagnostics = [...output.matchAll(/^(.+\.ts)\((\d+),\d+\): error (TS\d+):/gmu)]
+          .map(match => [match[1], Number(match[2]), match[3]]);
+        assert.notEqual(result.status, 0, label);
+        assert.equal([...output.matchAll(/^.*error TS\d+:/gmu)].length, expected.length, `${label}\n${output}`);
+        assert.deepEqual(diagnostics, expected, `${label}\n${output}`);
+        t.diagnostic(`${label}: ${diagnostics.length} expected diagnostics`);
+      }
+    }
+  }
 });

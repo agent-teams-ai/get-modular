@@ -1,0 +1,225 @@
+import { createProjectWriteAuthority } from "../../src/features/projects/composition/write-authority.ts";
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { assemblyFor, entriesOf, group, wrapEntry, type Assembly } from "@get-modular/assembly";
+import { checkWiring } from "@get-modular/conformance";
+import { createUpdateRuntime, type AuthoritySnapshot, type CandidateDescription, type UpdateAuthority } from "live-module-updates";
+
+import {
+  composeProjectsLiveHistory, createProjectsLiveFacade, createProjectsLivePreparation,
+} from "../../src/composition/create-projects-live-preparation.ts";
+import { composeProjectsBorrowed } from "../../src/composition/projects-borrowed.root.ts";
+import type { HistoryCapabilities } from "../../src/features/history/composition/history.contracts.ts";
+import { ProjectHistory, ProjectSession, ProjectStore, type ProjectsCapabilities } from "../../src/features/projects/composition/projects.contracts.ts";
+import { projectsGroup } from "../../src/features/projects/composition/projects.group.ts";
+import { projectSessionInput, projectStoreInput } from "../../src/features/projects/composition/projects.inputs.ts";
+import { renameModule } from "../../src/features/projects/composition/rename.module.ts";
+import { openFileProjectStore } from "../../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+import { storeMemoryGroup } from "../../src/features/store-memory/composition/store-memory.group.ts";
+
+const ids = Object.freeze(["p1", "missing"]);
+const session = Object.freeze({ readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(ids).authority });
+const seed = Object.freeze({ projectId: "p1", name: "Alpha", revision: 1, history: Object.freeze([]) });
+const rename = { projectId: "p1", name: "Beta", expectedRevision: 1 };
+
+test("the live borrowed root uses the single Projects entry and the exact external inputs", async () => {
+  const api = assemblyFor<ProjectsCapabilities>();
+  const observingApi: Assembly<ProjectsCapabilities> = {
+    prepare: input => {
+      assert.deepEqual(input.modules, [projectsGroup]);
+      assert.deepEqual(input.roots, { projects: renameModule });
+      assert.deepEqual(input.inputs, { session: projectSessionInput, store: projectStoreInput });
+      return api.prepare(input);
+    },
+  };
+  const prepared = await composeProjectsBorrowed(observingApi);
+  assert.equal(prepared.status, "prepared");
+  const entries = entriesOf([projectsGroup]);
+  assert.deepEqual(entries, [renameModule]);
+  checkWiring(prepared.composition, [{
+    providers: {
+      "example/projects/rename": "example/projects/rename/default",
+      "example/projects/history": "example/projects/rename/default",
+      "example/projects/session": "example/projects/session/input",
+      "example/projects/store": "example/projects/store-input/borrowed",
+    },
+    roots: ["example/projects/rename/default"],
+    rows: [],
+  }], {
+    declarations: [
+      ...entries.map(entry => entry.declaration),
+      projectSessionInput.declaration, projectStoreInput.declaration,
+    ],
+  });
+});
+
+test("duplicate store candidates and a missing live session cannot reach a Projects factory", async () => {
+  let factoryCalls = 0;
+  const observed = wrapEntry(renameModule, factory => (dependencies, context) => {
+    factoryCalls += 1;
+    return factory(dependencies, context);
+  });
+  const modules = [group("projects", [observed])] as const;
+  const roots = { projects: observed };
+  const inputs = { session: projectSessionInput, store: projectStoreInput };
+  const api = assemblyFor<ProjectsCapabilities>();
+  const duplicate = await api.prepare({
+    profileId: "example/projects-live-wrong-store",
+    modules: [...modules, storeMemoryGroup], roots, inputs,
+  });
+  assert.equal(duplicate.status, "failed");
+  assert.equal(duplicate.error.code, "assembly.prepare.unresolved-binding");
+  assert.deepEqual(duplicate.error.cause, [{
+    consumerImplementationId: "example/projects/rename/default",
+    slotId: "store",
+    capabilityId: "example/projects/store",
+    cardinality: "required",
+    groupPath: ["projects"],
+    candidates: ["example/projects/store-input/borrowed", "example/projects/store-memory/default"],
+  }]);
+
+  const prepared = await api.prepare({ profileId: "example/projects-borrowed", modules, roots, inputs });
+  assert.equal(prepared.status, "prepared");
+  const choice = {
+    [ProjectStore.id]: {
+      read: async () => { assert.fail("unexpected read"); },
+      renameProject: async () => { assert.fail("unexpected rename"); },
+    },
+  };
+  const result: unknown = await Reflect.apply(prepared.prepared.run, prepared.prepared, [{ inputs: { store: choice } }]);
+  assert.ok(result && typeof result === "object" && "code" in result && "created" in result);
+  assert.equal(result.code, "assembly.run.invalid-inputs");
+  assert.deepEqual(result.created, []);
+  assert.equal(factoryCalls, 0);
+});
+
+test("the stable facade preserves technical failures and rejects a mismatched operation", async () => {
+  const options = new AbortController();
+  const mismatch = createProjectsLiveFacade({
+    async invoke(request, forwarded) {
+      assert.deepEqual(request, { operation: "rename", input: rename });
+      assert.strictEqual(forwarded.signal, options.signal);
+      return {
+        status: "returned", generationId: "A",
+        value: { operation: "history", result: { kind: "rejected", reason: "not-found" } },
+      };
+    },
+  });
+  await assert.rejects(mismatch.renameProject(rename, options), { message: "Projects live rename received a history response" });
+
+  const failed = { status: "failed", generationId: "A", cause: new Error("store unavailable") } as const;
+  const refused = { status: "refused", reason: "work-capacity" } as const;
+  for (const outcome of [failed, refused]) {
+    const facade = createProjectsLiveFacade({ invoke: async () => outcome });
+    await assert.rejects(facade.readHistory({ projectId: "p1" }, options),
+      error => error instanceof Error && error.cause === outcome);
+  }
+});
+
+test("an installed live runtime and external History use one initial owner and a borrowed file store", { timeout: 10000 }, async () => {
+  const options = new AbortController();
+  const external = await openFileProjectStore(seed, options.signal);
+  const candidate: CandidateDescription = Object.freeze({
+    generationId: "A",
+    closureId: "fixture:admitted-borrowed-projects-root",
+    contract: Object.freeze({ id: "example/projects/rename", revision: "1" }),
+    profile: "cooperative-operation-v1",
+  });
+  const baseline: AuthoritySnapshot = Object.freeze({
+    domainId: "example/projects/rename",
+    head: Object.freeze({ generationId: "A", revision: "head-a" }),
+    basis: "projects-a",
+  });
+  const authority: UpdateAuthority = {
+    read: () => ({ ...baseline, head: { ...baseline.head } }),
+    publish: () => assert.fail("This path must not publish"),
+    lookup: () => assert.fail("This path must not reconcile a publication"),
+  };
+  let resolved = 0;
+  const preparation = createProjectsLivePreparation({
+    store: external.port,
+    session,
+    resolveAdmittedRoot: supplied => {
+      assert.deepEqual(supplied, candidate);
+      resolved += 1;
+      return composeProjectsBorrowed;
+    },
+  });
+  let closeGeneration: () => Promise<void> = async () => {};
+  let releaseCalls = 0;
+  try {
+    const owner = preparation.open({
+      domainId: baseline.domainId,
+      request: { attemptId: "initial-a", candidate },
+      baseline,
+    });
+    closeGeneration = async () => {
+      assert.equal((await owner.close()).complete, true);
+    };
+    assert.equal(resolved, 0);
+    const initial = await owner.prepare();
+    assert.equal(resolved, 1);
+    const runtime = createUpdateRuntime({
+      domainId: baseline.domainId,
+      authority,
+      compatibility: { check: () => assert.fail("This path must not plan a replacement") },
+      preparation,
+      initial: {
+        candidate,
+        invoke: (context, ...args) => initial.invoke(context, ...args),
+        release: () => {
+          releaseCalls += 1;
+          return owner.close();
+        },
+      },
+      limits: { maxAttempts: 8, maxCandidates: 2, maxRetainedPredecessors: 2, maxActiveWork: 8 },
+    });
+    let runtimeClose: Promise<void> | undefined;
+    closeGeneration = () => runtimeClose ??= (async () => {
+      assert.equal((await runtime.close()).complete, true);
+      assert.equal(runtime.inspect().ownershipReleased, true);
+      assert.equal(releaseCalls, 1);
+    })();
+
+    const facade = createProjectsLiveFacade(runtime);
+    const history = await composeProjectsLiveHistory(assemblyFor<HistoryCapabilities>());
+    assert.equal(history.status, "prepared");
+    const view = await history.prepared.run({
+      inputs: { projects: { [ProjectHistory.id]: facade } },
+    });
+    assert.equal(view.status, "succeeded");
+    const read = view.roots.history.readHistory;
+    const unknownRequest: unknown = await Reflect.apply(runtime.invoke, runtime, [
+      { operation: "unknown", input: rename }, options,
+    ]);
+    assert.ok(unknownRequest && typeof unknownRequest === "object" &&
+      "status" in unknownRequest && "cause" in unknownRequest);
+    assert.equal(unknownRequest.status, "failed");
+    assert.match(String(unknownRequest.cause), /Unknown Projects live operation/u);
+    assert.deepEqual(await read({ projectId: "p1" }, options), {
+      kind: "found", projectId: "p1", revision: 1, entries: [],
+    });
+
+    assert.deepEqual(await facade.renameProject(rename, options), { kind: "applied", revision: 2 });
+    assert.deepEqual(await facade.renameProject({ ...rename, expectedRevision: 2 }, options),
+      { kind: "unchanged", revision: 2 });
+    assert.deepEqual(await facade.renameProject(rename, options), { kind: "rejected", reason: "revision-conflict" });
+    assert.deepEqual(await facade.renameProject({ ...rename, name: " " }, options), { kind: "rejected", reason: "invalid-name" });
+    assert.deepEqual(await facade.renameProject({ ...rename, projectId: "missing" }, options), { kind: "rejected", reason: "not-found" });
+    assert.deepEqual(await facade.renameProject({ ...rename, projectId: "blocked" }, options), { kind: "rejected", reason: "forbidden" });
+    assert.deepEqual(await read({ projectId: "missing" }, options), { kind: "rejected", reason: "not-found" });
+    assert.deepEqual(await read({ projectId: "blocked" }, options), { kind: "rejected", reason: "forbidden" });
+    assert.deepEqual(await read({ projectId: "p1" }, options), {
+      kind: "found", projectId: "p1", revision: 2,
+      entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
+
+    await closeGeneration();
+    await assert.rejects(read({ projectId: "p1" }, options), /Projects live invocation refused/u);
+    assert.equal((await external.port.read({ projectId: "p1" }, options))?.revision, 2);
+  } finally {
+    await closeGeneration();
+    await external.close();
+  }
+});

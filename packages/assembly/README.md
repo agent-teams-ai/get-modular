@@ -46,12 +46,14 @@ export interface FeatureCapabilities extends
 ```
 
 Both lists contain the same sources, including all unused transitive and private
-child contracts. Separate bases retain early TS2320 conflicts on duplicate IDs;
-`CapabilitiesOf<PreviousContracts | OtherContracts>` can merge those conflicts.
+child contracts. Separate bases report TS2320 when the same ID has different
+value types or revisions. A single base combining those descriptors also fails.
+Keep each descriptor's literal ID, revision and value type until the map is
+checked. Use `AnyContract` when code needs only descriptor metadata, and preserve
+the exact descriptor in a generic helper when its value type matters.
 The [Consumer Module Standard](https://github.com/agent-teams-ai/get-modular/blob/main/docs/architecture/common-assembly.md#module-packages-and-contracts)
-owns this recipe and its parity checks. It uses existing public types, adds no
-runtime behavior and does not require migration of arbitrary hand-written maps
-with additional properties or map-level polymorphic `this`.
+owns this recipe, its parity checks and its limits. Existing hand-written
+capability maps remain supported.
 
 An entry is a frozen null-prototype `{ declaration, factory }` pair and is
 invariant in the capabilities its declaration uses. Teams create entries
@@ -167,6 +169,9 @@ capability values, causes, signals and run scopes remain opaque. Input records a
 Direct thenable objects, Promise subclasses and Promises with own string properties
 or symbol accessors are unsupported factory carriers. Own symbol data properties
 used by Node async context tracking are permitted and ignored.
+The factory is responsible for handling rejections from unsupported Promise
+carriers. Assembly may report an unsupported carrier without observing its later
+rejection, which can otherwise become an unhandled rejection in the Host.
 
 Build Core first, then run this package's `build`, `typecheck` and `test` commands.
 The runtime test command also invokes the minimum and build TypeScript compilers

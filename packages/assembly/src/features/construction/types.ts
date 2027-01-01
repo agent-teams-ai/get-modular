@@ -11,6 +11,8 @@ declare const detail: unique symbol;
 declare const input: unique symbol;
 declare const contractEntry: unique symbol;
 declare const contractValue: unique symbol;
+declare const contractIdentity: unique symbol;
+declare const invalidCapabilityMap: unique symbol;
 declare const scopeRequirement: unique symbol;
 declare const noScopeRequirement: unique symbol;
 
@@ -21,6 +23,7 @@ export type NoScope = { readonly [noScopeRequirement]: true };
  * Keep the calculation on the public type without exporting intermediate helpers. */
 export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E
   ? [E] extends [never] ? unknown
+    : [E] extends [{ readonly [scopeRequirement]: (scope: NoScope) => NoScope }] ? NoScope
     : (E extends { readonly [scopeRequirement]: (scope: never) => infer S }
       ? [S] extends [never] ? (scope: never) => void
         : [S] extends [NoScope] ? never : (scope: S) => void
@@ -55,18 +58,67 @@ export type Contract<Id extends string, V, Rev extends number> = {
   readonly revision: Rev;
   readonly provide: () => ProvidedEntry<Id, Rev>;
   readonly slot: <const S extends string, const K extends Cardinality>(slotId: S, cardinality: K) => SlotEntry<Id, Rev, S, K>;
-  /** Type-only: the capability value at this revision. */
-  readonly [contractValue]?: V;
+  /** Type-only: retain the exact capability value in inferred descriptor unions. */
+  readonly [contractValue]?: (value: V) => V;
+  // Compare two independently declared signatures to retain exact tuple equality.
+  readonly [contractIdentity]?: {
+    readonly left: <Q>(candidate: Q) => Q extends [Rev, V] ? 1 : 2;
+    readonly right: <Q>(candidate: Q) => Q extends [Rev, V] ? 1 : 2;
+  };
 };
-export type AnyContract = Contract<string, unknown, number>;
+/** An erased view of a descriptor; retain the generic input type when deriving a map. */
+export type AnyContract = Omit<Contract<string, unknown, number>, typeof contractValue | typeof contractIdentity> & {
+  readonly [contractValue]?: (value: never) => unknown;
+};
 /**
  * The capability map of a module, a team fragment or a Host, derived from contract descriptors.
  * Name a map over many descriptors as an interface: `interface Host extends CapabilitiesOf<typeof A | typeof B> {}`.
  */
 export type CapabilitiesOf<T extends AnyContract> = {
-  readonly [X in T as X["id"]]: X extends { readonly id: infer Id extends string; readonly revision: infer Rev extends number; readonly [contractValue]?: infer V }
-    ? CapabilityContract<V, `${Id}/r${Rev}`> : never;
-};
+  // Most groups have one literal token. Inspect individual members only when the
+  // group token is widened or ambiguous so distinct concrete revisions keep their conflict diagnostic.
+  readonly [X in T as X["id"]]:
+    (true extends IsUnion<`${X["id"]}/r${X["revision"]}`> | ({} extends Record<`${X["id"]}/r${X["revision"]}`, never> ? true : false)
+    ? [X] extends [infer Descriptor extends AnyContract]
+      ? Descriptor extends unknown
+        ? {} extends Record<Descriptor["id"], never> ? "expected one literal capability ID"
+          : true extends IsUnion<Descriptor["id"]> ? "expected one literal capability ID"
+          : {} extends Record<`${Descriptor["revision"]}`, never> ? `${Descriptor["id"]}: expected one literal revision`
+          : true extends IsUnion<Descriptor["revision"]> ? `${Descriptor["id"]}: expected one literal revision`
+          : never
+        : never
+      : never
+    : never) | (
+    // Capture one ID's complete group before distributing both sides. Rebuild each
+    // comparison from the observed fields so a spread or mapped type can rebind them.
+    NoInfer<readonly [X, X]> extends readonly [infer Descriptor extends AnyContract, infer Other extends AnyContract]
+      ? Descriptor extends unknown ? Other extends unknown
+        ? NonNullable<Contract<
+            Descriptor["id"],
+            NonNullable<Descriptor[typeof contractValue]> extends (value: never) => infer Value ? Value : unknown,
+            Descriptor["revision"]
+          >[typeof contractIdentity]>["left"] extends NonNullable<Contract<
+            Other["id"],
+            NonNullable<Other[typeof contractValue]> extends (value: never) => infer Value ? Value : unknown,
+            Other["revision"]
+          >[typeof contractIdentity]>["right"]
+          ? never : `${Descriptor["id"]}: conflicting value or revision`
+        : never : never : never
+  );
+}[T["id"]] extends infer Problem
+  ? [Problem] extends [never]
+    ? {
+      readonly [X in T as X["id"]]: X extends {
+        readonly id: infer Id extends string; readonly revision: infer Rev extends number;
+        readonly [contractValue]?: (value: never) => infer Value;
+      } ? CapabilityContract<Value, `${Id}/r${Rev}`> : never;
+    }
+    // Reject both interface inheritance and the Assembly map constraint.
+    : { readonly "invalid capability contracts": Problem } & (
+      | { readonly [invalidCapabilityMap]: "descriptor" }
+      | { readonly [invalidCapabilityMap]: "aggregate" }
+    )
+  : never;
 /** What a module author writes: identities, owner and descriptor entries, never wire discriminators. */
 export type DeclarationSpec = {
   readonly moduleId: string;
@@ -138,9 +190,12 @@ export type DependenciesOf<E> = E extends { readonly [detail]: { readonly declar
 export type CapabilitiesProvidedBy<E> = E extends { readonly [detail]: { readonly declaration: infer D extends ModuleDeclaration; readonly used: infer U } }
   ? FactoryCapabilities<U, D> : never;
 
-export type IsUnion<T, Whole = T> = T extends Whole ? [Whole] extends [T] ? false : true : never;
+export type IsUnion<T, Whole = T> = T extends Whole
+  ? NoInfer<Whole> extends T ? false : [Whole] extends [T] ? false : true
+  : never;
 export type ValidDeclaration<C, D extends ModuleDeclaration> =
-  true extends IsUnion<D> | IsUnion<D["slots"]> | IsUnion<D["provides"]>
+  true extends (C extends { readonly [invalidCapabilityMap]: unknown } ? true : false)
+    | IsUnion<D> | IsUnion<D["slots"]> | IsUnion<D["provides"]>
     | (D["slots"] extends infer Slots extends readonly unknown[]
       ? { [K in keyof Slots]: IsUnion<Slots[K]> }[number]
       : never)
@@ -154,9 +209,11 @@ export type ValidDeclaration<C, D extends ModuleDeclaration> =
           ? string extends K ? P
             : true extends IsUnion<K> ? P
             : K extends keyof C
-              ? [T, (K extends keyof C ? C[K] extends { readonly compatibility: infer Compat } ? Compat : never : never)] extends
-                [(K extends keyof C ? C[K] extends { readonly compatibility: infer Compat } ? Compat : never : never), T]
-                ? never : P
+              ? (C[K] extends { readonly compatibility: T }
+                ? [T] extends [never] ? false : T extends C[K]["compatibility" & keyof C[K]] ? true : false
+                : false) extends true ? never
+                : [T, (C[K] extends { readonly compatibility: infer Compat } ? Compat : never)] extends
+                  [(C[K] extends { readonly compatibility: infer Compat } ? Compat : never), T] ? never : P
               : P
           : P
         : never

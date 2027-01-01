@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
+import { configureFixtureGitIdentity } from "./fixtures/git-identity.ts";
 import {
   assertGitIndexSnapshotCurrent, assertTrackedWorkspaceMatchesHead, captureGitIndexSnapshot,
   historicalFileVersions, inspectIndexSnapshotFile, readIndexSnapshotFile,
@@ -15,8 +16,7 @@ const execFileAsync = promisify(execFile);
 const git = (cwd: string, ...args: string[]) => execFileAsync("git", args, { cwd });
 async function initFixtureRepository(fixture: string): Promise<void> {
   await git(fixture, "init", "--quiet", "--initial-branch=main");
-  await git(fixture, "config", "user.email", "fixture@example.invalid");
-  await git(fixture, "config", "user.name", "Fixture");
+  configureFixtureGitIdentity(fixture);
   await git(fixture, "config", "commit.gpgsign", "false");
 }
 
@@ -242,6 +242,38 @@ test("tracked workspace integrity disables Git replacement objects", async () =>
     await assert.rejects(
       assertTrackedWorkspaceMatchesHead(fixture),
       /TRACKED_FILE_CUSTODY_FAILED: tracked path differs from HEAD/u,
+    );
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
+test("tracked executable files retain committed mode and exact working-tree bytes", async () => {
+  const fixture = await mkdtemp(join(tmpdir(), "get-modular-workspace-executable-"));
+  try {
+    await initFixtureRepository(fixture);
+    const path = "tool.ts";
+    const file = join(fixture, path);
+    const source = "export const tool = true;\n";
+    await writeFile(join(fixture, ".gitattributes"), "* text=auto eol=lf\n");
+    await writeFile(file, source);
+    if (process.platform !== "win32") await chmod(file, 0o755);
+    await git(fixture, "add", "--", ".gitattributes", path);
+    await git(fixture, "update-index", "--chmod=+x", "--", path);
+    await git(fixture, "commit", "--quiet", "-m", "fixture");
+    assert.equal((await captureGitIndexSnapshot(fixture)).entries.get(path)?.mode, "100755");
+    await assertTrackedWorkspaceMatchesHead(fixture);
+
+    await writeFile(file, source.replace("\n", "\r\n"));
+    await assert.rejects(
+      assertTrackedWorkspaceMatchesHead(fixture),
+      /working-tree bytes or mode differ from HEAD: tool\.ts/u,
+    );
+    await writeFile(file, source);
+    await git(fixture, "update-index", "--chmod=-x", "--", path);
+    await assert.rejects(
+      assertTrackedWorkspaceMatchesHead(fixture),
+      /tracked path differs from HEAD: tool\.ts/u,
     );
   } finally {
     await rm(fixture, { recursive: true, force: true });

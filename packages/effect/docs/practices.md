@@ -48,6 +48,18 @@ not readiness. The source owner must outlive every consumer, and publication
 admission does not acknowledge handler completion. The rules below explain
 failure, cancellation and ownership details when adapting the examples.
 
+### Choose an executor for an existing Host
+
+Keep a lightweight Promise/Resources root when its explicit scope and joined
+work already meet the Host's needs. Consider native Effect when a specific Host
+benefits from typed acquisition failures, native Layers, or structured
+interruption and joining; qualify its actual execution and cleanup again rather
+than treating a Promise wrapper as a native migration. Keep domain packages
+independent of the executor and do not give one resource two lifetime owners.
+The [Identity candidate review](https://github.com/agent-teams-ai/get-modular/blob/main/research/effect-integration-2026-11/README.md#identity-executor-candidate)
+records one scoped decision and the evidence still needed for that Host. It is
+not an adoption claim.
+
 ## Mistakes to catch first
 
 | Mistake | Correct approach |
@@ -109,6 +121,17 @@ different dependency tree needs a valid new inventory/profile: Core rejects
 This is not OpenCode-style automatic pruning. A new typed GM catalog may change
 construction E/R if its prepared type reports that honestly; preserve the consumed
 capability/operation contracts, without adding another override-contract API.
+
+### Extending a Host selection
+
+A Host may expose its own unprepared, typed selection of modules, roots and
+inputs as ordinary values. To add a feature, the composition root spreads that
+selection, adds the new entry and root, and prepares the complete graph once.
+The selection retains its existing store entry; it does not acquire the store or
+create a second lifetime owner. Keep all graph relationships explicit and reject
+an invalid complete selection before acquisition. The executable Projects example
+is `tests/projects-adapter.ts` and `tests/extended-projects.test.ts`; it is TEST
+evidence, not a production adoption claim.
 
 ### Typed live and fake variants
 

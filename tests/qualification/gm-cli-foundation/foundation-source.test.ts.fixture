@@ -1,0 +1,196 @@
+import assert from "node:assert/strict";
+import { cp, mkdir, mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test, type TestContext } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { STANDARD } from "@agent-teams/feature-module-standard";
+import { runCommand } from "../../architecture/tooling/gm-cli-test/command.ts";
+import {
+  loadTrustedFoundation,
+  type FoundationFailure,
+} from "../../architecture/tooling/gm-cli-test/adapters/foundation/load-trusted-foundation.ts";
+import { readFoundationSource } from "../../architecture/tooling/gm-cli-test/adapters/foundation/read-source-graph.ts";
+
+const profiles = "architecture/feature-module-standard.json";
+const ownedAdapter = "architecture/tooling/gm-cli-test/adapters/foundation";
+const deferredSource = fileURLToPath(new URL("../../" + ownedAdapter, import.meta.url));
+const fixtureSource = fileURLToPath(new URL("../qualification/consumer-fixtures/projects-history/src", import.meta.url));
+
+async function temporary(t: TestContext): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "gm-foundation-source-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function declaredProfile(sourceRoot = "src") {
+  return {
+    schemaVersion: 1,
+    standard: STANDARD,
+    modules: [{
+      id: "projects",
+      role: "portable-feature",
+      root: ".",
+      sourceRoot,
+      featuresRoots: [sourceRoot + "/features"],
+      features: [
+        { id: "projects", root: sourceRoot + "/features/projects", layers: [] },
+        { id: "history", root: sourceRoot + "/features/history", layers: [] },
+        { id: "store-file", root: sourceRoot + "/features/store-file", layers: [] },
+        { id: "store-memory", root: sourceRoot + "/features/store-memory", layers: [] },
+      ],
+      surfaces: { public: [], compositionSurface: [] },
+      moduleComposition: [],
+      useEdges: [],
+      testRoots: [],
+    }],
+  };
+}
+
+async function projectFixture(dir: string): Promise<string> {
+  const project = join(dir, "consumer");
+  await mkdir(join(project, "architecture"), { recursive: true });
+  await cp(fixtureSource, join(project, "src"), { recursive: true });
+  await writeFile(join(project, profiles), JSON.stringify(declaredProfile()));
+  return project;
+}
+
+async function mockProjectPackages(project: string): Promise<string> {
+  const marker = join(project, "untrusted-module-imported");
+  const sentinel = 'import {writeFileSync} from "node:fs";\n' +
+    'writeFileSync(' + JSON.stringify(marker) + ', "executed");\n';
+  for (const name of ["engineering-foundation", "feature-module-standard"]) {
+    const directory = join(project, "node_modules/@agent-teams", name);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, "package.json"), JSON.stringify({
+      name: "@agent-teams/" + name,
+      type: "module",
+      exports: { "./source-graph": "./sentinel.js", "./node": "./sentinel.js" },
+    }));
+    await writeFile(join(directory, "sentinel.js"), sentinel);
+  }
+  return marker;
+}
+
+async function expectIncomplete(project: string, failure: FoundationFailure, code: string) {
+  assert.equal(failure.finding.issue.code, code);
+  const cli = await runCommand(["doctor", "--project", project, "--json"], project, async () => ({
+    checks: [],
+    findings: [failure.finding],
+  }));
+  assert.equal(cli.exitCode, 2);
+  assert.ok(!cli.stdout.includes(project));
+  assert.equal(JSON.parse(cli.stdout).status, "incomplete");
+}
+
+test("read the M2.3 source graph through the tool installation", async t => {
+  const project = await projectFixture(await temporary(t));
+  const marker = await mockProjectPackages(project);
+  const canary = join(project, "src/features/projects/domain/qualification-sentinel.ts");
+  await writeFile(canary, 'throw new Error("do not execute the consumer source");\n');
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok, JSON.stringify(trusted));
+  const result = await readFoundationSource({ projectRoot: project, productionRoots: ["src"] }, trusted.value);
+  assert.ok(result.ok, JSON.stringify(result));
+  assert.ok(result.value.files.includes("src/composition/projects-memory.root.ts"));
+  assert.ok(result.value.files.includes("src/composition/projects-file.root.ts"));
+  assert.ok(result.value.files.includes("src/features/projects/domain/qualification-sentinel.ts"));
+  assert.ok(result.value.files.every(file => file.startsWith("src/")));
+  assert.deepEqual(result.value.parseFailures, []);
+  const useCase = "src/features/projects/application/use-cases/rename-project.ts";
+  assert.ok(result.value.edges.some(edge => edge.from === useCase && edge.mode === "runtime" &&
+    edge.to === "src/features/projects/domain/validate-project-name.ts"));
+  assert.deepEqual(result.value.runtimeExports.find(row => row.path === useCase)?.exports
+    .map(({ name, kind }) => [name, kind]), [["renameProject", "function"]]);
+  await assert.rejects(stat(marker), { code: "ENOENT" });
+});
+
+test("a missing tool package never falls back to a package in the selected project", async t => {
+  const project = await projectFixture(await temporary(t));
+  const marker = await mockProjectPackages(project);
+  const emptyTool = await temporary(t);
+  const adapterPath = join(emptyTool, ownedAdapter);
+  await mkdir(adapterPath, { recursive: true });
+  await cp(deferredSource, adapterPath, { recursive: true });
+  await writeFile(join(emptyTool, "package.json"), '{"type":"module"}');
+  const isolated: typeof import("../../architecture/tooling/gm-cli-test/adapters/foundation/load-trusted-foundation.ts") =
+    await import(pathToFileURL(join(adapterPath, "load-trusted-foundation.ts")).href);
+  const trusted = await isolated.loadTrustedFoundation();
+  assert.ok(!trusted.ok);
+  assert.equal(trusted.finding.issue.subject, "@agent-teams/engineering-foundation");
+  await expectIncomplete(project, trusted, "foundation.package-missing");
+  await assert.rejects(stat(marker), { code: "ENOENT" });
+
+  const scope = join(emptyTool, "node_modules/@agent-teams");
+  await mkdir(scope, { recursive: true });
+  const original = fileURLToPath(new URL("../../node_modules/@agent-teams/engineering-foundation", import.meta.url));
+  const target = join(scope, "engineering-foundation");
+  await symlink(original, target, "junction");
+  const linked = await isolated.loadTrustedFoundation();
+  assert.ok(!linked.ok);
+  await expectIncomplete(project, linked, "foundation.package-unverified");
+
+  await rm(target);
+  await cp(original, target, { recursive: true });
+  await writeFile(join(emptyTool, "package-lock.json"), JSON.stringify({
+    packages: { "node_modules/@agent-teams/engineering-foundation": { version: "4.5.0", integrity: "unverified" } },
+  }));
+  const mismatched = await isolated.loadTrustedFoundation();
+  assert.ok(!mismatched.ok);
+  await expectIncomplete(project, mismatched, "foundation.package-unverified");
+  await assert.rejects(stat(marker), { code: "ENOENT" });
+});
+
+test("reject an invalid or escaping production root before source observation", async t => {
+  const dir = await temporary(t);
+  const project = await projectFixture(dir);
+  const outside = join(dir, "outside");
+  await mkdir(outside);
+  await writeFile(join(outside, "unowned.ts"), "export function unexpected() {}\n");
+  await symlink(outside, join(project, "escape"), "junction");
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok);
+
+  for (const root of ["escape", "../outside", resolve(outside), "src/../src"]) {
+    const result = await readFoundationSource({ projectRoot: project, productionRoots: [root] }, trusted.value);
+    assert.ok(!result.ok);
+    await expectIncomplete(project, result, "foundation.production-root-invalid");
+  }
+
+  await symlink(join(outside, "unowned.ts"), join(project, "src/crossing.ts"), "file");
+  const nestedLink = await readFoundationSource({ projectRoot: project, productionRoots: ["src"] }, trusted.value);
+  assert.ok(!nestedLink.ok);
+  await expectIncomplete(project, nestedLink, "foundation.source-unavailable");
+});
+
+test("a noncanonical profile path stays incomplete and a profile symlink is refused", async t => {
+  const dir = await temporary(t);
+  const project = await projectFixture(dir);
+  const outside = join(dir, "profile.json");
+  await writeFile(outside, JSON.stringify(declaredProfile()));
+  await rm(join(project, profiles));
+  await writeFile(join(project, "architecture/feature-module-standard-profile.json"), JSON.stringify(declaredProfile()));
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok);
+
+  const request = { projectRoot: project, productionRoots: ["src"] };
+  const absent = await readFoundationSource(request, trusted.value);
+  assert.ok(!absent.ok);
+  await expectIncomplete(project, absent, "foundation.profile-unavailable");
+
+  await symlink(outside, join(project, profiles), "file");
+  const linked = await readFoundationSource(request, trusted.value);
+  assert.ok(!linked.ok);
+  await expectIncomplete(project, linked, "foundation.profile-uncontained");
+});
+
+test("the selected inventory and decoded profile must agree on the source root", async t => {
+  const project = await projectFixture(await temporary(t));
+  await mkdir(join(project, "different"));
+  await writeFile(join(project, profiles), JSON.stringify(declaredProfile("different")));
+  const trusted = await loadTrustedFoundation();
+  assert.ok(trusted.ok);
+  const result = await readFoundationSource({ projectRoot: project, productionRoots: ["src"] }, trusted.value);
+  assert.ok(!result.ok);
+  await expectIncomplete(project, result, "foundation.production-root-mismatch");
+});

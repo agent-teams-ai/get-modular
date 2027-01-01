@@ -214,13 +214,22 @@ test("the archive installs beside its peer archives as one root-only ESM package
 
     // Execute both named and namespace-import migrations against the installed cohort.
     const codemod = join(workspace, "architecture/tooling/codemods/run.mjs");
+    const hooks = join(temporary, "no-hooks");
+    await mkdir(hooks);
     for (const [fixture, result] of [["nested", "nested-migration:passed"], ["namespace-connected", "namespace-migration:passed"]]) {
       const migration = join(consumer, fixture);
       await mkdir(migration);
       const source = join(workspace, "tests/codemods/0.8-0.9", fixture);
       await writeFile(join(migration, "entry.ts"), await readFile(join(source, "input.ts.txt")));
-      const migrated = run(process.execPath, [codemod, "0.8-0.9", migration, "--write", "--allow-dirty"], consumer, 180000);
+      // Track only the fixture. The packed dependencies resolve from the parent directory.
+      run("git", ["init", "--template="], migration);
+      run("git", ["add", "--", "entry.ts"], migration);
+      run("git", ["-c", `core.hooksPath=${hooks}`, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+        "-c", "commit.gpgsign=false", "commit", "-m", "migration input"], migration);
+      assert.equal(run("git", ["status", "--porcelain"], migration), "");
+      const migrated = run(process.execPath, [codemod, "0.8-0.9", migration, "--write"], consumer, 180000);
       assert.match(migrated, /entry\.ts: 2 edits/u);
+      assert.equal(run("git", ["status", "--porcelain"], migration), "M entry.ts");
       assert.deepEqual(await readFile(join(migration, "entry.ts")), await readFile(join(source, "output.ts.txt")));
       for (const { path: compiler } of await supportedCompilers()) {
         for (const [module, moduleResolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]]) {

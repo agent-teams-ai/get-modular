@@ -1,0 +1,11 @@
+import { declareModule } from "@get-modular/assembly";
+
+import { ProjectErrors } from "./projects.contracts.ts";
+
+export const projectErrorsDeclaration = declareModule({
+  moduleId: "example/projects/errors",
+  implementationId: "example/projects/errors/input",
+  owner: { authority: "example", path: ["projects"] },
+  provides: [ProjectErrors.provide()],
+  slots: [],
+});

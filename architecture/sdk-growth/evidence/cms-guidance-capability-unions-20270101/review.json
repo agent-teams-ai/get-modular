@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "consumer-module-standard-capability-union-review",
+  "decisionId": "ADR-0050",
+  "previous": {
+    "commit": "0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf",
+    "gitBlob": "206c0f71800fd5cd90add62a705e131137e64bc4",
+    "sha256": "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f"
+  },
+  "current": {
+    "commit": "db4dcbbaecfa23d231d199c5c640e11621e21128",
+    "gitBlob": "e80bd5676a387a94a2365376a1e3bc73ecf13f9d",
+    "sha256": "3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096"
+  },
+  "comparisonSha256": "a444c6d5469056fd1a6c46767b931ffa165adc42b1efbeba14108d0b52a27c11",
+  "deltaSha256": "dc760deda04b368a0645f00b5ad1dda0a8555c416ebdc6305175bfdc53d8e477",
+  "classification": "descriptor-union-conflict-validation",
+  "review": "The independently reviewed change rejects incompatible descriptors in a combined capability map. The flat Growth fixture retains complete literal descriptors, separate ordered sources and the same selected graph. Its current source uses the stricter type check; archived source and runtime observations retain their original identities.",
+  "changesDescriptorTypeValidation": true,
+  "changesSelectedFlatCompositionContract": false,
+  "g1Activation": "hold",
+  "productAdoption": "unchanged"
+}

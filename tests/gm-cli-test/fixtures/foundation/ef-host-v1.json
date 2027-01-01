@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "owner": "architecture",
+  "standard": {
+    "repository": "agent-teams-ai/get-modular",
+    "revision": "a89136533ee2fbb3072dcb116efcf25f920ebe2e",
+    "path": "docs/architecture/common-assembly.md",
+    "anchor": "consumer-module-standard",
+    "sha256": "2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317"
+  },
+  "scope": [
+    "packages/host"
+  ],
+  "cohort": {
+    "@get-modular/core": "0.8.1",
+    "@get-modular/assembly": "0.8.1",
+    "@get-modular/effect": "0.3.0",
+    "@get-modular/conformance": "0.6.0",
+    "@get-modular/resources": "0.2.3"
+  },
+  "roots": [
+    "packages/host/src/composition/host.root.ts",
+    "packages/host/src/composition/plugin-instance.root.ts"
+  ],
+  "enforcement": "architecture:host-profile",
+  "pending": [],
+  "classification": "fixture-only",
+  "status": "qualified-test",
+  "evidence": {
+    "path": "docs/research/evidence/cms-review-a891365.tar.gz",
+    "sha256": "4a12fc41ae19a7321cf092d256696c4068634a24b82143d51414febdf4532880"
+  },
+  "features": [
+    "access",
+    "actions",
+    "calls",
+    "capabilities",
+    "commands",
+    "connections",
+    "diagnostics",
+    "grants",
+    "guarded-states",
+    "history",
+    "installations",
+    "names",
+    "network",
+    "packages",
+    "permission-summary",
+    "plugin-instance",
+    "questions",
+    "relation-graph",
+    "rights",
+    "running",
+    "settings"
+  ],
+  "declarations": [
+    "packages/host/src/composition/host-inputs.declaration.ts",
+    "packages/host/src/composition/instance-factory.declaration.ts",
+    "packages/host/src/features/access/composition/access.declaration.ts",
+    "packages/host/src/features/actions/composition/actions.declaration.ts",
+    "packages/host/src/features/calls/composition/calls.declaration.ts",
+    "packages/host/src/features/capabilities/composition/capabilities.declaration.ts",
+    "packages/host/src/features/commands/composition/commands.declaration.ts",
+    "packages/host/src/features/diagnostics/composition/diagnostics.declaration.ts",
+    "packages/host/src/features/grants/composition/grants.declaration.ts",
+    "packages/host/src/features/guarded-states/composition/guarded-states.declaration.ts",
+    "packages/host/src/features/history/composition/history.declaration.ts",
+    "packages/host/src/features/installations/composition/installations.declaration.ts",
+    "packages/host/src/features/installations/composition/plugin-states.declaration.ts",
+    "packages/host/src/features/names/composition/names.declaration.ts",
+    "packages/host/src/features/network/composition/network.declaration.ts",
+    "packages/host/src/features/packages/composition/packages.declaration.ts",
+    "packages/host/src/features/permission-summary/composition/permission-summary.declaration.ts",
+    "packages/host/src/features/plugin-instance/composition/plugin-instance.declaration.ts",
+    "packages/host/src/features/questions/composition/questions.declaration.ts",
+    "packages/host/src/features/relation-graph/composition/relation-graph.declaration.ts",
+    "packages/host/src/features/running/composition/running.declaration.ts",
+    "packages/host/src/features/settings/composition/settings.declaration.ts"
+  ],
+  "boundaries": [
+    {
+      "id": "connections",
+      "classification": "contracts-only",
+      "execution": "none",
+      "sourceRoot": "packages/host/src/features/connections",
+      "sources": [
+        "packages/host/src/features/connections/contracts/messages.ts"
+      ],
+      "typesOnly": [
+        "packages/host/src/features/connections/contracts/messages.ts"
+      ],
+      "tests": [
+        "packages/host/test/features/connections/messages.types.ts"
+      ],
+      "pending": "V1 authorized transport"
+    },
+    {
+      "id": "client",
+      "classification": "contracts-only",
+      "execution": "none",
+      "sourceRoot": "packages/host/src/client",
+      "sources": [
+        "packages/host/src/client/contracts.ts"
+      ],
+      "typesOnly": [
+        "packages/host/src/client/contracts.ts"
+      ],
+      "tests": [],
+      "pending": "V3 browser composition"
+    }
+  ],
+  "outerAdapters": [
+    {
+      "entrypoint": "packages/host/src/trial/index.ts",
+      "classification": "disposable-fixture",
+      "compositionRoot": "packages/host/src/composition/host.root.ts",
+      "permissions": "simulated-session-or-ask",
+      "network": "plan-only",
+      "clock": "effect-test-clock"
+    }
+  ],
+  "nativeQualification": {
+    "command": "qualification:host-native:check",
+    "tests": [
+      "packages/host/test/bindings/wiring.test.ts",
+      "packages/host/test/root/host-root.test.ts",
+      "packages/host/test/root/native-modules.test.ts",
+      "packages/host/test/composition/instance-factory.test.ts",
+      "packages/host/test/features/running/running.module.test.ts"
+    ]
+  }
+}

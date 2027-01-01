@@ -1,0 +1,136 @@
+import { Context, Effect, Fiber } from "effect";
+
+import { historyDeclaration } from "./src/features/history/composition/history.declaration.ts";
+import { createHistory } from "./src/features/history/composition/history.module.ts";
+import type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
+import { ProjectSession, ProjectStore } from "./src/features/projects/composition/projects.contracts.ts";
+import { projectSessionDeclaration } from "./src/features/projects/composition/project-session.declaration.ts";
+import { projectStoreInputDeclaration } from "./src/features/projects/composition/project-store-input.declaration.ts";
+import { renameDeclaration } from "./src/features/projects/composition/rename.declaration.ts";
+import { createProjects } from "./src/features/projects/composition/rename.module.ts";
+import type { ProjectHistoryPort, ReadHistoryInput } from "./src/features/projects/contracts/project-history.ts";
+import type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
+import type { CallOptions, ProjectsPort, RenameInput } from "./src/features/projects/contracts/projects.ts";
+import { nodeProjectStoreFiles } from "./src/features/projects/adapters/outbound/store-file/node-project-store-files.ts";
+import { openFileProjectStore, type ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
+import { projectStoreFileDeclaration } from "./src/features/store-file/composition/project-store-file.declaration.ts";
+import { projectStoreMemoryDeclaration } from "./src/features/store-memory/composition/project-store-memory.declaration.ts";
+
+export class NativeProjectsRoots extends Context.Service<NativeProjectsRoots, {
+  readonly projects: ProjectsPort & ProjectHistoryPort;
+  readonly history: HistoryTabPort;
+}>()("test/projects/native-roots") {}
+
+export class ProjectsTechnicalFailure extends Error {
+  readonly operation: "open" | "rename" | "history";
+
+  constructor(operation: ProjectsTechnicalFailure["operation"], cause: unknown) {
+    super(`Projects ${operation} failed`, { cause });
+    this.operation = operation;
+  }
+}
+
+export type { HistoryCapabilities } from "./src/features/history/composition/history.contracts.ts";
+export { HistoryTab } from "./src/features/history/composition/history.contracts.ts";
+export type { HistoryTabPort } from "./src/features/history/contracts/history-tab.ts";
+export type { ProjectHistoryPort } from "./src/features/projects/contracts/project-history.ts";
+export type { ProjectsPort } from "./src/features/projects/contracts/projects.ts";
+export type { ProjectSnapshot, ProjectStorePort } from "./src/features/projects/contracts/project-store.ts";
+export type { ProjectStoreFiles } from "./src/features/projects/composition/store-file-adapter.ts";
+export { nodeProjectStoreFiles, openFileProjectStore, ProjectSession, ProjectStore };
+export { decodeProjectDocument } from "./src/features/projects/adapters/outbound/store-file/project-document.ts";
+export { createMemoryProjectStore } from "./src/features/projects/composition/store-memory-adapter.ts";
+export { createProjectWriteAuthority } from "./src/features/projects/composition/write-authority.ts";
+
+export const nativeProjectsDeclarations = {
+  session: projectSessionDeclaration,
+  borrowedStore: projectStoreInputDeclaration,
+  projects: renameDeclaration,
+  history: historyDeclaration,
+  file: projectStoreFileDeclaration,
+  fake: projectStoreMemoryDeclaration,
+} as const;
+
+export function createNativeProjects(dependencies: Parameters<typeof createProjects>[0]) {
+  return Effect.succeed(createProjects(dependencies));
+}
+
+export function createNativeHistory(dependencies: Parameters<typeof createHistory>[0]) {
+  return Effect.succeed(createHistory(dependencies));
+}
+
+export const exposeProjectStore = (store: ProjectStorePort) => ({
+  instance: { read: store.read }, capabilities: { [ProjectStore.id]: store },
+});
+
+export function acquireNativeProjectStore(seed: ProjectSnapshot, files: ProjectStoreFiles) {
+  return Effect.acquireRelease(
+    Effect.tryPromise({
+      try: signal => openFileProjectStore(seed, signal, files),
+      catch: cause => new ProjectsTechnicalFailure("open", cause),
+    }),
+    owned => Effect.promise(() => owned.close()),
+  ).pipe(Effect.map(({ port }) => exposeProjectStore(port)));
+}
+
+/** The outer signal can refuse startup before Effect creates a fiber. Started work keeps its native Exit. */
+export function startNativeProjects<A, E>(program: Effect.Effect<A, E>, signal: AbortSignal) {
+  if (signal.aborted) {
+    const cause: unknown = signal.reason;
+    return { status: "not-started", cause } as const;
+  }
+  return { status: "started", completion: Effect.runPromiseExit(program, { signal }) } as const;
+}
+
+export const projectOperations = (failures: unknown[]) => Effect.gen(function* () {
+  const { projects: commands, history: queries } = yield* NativeProjectsRoots;
+  const flights = new Set<Promise<unknown>>();
+  let accepting = true;
+
+  // The session registers drain before forking. Its parent keeps the provider alive until drain finishes.
+  yield* Effect.addFinalizer(() => Effect.promise(async () => {
+    accepting = false;
+    await Promise.allSettled(flights);
+  }));
+
+  function invoke<A>(
+    operation: "rename" | "history", call: (options: CallOptions) => Promise<A>, caller?: AbortSignal,
+  ) {
+    return Effect.tryPromise({
+      try: (signal) => {
+        if (!accepting) return Promise.reject(new Error("Projects session is closed"));
+        const combined = caller === undefined ? signal : AbortSignal.any([caller, signal]);
+        const flight = Promise.resolve().then(() => call({ signal: combined }));
+        flights.add(flight);
+        void flight.then(
+          () => { flights.delete(flight); },
+          (cause: unknown) => {
+            failures.push(cause);
+            flights.delete(flight);
+          },
+        );
+        return flight;
+      },
+      catch: cause => new ProjectsTechnicalFailure(operation, cause),
+    });
+  }
+
+  return {
+    rename: (value: RenameInput, caller?: AbortSignal) => invoke("rename", options => commands.renameProject(value, options), caller),
+    history: (value: ReadHistoryInput, caller?: AbortSignal) => invoke("history", options => queries.readHistory(value, options), caller),
+  };
+});
+type Operations = Effect.Success<ReturnType<typeof projectOperations>>;
+
+/** First participant to settle decides the session outcome; the session waits for shutdown of its sibling. */
+export function runProjectsSession<A, B, E, F, R, S>(
+  failures: unknown[],
+  worker: (operations: Operations) => Effect.Effect<A, E, R>,
+  foreground: (operations: Operations) => Effect.Effect<B, F, S>,
+) {
+  return Effect.scoped(Effect.gen(function* () {
+    const operations = yield* projectOperations(failures);
+    const fiber = yield* Effect.forkScoped(worker(operations));
+    return yield* Effect.raceFirst(Fiber.join(fiber), foreground(operations));
+  }));
+}

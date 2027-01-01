@@ -1,0 +1,493 @@
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtemp, open, readFile, readdir, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+
+import {
+  createUpdateRuntime, type CandidateDescription, type Head, type PublicationReceipt,
+  type PublicationRequest, type UpdateAuthority, type UpdateLimits, type UpdateRequest,
+} from "live-module-updates";
+
+import { createProjectsLiveFacade, createProjectsLivePreparation } from "../src/composition/create-projects-live-preparation.ts";
+import { composeProjectsBorrowed } from "../src/composition/projects-borrowed.root.ts";
+import { renameDeclaration } from "../src/features/projects/composition/rename.declaration.ts";
+import { openFileProjectStore } from "../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+
+const contract = Object.freeze({ id: "example/projects/rename", revision: "1" });
+const profile = "cooperative-operation-v1";
+const domainId = contract.id;
+const src = fileURLToPath(new URL("../src/", import.meta.url));
+export const projectsBDigest = "0f65797ff2d3bc3f368c553c2335c416fc5520520cabe8b86f7db10ffba98b94";
+
+function createTestAuthority() {
+  let head: Head = { generationId: "A", revision: "0" };
+  let headRevision = 0;
+  let basis = 0;
+  const requests: PublicationRequest[] = [];
+  const lookups: PublicationRequest[] = [];
+  type Publication = { request: PublicationRequest; receipt?: PublicationReceipt };
+  const publications = new Map<string, Publication>();
+  let nextResponse: "ordinary" | "held" | "lost" | "deferred" = "ordinary";
+  let held: { publication: Publication; reply?: PromiseWithResolvers<PublicationReceipt> } | undefined;
+  const deferredPublication = Promise.withResolvers<Readonly<{
+    request: PublicationRequest;
+    response: Promise<PublicationReceipt>;
+  }>>();
+
+  function settle(publication: Publication): PublicationReceipt {
+    const { request } = publication;
+    const previousHead = head;
+    const reason = request.domainId !== domainId ? "wrong-domain"
+      : !isDeepStrictEqual(request.expectedHead, previousHead) ? "head-conflict"
+      : request.basis !== String(basis) ? "stale-basis" : undefined;
+    if (reason) {
+      publication.receipt = { status: "rejected", request, previousHead, reason };
+    } else {
+      head = { generationId: request.candidate.generationId, revision: String(++headRevision) };
+      publication.receipt = { status: "committed", request, previousHead, head };
+    }
+    return publication.receipt;
+  }
+
+  const authority: UpdateAuthority = {
+    read: () => ({ domainId, head: { ...head }, basis: String(basis) }),
+    publish(request) {
+      requests.push(structuredClone(request));
+      const previous = publications.get(request.attemptId);
+      if (previous) {
+        if (!isDeepStrictEqual(previous.request, request)) {
+          return { status: "refused", reason: "attempt-payload-mismatch", request: structuredClone(request) };
+        }
+        return previous.receipt ? structuredClone(previous.receipt) : { status: "unknown" };
+      }
+
+      const publication: Publication = { request: structuredClone(request) };
+      publications.set(request.attemptId, publication);
+      const response = nextResponse;
+      nextResponse = "ordinary";
+      if (response === "held" || response === "deferred") {
+        assert.equal(held, undefined);
+        held = { publication };
+        if (response === "deferred") {
+          const reply = Promise.withResolvers<PublicationReceipt>();
+          held.reply = reply;
+          deferredPublication.resolve({ request: structuredClone(request), response: reply.promise });
+          return reply.promise;
+        }
+        return { status: "unknown" };
+      }
+      const receipt = settle(publication);
+      return response === "lost" ? { status: "unknown" } : structuredClone(receipt);
+    },
+    lookup(request) {
+      lookups.push(structuredClone(request));
+      const previous = publications.get(request.attemptId);
+      return previous?.receipt && isDeepStrictEqual(previous.request, request)
+        ? { status: "known", receipt: structuredClone(previous.receipt) }
+        : { status: "unknown" };
+    },
+  };
+  function releasePublication() {
+    const pending = held;
+    if (!pending) return;
+    held = undefined;
+    const receipt = settle(pending.publication);
+    pending.reply?.resolve(structuredClone(receipt));
+  }
+  return {
+    authority,
+    publicationCalls: () => requests.length,
+    publicationRequests: () => structuredClone(requests),
+    lookupRequests: () => structuredClone(lookups),
+    observeHead: () => ({ ...head }),
+    invalidateBasis: () => { basis += 1; },
+    holdPublication: () => { nextResponse = "held"; },
+    deferPublication: () => {
+      nextResponse = "deferred";
+      return deferredPublication.promise;
+    },
+    loseAcknowledgement: () => { nextResponse = "lost"; },
+    releasePublication,
+    dispose() {
+      releasePublication();
+      publications.clear();
+    },
+  };
+}
+
+async function admittedRequests(directory: string, deferB = false) {
+  const files = [
+    "composition/create-projects-live-preparation.ts",
+    "composition/projects-borrowed.root.ts",
+    ...(await readdir(join(src, "features/projects"), { recursive: true }))
+      .filter(path => path.endsWith(".ts")).map(path => join("features/projects", path)),
+  ].sort();
+  const artifact = createHash("sha256");
+  for (const path of files) {
+    const bytes = await readFile(join(src, path));
+    artifact.update(JSON.stringify([path, bytes.length])).update(bytes);
+  }
+  const sourceId = artifact.digest("hex");
+  let bAdmissionCount = 0;
+  async function admit(generationId: string): Promise<UpdateRequest> {
+    if (generationId === "B") bAdmissionCount += 1;
+    const marker = Buffer.from(`Projects generation ${generationId}`);
+    await writeFile(join(directory, generationId), marker);
+    const closureId = createHash("sha256")
+      .update(JSON.stringify([sourceId, generationId, generationId === "B" ? projectsBDigest : null, contract, profile, renameDeclaration.provides]))
+      .update(marker).digest("hex");
+    const candidate: CandidateDescription = Object.freeze({ generationId, closureId, contract, profile });
+    return Object.freeze({ attemptId: `projects-replace-${generationId.toLowerCase()}`, candidate });
+  }
+  const A = await admit("A");
+  let B = deferB ? undefined : await admit("B");
+  let bPending: Promise<UpdateRequest> | undefined;
+  const C = await admit("C");
+  return {
+    A, get B() { assert.ok(B, "B has not been admitted"); return B; }, C, admit,
+    async admitB() {
+      if (B) return B;
+      if (!bPending) {
+        bPending = admit("B").then(value => { B = value; return value; }, error => { bPending = undefined; throw error; });
+      }
+      return bPending;
+    },
+    get bAdmitted() { return B !== undefined; },
+    get bAdmissionCount() { return bAdmissionCount; },
+  };
+}
+
+const expectedProvides = [
+  { capabilityId: "example/projects/rename", compatibility: { family: "exact", familyVersion: 1, token: "example/projects/rename/r1" } },
+  { capabilityId: "example/projects/history", compatibility: { family: "exact", familyVersion: 1, token: "example/projects/history/r1" } },
+];
+
+function markerProbe(cleanupFailure?: Error) {
+  const prepareEntered = Promise.withResolvers<void>();
+  const resourceAcquired = Promise.withResolvers<void>();
+  const allowReady = Promise.withResolvers<void>();
+  const cleanupEntered = Promise.withResolvers<void>();
+  const allowCleanup = Promise.withResolvers<void>();
+  let acquired: FileHandle | undefined;
+  let preparations = 0;
+  let releases = 0;
+  let cleaning = false;
+  let rootCalls = 0;
+  let cleanupCalls = 0;
+  return {
+    prepareEntered, resourceAcquired, allowReady, cleanupEntered, allowCleanup,
+    preparations: () => preparations,
+    releases: () => releases,
+    cleanupStarted: () => cleaning,
+    cleanupCalls: () => cleanupCalls,
+    rootCalls: () => rootCalls,
+    compose: ((api) => {
+      rootCalls += 1;
+      return composeProjectsBorrowed(api);
+    }) satisfies typeof composeProjectsBorrowed,
+    async setup(path: string, signal: AbortSignal) {
+      preparations += 1;
+      prepareEntered.resolve();
+      signal.throwIfAborted();
+      acquired = await open(path, "r");
+      return acquired;
+    },
+    async cleanup(file: FileHandle) {
+      assert.strictEqual(file, acquired);
+      cleanupCalls += 1;
+      cleaning = true;
+      cleanupEntered.resolve();
+      await allowCleanup.promise;
+      if (cleanupCalls === 1 && cleanupFailure) throw cleanupFailure;
+      await file.close();
+      releases += 1;
+    },
+    async read() {
+      assert.ok(acquired);
+      const { buffer, bytesRead } = await acquired.read(Buffer.alloc(64), 0, 64, 0);
+      return buffer.toString("utf8", 0, bytesRead);
+    },
+    async assertClosed() {
+      assert.ok(acquired);
+      assert.equal(acquired.fd, -1);
+      await assert.rejects(acquired.stat(), { code: "EBADF" });
+      assert.equal(releases, 1);
+    },
+  };
+}
+
+export async function openAuthorityFixture(input: string | { readonly deferB?: boolean } = {}) {
+  const deferB = typeof input === "string" ? false : input.deferB === true;
+  const directory = await mkdtemp(join(tmpdir(), "projects-authority-"));
+  try {
+    const requests = await admittedRequests(directory, deferB);
+    const routing = createTestAuthority();
+    return {
+      ...routing,
+      initial: requests.A.candidate,
+      get candidate() { return requests.B.candidate; },
+      successor: requests.C.candidate,
+      admitB: requests.admitB,
+      bAdmissionCount: () => requests.bAdmissionCount,
+      async bMarkerExists() {
+        try { await stat(join(directory, "B")); return true; }
+        catch (error) {
+          if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
+          throw error;
+        }
+      },
+      async dispose() {
+        routing.dispose();
+        await rm(directory, { recursive: true });
+      },
+    };
+  } catch (cause) {
+    await rm(directory, { recursive: true });
+    throw cause;
+  }
+}
+
+type LivePreparation = ReturnType<typeof createProjectsLivePreparation>;
+type GenerationOwner = ReturnType<LivePreparation["open"]>;
+type Prepared = Awaited<ReturnType<GenerationOwner["prepare"]>>;
+type LiveRuntime = ReturnType<typeof attachRuntime>;
+
+function attachRuntime(preparation: LivePreparation, authority: UpdateAuthority, compatible: (candidate: CandidateDescription) => boolean,
+  candidate: CandidateDescription, prepared: Prepared, owner: GenerationOwner, onRelease: () => void, limits: UpdateLimits,
+) {
+  return createUpdateRuntime({
+    domainId, authority, preparation,
+    compatibility: { check: ({ candidate }) => compatible(candidate)
+      ? { status: "compatible" }
+      : { status: "refused", reason: "projects-artifact-contract-mismatch" } },
+    initial: {
+      candidate,
+      invoke: (context, ...args) => prepared.invoke(context, ...args),
+      release() {
+        onRelease();
+        return owner.close();
+      },
+    },
+    limits,
+  });
+}
+
+export const defaultLiveLimits = Object.freeze({
+  maxAttempts: 8, maxCandidates: 2, maxRetainedPredecessors: 2, maxActiveWork: 8,
+} satisfies UpdateLimits);
+
+type LiveHostOptions = Readonly<{
+  holdReady?: boolean;
+  holdCleanup?: boolean;
+  beforeInvoke?: NonNullable<Parameters<typeof createProjectsLivePreparation>[0]["beforeInvoke"]>;
+  beforeRead?: (...args: Parameters<Parameters<typeof createProjectsLivePreparation>[0]["store"]["read"]>) => void | Promise<void>;
+  afterRead?: (...args: Parameters<Parameters<typeof createProjectsLivePreparation>[0]["store"]["read"]>) => void | Promise<void>;
+  failC?: Error;
+  holdPreparing?: readonly string[];
+  holdClosing?: readonly string[];
+  cleanupFailures?: Readonly<Record<string, Error>>;
+  limits?: Partial<UpdateLimits>;
+  distinctB?: boolean;
+  replaceBWithA?: boolean;
+  replacementEnabled?: boolean;
+  deferB?: boolean;
+  afterStoreClose?: () => void | Promise<void>;
+}>;
+
+export async function openLiveHost({
+  holdReady = false, holdCleanup = false, beforeInvoke, beforeRead, afterRead, failC,
+  holdPreparing = [], holdClosing = [], cleanupFailures = {}, limits = {}, distinctB = false, replaceBWithA = false,
+  replacementEnabled = true, deferB = false, afterStoreClose,
+}: LiveHostOptions = {}) {
+  const directory = await mkdtemp(join(tmpdir(), "projects-live-"));
+  const routing = createTestAuthority();
+  function probe(id: string) {
+    const marker = markerProbe(cleanupFailures[id]);
+    if (!holdPreparing.includes(id) && !(id === "B" && holdReady)) marker.allowReady.resolve();
+    if (!holdClosing.includes(id) && !(id === "B" && holdCleanup)) marker.allowCleanup.resolve();
+    return marker;
+  }
+  const markers = { A: probe("A"), B: probe("B"), C: probe("C") };
+  const generations = new Map(Object.entries(markers));
+  const options = new AbortController();
+  const ids = Object.freeze(["p1"]);
+  let readableIds: readonly string[] = ids;
+  const writeOwner = createProjectWriteAuthority(ids);
+  let external: Awaited<ReturnType<typeof openFileProjectStore>> | undefined;
+  let initialOwner: GenerationOwner | undefined;
+  let initialClosing: Promise<void> | undefined;
+  let runtime: LiveRuntime | undefined;
+  let runtimeClosing: ReturnType<LiveRuntime["close"]> | undefined;
+  let hostClosing: Promise<void> | undefined;
+  let runtimeReleases = 0;
+  let localReleases = 0;
+  let storeReleases = 0;
+  let storeClosed = false;
+  let businessCalls = 0;
+  let businessWrites = 0;
+  let bLoads = 0;
+  let bRootCalls = 0;
+  let bReads = 0;
+  let bSelections = 0;
+
+  function closeUntransferred() {
+    // This TEST path preserves the original native close; it does not model
+    // retry of an untransferred owner's failed cleanup.
+    if (initialClosing) return initialClosing;
+    const owner = initialOwner;
+    if (!owner) return Promise.resolve();
+    localReleases += 1;
+    initialClosing = owner.close().then(report => {
+      assert.equal(report.complete, true);
+      initialOwner = undefined;
+    });
+    return initialClosing;
+  }
+
+  function closeRuntime() {
+    assert.ok(runtime);
+    // Preserve the runtime's original close flight. Only its explicit
+    // retryCleanup() can discharge an incomplete cleanup report.
+    return runtimeClosing ??= runtime.close();
+  }
+
+  function close() {
+    if (hostClosing) return hostClosing;
+    const closing = (async () => {
+      if (runtime) {
+        await closeRuntime();
+        assert.equal(runtime.inspect().ownershipReleased, true);
+      } else {
+        await closeUntransferred();
+      }
+      if (external && !storeClosed) {
+        await external.close();
+        storeClosed = true;
+        storeReleases += 1;
+      }
+      if (afterStoreClose) await afterStoreClose();
+      routing.dispose();
+      await rm(directory, { recursive: true });
+    })();
+    hostClosing = closing;
+    void closing.catch(() => {
+      if (hostClosing === closing) hostClosing = undefined;
+    });
+    return closing;
+  }
+
+  try {
+    const admitted = await admittedRequests(directory, deferB || !replacementEnabled);
+    const { admit } = admitted;
+    const requests = { A: admitted.A, get B() { return admitted.B; }, C: admitted.C };
+    const store = await openFileProjectStore({ projectId: "p1", name: "Seed", revision: 0, history: [] }, options.signal);
+    external = store;
+    const candidates = new Map([requests.A, requests.C].map(({ candidate }) => [candidate.generationId, candidate]));
+    if (admitted.bAdmitted) candidates.set(requests.B.candidate.generationId, requests.B.candidate);
+    function compatible(candidate: CandidateDescription) {
+      return isDeepStrictEqual(candidates.get(candidate.generationId), candidate) &&
+        isDeepStrictEqual(renameDeclaration.provides, expectedProvides);
+    }
+    async function admitGeneration(id: string) {
+      assert.match(id, /^[A-Z][A-Za-z0-9-]*$/u);
+      assert.equal(candidates.has(id), false);
+      const request = await admit(id);
+      const marker = probe(id);
+      candidates.set(id, request.candidate);
+      generations.set(id, marker);
+      return { request, marker };
+    }
+    const preparation = createProjectsLivePreparation({
+      store: {
+        async read(input, callOptions) {
+          if (beforeRead) await beforeRead(input, callOptions);
+          const snapshot = await store.port.read(input, callOptions);
+          if (afterRead) await afterRead(input, callOptions);
+          return snapshot;
+        },
+        async renameProject(input, callOptions, authority) {
+          businessCalls += 1;
+          const result = await store.port.renameProject(input, callOptions, authority);
+          if (result.kind === "applied") businessWrites += 1;
+          return result;
+        },
+      },
+      ...(beforeInvoke ? { beforeInvoke } : {}),
+      session: { get readableProjectIds() { return readableIds; }, writeAuthority: writeOwner.authority },
+      async resolveAdmittedRoot(candidate, resources) {
+        assert.ok(compatible(candidate));
+        const id = candidate.generationId;
+        const marker = generations.get(id);
+        assert.ok(marker);
+        await resources.setup({
+          name: `projects-marker-${id}`,
+          setup: ({ signal }) => marker.setup(join(directory, id), signal),
+          cleanup: file => marker.cleanup(file),
+        });
+        marker.resourceAcquired.resolve();
+        await marker.allowReady.promise;
+        if (id === "C" && failC) throw failC;
+        if (id === "B" && distinctB) {
+          bLoads += 1;
+          const bytes = await readFile(fileURLToPath(new URL("./projects-b.ts", import.meta.url)));
+          assert.equal(createHash("sha256").update(bytes).digest("hex"), projectsBDigest);
+          const selected = replaceBWithA ? composeProjectsBorrowed : (await import("./projects-b.ts")).projectsB(() => { bReads += 1; });
+          return api => { bRootCalls += 1; return selected(api); };
+        }
+        return marker.compose;
+      },
+    });
+    const owner = preparation.open({ domainId, request: requests.A, baseline: routing.authority.read() });
+    initialOwner = owner;
+    const prepared = await owner.prepare();
+
+    return {
+      ...routing, markers, requests, options,
+      store: store.port, admitGeneration,
+      businessCalls: () => businessCalls,
+      businessWrites: () => businessWrites,
+      bLoads: () => bLoads,
+      bRootCalls: () => bRootCalls,
+      bReads: () => bReads,
+      bSelections: () => bSelections,
+      bAdmissions: () => admitted.bAdmissionCount,
+      async requestB() {
+        if (!replacementEnabled) return { status: "disabled" } as const;
+        assert.ok(runtime, "the Host must be started before replacement");
+        bSelections += 1;
+        if (!admitted.bAdmitted) {
+          const request = await admitted.admitB();
+          candidates.set(request.candidate.generationId, request.candidate);
+        }
+        return runtime.startUpdate(requests.B);
+      },
+      hasInitialOwner: () => initialOwner !== undefined,
+      runtimeReleases: () => runtimeReleases,
+      localReleases: () => localReleases,
+      storeReleases: () => storeReleases,
+      revokeWrite: () => writeOwner.revoke("p1"),
+      revokeRead: () => { readableIds = Object.freeze([]); },
+      closeUntransferred, closeRuntime, close,
+      start() {
+        assert.strictEqual(initialOwner, owner);
+        assert.equal(initialClosing, undefined);
+        runtime = attachRuntime(preparation, routing.authority, compatible, requests.A.candidate, prepared, owner, () => {
+          runtimeReleases += 1;
+        }, { ...defaultLiveLimits, ...limits });
+        initialOwner = undefined;
+        return { runtime, facade: createProjectsLiveFacade(runtime) };
+      },
+    };
+  } catch (cause) {
+    try {
+      await close();
+    } catch (cleanupError) {
+      throw new AggregateError([cause, cleanupError], "Opening the Projects live TEST host and its cleanup both failed");
+    }
+    throw cause;
+  }
+}

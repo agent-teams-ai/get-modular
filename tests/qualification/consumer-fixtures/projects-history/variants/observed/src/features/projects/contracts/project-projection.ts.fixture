@@ -1,0 +1,11 @@
+export type ReadyProject = Readonly<{ kind: "ready"; projectId: string; name: string; revision: number }>;
+export type ProjectionFailure = "read-failed" | "revision-behind" | "inconsistent-revision";
+export type ProjectViewState = ReadyProject
+  | Readonly<{ kind: "not-found" | "forbidden" }>
+  | Readonly<{
+    kind: "stale";
+    confirmed: ReadyProject;
+    requiredRevision: number;
+    code: ProjectionFailure;
+  }>;
+export type ProjectProjection = Readonly<{ project: ProjectViewState }>;

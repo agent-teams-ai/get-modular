@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { compileComposition } from "@get-modular/core";
 import { implement } from "../dist/index.js";
@@ -12,6 +13,7 @@ test("unsupported carriers never call then or an own constructor getter", async 
   Object.defineProperty(native, "constructor", { get() { reads++; throw new Error("getter"); } });
   class Subclass extends Promise {}
   const fake = Object.create(Promise.prototype);
+  Object.defineProperty(fake, "then", { get() { reads++; throw new Error("fake then getter"); } });
   for (const carrier of [thenable, native, new Subclass((resolve) => resolve({})), fake, 1, undefined]) {
     const host = await synthetic({ appFactory: () => carrier });
     const outcome = await host.prepared.run();
@@ -22,6 +24,108 @@ test("unsupported carriers never call then or an own constructor getter", async 
     assert.equal(outcome.returned, undefined);
   }
   assert.equal(reads, 0);
+});
+
+test("unsupported native Promise rejection with safe constructors is observed without changing the outcome", () => {
+  const fixture = new URL("./fixture.mjs", import.meta.url).href;
+  const script = `
+    import assert from "node:assert/strict";
+    import { synthetic } from ${JSON.stringify(fixture)};
+    for (const mode of ["immediate", "delayed", "own-intrinsic-constructor", "label-getter", "symbol-getter"]) {
+      let reject, getterReads = 0;
+      const host = await synthetic({ appFactory: () => {
+        const promise = mode === "immediate" ? Promise.reject(new Error(mode)) : new Promise((_resolve, fail) => { reject = fail; });
+        if (mode === "label-getter") Object.defineProperty(promise, "label", { get() { getterReads++; throw new Error("label getter"); } });
+        else if (mode === "symbol-getter") Object.defineProperty(promise, Symbol("test"), { get() { getterReads++; throw new Error("symbol getter"); } });
+        else Object.defineProperty(promise, "label", { value: mode });
+        if (mode === "own-intrinsic-constructor") Object.defineProperty(promise, "constructor", { value: Promise });
+        return promise;
+      } });
+      const outcome = await host.prepared.run();
+      assert.equal(outcome.code, "assembly.run.unsupported-carrier");
+      assert.equal(outcome.returned, undefined);
+      if (reject) reject(new Error(mode));
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(getterReads, 0);
+    }
+  `;
+  const result = spawnSync(process.execPath, ["--unhandled-rejections=strict", "--input-type=module", "--eval", script], {
+    encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+});
+
+test("unsupported constructor and changed species getters are never invoked by rejection observation", () => {
+  const fixture = new URL("./fixture.mjs", import.meta.url).href;
+  const script = `
+    import assert from "node:assert/strict";
+    import { synthetic } from ${JSON.stringify(fixture)};
+    for (const mode of ["constructor", "own-custom-species", "species"]) {
+      let reads = 0, reject;
+      const species = Object.getOwnPropertyDescriptor(Promise, Symbol.species);
+      const host = await synthetic({ appFactory: () => {
+        const promise = new Promise((_resolve, fail) => { reject = fail; });
+        // The author explicitly owns the unsupported carrier's rejection.
+        void promise.catch(() => undefined);
+        Object.defineProperty(promise, "label", { value: mode });
+        if (mode === "constructor") Object.defineProperty(promise, "constructor", { get() { reads++; throw new Error("constructor getter"); } });
+        else if (mode === "own-custom-species") Object.defineProperty(promise, "constructor", { value: { get [Symbol.species]() { reads++; throw new Error("custom species getter"); } } });
+        else Object.defineProperty(Promise, Symbol.species, { configurable: true, get() { reads++; throw new Error("species getter"); } });
+        return promise;
+      } });
+      try {
+        const outcome = await host.prepared.run();
+        assert.equal(outcome.code, "assembly.run.unsupported-carrier");
+        assert.equal(reads, 0);
+      } finally {
+        Object.defineProperty(Promise, Symbol.species, species);
+        reject(new Error(mode));
+      }
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(reads, 0);
+    }
+  `;
+  const result = spawnSync(process.execPath, ["--unhandled-rejections=strict", "--input-type=module", "--eval", script], {
+    encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+});
+
+test("descriptor checks do not read polluted Object.prototype accessors", () => {
+  const fixture = new URL("./fixture.mjs", import.meta.url).href;
+  const script = `
+    import assert from "node:assert/strict";
+    import { synthetic } from ${JSON.stringify(fixture)};
+    for (const field of ["get", "value"]) {
+      let reads = 0;
+      assert.equal(Object.getOwnPropertyDescriptor(Object.prototype, field), undefined);
+      const host = await synthetic({ appFactory: () => {
+        const promise = Promise.reject(new Error("observed rejection"));
+        Object.defineProperty(promise, "label", { value: "test" });
+        const descriptor = Object.create(null);
+        descriptor.configurable = true;
+        descriptor.get = () => { reads++; return undefined; };
+        Object.defineProperty(Object.prototype, field, descriptor);
+        return promise;
+      } });
+      let outcome;
+      try { outcome = await host.prepared.run(); }
+      finally { delete Object.prototype[field]; }
+      assert.equal(outcome.code, "assembly.run.unsupported-carrier");
+      assert.equal(reads, 0);
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  `;
+  const result = spawnSync(process.execPath, ["--unhandled-rejections=strict", "--input-type=module", "--eval", script], {
+    encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 });
 
 test("nested instance and capability then methods remain opaque and unfrozen", async () => {

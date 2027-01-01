@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
+import { configureFixtureGitIdentity } from "./fixtures/git-identity.ts";
 import {
   manifestExclusionViolations,
   validatePrivateCoreStart,
@@ -146,8 +147,7 @@ test("starting base survives descendant commits without per-commit approval", as
   const git = (...args) => exec("git", args, { cwd: directory });
   try {
     await git("init", "--quiet", "--initial-branch=main");
-    await git("config", "user.name", "Fixture");
-    await git("config", "user.email", "fixture@example.invalid");
+    configureFixtureGitIdentity(directory);
     await git("config", "commit.gpgsign", "false");
     await git("commit", "--quiet", "--allow-empty", "-m", "base");
     const base = (await git("rev-parse", "HEAD")).stdout.trim();

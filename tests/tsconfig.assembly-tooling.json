@@ -10,7 +10,18 @@
     "../packages/assembly/tests/wiring.test.ts",
     "assembly/preparation-census.test.ts",
     "assembly/consumer-standard-examples.test.ts",
-    "assembly/optional-event-adapters.test.ts"
+    "assembly/projects-export.test.ts",
+    "assembly/projects-history-live.test.ts",
+    "assembly/projects-static-isolation.test.ts",
+    "assembly/projects-static-rollback.test.ts",
+    "assembly/projects-snapshot-explain.test.ts",
+    "assembly/projects-prepare-failure.test.ts",
+    "qualification/projects-failure-export.ts",
+    "../architecture/tooling/gm-cli-test/run.ts",
+    "gm-cli-test/command.test.ts",
+    "qualification/projects-export.ts",
+    "assembly/optional-event-adapters.test.ts",
+    "assembly/selected-source-delivery.test.ts"
   ],
   "include": []
 }

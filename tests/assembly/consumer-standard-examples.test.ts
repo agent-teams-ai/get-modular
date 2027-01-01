@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import { supportedCompilers, testAssemblyTypes } from "../../architecture/tooling/test-assembly-types.mjs";
+import { featureMapConflicts, featureMapSource } from "./consumer-standard-feature-map-source.ts";
 import { resourceLifetimeSource } from "./resource-lifetime-source.ts";
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -58,6 +59,8 @@ function exampleFiles(markdown: string, kind: string, name: string): Map<string,
 
 const standardExamples = ["host", "instances", "template"];
 const guideExamples = ["project", "resources", "bind", "inputs", "communication"];
+const featureMapFile = "tests/feature-map-parity.ts";
+const billingContractsFile = "src/features/billing/composition/billing.contracts.ts";
 // A successful child exit alone is insufficient: Node can skip recursive test execution.
 const resourceCases = [
   "identical occurrences are delivered and closing one subscriber preserves its sibling",
@@ -85,6 +88,9 @@ async function compileExample(markdown: string, kind: string, name: string): Pro
   await writeFile(join(root, "package.json"), JSON.stringify({ name: "standard-examples", private: true, type: "module" }));
   const directory = join(root, name);
   const files = exampleFiles(markdown, kind, name);
+  if (name === "project") {
+    files.set(featureMapFile, featureMapSource);
+  }
   if (name === "resources") {
     files.set("resource-lifetime.test.ts", resourceLifetimeSource);
   }
@@ -100,6 +106,9 @@ async function compileExample(markdown: string, kind: string, name: string): Pro
     noEmit: true, skipLibCheck: false,
   }, files: [...files.keys()] }));
   assert.equal(testAssemblyTypes({ directory, project }).length, supportedCompilers().length * 2);
+  if (name === "project") {
+    await verifyFeatureMaps(directory, project);
+  }
   if (name === "resources") {
     // Execute the same extracted sources. A copied recipe would not catch documentation regressions.
     for (const { path: compiler, compilerName } of supportedCompilers()) {
@@ -116,7 +125,88 @@ async function compileExample(markdown: string, kind: string, name: string): Pro
   }
 }
 
-function runNode(args: readonly string[], directory: string): string {
+async function verifyFeatureMaps(directory: string, project: string): Promise<void> {
+  const billing = await readFile(join(directory, billingContractsFile), "utf8");
+  const conflicts = featureMapSource + featureMapConflicts;
+  const flattened = conflicts
+    .replace("CapabilitiesOf<BillingContracts>, CapabilitiesOf<typeof WrongClock>",
+      "CapabilitiesOf<BillingContracts | typeof WrongClock>")
+    .replace("CapabilitiesOf<BillingContracts>, CapabilitiesOf<typeof RevisedClock>",
+      "CapabilitiesOf<BillingContracts | typeof RevisedClock>");
+  const probes = [
+    {
+      label: "descriptor union loses the unused clock",
+      file: billingContractsFile,
+      source: billing.replace("OrdersContracts | typeof Invoices",
+        'Exclude<OrdersContracts, { readonly id: "acme/infra/clock" }> | typeof Invoices'),
+      original: billing, codes: ["TS2344"], anchors: ["type BillingUnion ="],
+    },
+    {
+      label: "named map loses the unused clock",
+      file: billingContractsFile,
+      source: billing.replace("CapabilitiesOf<OrdersContracts>",
+        'Omit<CapabilitiesOf<OrdersContracts>, "acme/infra/clock">'),
+      original: billing, codes: ["TS2344"], anchors: ["type BillingInterface ="],
+    },
+    {
+      label: "separate bases reject unused value and revision collisions",
+      file: featureMapFile,
+      source: conflicts, original: featureMapSource, codes: ["TS2320", "TS2320"],
+      anchors: ["export interface WrongValue ", "export interface WrongRevision "],
+    },
+    {
+      label: "combined base rejects unused value and revision collisions",
+      file: featureMapFile,
+      source: flattened, original: featureMapSource, codes: ["TS2312", "TS2312"],
+      anchors: ["export interface WrongValue ", "export interface WrongRevision "],
+    },
+  ] as const;
+  assert.notEqual(flattened, conflicts);
+  for (const { path: compiler, version } of supportedCompilers()) {
+    for (const [module, resolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]] as const) {
+      for (const probe of probes) {
+        const label = `${version} ${resolution}: ${probe.label}`;
+        assert.notEqual(probe.source, probe.original, label);
+        const path = join(directory, probe.file);
+        try {
+          await writeFile(path, probe.source);
+          const result = executeNode([compiler, "--project", project, "--module", module,
+            "--moduleResolution", resolution, "--pretty", "false"], directory);
+          const output = `${result.stdout}\n${result.stderr}`.replaceAll("\\", "/");
+          const diagnostics = [...output.matchAll(/^(.+\.ts)\((\d+),\d+\): error (TS\d+):/gmu)]
+            .map((match) => [match[1], Number(match[2]), match[3]]);
+          const checkedSource = probe.file === featureMapFile ? probe.source : featureMapSource;
+          const lines = checkedSource.split("\n");
+          const expected = probe.anchors.map((anchor, index) => {
+            const matches = lines.flatMap((line, number) => line.startsWith(anchor) ? [number + 1] : []);
+            assert.equal(matches.length, 1, `${label}: expected a unique diagnostic anchor ${anchor}`);
+            return [featureMapFile, matches[0], probe.codes[index]];
+          });
+          assert.notEqual(result.status, 0, `${label}: ${output}`);
+          assert.deepEqual(diagnostics, expected, `${label}: ${output}`);
+        } finally {
+          await writeFile(path, probe.original);
+        }
+      }
+    }
+
+    // The emitted child contract must not import its parent at run time.
+    const output = join(directory, "emitted", version);
+    runNode([compiler, "--project", project, "--module", "NodeNext", "--moduleResolution", "NodeNext",
+      "--noEmit", "false", "--outDir", output], directory);
+    const child = await readFile(join(output,
+      "src/features/orders/features/discounts/composition/discounts.contracts.js"), "utf8");
+    assert.doesNotMatch(child, /orders\.contracts\.js/u);
+    const report = runNode(["--test", "--test-reporter=tap", join(output, "tests/module/acme.root.test.js")], directory);
+    assert.deepEqual([...report.matchAll(/^ok \d+ - (.+)$/gmu)].map((match) => match[1]), [
+      "the root builds and cleans up after a failure at every module",
+      "the root wires what the oracle parts state",
+      "identities lie in the product namespace",
+    ]);
+  }
+}
+
+function executeNode(args: readonly string[], directory: string) {
   const environment: NodeJS.ProcessEnv = { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" };
   // A nested --test invocation otherwise exits successfully without running its files.
   delete environment.NODE_TEST_CONTEXT;
@@ -126,6 +216,11 @@ function runNode(args: readonly string[], directory: string): string {
   });
   if (result.error) throw result.error;
   assert.equal(result.signal, null, `example process terminated by ${result.signal}`);
+  return result;
+}
+
+function runNode(args: readonly string[], directory: string): string {
+  const result = executeNode(args, directory);
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   return result.stdout;
 }

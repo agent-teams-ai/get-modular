@@ -1075,6 +1075,8 @@ boundaries:
         - "@get-modular/core"
       builtins:
         - node:assert/strict
+        # Isolated test processes contain prototype and Promise mutations.
+        - node:child_process
         - node:test
         - node:async_hooks
       runtimeReferences: []
@@ -1131,6 +1133,7 @@ boundaries:
       - tests/feature-module-standard-profile.test.mjs
       - tests/fixtures
       - tests/generated-production-source.test.ts
+      - tests/gm-cli-test
       - tests/governance.test.mjs
       - tests/implementation-clarifications.test.mjs
       - tests/leaf-package-admission.test.mjs
@@ -1161,6 +1164,7 @@ boundaries:
       - tests/qualification/consumer-fixtures
       - tests/qualification/effect-communication
       - tests/qualification/fixtures
+      - tests/qualification/gm-cli-package
       - tests/qualification/implementation-readiness
       - tests/qualification/lifecycle-qualification-contracts.mts
       - tests/qualification/lifecycle-tool-prepare.mts
@@ -1185,6 +1189,8 @@ boundaries:
       - tests/qualification/m3-stage-direct.mjs
       - tests/qualification/m3-structural-counters.ts
       - tests/qualification/metadata-patch-pack.ts
+      - tests/qualification/projects-export.ts
+      - tests/qualification/projects-failure-export.ts
       - tests/qualification/sdk-growth-admission.mjs
       - tests/qualification/sdk-growth-failure-retention.test.ts
       - tests/qualification/sdk-growth-failure-retention.ts
@@ -1301,9 +1307,16 @@ boundaries:
       - tests/quality-activation.test.mjs
       - tests/source-dependencies.test.mjs
       - tests/effect-carrier.types.ts
+      - tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts
+      - tests/qualification/consumer-fixtures/projects-history/native-session.ts
+      - tests/qualification/consumer-fixtures/projects-history/tests/projects-client.ts
+      - tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts
       - tests/qualification/effect-communication/native.ts
       - tests/qualification/effect-communication/progress.ts
+      - tests/qualification/gm-cli-package/build.ts
       - tests/qualification/metadata-patch-pack.ts
+      - tests/qualification/projects-export.ts
+      - tests/qualification/projects-failure-export.ts
       - tests/qualification/lifecycle-tool-prepare.mts
       - tests/qualification/lifecycle-qualification-contracts.mts
       - tests/qualification/support/pinned-pnpm.ts
@@ -1331,6 +1344,7 @@ boundaries:
         - json-canonicalize
         - jsonc-parser
         - node-or-bun
+        - semver
         - tar
         - typescript
         - typescript-minimum
