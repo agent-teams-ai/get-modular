@@ -113,7 +113,7 @@ test("help and usage stay ahead of any project read and expose only implemented 
   const all = await run(root, "--help", "--json");
   assert.equal(all.exitCode, 0);
   const { data: allData } = json(all.stdout) as { data: { commands: string[]; usage: string; limits: Record<string, number> } };
-  assert.deepEqual(allData.commands, ["doctor", "explain", "init", "check", "add"]);
+  assert.deepEqual(allData.commands, ["doctor", "explain", "init", "check", "add", "migrate"]);
   assert.match(allData.usage, /Usage: gm explain/u);
   assert.match(allData.usage, /Usage: gm init/u);
   assert.match(allData.usage, /Usage: gm add module/u);
