@@ -211,3 +211,99 @@ void test("an aliased second File acquisition is not accepted as the supported f
   assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
   assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
 });
+
+void test("an obviously empty File capability is refused", async t => {
+  const variants = [
+    ["local cast", (text: string) => text.replace("const port = observe(owned.port);", "const port = {} as ProjectStorePort;").replace("instance: { read: port.read }", "instance: {}")],
+    ["local aliases", (text: string) => text.replace("const port = observe(owned.port);", "const empty = {} as ProjectStorePort; const alias = empty; const port = alias;").replace("instance: { read: port.read }", "instance: {}")],
+    ["inline cast", (text: string) => text.replace("[ProjectStore.id]: port", "[ProjectStore.id]: {} as ProjectStorePort")],
+  ] as const;
+  for (const [name, edit] of variants) {
+    await t.test(name, async child => {
+      const root = await projectFor(child);
+      const body = await author(root, edit);
+      const preview = await execute(root, "--json");
+      const write = await execute(root, "--write", "--json");
+      child.diagnostic(`preview exit=${preview.exitCode}; write exit=${write.exitCode}`);
+      assert.equal(preview.exitCode, 2);
+      assert.equal(write.exitCode, 2);
+      assert.match(preview.stdout, /add\.manual-module/u);
+      assert.match(write.stdout, /add\.manual-module/u);
+      assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+      assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+    });
+  }
+});
+
+void test("the File provider accepts a local alias of its acquired port", async t => {
+  const root = await projectFor(t);
+  await author(root, text => text.replace(
+    "const port = observe(owned.port);", "const acquired = owned.port; const port = observe(acquired);",
+  ));
+  assert.equal((await execute(root, "--write")).exitCode, 0);
+  assert.equal((await execute(root, "--check")).exitCode, 0);
+});
+
+
+async function refusesUnsupported(t: TestContext, edit: (text: string) => string) {
+  const root = await projectFor(t);
+  const body = await author(root, edit);
+  const preview = await execute(root, "--json");
+  const write = await execute(root, "--write", "--json");
+  assert.equal(preview.exitCode, 2);
+  assert.equal(write.exitCode, 2);
+  assert.match(preview.stdout, /add\.manual-module/u);
+  assert.match(write.stdout, /add\.manual-module/u);
+  assert.match(preview.stdout, /Complete the declaration, contracts map and group manually/u);
+  assert.match(write.stdout, /Complete the declaration, contracts map and group manually/u);
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+}
+
+void test("unknown File wiring shapes require manual completion", async t => {
+  const variants = [
+    ["original empty port and property read", (text: string) => text.replace("const port = observe(owned.port);", "const port = {} as ProjectStorePort;")],
+    ["unknown wrapper around empty port", (text: string) => text.replace("const port = observe(owned.port);", "const port = observe({} as ProjectStorePort);")],
+    ["correct but unknown wrapper", (text: string) => text.replace("const port = observe(owned.port);", "const port = ((_ignored: unknown) => owned.port)({});")],
+    ["reassignment", (text: string) => text.replace("const port = observe(owned.port);", "let port = {} as ProjectStorePort; port = owned.port;")],
+    ["object mutation", (text: string) => text.replace("const port = observe(owned.port);", "const port = {} as ProjectStorePort; Object.assign(port, owned.port);")],
+    ["alias escape", (text: string) => text.replace("const port = observe(owned.port);", "const port = owned.port; const alias = port; const mutate = (_value: ProjectStorePort) => {}; mutate(alias);")],
+    ["shadowed port", (text: string) => text.replace("const port = observe(owned.port);", "const port = owned.port; function other() { const port = {} as ProjectStorePort; return port; } void other;")],
+    ["shadowed observer", (text: string) => text.replace("const port = observe(owned.port);", "const observe = owned.port; const port = observe(owned.port);")],
+    ["shadowed descriptor", (text: string) => text.replace("const port = observe(owned.port);", "const ProjectStore = owned.port; const port = ProjectStore;")],
+    ["extra return effect", (text: string) => text.replace("capabilities: { [ProjectStore.id]: port }", "capabilities: { [ProjectStore.id]: port }, extra: Object.assign(port, {})")],
+    ["external factory does not capture the wrapper identity", (text: string) => {
+      const start = text.indexOf("    async (_dependencies, { resources }) => {");
+      const end = text.indexOf("\n    scoped,", start);
+      assert.ok(start >= 0 && end > start);
+      const factory = text.slice(start, end).trim().replace(/,$/u, "");
+      return text.slice(0, start).replace("export function makeProjectStoreFileModule(",
+        `const seed = defaultSeed; const files = undefined; const observe = (_store: ProjectStorePort) => ({} as ProjectStorePort);\nconst externalFactory = ${factory};\nexport function makeProjectStoreFileModule(`)
+        + "    externalFactory," + text.slice(end);
+    }],
+    ["non-identity default", (text: string) => text.replace("= (store) => store,", "= (_store) => ({} as ProjectStorePort),")],
+    ["async identity default", (text: string) => text.replace("= (store) => store,", "= async (store) => store,")],
+    ["generic async identity default", (text: string) => text.replace("= (store) => store,", "= async <T>(store: T) => store,")],
+    ["later default reassigns observer", (text: string) => text.replace("= (store) => store,", "= (store) => store,\n  reset: unknown = (observe = (_store) => ({} as ProjectStorePort)),")],
+    ["unknown call in a later default", (text: string) => text.replace("= (store) => store,", "= (store) => store,\n  reset: unknown = unknownDefault(),")],
+    ["injected observer argument", (text: string) => text.replace("makeProjectStoreFileModule();", "makeProjectStoreFileModule(undefined, undefined, (_store) => ({} as ProjectStorePort));")],
+  ] as const;
+  for (const [name, edit] of variants) await t.test(name, child => refusesUnsupported(child, edit));
+});
+
+void test("direct acquired port and descriptor import alias remain supported", async t => {
+  const root = await projectFor(t);
+  await author(root, text => text
+    .replace("{ ProjectStore }", "{ ProjectStore as StoreContract }")
+    .replace("const port = observe(owned.port);", "const port = owned.port;")
+    .replace("[ProjectStore.id]", "[StoreContract.id]"));
+  assert.equal((await execute(root, "--write")).exitCode, 0);
+  assert.equal((await execute(root, "--check")).exitCode, 0);
+});
+
+void test("a literal default after the identity observer remains supported", async t => {
+  const root = await projectFor(t);
+  await author(root, text => text.replace("= (store) => store,", "= (store) => store,\n  retries: number = 3,"));
+  assert.equal((await execute(root, "--write")).exitCode, 0);
+  assert.equal((await execute(root, "--check")).exitCode, 0);
+});

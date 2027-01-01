@@ -22,7 +22,7 @@ const error = (code: string, path: string): Plan => ({ ...noEdits, diagnostics: 
 function entryCall(entry: Declaration) {
   const call = ast.isVariableDeclaration(entry.node) ? entry.node.initializer : undefined;
   if (call === undefined || !ast.isCallExpression(call)) return undefined;
-  if (ast.isCallExpression(call.expression)) return { call, parameters: [] };
+  if (ast.isCallExpression(call.expression)) return { call, parameters: [] as string[], wrapper: undefined };
   if (!ast.isIdentifier(call.expression) || call.arguments.length !== 0) return undefined;
 
   // Recognize a local, synchronous factory with a single direct return.
@@ -37,7 +37,7 @@ function entryCall(entry: Declaration) {
   const statement = wrapper.body.statements[0];
   if (statement === undefined || !ast.isReturnStatement(statement) || statement.expression === undefined
     || !ast.isCallExpression(statement.expression)) return undefined;
-  return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()) };
+  return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()), wrapper };
 }
 
 function objectBinding(parameter: ast.ParameterDeclaration | undefined, key: string): string | undefined {
@@ -67,6 +67,96 @@ function bindsName(name: ast.BindingName | undefined, expected: string): boolean
   if (name === undefined) return false;
   if (ast.isIdentifier(name)) return name.text === expected;
   return name.elements.some(element => ast.isBindingElement(element) && bindsName(element.name, expected));
+}
+
+// Only the selected no-argument wrapper's literal identity default is accepted.
+function identityDefault(wrapper: ast.FunctionDeclaration | undefined, name: string): boolean {
+  const matches = wrapper?.parameters.filter(parameter => ast.isIdentifier(parameter.name) && parameter.name.text === name) ?? [];
+  const initializer = matches.length === 1 ? matches[0]!.initializer : undefined;
+  if (initializer === undefined || !ast.isArrowFunction(initializer) || (initializer.modifiers?.length ?? 0) !== 0
+    || initializer.parameters.length !== 1) return false;
+  const argument = initializer.parameters[0]!;
+  return ast.isIdentifier(argument.name) && argument.initializer === undefined && !argument.dotDotDotToken
+    && ast.isIdentifier(initializer.body) && initializer.body.text === argument.name.text;
+}
+
+// Parameter defaults execute left to right before the factory body. Unknown
+// expressions could mutate a previously initialized identity callback.
+function safeWrapperDefaults(entry: Declaration, wrapper: ast.FunctionDeclaration | undefined): boolean {
+  if (wrapper === undefined) return true;
+  const names = new Set(wrapper.parameters.filter(parameter => ast.isIdentifier(parameter.name))
+    .map(parameter => parameter.name.getText()));
+  return wrapper.parameters.every(parameter => {
+    const value = parameter.initializer;
+    if (value === undefined) return true;
+    if (ast.isArrowFunction(value)) return ast.isIdentifier(parameter.name) && identityDefault(wrapper, parameter.name.text);
+    if (ast.isStringLiteralLikeNode(value) || ast.isNumericLiteral(value)
+      || value.kind === ast.SyntaxKind.TrueKeyword || value.kind === ast.SyntaxKind.FalseKeyword
+      || value.kind === ast.SyntaxKind.NullKeyword) return true;
+    if (!ast.isIdentifier(value) || names.has(value.text)) return false;
+    const locals = entry.file.locals.get(value.text);
+    if (locals?.length !== 1 || !ast.isVariableDeclaration(locals[0]!)) return false;
+    const declaration = locals[0];
+    return ast.isVariableDeclarationList(declaration.parent) && (declaration.parent.flags & ast.NodeFlags.Const) !== 0;
+  });
+}
+
+// Recognize a straight-line connection from the acquired owner's port to the
+// returned descriptor. Unknown syntax is refused, not evaluated or certified.
+function hasFileResult(
+  project: SourceProject, entry: Declaration, descriptor: Declaration,
+  factory: ast.ArrowFunction | ast.FunctionExpression | ast.FunctionDeclaration,
+  wrapper: ast.FunctionDeclaration | undefined,
+): boolean {
+  const body = factory.body;
+  if (body === undefined || !ast.isBlock(body) || body.statements.length < 2 || !safeWrapperDefaults(entry, wrapper)) return false;
+  const first = body.statements[0]!;
+  if (!ast.isVariableStatement(first) || (first.declarationList.flags & ast.NodeFlags.Const) === 0
+    || first.declarationList.declarations.length !== 1) return false;
+  const owned = first.declarationList.declarations[0]!;
+  if (!ast.isIdentifier(owned.name)) return false;
+  let scope: ast.Node | undefined = factory;
+  while (scope !== undefined && scope !== wrapper) scope = scope.parent;
+  const capturesWrapper = wrapper !== undefined && scope === wrapper;
+  const values = new Set<string>();
+  const isOwnedPort = (value: ast.Expression): boolean => ast.isPropertyAccessExpression(value)
+    && ast.isIdentifier(value.expression) && value.expression.text === owned.name.getText() && value.name.text === "port";
+  const isSource = (value: ast.Expression): boolean => isOwnedPort(value) || (ast.isIdentifier(value) && values.has(value.text));
+  const last = body.statements.at(-1)!;
+  if (!ast.isReturnStatement(last) || last.expression === undefined) return false;
+  for (const statement of body.statements.slice(1, -1)) {
+    if (!ast.isVariableStatement(statement) || (statement.declarationList.flags & ast.NodeFlags.Const) === 0
+      || statement.declarationList.declarations.length !== 1) return false;
+    const declaration = statement.declarationList.declarations[0]!;
+    if (!ast.isIdentifier(declaration.name) || declaration.initializer === undefined
+      || values.has(declaration.name.text) || declaration.name.text === owned.name.text) return false;
+    const value = declaration.initializer;
+    const direct = isSource(value);
+    const identity = ast.isCallExpression(value) && ast.isIdentifier(value.expression)
+      && value.expression.text !== owned.name.text && !values.has(value.expression.text)
+      && !factory.parameters.some(parameter => bindsName(parameter.name, value.expression.getText()))
+      && capturesWrapper && value.arguments.length === 1 && identityDefault(wrapper, value.expression.text) && isSource(value.arguments[0]!);
+    if (!direct && !identity) return false;
+    values.add(declaration.name.text);
+  }
+  if (!ast.isObjectLiteralExpression(last.expression) || last.expression.properties.length !== 2) return false;
+  const caps = property(last.expression, "capabilities");
+  const instance = property(last.expression, "instance");
+  if (caps === undefined || !ast.isObjectLiteralExpression(caps) || caps.properties.length !== 1
+    || instance === undefined || !ast.isObjectLiteralExpression(instance) || instance.properties.length !== 1) return false;
+  const cap = caps.properties[0]!;
+  if (!ast.isPropertyAssignment(cap) || !ast.isComputedPropertyName(cap.name)
+    || !ast.isPropertyAccessExpression(cap.name.expression) || cap.name.expression.name.text !== "id"
+    || !ast.isIdentifier(cap.name.expression.expression) || !isSource(cap.initializer)) return false;
+  const descriptorName = cap.name.expression.expression.text;
+  if (descriptorName === owned.name.text || values.has(descriptorName)
+    || factory.parameters.some(parameter => bindsName(parameter.name, descriptorName))
+    || wrapper?.parameters.some(parameter => bindsName(parameter.name, descriptorName))) return false;
+  if (declarationKey(project.binding(entry.file, cap.name.expression.expression.text, cap.name.expression.expression))
+    !== declarationKey(descriptor)) return false;
+  const read = property(instance, "read");
+  if (read === undefined || !ast.isPropertyAccessExpression(read) || read.name.text !== "read") return false;
+  return isSource(read.expression) && read.expression.getText() === cap.initializer.getText();
 }
 
 // This is a deliberately narrow recognition of the authored tutorial fixture, not a proof of arbitrary factory semantics.
@@ -116,11 +206,11 @@ function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression 
 }
 
 function hasEntry(
-  project: SourceProject, entry: Declaration, declaration: ast.CallExpression, requireScopedFile: boolean,
+  project: SourceProject, entry: Declaration, declaration: ast.CallExpression, requireScopedFile: boolean, descriptor: Declaration,
 ): boolean {
   const selected = entryCall(entry);
   if (selected === undefined) return false;
-  const { call, parameters } = selected;
+  const { call, parameters, wrapper } = selected;
   if (!ast.isCallExpression(call.expression) || !ast.isIdentifier(call.expression.expression)
     || parameters.includes(call.expression.expression.getText())
     || !entry.file.assemblyName(call.expression.expression, "implement", true)) {
@@ -163,7 +253,8 @@ function hasEntry(
     return false;
   }
   const body = factoryNode.body;
-  return body !== undefined && (!requireScopedFile || (fileAdapter !== undefined && hasScopedCallbacks(factoryNode, fileAdapter))) && (!ast.isBlock(body)
+  return body !== undefined && (!requireScopedFile || (fileAdapter !== undefined && hasScopedCallbacks(factoryNode, fileAdapter)
+    && hasFileResult(project, entry, descriptor, factoryNode, wrapper))) && (!ast.isBlock(body)
     || (body.statements.length > 0 && !(body.statements.length === 1 && body.statements[0]?.kind === ast.SyntaxKind.ThrowStatement)));
 }
 
@@ -202,7 +293,7 @@ function selectModule(project: SourceProject, request: ModuleRequest, requireSco
   }
   const entryName = camel(request.file) + "Module";
   const entry = project.exported(entryFile, entryName);
-  if (selected === undefined || selected.moduleId !== moduleId || !hasEntry(project, entry, selected.call, requireScopedFile)
+  if (selected === undefined || selected.moduleId !== moduleId || !hasEntry(project, entry, selected.call, requireScopedFile, descriptor)
     || !providesDescriptor(project, selected.file, selected.call, descriptor)) {
     return reject("add.manual-module", { path: entryPath, node: entry.node });
   }
@@ -396,7 +487,11 @@ export async function addToProject(root: string, request: AddRequest): Promise<A
     const issues = caught instanceof ManualResolution ? caught.diagnostics
       : caught instanceof CreateRefusal ? [diagnostic(caught.code, caught.path)]
       : [diagnostic("add.project-unreadable", ".")];
-    return { checks: [], findings: issues.map(({ code, path, start, end }) => ({ status: "incomplete", issue: { code, path, details: { start, end } } })) };
+    const manualFile = isProjectsFileProvider(request) && issues.some(({ code }) => code === "add.manual-module");
+    return { checks: [], findings: issues.map(({ code, path, start, end }) => ({ status: "incomplete", issue: { code, path, details: { start, end } } })),
+      ...(manualFile ? { data: { state: "incomplete", edits: [], applied: [], pending: [], restored: [], recovery: [], messages: [
+        "File provider wiring could not be confirmed. Complete the declaration, contracts map and group manually, then run ownership and behavior tests.",
+      ] } } : {}) };
   }
 }
 
