@@ -155,9 +155,10 @@ async function verifyFeatureMaps(directory: string, project: string): Promise<vo
       anchors: ["export interface WrongValue ", "export interface WrongRevision "],
     },
     {
-      label: "combined base loses the early conflict check",
+      label: "combined base rejects unused value and revision collisions",
       file: featureMapFile,
-      source: flattened, original: featureMapSource, codes: [], anchors: [],
+      source: flattened, original: featureMapSource, codes: ["TS2312", "TS2312"],
+      anchors: ["export interface WrongValue ", "export interface WrongRevision "],
     },
   ] as const;
   assert.notEqual(flattened, conflicts);

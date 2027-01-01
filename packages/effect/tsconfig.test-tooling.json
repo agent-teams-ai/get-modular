@@ -11,5 +11,5 @@
     "noEmit": true
   },
   "include": ["tests/**/*.ts", "../../tests/effect-communication.test.ts", "../../tests/qualification/effect-communication/**/*.ts"],
-  "exclude": ["tests/types.ts"]
+  "exclude": ["tests/types.ts", "tests/capability-map-diagnostics.ts"]
 }

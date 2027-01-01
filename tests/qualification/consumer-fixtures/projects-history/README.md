@@ -84,6 +84,13 @@ are in `tests/roots/`. This pin review does not accept the pending live profile
 or product adoption. The release archives below remain pinned to their original
 source; this standards-only pin is not a package upgrade.
 
+A successor that adopts the descriptor-union guard needs its own review of the
+exact CMS commit and retained delta before this profile advances. The review
+checks that the Projects and History descriptors retain their complete literal
+IDs, revisions and value types in both Promise and native Effect compositions.
+Pending qualification uses the pinned TEST profile and its original package
+archives.
+
 | Field | Selected TEST behavior |
 | --- | --- |
 | Domain, replacement unit and authority | `example/projects/rename` has one Host coordinator and one authoritative head. Replace the entire selected `composeProjectsBorrowed(api)` Projects run. Its `projectsGroup` owns the rename entry and both capabilities. The Host owns `UpdateAuthority.read`, conditional `publish` and lookup of the original receipt. |

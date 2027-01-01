@@ -18,6 +18,12 @@ TypeScript 7.0.2 through N1000 with fresh matching source qualification; see
 [Complete descriptor-aggregate qualification](#complete-descriptor-aggregate-qualification).
 Process RSS remains separately collected or explicitly `not-collected`.
 
+The source generator still emits one base per imported union and retains the
+complete descriptor union. The compiled CMS example checks disagreements
+through separate bases (TS2320) and also through a single combined base
+(TS2312). This additional check is separate from the historical growth receipt
+below, which belongs to its exact source and compiler input.
+
 ## Complete descriptor-aggregate qualification
 
 The [2026-10-23 current receipt](descriptor-aggregate-evidence/2026-10-23/observations.json)
