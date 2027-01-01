@@ -150,6 +150,14 @@ function printSummary(changed, wrote) {
   console.log(`\n${changed} file${changed === 1 ? "" : "s"} ${wrote ? "written; run your typecheck" : "would change"}`);
 }
 
+export function reportIncompleteWrite(receipt) {
+  console.error(`migration write incomplete: ${receipt.issue?.code ?? "unknown"}`);
+  if (receipt.retainedStage !== undefined) console.error(`recovery files: ${JSON.stringify(receipt.retainedStage)}`);
+  for (const { path, backup } of receipt.recovery) {
+    if (backup !== null) console.error(`original path relative to project directory ${JSON.stringify(path)}: backup ${JSON.stringify(backup)}`);
+  }
+}
+
 async function applyStrict(directory, mode, analysis) {
   const { changes, manual, unparsed } = analysis;
   if (unparsed.length > 0 || (mode === "write" && manual.length > 0)) {
@@ -187,8 +195,7 @@ async function applyStrict(directory, mode, analysis) {
   try {
     const receipt = await applyEdits(directory, edits);
     if (!receipt.complete) {
-      console.error(`migration write incomplete: ${receipt.issue?.code ?? "unknown"}`);
-      if (receipt.retainedStage !== undefined) console.error(`recovery files: ${receipt.retainedStage}`);
+      reportIncompleteWrite(receipt);
       return 2;
     }
   } catch (error) {

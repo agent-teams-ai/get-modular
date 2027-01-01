@@ -6,6 +6,8 @@ import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { testAssemblyTypes } from "../../architecture/tooling/test-assembly-types.mjs";
+import { applyEdits } from "../../architecture/tooling/gm-cli-test/features/authoring/edit-files.ts";
+import * as migrationRunner from "../../architecture/tooling/codemods/run.mjs";
 
 const workspace = fileURLToPath(new URL("../..", import.meta.url));
 const runner = join(workspace, "architecture", "tooling", "codemods", "run.mjs");
@@ -52,6 +54,40 @@ function outside(t: TestContext): string {
 function migration(cwd: string, ...flags: string[]) {
   return run(process.execPath, cwd, [runner, "0.8-0.9", cwd, ...flags]);
 }
+
+await test("incomplete migration identifies each preserved backup without overwriting newer changes", async t => {
+  const cwd = outside(t);
+  const paths = ["first file.ts", "второй файл.ts", "third.ts"];
+  for (const [index, path] of paths.entries()) writeFileSync(join(cwd, path), `original ${index}`);
+  const edits = paths.map((path, index) => ({ path, before: `original ${index}`, after: `migrated ${index}` }));
+  const receipt = await applyEdits(cwd, edits, async path => {
+    if (path === paths[2]) {
+      writeFileSync(join(cwd, paths[0]!), "newer first");
+      writeFileSync(join(cwd, paths[1]!), "newer second");
+      throw new Error("synthetic third write failure");
+    }
+  });
+  assert.equal(receipt.complete, false);
+  assert.equal(receipt.recovery.length, 2);
+  assert.ok(receipt.retainedStage);
+  const messages: string[] = [];
+  const previous = console.error;
+  console.error = (...args: unknown[]) => { messages.push(args.map(String).join(" ")); };
+  try {
+    migrationRunner.reportIncompleteWrite(receipt);
+  } finally {
+    console.error = previous;
+  }
+  for (const [index, path] of paths.slice(0, 2).entries()) {
+    const backup = receipt.recovery.find(item => item.path === path)?.backup;
+    assert.ok(backup);
+    assert.equal(readFileSync(backup, "utf8"), `original ${index}`);
+    assert.ok(messages.includes(`original path relative to project directory ${JSON.stringify(path)}: backup ${JSON.stringify(backup)}`), messages.join("\n"));
+  }
+  assert.equal(readFileSync(join(cwd, paths[0]!), "utf8"), "newer first");
+  assert.equal(readFileSync(join(cwd, paths[1]!), "utf8"), "newer second");
+  assert.equal(readFileSync(join(cwd, paths[2]!), "utf8"), "original 2");
+});
 
 await test("syntax and manual work block all 0.8-0.9 writes and the final clean plan is idempotent", t => {
   const cwd = outside(t);
