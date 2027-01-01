@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { chmod, lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { analyzeCodemod } from "../../../codemods/analyze.ts";
 import type { CodemodFile } from "../../../codemods/project.ts";
 import { CodemodProject } from "../../../codemods/project.ts";
@@ -29,10 +29,17 @@ const JOURNAL_VERSION = 1;
 
 export type MigrateHooks = { readonly beforeCommit?: (path: string) => Promise<void> };
 
+type JournalEntry = {
+  readonly path: string;
+  readonly before: string;
+  readonly after: string;
+  readonly backup: string;
+  readonly mode?: number;
+};
 type Journal = {
   readonly version: number;
   readonly pair: string;
-  readonly files: readonly { readonly path: string; readonly before: string; readonly after: string; readonly backup: string }[];
+  readonly files: readonly JournalEntry[];
   readonly stage?: string;
 };
 
@@ -169,7 +176,11 @@ export async function migrateProject(
   if (analysis.changes.length === 0) {
     return report([], { ...base, written: [], unchanged: [] }, [...checks, "source-write"]);
   }
-  if (gitOutput(directory, ["status", "--porcelain"])?.trim() !== "") {
+  const status = gitOutput(directory, ["status", "--porcelain"]);
+  if (status === undefined) {
+    return report([finding("incomplete", "migrate.git-unavailable", { path: "." })], base, checks);
+  }
+  if (status.trim() !== "") {
     return report([finding("incomplete", "migrate.clean-tree-required", { path: "." })], base, checks);
   }
   const edits = analysis.changes.map(({ edit }) => edit);
@@ -185,15 +196,17 @@ export async function migrateProject(
   const stage = journalDirectory(directory);
   try {
     await mkdir(stage);
-    const entries: { path: string; before: string; after: string; backup: string }[] = [];
+    const entries: JournalEntry[] = [];
     for (const [index, edit] of edits.entries()) {
       const backup = `before-${String(index)}`;
-      const original = await readRegularText(join(directory, ...edit.path.split("/")), edit.path);
+      const target = join(directory, ...edit.path.split("/"));
+      const original = await readRegularText(target, edit.path);
       if (original !== edit.before) {
         throw new CreateRefusal("migrate.before-changed", edit.path);
       }
       await writeFile(join(stage, backup), edit.before, { flag: "wx" });
-      entries.push({ path: edit.path, before: digest(edit.before), after: digest(edit.after), backup });
+      entries.push({ path: edit.path, before: digest(edit.before), after: digest(edit.after), backup,
+        mode: (await lstat(target)).mode & 0o777 });
     }
     const journal: Journal = { version: JOURNAL_VERSION, pair: request.pair, files: entries };
     await writeFile(journalFile(directory), JSON.stringify(journal, null, 2) + "\n", { flag: "wx" });
@@ -206,20 +219,9 @@ export async function migrateProject(
   }
 
   let written: readonly string[] = [];
-  const before = new Set((await readdir(directory)).filter(name => name.startsWith(".gm-add-")));
-  let recorded = false;
-  const beforeCommit = async (path: string) => {
-    if (!recorded) {
-      recorded = true;
-      const added = (await readdir(directory)).filter(name => name.startsWith(".gm-add-") && !before.has(name));
-      if (added.length === 1 && /^\.gm-add-[A-Za-z0-9_-]+$/u.test(added[0]!)) {
-        await recordStage(directory, added[0]!);
-      }
-    }
-    await hooks.beforeCommit?.(path);
-  };
   try {
-    const receipt = await applyEdits(directory, edits, beforeCommit);
+    const receipt = await applyEdits(directory, edits, hooks.beforeCommit, undefined,
+      async staged => recordStage(directory, basename(staged)));
     written = receipt.applied;
     if (!receipt.complete) {
       return report([finding("incomplete", "migrate.write-incomplete", {
@@ -251,7 +253,14 @@ function safeRelative(path: unknown): path is string {
 async function recover(directory: string, request: MigrateRequest): Promise<Observation> {
   const checks = ["recovery-journal"];
   const empty = { pair: request.pair, mode: request.mode } as { readonly [key: string]: JsonValue };
+  const stage = journalDirectory(directory);
   if (!await exists(journalFile(directory))) {
+    if (await exists(stage)) {
+      // The journal is written before any source file is replaced, so a
+      // journal-less directory holds only backups of a run that never wrote.
+      await rm(stage, { recursive: true, force: true });
+      return report([], { ...empty, restored: [], alreadyOriginal: [], journal: "removed" }, checks);
+    }
     return report([finding("incomplete", "migrate.no-journal", { path: JOURNAL_DIRECTORY })], empty, checks);
   }
   let journal: Journal;
@@ -260,7 +269,8 @@ async function recover(directory: string, request: MigrateRequest): Promise<Obse
     if (parsed.version !== JOURNAL_VERSION || typeof parsed.pair !== "string" || !Array.isArray(parsed.files)
       || parsed.files.some(file => typeof file !== "object" || file === null
         || !safeRelative(file.path) || typeof file.before !== "string" || typeof file.after !== "string"
-        || typeof file.backup !== "string" || !safeRelative(file.backup))) {
+        || typeof file.backup !== "string" || !safeRelative(file.backup)
+        || (file.mode !== undefined && !Number.isInteger(file.mode)))) {
       return report([finding("incomplete", "migrate.journal-unsupported", { path: JOINED_JOURNAL })], empty, checks);
     }
     journal = parsed as Journal;
@@ -272,35 +282,47 @@ async function recover(directory: string, request: MigrateRequest): Promise<Obse
       details: { recorded: journal.pair } })], empty, checks);
   }
 
-  const stage = journalDirectory(directory);
   const restored: string[] = [];
   const alreadyOriginal: string[] = [];
   const findings: Finding[] = [];
-  for (const [index, entry] of journal.files.entries()) {
+  for (const entry of journal.files) {
     const target = join(directory, ...entry.path.split("/"));
     const original = await readBackup(join(stage, entry.backup));
     if (original === undefined || digest(original) !== entry.before) {
       findings.push(finding("incomplete", "migrate.journal-backup-mismatch", { path: entry.path }));
       continue;
     }
-    let current: string | undefined;
-    if (await exists(target)) {
-      try { current = await readRegularText(target, entry.path); } catch { current = undefined; }
-      if (current !== undefined && digest(current) !== entry.before && digest(current) !== entry.after) {
-        findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path }));
-        continue;
-      }
+    const state = await readTarget(target);
+    if (state.kind === "missing") {
+      findings.push(finding("incomplete", "migrate.recovery-target-missing", { path: entry.path }));
+      continue;
     }
-    if (current === original) {
+    if (state.kind === "unreadable") {
+      findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
+        details: { reason: "target-unreadable" } }));
+      continue;
+    }
+    if (digest(state.text) !== entry.before && digest(state.text) !== entry.after) {
+      findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
+        details: { reason: "newer-owner-content" } }));
+      continue;
+    }
+    if (state.text === original) {
       alreadyOriginal.push(entry.path);
       continue;
     }
-    const staged = join(stage, `restore-${String(index)}`);
-    await writeFile(staged, original, { flag: "wx" });
-    await rename(staged, target);
-    const reread = await readRegularText(target, entry.path);
-    if (reread !== original) {
-      findings.push(finding("incomplete", "migrate.recovery-unreadable", { path: entry.path }));
+    try {
+      const staged = join(stage, `restore-${randomUUID()}`);
+      await writeFile(staged, original, { flag: "wx", ...(entry.mode === undefined ? {} : { mode: entry.mode }) });
+      if (entry.mode !== undefined) { await chmod(staged, entry.mode); }
+      await rename(staged, target);
+      const reread = await readTarget(target);
+      if (reread.kind !== "text" || reread.text !== original) {
+        findings.push(finding("incomplete", "migrate.recovery-unreadable", { path: entry.path }));
+        continue;
+      }
+    } catch {
+      findings.push(finding("incomplete", "migrate.recovery-failed", { path: entry.path }));
       continue;
     }
     restored.push(entry.path);
@@ -315,12 +337,32 @@ async function recover(directory: string, request: MigrateRequest): Promise<Obse
   return report([], { ...empty, restored, alreadyOriginal, journal: "removed" }, checks);
 }
 
+type TargetState = { readonly kind: "missing" } | { readonly kind: "unreadable" } | { readonly kind: "text"; readonly text: string };
+
+async function readTarget(target: string): Promise<TargetState> {
+  let info;
+  try {
+    info = await lstat(target);
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? (error as { code?: unknown }).code : undefined;
+    return code === "ENOENT" ? { kind: "missing" } : { kind: "unreadable" };
+  }
+  if (!info.isFile() || info.isSymbolicLink()) { return { kind: "unreadable" }; }
+  try {
+    return { kind: "text", text: await readRegularText(target, "recovery target") };
+  } catch {
+    return { kind: "unreadable" };
+  }
+}
+
 async function recordStage(directory: string, stage: string): Promise<void> {
+  if (!/^\.gm-add-[A-Za-z0-9_-]+$/u.test(stage) || !existsSync(join(directory, stage))) {
+    throw new CreateRefusal("migrate.stage-missing", stage);
+  }
   const current = JSON.parse(await readFile(journalFile(directory), "utf8")) as Journal;
-  const staged = join(directory, stage);
-  await writeFile(journalFile(directory) + ".next", JSON.stringify({ ...current, stage }, null, 2) + "\n", { flag: "wx" });
-  await rename(journalFile(directory) + ".next", journalFile(directory));
-  if (!existsSync(staged)) { throw new CreateRefusal("migrate.stage-missing", stage); }
+  const next = `${journalFile(directory)}.${randomUUID()}`;
+  await writeFile(next, JSON.stringify({ ...current, stage }, null, 2) + "\n", { flag: "wx" });
+  await rename(next, journalFile(directory));
 }
 
 async function readBackup(path: string): Promise<string | undefined> {

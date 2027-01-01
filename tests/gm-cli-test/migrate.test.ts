@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -236,4 +236,146 @@ test("an untracked or dirty project refuses the write and names the obstacle", a
   assert.deepEqual((JSON.parse(untracked.stdout) as { issues: { code: string }[] }).issues.map(issue => issue.code),
     ["migrate.untracked-source"]);
   assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+});
+
+const secondSource = automatic.replaceAll("value", "second").replace("authoredLabel", "secondLabel");
+
+function crashRunner(cwd: string, body: string): string {
+  const path = join(dirname(cwd), "crash.mjs");
+  writeFileSync(path, [
+    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `const request = { kind: "migrate", pair: "0.8-0.9", directory: ${JSON.stringify(cwd)}, mode: "write" };`,
+    `await migrateProject(${JSON.stringify(cwd)}, request, { beforeCommit: ${body} });`,
+    "",
+  ].join("\n"));
+  return path;
+}
+
+test("recovery refuses an unreadable target without replacing its bytes", async t => {
+  const cwd = project(t);
+  writeFileSync(join(cwd, "value2.ts"), secondSource);
+  commit(cwd, "baseline");
+  const crash = crashRunner(cwd, 'async path => { if (path === "value2.ts") process.kill(process.pid, "SIGKILL"); }');
+  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  writeFileSync(join(cwd, "value.ts"), Buffer.from([0xff, 0xfe, 0x00, 0x01]));
+  const conflict = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(conflict.status, 2);
+  const issues = (JSON.parse(conflict.stdout) as { issues: { code: string; path?: string }[] }).issues;
+  assert.ok(issues.some(issue => issue.code === "migrate.recovery-conflict" && issue.path === "value.ts"));
+  assert.deepEqual([...readFileSync(join(cwd, "value.ts"))], [0xff, 0xfe, 0x00, 0x01]);
+  assert.ok(list(cwd).includes(".gm-migrate"));
+});
+
+test("a journal-less recovery directory from an unwritten run is cleaned, not wedged", async t => {
+  const cwd = project(t);
+  commit(cwd, "baseline");
+  mkdirSync(join(cwd, ".gm-migrate"));
+  writeFileSync(join(cwd, ".gm-migrate", "before-0"), automatic);
+  const write = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--write"]);
+  assert.equal(write.status, 2);
+  assert.match(write.stdout, /migrate.recovery-pending/u);
+
+  const recovered = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(recovered.status, 0, recovered.stdout);
+  assert.equal((JSON.parse(recovered.stdout) as { data: { journal: string } }).data.journal, "removed");
+  assert.deepEqual(list(cwd), ["data.json", "unrelated.txt", "value.ts"]);
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+
+  const applied = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--write"]);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), migrated);
+});
+
+test("a crash before the first commit still records and removes the write stage", async t => {
+  const cwd = project(t);
+  commit(cwd, "baseline");
+  const crash = crashRunner(cwd, 'async () => process.kill(process.pid, "SIGKILL")');
+  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  const entries = list(cwd);
+  const stages = entries.filter(name => name.startsWith(".gm-add-"));
+  assert.equal(stages.length, 1);
+  const journal = JSON.parse(readFileSync(join(cwd, ".gm-migrate", "journal.json"), "utf8")) as { stage?: string };
+  assert.equal(journal.stage, stages[0]);
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+
+  const recovered = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(recovered.status, 0, recovered.stdout);
+  assert.deepEqual((JSON.parse(recovered.stdout) as { data: { alreadyOriginal: string[] } }).data.alreadyOriginal, ["value.ts"]);
+  assert.deepEqual(list(cwd), ["data.json", "unrelated.txt", "value.ts"]);
+  assert.equal(spawnSync("git", ["-C", cwd, "status", "--porcelain"], { encoding: "utf8" }).stdout, "");
+});
+
+test("recovery restores the original file mode", async t => {
+  const cwd = project(t);
+  writeFileSync(join(cwd, "value2.ts"), secondSource);
+  chmodSync(join(cwd, "value.ts"), 0o755);
+  commit(cwd, "baseline");
+  const crash = crashRunner(cwd, 'async path => { if (path === "value2.ts") process.kill(process.pid, "SIGKILL"); }');
+  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), migrated);
+  assert.equal(statSync(join(cwd, "value.ts")).mode & 0o777, 0o755);
+
+  const recovered = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(recovered.status, 0, recovered.stdout);
+  assert.equal(statSync(join(cwd, "value.ts")).mode & 0o777, 0o755);
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+});
+
+test("malformed journals keep their reason instead of being guessed", async t => {
+  const cwd = project(t);
+  commit(cwd, "baseline");
+  const journalDirectory = join(cwd, ".gm-migrate");
+  mkdirSync(journalDirectory);
+  writeFileSync(join(journalDirectory, "journal.json"), "{ not json");
+  const unreadable = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(unreadable.status, 2);
+  assert.deepEqual((JSON.parse(unreadable.stdout) as { issues: { code: string }[] }).issues.map(issue => issue.code),
+    ["migrate.journal-unreadable"]);
+
+  writeFileSync(join(journalDirectory, "journal.json"), JSON.stringify({ version: 9, pair: "0.8-0.9", files: [] }));
+  const unsupported = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(unsupported.status, 2);
+  assert.deepEqual((JSON.parse(unsupported.stdout) as { issues: { code: string }[] }).issues.map(issue => issue.code),
+    ["migrate.journal-unsupported"]);
+
+  writeFileSync(join(journalDirectory, "journal.json"), JSON.stringify({ version: 1, pair: "0.7-0.8", files: [] }));
+  const pair = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(pair.status, 2);
+  assert.deepEqual((JSON.parse(pair.stdout) as { issues: { code: string }[] }).issues.map(issue => issue.code),
+    ["migrate.journal-pair-mismatch"]);
+
+  writeFileSync(join(journalDirectory, "before-0"), "tampered");
+  writeFileSync(join(journalDirectory, "journal.json"), JSON.stringify({
+    version: 1, pair: "0.8-0.9",
+    files: [{ path: "value.ts", before: sha(automatic), after: sha(migrated), backup: "before-0" }],
+  }));
+  const tampered = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
+  assert.equal(tampered.status, 2);
+  assert.deepEqual((JSON.parse(tampered.stdout) as { issues: { code: string }[] }).issues.map(issue => issue.code),
+    ["migrate.journal-backup-mismatch"]);
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+});
+
+test("a commit-time drift rolls back the applied file and keeps the journal", async t => {
+  const cwd = project(t);
+  writeFileSync(join(cwd, "value2.ts"), secondSource);
+  commit(cwd, "baseline");
+  const script = join(dirname(cwd), "drift.mjs");
+  writeFileSync(script, [
+    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `import { readFileSync, writeFileSync } from "node:fs";`,
+    `import { join } from "node:path";`,
+    `const dir = ${JSON.stringify(cwd)};`,
+    `const observation = await migrateProject(dir, { kind: "migrate", pair: "0.8-0.9", directory: dir, mode: "write" },`,
+    `  { beforeCommit: async path => { if (path === "value2.ts") writeFileSync(join(dir, path), readFileSync(join(dir, path), "utf8") + "// owner change\\n"); } });`,
+    `process.stdout.write(JSON.stringify(observation));`,
+    "",
+  ].join("\n"));
+  const result = spawnSync(process.execPath, [script], { cwd, encoding: "utf8", timeout: 60_000 });
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout) as { findings: { status: string; issue: { code: string } }[] };
+  assert.ok(report.findings.some(item => item.status === "incomplete" && item.issue.code === "migrate.write-incomplete"));
+  assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), automatic);
+  assert.ok(list(cwd).includes(".gm-migrate"));
+  assert.deepEqual(list(cwd).filter(name => name.startsWith(".gm-add-")), []);
 });
