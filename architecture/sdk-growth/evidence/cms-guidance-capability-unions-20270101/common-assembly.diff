@@ -1,0 +1,43 @@
+diff --git a/from-document.txt b/to-document.txt
+index 206c0f71800fd5cd90add62a705e131137e64bc4..e80bd5676a387a94a2365376a1e3bc73ecf13f9d 100644
+--- a/from-document.txt
++++ b/to-document.txt
+@@ -690,14 +690,30 @@ Module packages:
+   `interface HostCapabilities extends CapabilitiesOf<typeof A | typeof B> {}`.
+   A type alias over hundreds of contracts multiplies check time and reaches
+   TS2589 on TypeScript 5.8.3.
+-- Keep imported contract unions in separate `CapabilitiesOf` bases. Combining
+-  them into `CapabilitiesOf<AContracts | BContracts>` merges duplicate IDs into
+-  union-valued entries and can hide an incompatible value or revision. Separate
+-  bases reject the disagreement with TS2320 even when no module uses that key.
+-  Identical overlaps remain valid. A parent retains its private child's complete
+-  contract metadata; an independent team fragment retains the same checks before
+-  a Host selects it. This recipe uses the existing Assembly type mechanism, with
+-  no new API, runtime manager or consumer-local type framework.
++- Keep imported contract unions in separate `CapabilitiesOf` bases. Each base
++  identifies one source, and separate bases reject a reused ID with a different
++  value type or revision with TS2320 even when no module uses that key. Assembly
++  also rejects the conflict when the complete descriptors reach a single
++  `CapabilitiesOf<AContracts | BContracts>` base (TS2312), or when that result is
++  passed to `assemblyFor` (TS2344). Identical descriptors remain valid. One
++  descriptor may declare a union as its value. The guard compares descriptors
++  that share an ID. [ADR-0050](../decisions/0050-reject-incompatible-descriptors-in-capability-unions.md)
++  records the type-level guard and its relationship to ADR-0041.
++- Derive maps from intact descriptors with a single literal ID and revision.
++  Widened or union IDs and revisions are rejected when the map is used. This
++  includes open template literal IDs. Let `defineContract` infer literals and
++  retain the exact descriptor in a generic helper with `T extends AnyContract`.
++  Use `AnyContract` for opaque metadata. Keep `Contract<Id, Value, Revision>` when
++  the value type is significant. A generic Host helper takes its map as
++  `C extends CapabilitySchema<C>`.
++- A standalone type alias can name any result, including an invalid map. Use a
++  named interface or the typed composition APIs to check the result.
++  `Pick` and `Omit` can erase the descriptor's value information, remove entries
++  or strip the error type from a map. Keep the complete descriptor unions and
++  map bases in the checked program so unused and private-child contracts reach
++  the guard before any projection. A parent
++  retains its private child's complete metadata, and an independent team
++  fragment checks its own sources before a Host selects it.
+ - The descriptor-union recipe applies to concrete descriptor-derived properties.
+   Do not erase additional hand-written map properties, index/call/construct
+   signatures or map-level polymorphic `this` to make a custom map fit it. Keep

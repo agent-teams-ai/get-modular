@@ -1,7 +1,9 @@
 ---
 id: ADR-0050
 type: adr
-status: proposed
+status: accepted
+approved_by: product-owner-delegated-orchestrator
+accepted_at: 2027-01-01
 owner: architecture
 summary: Validate retained descriptor identities in capability unions while preserving complete feature maps.
 related:
@@ -42,7 +44,7 @@ using it. A caller can also erase information with type projections or build
 a smaller manual map. This check covers the descriptor types that reach the
 map. The CMS continues to require complete source lists and compiled parity.
 
-This proposal extends ADR-0041 by closing the combined-base failure it
+This decision extends ADR-0041 by closing the combined-base failure it
 recorded. It preserves the separate-base recipe, historical evidence and
 accepted ADR bytes.
 

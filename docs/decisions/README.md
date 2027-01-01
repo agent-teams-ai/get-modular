@@ -10,7 +10,6 @@ summary: Index of Get Modular architecture decisions.
 
 ## Proposed decisions
 
-- [ADR-0050: Reject incompatible descriptors in capability unions](0050-reject-incompatible-descriptors-in-capability-unions.md)
 - [ADR-0010: Select replaceable primitives for the first core implementation](0010-select-replaceable-primitives-for-the-first-core-implementation.md)
 - [ADR-0011: Define private self-composition evidence and release custody](0011-define-private-self-composition-evidence-and-release-custody.md)
 - [ADR-0013: Close trusted-object and raw-carrier semantics](0013-close-trusted-object-and-raw-carrier-semantics.md)
@@ -18,6 +17,7 @@ summary: Index of Get Modular architecture decisions.
 
 ## Accepted decisions
 
+- [ADR-0050: Reject incompatible descriptors in capability unions](0050-reject-incompatible-descriptors-in-capability-unions.md)
 - [ADR-0049: Admit the testing subpath of the native Effect adapter](0049-admit-the-testing-subpath-of-the-native-effect-adapter.md)
 - [ADR-0048: Qualify the Effect adapter on Effect 4.2.2](0048-qualify-the-effect-adapter-on-effect-4-2-2.md)
 - [ADR-0047: Validate declared resource scope before Promise construction](0047-validate-declared-resource-scope-before-promise-construction.md)

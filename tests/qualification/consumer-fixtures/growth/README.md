@@ -575,9 +575,9 @@ This is a shallow scalar graph in one lifetime. Grouping does not isolate failur
 or reduce the selected graph. This subject does not qualify ordered-many, network
 or storage latency, plugins, native Effect interruption or live replacement.
 
-### Current native smoke input guidance review
+### Historical native smoke input guidance review
 
-The exact current CMS source is `0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf`,
+The reviewed CMS source is `0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf`,
 blob `206c0f71800fd5cd90add62a705e131137e64bc4`, SHA-256
 `71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f`.
 The document, exact delta and review are retained in
@@ -588,3 +588,15 @@ fixture does not select native Effect; its source predicates and composition
 remain unchanged. Earlier measurements retain their source identities, G1 stays
 on HOLD and production adoption is unchanged. Current-source verification remains
 mandatory.
+
+### Current descriptor-union guidance review
+
+The exact CMS source is `db4dcbbaecfa23d231d199c5c640e11621e21128`,
+blob `e80bd5676a387a94a2365376a1e3bc73ecf13f9d`, SHA-256
+`3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096`.
+The document, exact delta, comparison and review are retained in
+`architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/`.
+The flat Growth fixture retains complete literal descriptor unions and separate
+interface bases with the same selected graph. The compiled CMS probes check
+rejected conflicts in separate bases and in one combined base. G1 remains on
+HOLD, and earlier measurements retain their exact source identities.

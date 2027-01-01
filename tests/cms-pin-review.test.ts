@@ -156,3 +156,23 @@ test("strict UTF8 process capture preserves BOM and CRLF bytes and rejects inval
     assert.equal(existsSync(join(root, "invalid")), false);
   });
 });
+
+test("Projects History binds its CMS links and retained evidence to the reviewed capability-union pin", () => {
+  const workspace = resolve(import.meta.dirname, "..");
+  const projects = join(workspace, "tests/qualification/consumer-fixtures/projects-history");
+  const evidence = "evidence/cms-pin-db4dcbba";
+  const readme = readFileSync(join(projects, "README.md"), "utf8");
+  assert.ok(readme.includes(
+    "/blob/db4dcbbaecfa23d231d199c5c640e11621e21128/docs/architecture/common-assembly.md#consumer-module-standard"));
+  assert.ok(readme.includes(
+    "/compare/1f16208af765a163af63b6076f3e923ed4aae30e...db4dcbbaecfa23d231d199c5c640e11621e21128"));
+  assert.ok(readme.includes(`[cms-comparison]: ${evidence}/comparison.json`));
+  assert.ok(readme.includes(`[cms-archive]: ${evidence}/source-evidence.tar.gz`));
+  assert.equal(hash(readFileSync(join(projects, evidence, "comparison.json"))),
+    "21773ced748556ba0a0f8829b2f778413e804926a85fffcbb72a695ead9b895e");
+  const archiveSha256 = "6c9e2b73db86bd23e2816991596a0b8ee9df5a91f0c9d3356a99ee0260f15bc8";
+  assert.ok(readme.includes(archiveSha256));
+  assert.equal(hash(readFileSync(join(projects, evidence, "source-evidence.tar.gz"))), archiveSha256);
+  assert.equal(hash(readFileSync(join(workspace, documentPath))),
+    "3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096");
+});

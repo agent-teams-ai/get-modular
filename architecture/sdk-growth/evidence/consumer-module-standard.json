@@ -10,9 +10,9 @@
     "sha256": "e6cd8d26b4317bf5f94ddd22f6e36bf25e90548f72265d94808eaf20b947e553"
   },
   "acceptedCurrent": {
-    "commit": "0df6cf8cac15a3269c2c833aaf1f0c9eb5380ccf",
-    "gitBlob": "206c0f71800fd5cd90add62a705e131137e64bc4",
-    "sha256": "71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f"
+    "commit": "db4dcbbaecfa23d231d199c5c640e11621e21128",
+    "gitBlob": "e80bd5676a387a94a2365376a1e3bc73ecf13f9d",
+    "sha256": "3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096"
   },
   "previousAcceptedCurrent": {
     "commit": "16d096d23d4a0232c4eab46520d42153baa4e338",
@@ -144,5 +144,14 @@
     "deltaSha256": "2b55335958e74c8ac756aec80fc46ef08b51ad87eb68014594d6fb82b7d3f1c5",
     "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/review.json",
     "reviewSha256": "3afcd9c6b887c29fb64bb86eea6e3371954807ea469110d78a97014d551bdd93"
+  },
+  "capabilityUnionsReview": {
+    "documentPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/common-assembly.txt",
+    "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/common-assembly.diff",
+    "deltaSha256": "dc760deda04b368a0645f00b5ad1dda0a8555c416ebdc6305175bfdc53d8e477",
+    "comparisonPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/comparison.json",
+    "comparisonSha256": "a444c6d5469056fd1a6c46767b931ffa165adc42b1efbeba14108d0b52a27c11",
+    "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/review.json",
+    "reviewSha256": "3e9951343c03031009b5b7c68b5b0476a4122b2ff33bfee5e381b0ef698867c3"
   }
 }

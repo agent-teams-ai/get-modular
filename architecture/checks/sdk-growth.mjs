@@ -70,6 +70,20 @@ const NATIVE_SMOKE_INPUTS_EVIDENCE = Object.freeze({
   "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-native-smoke-inputs-20261228/review.json",
   "reviewSha256": "3afcd9c6b887c29fb64bb86eea6e3371954807ea469110d78a97014d551bdd93"
 });
+const CAPABILITY_UNIONS_CMS = Object.freeze({
+  "commit": "db4dcbbaecfa23d231d199c5c640e11621e21128",
+  "gitBlob": "e80bd5676a387a94a2365376a1e3bc73ecf13f9d",
+  "sha256": "3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096"
+});
+const CAPABILITY_UNIONS_EVIDENCE = Object.freeze({
+  "documentPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/common-assembly.txt",
+  "deltaPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/common-assembly.diff",
+  "deltaSha256": "dc760deda04b368a0645f00b5ad1dda0a8555c416ebdc6305175bfdc53d8e477",
+  "comparisonPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/comparison.json",
+  "comparisonSha256": "a444c6d5469056fd1a6c46767b931ffa165adc42b1efbeba14108d0b52a27c11",
+  "reviewPath": "architecture/sdk-growth/evidence/cms-guidance-capability-unions-20270101/review.json",
+  "reviewSha256": "3e9951343c03031009b5b7c68b5b0476a4122b2ff33bfee5e381b0ef698867c3"
+});
 const NATIVE_CMS = Object.freeze({
   "commit": "49f09f5121ea6da544dd98f3c1cf7015e38c66cc",
   "gitBlob": "465c3645a8108205a2026c965e5ff1269f32e75e",
@@ -423,6 +437,10 @@ export async function loadSdkGrowthModel(root = process.cwd()) {
     cmsNativeSmokeInputsBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.documentPath)),
     cmsNativeSmokeInputsDeltaBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.deltaPath)),
     cmsNativeSmokeInputsReviewBytes: await readFile(join(root, NATIVE_SMOKE_INPUTS_EVIDENCE.reviewPath)),
+    cmsCapabilityUnionsBytes: await readFile(join(root, CAPABILITY_UNIONS_EVIDENCE.documentPath)),
+    cmsCapabilityUnionsDeltaBytes: await readFile(join(root, CAPABILITY_UNIONS_EVIDENCE.deltaPath)),
+    cmsCapabilityUnionsComparisonBytes: await readFile(join(root, CAPABILITY_UNIONS_EVIDENCE.comparisonPath)),
+    cmsCapabilityUnionsReviewBytes: await readFile(join(root, CAPABILITY_UNIONS_EVIDENCE.reviewPath)),
     cmsScopePreflightBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.documentPath)),
     cmsScopePreflightDeltaBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.deltaPath)),
     cmsScopePreflightReviewBytes: await readFile(join(root, SCOPE_PREFLIGHT_EVIDENCE.reviewPath)),
@@ -573,7 +591,8 @@ export function validateCmsGuidance(model) {
     gitBlob: "12ccc2fa8a6f267d1008bc6fec64a055923d7f78",
     sha256: CMS_SHA256,
   }, "previous accepted CMS pin");
-  same(cms.acceptedCurrent, NATIVE_SMOKE_INPUTS_CMS, "current CMS pin");
+  same(cms.acceptedCurrent, CAPABILITY_UNIONS_CMS, "current CMS pin");
+  same(cms.capabilityUnionsReview, CAPABILITY_UNIONS_EVIDENCE, "CMS capability unions review");
   same(cms.nativeSmokeInputsReview, NATIVE_SMOKE_INPUTS_EVIDENCE, "CMS native smoke inputs review");
   same(cms.scopePreflightReview, SCOPE_PREFLIGHT_EVIDENCE, "CMS scope preflight review");
   same(cms.candidateBoundsReview, CANDIDATE_BOUNDS_EVIDENCE, "CMS diagnostic bound review");
@@ -590,7 +609,8 @@ export function validateCmsGuidance(model) {
     [model.cmsPublicationBytes, PUBLICATION_CMS, "CMS publication document bytes"],
     [model.cmsCandidateBoundsBytes, CANDIDATE_BOUNDS_CMS, "CMS diagnostic bound document bytes"],
     [model.cmsScopePreflightBytes, SCOPE_PREFLIGHT_CMS, "CMS scope preflight document bytes"],
-    [model.cmsNativeSmokeInputsBytes, cms.acceptedCurrent, "CMS native smoke inputs document bytes"],
+    [model.cmsNativeSmokeInputsBytes, NATIVE_SMOKE_INPUTS_CMS, "CMS native smoke inputs document bytes"],
+    [model.cmsCapabilityUnionsBytes, cms.acceptedCurrent, "CMS capability unions document bytes"],
     [model.cmsPreviousBytes, PREPARATION_CMS, "previous CMS document bytes"],
     [model.cmsPreparationPreviousBytes, NATIVE_CMS, "CMS preparation predecessor bytes"],
     [model.cmsPreparationGrowthPreviousBytes, NATIVE_CMS, "CMS preparation growth predecessor bytes"],
@@ -645,11 +665,26 @@ export function validateCmsGuidance(model) {
   }
   const nativeSmokeInputs = JSON.parse(model.cmsNativeSmokeInputsReviewBytes.toString("utf8"));
   same(nativeSmokeInputs.previous, SCOPE_PREFLIGHT_CMS, "CMS native smoke inputs previous pin");
-  same(nativeSmokeInputs.current, cms.acceptedCurrent, "CMS native smoke inputs current pin");
+  same(nativeSmokeInputs.current, NATIVE_SMOKE_INPUTS_CMS, "CMS native smoke inputs current pin");
   if (nativeSmokeInputs.deltaSha256 !== NATIVE_SMOKE_INPUTS_EVIDENCE.deltaSha256
     || nativeSmokeInputs.classification !== "native-test-input-record-recipe"
     || nativeSmokeInputs.changesSelectedFlatCompositionContract !== false || nativeSmokeInputs.g1Activation !== "hold"
     || nativeSmokeInputs.productAdoption !== "unchanged") fail("CMS native smoke inputs review changed adoption");
+  if (createHash("sha256").update(model.cmsCapabilityUnionsDeltaBytes).digest("hex") !== CAPABILITY_UNIONS_EVIDENCE.deltaSha256
+    || createHash("sha256").update(model.cmsCapabilityUnionsComparisonBytes).digest("hex") !== CAPABILITY_UNIONS_EVIDENCE.comparisonSha256
+    || createHash("sha256").update(model.cmsCapabilityUnionsReviewBytes).digest("hex") !== CAPABILITY_UNIONS_EVIDENCE.reviewSha256) {
+    fail("CMS capability unions comparison or review bytes drifted");
+  }
+  const capabilityUnions = JSON.parse(model.cmsCapabilityUnionsReviewBytes.toString("utf8"));
+  same(capabilityUnions.previous, NATIVE_SMOKE_INPUTS_CMS, "CMS capability unions previous pin");
+  same(capabilityUnions.current, cms.acceptedCurrent, "CMS capability unions current pin");
+  if (capabilityUnions.decisionId !== "ADR-0050" || capabilityUnions.deltaSha256 !== CAPABILITY_UNIONS_EVIDENCE.deltaSha256
+    || capabilityUnions.comparisonSha256 !== CAPABILITY_UNIONS_EVIDENCE.comparisonSha256
+    || capabilityUnions.classification !== "descriptor-union-conflict-validation"
+    || capabilityUnions.changesDescriptorTypeValidation !== true || capabilityUnions.changesSelectedFlatCompositionContract !== false
+    || capabilityUnions.g1Activation !== "hold" || capabilityUnions.productAdoption !== "unchanged") {
+    fail("CMS capability unions review changed growth scope or adoption");
+  }
   if (createHash("sha256").update(model.cmsDeltaBytes).digest("hex") !== CMS_EVIDENCE.deltaSha256
     || createHash("sha256").update(model.cmsPreviousReviewBytes).digest("hex") !== CMS_EVIDENCE.previousReviewSha256) {
     fail("CMS retained delta or previous review bytes drifted");

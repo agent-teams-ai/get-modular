@@ -64,9 +64,9 @@ The [nine LMU fields][profile] apply under the [Consumer Module Standard][cms]
 and [ADR-0026][adr]. R0.2 found no previous Projects pin. Its first pin selected
 the complete standard at Get Modular `f9b4a0e679505540c019cfe4a518c3af19698269`,
 SHA-256 `2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`.
-The reviewed pin now selects `1f16208af765a163af63b6076f3e923ed4aae30e`,
+The previous reviewed pin selected `1f16208af765a163af63b6076f3e923ed4aae30e`,
 SHA-256 `71911b822e9de8ec3124bf53151429a84e48b39f999bcf390bbc75e898ae6f2f`.
-The [exact source comparison][cms-delta] leaves the Consumer Module Standard
+The [previous source comparison][cms-delta-native-smoke] leaves the Consumer Module Standard
 section unchanged and adds only the native Effect smoke inputs-recipe guidance
 elsewhere in the document: the caller retains borrowed resource ownership, and the
 recipe adds no acquisition or cleanup. This fixture's borrowed owner and static
@@ -84,12 +84,16 @@ are in `tests/roots/`. This pin review does not accept the pending live profile
 or product adoption. The release archives below remain pinned to their original
 source; this standards-only pin is not a package upgrade.
 
-A successor that adopts the descriptor-union guard needs its own review of the
-exact CMS commit and retained delta before this profile advances. The review
-checks that the Projects and History descriptors retain their complete literal
-IDs, revisions and value types in both Promise and native Effect compositions.
-Pending qualification uses the pinned TEST profile and its original package
-archives.
+The current reviewed pin selects `db4dcbbaecfa23d231d199c5c640e11621e21128`,
+SHA-256 `3b2b25674363859371f102a3a16a2dba7192e4eab5c96343671290b8b0b99096`.
+The [reviewed source comparison][cms-delta] tightens descriptor-union
+validation. Projects and History retain their complete literal descriptors in
+the Promise and native Effect compositions. The [comparison receipt][cms-comparison]
+and [retained source evidence][cms-archive] bind the predecessor, current document
+and both diffs. The evidence archive has SHA-256
+`6c9e2b73db86bd23e2816991596a0b8ee9df5a91f0c9d3356a99ee0260f15bc8`. The
+package archive pins and pending live qualification still follow this profile's
+own evidence.
 
 | Field | Selected TEST behavior |
 | --- | --- |
@@ -177,8 +181,11 @@ run `node --test tests/module/composed-e2e.test.ts`. Accept the Projects live
 profile after its own installed positive, rejecting and recovery cases run.
 
 [profile]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/architecture/agent-module-reference.md#declare-the-consumer-profile-before-implementing-its-adapter
-[cms]: https://github.com/agent-teams-ai/get-modular/blob/1f16208af765a163af63b6076f3e923ed4aae30e/docs/architecture/common-assembly.md#consumer-module-standard
-[cms-delta]: https://github.com/agent-teams-ai/get-modular/compare/f9b4a0e679505540c019cfe4a518c3af19698269...1f16208af765a163af63b6076f3e923ed4aae30e
+[cms]: https://github.com/agent-teams-ai/get-modular/blob/db4dcbbaecfa23d231d199c5c640e11621e21128/docs/architecture/common-assembly.md#consumer-module-standard
+[cms-delta-native-smoke]: https://github.com/agent-teams-ai/get-modular/compare/f9b4a0e679505540c019cfe4a518c3af19698269...1f16208af765a163af63b6076f3e923ed4aae30e
+[cms-delta]: https://github.com/agent-teams-ai/get-modular/compare/1f16208af765a163af63b6076f3e923ed4aae30e...db4dcbbaecfa23d231d199c5c640e11621e21128
+[cms-comparison]: evidence/cms-pin-db4dcbba/comparison.json
+[cms-archive]: evidence/cms-pin-db4dcbba/source-evidence.tar.gz
 [adr]: ../../../../docs/decisions/0026-adopt-consumer-module-standard.md
 [cohort]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/plans/competitive-extension-implementation-plan.md#c1--source-checked-affected-set-implementation-not-a-second-compiler
 [effect]: ../../../../packages/effect/README.md
