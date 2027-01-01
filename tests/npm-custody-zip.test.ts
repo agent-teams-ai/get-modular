@@ -35,7 +35,7 @@ const creator = selectedZip(); // Invalid explicit selection must fail, never sk
 const supported = process.platform === "linux" && existsSync("/usr/bin/unzip") && existsSync(creator);
 const options = { skip: !supported && "fixed Linux system ZIP tools required" };
 
-test("TEST ZIP creator defaults to system path and rejects unverified overrides before execution", async () => {
+test("TEST ZIP creator defaults to system path and rejects unverified overrides before execution", async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "gm-zip-creator-")));
   try {
     const candidate = join(root, "zip"), marker = join(root, "executed");
@@ -43,15 +43,29 @@ test("TEST ZIP creator defaults to system path and rejects unverified overrides 
     await writeFile(candidate, bytes, { mode: 0o700 });
     const hash = createHash("sha256").update(bytes).digest("hex");
     assert.equal(zipCreator(undefined, undefined), "/usr/bin/zip");
-    assert.equal(zipCreator(candidate, hash), candidate);
+    if (process.platform === "win32") {
+      // Windows does not preserve the requested POSIX execute mode on this fixture.
+      assert.throws(() => zipCreator(candidate, hash), /test\.zip-creator-unverified/u);
+    } else {
+      assert.equal(zipCreator(candidate, hash), candidate);
+      await chmod(candidate, 0o600);
+      assert.throws(() => zipCreator(candidate, hash), /test\.zip-creator-unverified/u);
+      await chmod(candidate, 0o700);
+      assert.equal(zipCreator(candidate, hash), candidate);
+    }
     assert.throws(() => zipCreator(candidate, undefined), /test\.zip-creator-invalid-selection/u);
     assert.throws(() => zipCreator(undefined, hash), /test\.zip-creator-invalid-selection/u);
     assert.throws(() => zipCreator("relative-zip", hash), /test\.zip-creator-invalid-selection/u);
     assert.throws(() => zipCreator(join(root, "missing"), hash), /test\.zip-creator-unverified/u);
     assert.throws(() => zipCreator(candidate, "0".repeat(64)), /test\.zip-creator-unverified/u);
     const alias = join(root, "alias");
-    await symlink(candidate, alias);
-    assert.throws(() => zipCreator(alias, hash), /test\.zip-creator-unverified/u);
+    try {
+      await symlink(candidate, alias);
+      assert.throws(() => zipCreator(alias, hash), /test\.zip-creator-unverified/u);
+    } catch (error) {
+      if (process.platform !== "win32" || !["EPERM", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      t.diagnostic("Windows file symlink privilege unavailable; alias refusal not exercised");
+    }
     for (const digest of [undefined, "0".repeat(64)]) {
       const env: NodeJS.ProcessEnv = { ...process.env, GM_TEST_ZIP_PATH: candidate };
       delete env.NODE_TEST_CONTEXT;
