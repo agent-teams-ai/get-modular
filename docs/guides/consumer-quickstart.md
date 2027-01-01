@@ -21,7 +21,9 @@ factories.
 
 Copy the [installed-package TypeScript starter](../../tests/qualification/consumer-fixtures/typescript-starter/README.md)
 into an empty directory, run `cp package.json.fixture package.json`, then
-`npm ci` and `npm start`. It exports a real
+`npm ci` and `npm start`. This historical TEST fixture retains its own frozen
+Core/Assembly 0.8.0 cohort; use the current installation below for a new Host.
+The starter exports a real
 file through a static group, checks exact output, switches between two format
 providers and closes its owned handle. `npm test` exercises failure and cleanup;
 `npm run diagnose` demonstrates a typed missing-provider diagnostic. Its grouped
@@ -128,7 +130,7 @@ qualification. Add platform adapters and evidence for the actual runtime used.
 ## Install the reviewed package pair
 
 ```sh
-npm install --save-exact @get-modular/core@0.8.0 @get-modular/assembly@0.8.0
+npm install --save-exact @get-modular/core@0.9.0 @get-modular/assembly@0.9.0
 ```
 
 These versions are published on npm. Commit the selected versions and lockfile,
@@ -136,9 +138,9 @@ then use the consumer's frozen installation in CI. Review changelogs, matching
 Core/Assembly versions and package peers before changing a pre-1.0 minor. This
 recipe does not migrate an existing consumer's accepted pins.
 
-Add `@get-modular/resources@0.2.2` when modules own resources that need cleanup,
-and `@get-modular/conformance@0.5.2` as a development dependency for module and
-composition tests. Observation `0.2.1` is optional for following replaceable
+Add `@get-modular/resources@0.3.0` when modules own resources that need cleanup,
+and `@get-modular/conformance@0.7.0` as a development dependency for module and
+composition tests. Observation `0.3.0` is optional for following replaceable
 latest state. To add a feature or a module to a consumer, read the
 [module authoring guide](module-authoring.md).
 
@@ -149,8 +151,8 @@ Discovery reads current registry metadata without choosing a moving dependency:
 ```sh
 npm view @get-modular/core@latest version
 npm view @get-modular/assembly@latest version
-npm view @get-modular/conformance@0.5.2 peerDependencies
-npm view @get-modular/observation@0.2.1 peerDependencies
+npm view @get-modular/conformance@0.7.0 peerDependencies
+npm view @get-modular/observation@0.3.0 peerDependencies
 ```
 
 Use the selected versions' metadata and changelogs to review one compatible
@@ -159,9 +161,9 @@ matching names or a `latest` tag alone proves no compatibility. The commands abo
 do not authorize an accepted consumer-pin upgrade. For the cohort in this guide:
 
 ```sh
-npm install --save-exact @get-modular/resources@0.2.2
-npm install --save-exact @get-modular/observation@0.2.1
-npm install --save-dev --save-exact @get-modular/conformance@0.5.2
+npm install --save-exact @get-modular/resources@0.3.0
+npm install --save-exact @get-modular/observation@0.3.0
+npm install --save-dev --save-exact @get-modular/conformance@0.7.0
 npm ls @get-modular/core @get-modular/assembly @get-modular/resources @get-modular/observation @get-modular/conformance
 ```
 
@@ -211,11 +213,9 @@ if (preparation.status === "failed") {
 const outcome = await preparation.prepared.run({ signal, scope, inputs: inputValues });
 ```
 
-Write declarations with `defineContract` and `declareModule`. In the published
-0.8 cohort selected above, the Promise run permits scope omission. A `scoped`
-factory checks its scope when invoked, so an earlier pure factory can already
-have run before a missing or invalid scope fails. Resource-owning runs must
-supply the Resources facet, not its control. `inputs` is required when the Host
+Write declarations with `defineContract` and `declareModule`. In the selected
+0.9 cohort, a Promise run with any declared `scoped` entry requires a valid
+Resources facet, not its control. `inputs` is required when the Host
 declares inputs. `inputs` maps aliases to input entries; `inputValues` maps the
 same aliases to plain records keyed by capability ID. A Host that compiles a profile itself, such as from
 bytes, calls `compileComposition` and passes `{ composition, modules, roots }`
@@ -224,11 +224,10 @@ diagnostic codes to translate at the Host boundary. The
 [Consumer Module Standard](../architecture/common-assembly.md#module-packages-and-contracts)
 describes the authoring rules.
 
-### Promise scope preflight: 0.8 to 0.9 successor
+### Promise scope preflight and migration from 0.8
 
 [ADR-0047](../decisions/0047-validate-declared-resource-scope-before-promise-construction.md)
-admits a coordinated successor; it is not part of the published 0.8 instructions
-above. The 0.9 contract requires `scope` when any selected entry declares the
+defines the 0.9 contract: `scope` is required when any selected entry declares the
 `scoped` adapter; only explicitly pure entries permit omission. After initial
 cancellation and borrowed-input admission, Assembly validates every declared
 scope requirement before any factory. Missing, foreign or closing scopes return
@@ -239,9 +238,9 @@ Keep factories unwrapped and pass `scoped` as the third argument of
 `implement<C>()(declaration, factory, scoped)`. Follow the
 [0.8 to 0.9 migration](../../packages/assembly/README.md) for the
 codemod, required type updates and manual review of custom module scope names
-and Host cleanup-debt paths. Adopt the matching released cohort only after its
-release qualification and the consumer's pin review; these instructions do not
-change the exact published pins above.
+and Host cleanup-debt paths. Existing consumers review their own pins and
+qualification before upgrading; the 0.8 starter above retains its historical
+behavior and lockfile.
 
 ## Errors
 
@@ -350,7 +349,7 @@ profile needs an old independently built consumer to keep working across a
 contract revision. Its original 0.4.0 release numbers, source observations and
 prototype results remain historical; re-read its briefs' verification steps
 against the actual current source and accepted consumer pins. The package pair
-in this guide remains 0.8.0.
+selected for new Hosts in this guide is 0.9.0.
 
 For that decision, the contract owner records one useful compatibility promise,
 the supported provider/consumer revisions and their behavior: defaults, errors,
