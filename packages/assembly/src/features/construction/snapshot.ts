@@ -1,5 +1,6 @@
 import type { CompositionPlan, ModuleDeclaration } from "@get-modular/core";
 
+const hasOwn = Object.hasOwn;
 export const limits: Readonly<{
   handles: number; roots: number; bindings: number; providers: number;
   providerOccurrences: number; candidateSnapshotOccurrences: number; provides: number; slots: number;
@@ -17,7 +18,7 @@ const shape = (): never => { throw new SnapshotFault("shape"); };
 const limit = (): never => { throw new SnapshotFault("limit"); };
 export function data(value: object, key: PropertyKey): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  if (!descriptor || !("value" in descriptor)) {return shape();}
+  if (!descriptor || !hasOwn(descriptor, "value")) {return shape();}
   return descriptor.value;
 }
 function isDataObject(value: object): value is Record<string, unknown> {

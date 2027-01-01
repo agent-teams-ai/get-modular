@@ -24,7 +24,7 @@ function invalidFactory(message: string): never {
 }
 function validatorFor(adapter: object): ScopeValidator {
   const descriptor = Object.getOwnPropertyDescriptor(adapter, "validateRunScope");
-  if (descriptor === undefined || !("value" in descriptor) || typeof descriptor.value !== "function") {
+  if (descriptor === undefined || !Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function") {
     return invalidFactory("Context adapter requires an own synchronous scope validator");
   }
   return descriptor.value as ScopeValidator;
