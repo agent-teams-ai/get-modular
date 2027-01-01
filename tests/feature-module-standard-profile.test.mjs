@@ -477,6 +477,13 @@ test("requires profile enforcement in complete and fast gates", () => {
   assert.throws(() => validate({ packageJson: withoutScopeMigration }),
     /governance:test must use its closed command definition/u);
 
+  const withoutPrivatePackageBuilder = clone(packageJson);
+  withoutPrivatePackageBuilder.scripts["governance:test"] = withoutPrivatePackageBuilder.scripts["governance:test"]
+    .replace(" tests/gm-cli-test/private-package-builder.test.ts", "");
+  assert.notEqual(withoutPrivatePackageBuilder.scripts["governance:test"], packageJson.scripts["governance:test"]);
+  assert.throws(() => validate({ packageJson: withoutPrivatePackageBuilder }),
+    /governance:test must use its closed command definition/u);
+
   for (const installedGate of [
     "lockfile:peers:check", "runtime:policy:typecheck", "runtime:policy:test",
   ]) {
