@@ -15,12 +15,12 @@ import type { ProjectSession as Session } from "./src/features/projects/contract
 
 const author = implement<HistoryCapabilities>();
 const external = input<HistoryCapabilities>();
-const projects = author(nativeProjectsDeclarations.projects, createNativeProjects);
 const history = author(nativeProjectsDeclarations.history, createNativeHistory);
 const session = external(nativeProjectsDeclarations.session);
 const store = external(nativeProjectsDeclarations.borrowedStore);
 
-function prepareBorrowedProjects(api: EffectAssembly<HistoryCapabilities>) {
+function prepareBorrowedProjects(api: EffectAssembly<HistoryCapabilities>, factory: typeof createNativeProjects) {
+  const projects = author(nativeProjectsDeclarations.projects, factory);
   return api.prepare({
     profileId: "test/projects/native-borrowed",
     modules: [projects, history],
@@ -45,6 +45,12 @@ interface OwnerInputs {
   readonly session: Session;
   readonly selectAdmittedMarker: (candidate: CandidateDescription) => Marker;
   readonly beforeInvoke?: (...args: Parameters<ModuleEntry<Args, Response>>) => void | Promise<void>;
+  readonly distinctB?: boolean;
+  readonly replaceBWithA?: boolean;
+  readonly onBLoad?: () => void | Promise<void>;
+  readonly onBRead?: () => void;
+  readonly observeInputs?: (id: string, store: ProjectStorePort, session: Session) => void;
+  readonly observeScope?: (id: string) => void;
 }
 
 /** Each inert LMU custody has one Scope. Its marker and dependent Layer share that Scope. */
@@ -52,6 +58,7 @@ export function createNativeProjectsLivePreparation(inputs: OwnerInputs): Prepar
   const { api, store, session, selectAdmittedMarker, beforeInvoke } = inputs;
   function build(candidate: CandidateDescription) {
     return Effect.gen(function* () {
+      inputs.observeInputs?.(candidate.generationId, store, session);
       const marker = selectAdmittedMarker(candidate);
       yield* Effect.acquireRelease(
         Effect.tryPromise({ try: signal => marker.open(signal), catch: cause => cause }),
@@ -62,7 +69,16 @@ export function createNativeProjectsLivePreparation(inputs: OwnerInputs): Prepar
         }),
       );
       yield* Effect.tryPromise({ try: () => marker.ready(), catch: cause => cause });
-      const prepared = yield* Effect.promise(() => prepareBorrowedProjects(api));
+      const useB = candidate.generationId === "B" && inputs.distinctB && !inputs.replaceBWithA;
+      const factory: typeof createNativeProjects = useB
+        ? yield* Effect.promise(async () => {
+          await inputs.onBLoad?.();
+          const b = await import("./tests/projects-b.ts");
+          return (dependencies: Parameters<typeof createNativeProjects>[0]) =>
+            Effect.succeed(b.createProjectsB(dependencies, () => inputs.onBRead?.()));
+        })
+        : createNativeProjects;
+      const prepared = yield* Effect.promise(() => prepareBorrowedProjects(api, factory));
       if (prepared.status !== "prepared") {
         return yield* Effect.fail(new Error("Native Projects preparation refused", { cause: prepared }));
       }
@@ -76,6 +92,7 @@ export function createNativeProjectsLivePreparation(inputs: OwnerInputs): Prepar
   return {
     open({ request: { candidate } }) {
       const scope = Effect.runSync(Scope.make());
+      inputs.observeScope?.(candidate.generationId);
       let preparation: Promise<Exit.Exit<Effect.Success<ReturnType<typeof build>>, unknown>> | undefined;
       let originalClose: Promise<CleanupReport> | undefined;
       return {

@@ -149,7 +149,11 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
       assert.match(report, new RegExp(`^ok \\d+ - ${generation} rechecks access after store settlement: ${outcome}$`, "mu"));
     }
   }
-  assert.equal(report.match(/^ok \d+ - .*native Projects/mgu)?.length, 5, report);
+  assert.equal(report.match(/^ok \d+ - .*native Projects/mgu)?.length, 9, report);
+  assert.match(report, /^ok \d+ - native Projects disabled replacement preserves the shared client$/mu);
+  assert.match(report, /^ok \d+ - native Projects detects premature B admission when disabled$/mu);
+  assert.match(report, /^ok \d+ - native Projects live replacement shares the same client and retains A$/mu);
+  assert.match(report, /^ok \d+ - native Projects detects A disguised as B$/mu);
   assert.match(report, /^ok \d+ - a native finalizer defect remains the original debt and explicit retry cannot repeat Scope finalizers$/mu);
   assert.match(report, new RegExp(`^# pass ${total}$`, "mu"));
   for (const outcome of ["fail", "cancelled", "skipped", "todo"]) {

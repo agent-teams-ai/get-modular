@@ -1,4 +1,4 @@
-import { group, implement, type Assembly } from "@get-modular/assembly";
+import { group, implement, type Assembly, type FactoryDependencies } from "@get-modular/assembly";
 import { renameProject } from "../src/features/projects/application/use-cases/rename-project.ts";
 import { ProjectHistory, Projects, type ProjectsCapabilities } from "../src/features/projects/composition/projects.contracts.ts";
 import { projectSessionInput, projectStoreInput } from "../src/features/projects/composition/projects.inputs.ts";
@@ -8,27 +8,29 @@ import type { ProjectsPort } from "../src/features/projects/contracts/projects.t
 
 // Independent TEST implementation. A fresh read of the plain-data session is
 // deliberate: authorization must not be cached across requests or revocation.
+export function createProjectsB(dependencies: FactoryDependencies<ProjectsCapabilities, typeof renameDeclaration>, onRead: () => void) {
+  const commands: ProjectsPort = { renameProject: (input, options) => renameProject(dependencies, { input, options }) };
+  const history: ProjectHistoryPort = {
+    async readHistory(input, options) {
+      onRead();
+      const projectId = input.projectId;
+      const signal = options.signal;
+      const allowed = dependencies.session.readableProjectIds.some(id => id === projectId);
+      if (!allowed) return Object.freeze({ kind: "rejected", reason: "forbidden" });
+      const snapshot = await dependencies.store.read({ projectId }, { signal });
+      signal.throwIfAborted();
+      if (!dependencies.session.readableProjectIds.some(id => id === projectId)) {
+        return Object.freeze({ kind: "rejected", reason: "forbidden" });
+      }
+      if (snapshot === null) return Object.freeze({ kind: "rejected", reason: "not-found" });
+      return Object.freeze({ kind: "found", projectId: snapshot.projectId, revision: snapshot.revision, entries: snapshot.history });
+    },
+  };
+  return { instance: { ...commands, ...history }, capabilities: { [Projects.id]: commands, [ProjectHistory.id]: history } };
+}
+
 export function projectsB(onRead: () => void) {
-  const entry = implement<ProjectsCapabilities>()(renameDeclaration, async dependencies => {
-    const commands: ProjectsPort = { renameProject: (input, options) => renameProject(dependencies, { input, options }) };
-    const history: ProjectHistoryPort = {
-      async readHistory(input, options) {
-        onRead();
-        const projectId = input.projectId;
-        const signal = options.signal;
-        const allowed = dependencies.session.readableProjectIds.some(id => id === projectId);
-        if (!allowed) return Object.freeze({ kind: "rejected", reason: "forbidden" });
-        const snapshot = await dependencies.store.read({ projectId }, { signal });
-        signal.throwIfAborted();
-        if (!dependencies.session.readableProjectIds.some(id => id === projectId)) {
-          return Object.freeze({ kind: "rejected", reason: "forbidden" });
-        }
-        if (snapshot === null) return Object.freeze({ kind: "rejected", reason: "not-found" });
-        return Object.freeze({ kind: "found", projectId: snapshot.projectId, revision: snapshot.revision, entries: snapshot.history });
-      },
-    };
-    return { instance: { ...commands, ...history }, capabilities: { [Projects.id]: commands, [ProjectHistory.id]: history } };
-  });
+  const entry = implement<ProjectsCapabilities>()(renameDeclaration, async dependencies => createProjectsB(dependencies, onRead));
   return (api: Assembly<ProjectsCapabilities>) => api.prepare({
     profileId: "example/projects-borrowed", modules: [group("projects", [entry])],
     roots: { projects: entry }, inputs: { session: projectSessionInput, store: projectStoreInput },

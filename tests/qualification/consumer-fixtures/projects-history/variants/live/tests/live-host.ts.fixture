@@ -1,7 +1,7 @@
 import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, open, readFile, readdir, rm, writeFile, type FileHandle } from "node:fs/promises";
+import { mkdtemp, open, readFile, readdir, rm, stat, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,7 @@ const contract = Object.freeze({ id: "example/projects/rename", revision: "1" })
 const profile = "cooperative-operation-v1";
 const domainId = contract.id;
 const src = fileURLToPath(new URL("../src/", import.meta.url));
-const projectsBDigest = "12d0550086e4299ade8f57256d289074b6114535e4cc5ec76a826f75b4bbbf44";
+export const projectsBDigest = "0f65797ff2d3bc3f368c553c2335c416fc5520520cabe8b86f7db10ffba98b94";
 
 function createTestAuthority() {
   let head: Head = { generationId: "A", revision: "0" };
@@ -132,7 +132,9 @@ async function admittedRequests(directory: string, deferB = false) {
     artifact.update(JSON.stringify([path, bytes.length])).update(bytes);
   }
   const sourceId = artifact.digest("hex");
+  let bAdmissionCount = 0;
   async function admit(generationId: string): Promise<UpdateRequest> {
+    if (generationId === "B") bAdmissionCount += 1;
     const marker = Buffer.from(`Projects generation ${generationId}`);
     await writeFile(join(directory, generationId), marker);
     const closureId = createHash("sha256")
@@ -144,14 +146,12 @@ async function admittedRequests(directory: string, deferB = false) {
   const A = await admit("A");
   let B = deferB ? undefined : await admit("B");
   let bPending: Promise<UpdateRequest> | undefined;
-  let bAdmissionCount = 0;
   const C = await admit("C");
   return {
     A, get B() { assert.ok(B, "B has not been admitted"); return B; }, C, admit,
     async admitB() {
       if (B) return B;
       if (!bPending) {
-        bAdmissionCount += 1;
         bPending = admit("B").then(value => { B = value; return value; }, error => { bPending = undefined; throw error; });
       }
       return bPending;
@@ -220,15 +220,26 @@ function markerProbe(cleanupFailure?: Error) {
   };
 }
 
-export async function openAuthorityFixture() {
+export async function openAuthorityFixture(input: string | { readonly deferB?: boolean } = {}) {
+  const deferB = typeof input === "string" ? false : input.deferB === true;
   const directory = await mkdtemp(join(tmpdir(), "projects-authority-"));
   try {
-    const requests = await admittedRequests(directory);
+    const requests = await admittedRequests(directory, deferB);
     const routing = createTestAuthority();
     return {
       ...routing,
-      candidate: requests.B.candidate,
+      initial: requests.A.candidate,
+      get candidate() { return requests.B.candidate; },
       successor: requests.C.candidate,
+      admitB: requests.admitB,
+      bAdmissionCount: () => requests.bAdmissionCount,
+      async bMarkerExists() {
+        try { await stat(join(directory, "B")); return true; }
+        catch (error) {
+          if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
+          throw error;
+        }
+      },
       async dispose() {
         routing.dispose();
         await rm(directory, { recursive: true });
