@@ -1,17 +1,73 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { appendFile, chmod, link, lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { extractActionsZip } from "../architecture/tooling/npm-release/custody-zip.ts";
 import { limits } from "../architecture/tooling/npm-release/custody-transport.ts";
 import type { RecoveryRun } from "./qualification/m3-custody-recovery.ts";
 
 const environment = { PATH: "/usr/bin:/bin", LANG: "C", LC_ALL: "C", TZ: "UTC" };
-const supported = process.platform === "linux" && existsSync("/usr/bin/unzip") && existsSync("/usr/bin/zip");
+// TEST creator only. The production extraction path remains /usr/bin/unzip.
+// The calling qualification must independently verify the pinned binary's origin.
+function zipCreator(path: string | undefined, expected: string | undefined): string {
+  if (path === undefined && expected === undefined) return "/usr/bin/zip";
+  if (path === undefined || expected === undefined || !/^[a-f0-9]{64}$/u.test(expected)
+    || !isAbsolute(path) || resolve(path) !== path) throw new Error("test.zip-creator-invalid-selection");
+  try {
+    const entry = lstatSync(path);
+    if (!entry.isFile() || entry.isSymbolicLink() || entry.size < 1 || entry.size > 16 * 1024 * 1024
+      || (entry.mode & 0o111) === 0 || realpathSync(path) !== path
+      || createHash("sha256").update(readFileSync(path)).digest("hex") !== expected) {
+      throw new Error("test.zip-creator-unverified");
+    }
+  } catch {
+    throw new Error("test.zip-creator-unverified");
+  }
+  return path;
+}
+const selectedZip = () => zipCreator(process.env.GM_TEST_ZIP_PATH, process.env.GM_TEST_ZIP_SHA256);
+const creator = selectedZip(); // Invalid explicit selection must fail, never skip.
+const supported = process.platform === "linux" && existsSync("/usr/bin/unzip") && existsSync(creator);
 const options = { skip: !supported && "fixed Linux system ZIP tools required" };
+
+test("TEST ZIP creator defaults to system path and rejects unverified overrides before execution", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "gm-zip-creator-")));
+  try {
+    const candidate = join(root, "zip"), marker = join(root, "executed");
+    const bytes = Buffer.from("#!/bin/sh\nprintf x > executed\n");
+    await writeFile(candidate, bytes, { mode: 0o700 });
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    assert.equal(zipCreator(undefined, undefined), "/usr/bin/zip");
+    assert.equal(zipCreator(candidate, hash), candidate);
+    assert.throws(() => zipCreator(candidate, undefined), /test\.zip-creator-invalid-selection/u);
+    assert.throws(() => zipCreator(undefined, hash), /test\.zip-creator-invalid-selection/u);
+    assert.throws(() => zipCreator("relative-zip", hash), /test\.zip-creator-invalid-selection/u);
+    assert.throws(() => zipCreator(join(root, "missing"), hash), /test\.zip-creator-unverified/u);
+    assert.throws(() => zipCreator(candidate, "0".repeat(64)), /test\.zip-creator-unverified/u);
+    const alias = join(root, "alias");
+    await symlink(candidate, alias);
+    assert.throws(() => zipCreator(alias, hash), /test\.zip-creator-unverified/u);
+    for (const digest of [undefined, "0".repeat(64)]) {
+      const env: NodeJS.ProcessEnv = { ...process.env, GM_TEST_ZIP_PATH: candidate };
+      delete env.NODE_TEST_CONTEXT;
+      env.NODE_OPTIONS = "";
+      if (digest === undefined) delete env.GM_TEST_ZIP_SHA256;
+      else env.GM_TEST_ZIP_SHA256 = digest;
+      const child = spawnSync(process.execPath, ["--test", fileURLToPath(import.meta.url)], {
+        cwd: root, env, encoding: "utf8", timeout: 10_000,
+      });
+      assert.equal(child.error, undefined);
+      assert.notEqual(child.status, 0);
+      assert.match(child.stdout + child.stderr, /test\.zip-creator-(?:invalid-selection|unverified)/u);
+      await assert.rejects(lstat(marker), { code: "ENOENT" });
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 interface Fixture { readonly root: string; readonly source: string; readonly archive: string; readonly destination: string;
   readonly metadata: string; readonly names: string }
 async function fixture(use: (value: Fixture) => Promise<void>): Promise<void> {
@@ -22,7 +78,7 @@ async function fixture(use: (value: Fixture) => Promise<void>): Promise<void> {
     await writeFile(join(source, "payload.txt"), "retained fixture\n");
     await writeFile(join(source, "nested/inner.txt"), "inner fixture\n");
     // The standard ZIP utility creates one explicit and one implicit directory.
-    execFileSync("/usr/bin/zip", ["-q", archive, "payload.txt", "nested/inner.txt", "empty/"], { cwd: source, env: environment });
+    execFileSync(selectedZip(), ["-q", archive, "payload.txt", "nested/inner.txt", "empty/"], { cwd: source, env: environment });
     const inspect = (flag: string) => execFileSync("/usr/bin/unzip", ["-Z", flag, archive],
       { cwd: root, env: environment, encoding: "utf8", timeout: 10_000 }).trim();
     await use({ root, source, archive, destination, metadata: inspect("-l"), names: inspect("-1") });
@@ -70,7 +126,7 @@ test("Actions ZIP preserves ordinary spaces in native profile paths and original
     const path = "Code Cache/Local State", bytes = Buffer.from("retained native profile\n");
     await mkdir(join(value.source, "Code Cache"));
     await writeFile(join(value.source, path), bytes); await chmod(join(value.source, path), 0o600);
-    execFileSync("/usr/bin/zip", ["-q", value.archive, path], { cwd: value.source, env: environment });
+    execFileSync(selectedZip(), ["-q", value.archive, path], { cwd: value.source, env: environment });
     const before = await readFile(value.archive);
     await extractActionsZip(value.archive, value.destination, execute);
     assert.ok((await readFile(join(value.destination, path))).equals(bytes));
@@ -154,7 +210,7 @@ test("real symlink ZIP members and a failed CRC owner cannot create an output tr
     await assert.rejects(extractActionsZip(value.archive, value.destination, failedCrc), /fixture CRC failure/u);
     await assert.rejects(lstat(value.destination), { code: "ENOENT" });
     await symlink("payload.txt", join(value.source, "linked"));
-    execFileSync("/usr/bin/zip", ["-q", "-y", value.archive, "linked"], { cwd: value.source, env: environment });
+    execFileSync(selectedZip(), ["-q", "-y", value.archive, "linked"], { cwd: value.source, env: environment });
     await assert.rejects(extractActionsZip(value.archive, value.destination, execute), /custody\.zip-regular-mode/u);
     await assert.rejects(lstat(value.destination), { code: "ENOENT" });
   });
