@@ -50,7 +50,8 @@ async function build(repository: string, expectedHead: string, archives: string,
   if (!isAbsolute(destination) || await realpath(dirname(output)) !== dirname(output)) throw new Error("projects-input.invalid-output");
   const inside = relative(repo, output);
   if (!(inside === ".." || inside.startsWith(".." + sep) || isAbsolute(inside))) throw new Error("projects-input.output-inside-repository");
-  const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" }).trim();
+  const gitBytes = (...args: string[]): Buffer => execFileSync("git", ["-C", repo, ...args], { maxBuffer: 64 * 1024 * 1024 });
+  const git = (...args: string[]) => gitBytes(...args).toString("utf8").trim();
   const head = git("rev-parse", "HEAD");
   if (head !== expectedHead) throw new Error("projects-input.head-mismatch");
   await assertSourceDirectories(repo);
@@ -62,8 +63,17 @@ async function build(repository: string, expectedHead: string, archives: string,
     .filter(path => !path.startsWith("features/store-file/") && !omitted.has(path)).sort();
   if (JSON.stringify(sourcePaths) !== JSON.stringify(tracked)) throw new Error("projects-input.untracked-or-ignored-source");
   const source = await Promise.all(sourcePaths.map(async path => ({ path, bytes: await regular(join(sourceRoot, path)) })));
+  const blobByPath = new Map<string, string>();
+  for (const entry of git("ls-tree", "-r", "-z", "--full-tree", head, "--", project).split("\0").filter(Boolean)) {
+    const [meta, path] = entry.split("\t");
+    const [mode, type, object] = (meta ?? "").split(" ");
+    if (!path || type !== "blob" || !object || mode === undefined) throw new Error(`projects-input.unexpected-tree-entry:${path ?? entry}`);
+    blobByPath.set(path, object);
+  }
   function gitBlob(path: string): Buffer {
-    return execFileSync("git", ["-C", repo, "show", `${head}:${project}/${path}`]);
+    const object = blobByPath.get(`${project}/${path}`);
+    if (!object) throw new Error(`projects-input.missing-blob:${path}`);
+    return gitBytes("cat-file", "blob", object);
   }
   for (const item of source) if (!gitBlob(item.path).equals(item.bytes)) throw new Error(`projects-input.git-blob-mismatch:${item.path}`);
   const baselineFiles = ["package-lock.json", "package.json.fixture", "memory.test.ts.fixture", "projects-client.ts.fixture", "tsconfig.json", "README.md", "cohort.json"] as const;
