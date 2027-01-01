@@ -323,15 +323,23 @@ test("matched public archives preserve native execution, portable types and neut
     await cp(join(projectsConsumer, "native-session.ts"), join(staticProjects, "native-session.ts"));
     const staticFixture = join(packageRoot, "tests/projects-static.ts");
     const installedStatic = join(staticRoot, "projects-static.ts");
-    await cp(staticFixture, installedStatic);
-    assert.equal(await sha256(installedStatic), await sha256(staticFixture));
-    const adapter = await readFile(join(packageRoot, "tests/projects-adapter.ts"), "utf8");
     const privateCarrier = 'from "../dist/index.js"';
+    const staticSource = await readFile(staticFixture, "utf8");
+    assert.equal(staticSource.split(privateCarrier).length, 2, "static fixture has exactly one public carrier");
+    // Only the local carrier is projected to the installed public package.
+    const installedSource = staticSource.replace(privateCarrier, 'from "@get-modular/effect"');
+    await writeFile(installedStatic, installedSource);
+    const sourceHash = await sha256(staticFixture);
+    const installedStaticHash = await sha256(installedStatic);
+    assert.notEqual(installedStaticHash, sourceHash);
+    const adapter = await readFile(join(packageRoot, "tests/projects-adapter.ts"), "utf8");
     assert.equal(adapter.split(privateCarrier).length, 2);
     await writeFile(join(staticRoot, "projects-adapter.ts"), adapter.replace(privateCarrier, 'from "@get-modular/effect"'));
     run(process.execPath, ["packages/effect/tests/projects-static.ts"], consumer);
     await checkPortableTypes(consumer, ["packages/effect/tests/projects-static.ts"], true);
-    assert.equal(await sha256(installedStatic), await sha256(staticFixture));
+    assert.equal(await sha256(installedStatic), installedStaticHash);
+    assert.equal(await sha256(staticFixture), sourceHash);
+    assert.equal(await readFile(installedStatic, "utf8"), installedSource);
     const communication = await readFile(join(workspace, "tests/effect-communication.test.ts"), "utf8");
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));

@@ -557,10 +557,12 @@ test("Foundation admits the declared package-development to root-development con
   assert.equal(rules(report), "");
 });
 
-test("Effect Projects integration admits its TEST facade and rejects private fixture imports", async () => {
+test("Effect Projects integration admits explicit TEST entries while rejecting private and self-package imports", async () => {
   const integration = "packages/effect/tests/extended-projects.test.ts";
   const facade = "tests/qualification/consumer-fixtures/projects-history/native-session.ts";
   const journey = "tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts";
+  const client = "tests/qualification/consumer-fixtures/projects-history/tests/projects-client.ts";
+  const oracle = "tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts";
   const privateSource = "tests/qualification/consumer-fixtures/projects-history/src/private.ts";
   const configuration = structuredClone(policy);
   configuration.packageRoots = ["packages/effect"];
@@ -569,8 +571,10 @@ test("Effect Projects integration admits its TEST facade and rejects private fix
   configuration.boundaries = configuration.boundaries.filter(boundary =>
     ["effect-development", "repository.development"].includes(boundary.id));
   const development = configuration.boundaries.find(boundary => boundary.id === "repository.development");
-  development.roots = [facade, journey, privateSource];
-  development.entrypoints = [facade, journey];
+  assert.ok(development.entrypoints.includes(client), "Projects client must be a declared TEST entrypoint");
+  assert.ok(development.entrypoints.includes(oracle), "Projects oracle must be a declared TEST entrypoint");
+  development.roots = [facade, journey, client, oracle, privateSource];
+  development.entrypoints = [facade, journey, client, oracle];
   development.allow = { boundaries: [], packages: [], builtins: [], runtimeReferences: [] };
   const integrationBoundary = configuration.boundaries.find(boundary => boundary.id === "effect-development");
   integrationBoundary.roots = [integration];
@@ -579,11 +583,14 @@ test("Effect Projects integration admits its TEST facade and rejects private fix
   const files = new Map([
     ["package.json", JSON.stringify({ name: "@get-modular/repository", private: true, type: "module" })],
     ["pnpm-workspace.yaml", 'packages:\n  - "packages/*"\n'],
-    ["packages/effect/package.json", JSON.stringify({ name: "@get-modular/effect", private: true, type: "module" })],
+    ["packages/effect/package.json", JSON.stringify({ name: "@get-modular/effect", private: true, type: "module",
+      exports: { ".": "./dist/index.js", "./testing": "./dist/testing.js" } })],
     [facade, "export const fixture = 1;\n"],
     [journey, "export const seed = 1;\n"],
+    [client, "export const client = 1;\n"],
+    [oracle, "export const oracle = 1;\n"],
     [privateSource, "export const secret = 1;\n"],
-    [integration, 'import { fixture } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts"; import { seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts"; console.log(fixture, seed);\n'],
+    [integration, 'import { fixture } from "../../../tests/qualification/consumer-fixtures/projects-history/native-session.ts"; import { seed } from "../../../tests/qualification/consumer-fixtures/projects-history/native-journey-inputs.ts"; import { client } from "../../../tests/qualification/consumer-fixtures/projects-history/tests/projects-client.ts"; import { oracle } from "../../../tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts"; console.log(fixture, seed, client, oracle);\n'],
   ]);
   const allowed = await runPolicyFixture(new Map(files), structuredClone(configuration));
   assert.equal(allowed.outcome, "passed", JSON.stringify(allowed));
@@ -593,6 +600,15 @@ test("Effect Projects integration admits its TEST facade and rejects private fix
   assert.ok(rejected.capabilities[0].diagnostics.some(item =>
     item.ruleId === "architecture.source-dependencies.cross-package-relative-import"
     && item.location.path === integration && item.relatedLocations?.some(location => location.path === privateSource)), JSON.stringify(rejected));
+  for (const specifier of ["@get-modular/effect", "@get-modular/effect/testing"]) {
+    files.set(integration, `import ${JSON.stringify(specifier)};\n`);
+    const rejectedSelf = await runPolicyFixture(new Map(files), structuredClone(configuration));
+    assert.equal(rejectedSelf.outcome, "violations", JSON.stringify(rejectedSelf));
+    assert.ok(rejectedSelf.capabilities[0].diagnostics.some(item =>
+      item.ruleId === "architecture.source-dependencies.self-package-import-boundary-unresolved"
+      && item.location.path === integration
+      && item.evidence?.some(evidence => evidence.kind === "specifier" && evidence.value === specifier)), JSON.stringify(rejectedSelf));
+  }
 });
 
 test("Foundation rejects Projects application dependencies on its contracts in actual source", async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Effect } from "effect";
-import { effectFor } from "@get-modular/effect";
+import { effectFor } from "../dist/index.js";
 import {
   createMemoryProjectStore, createProjectWriteAuthority, NativeProjectsRoots, projectOperations,
   ProjectSession, ProjectStore, ProjectsTechnicalFailure, type HistoryCapabilities,
