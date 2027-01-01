@@ -402,7 +402,7 @@ async function planFeature(root: string, sources: readonly SourceFile[], request
   return { ...noEdits, moduleId, implementationId, edits, messages: ["Tutorial example. Add a production root only after choosing the real contract and implementation."] };
 }
 
-async function planAddition(root: string, sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
+async function planAdditionBase(root: string, sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
   if (!isProjectsFileProvider(request)) {
     return planModule(sources, request);
   }
@@ -438,6 +438,34 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
       "Select the new group in the separate File root and set independent expectations after applying these files.",
     ],
   };
+}
+
+async function planAddition(root: string, sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
+  try {
+    return await planAdditionBase(root, sources, request);
+  } catch (cause) {
+    if (!isProjectsFileProvider(request) || !(cause instanceof ManualResolution) || cause.diagnostics.length !== 1
+      || cause.diagnostics[0]?.code !== "authoring.unresolved-export" || cause.diagnostics[0]?.path !== fileEntry) throw cause;
+    let possible: EditDiagnostic | undefined;
+    try {
+      possible = await inspectSources(sources, project => {
+        const file = project.source(fileEntry);
+        if (!file.exports.has("makeProjectStoreFileModule") || file.exports.has("projectStoreFileModule")) return undefined;
+        const entry = project.exported(file, "makeProjectStoreFileModule");
+        if (!ast.isFunctionDeclaration(entry.node) || entry.node.parameters.length === 0) return undefined;
+        return { code: "add.possible-parameterized-export", path: entry.file.path,
+          start: entry.node.getStart(), end: entry.node.end };
+      });
+    } catch (inspectionError) {
+      if (inspectionError instanceof ManualResolution) throw cause;
+      throw inspectionError;
+    }
+    if (possible === undefined) throw cause;
+    return { ...noEdits, moduleId: request.moduleId, implementationId: request.implementationId,
+      diagnostics: [possible], messages: [
+        "An export with this name takes parameters and may need a manual group and composition. Its behavior and resource ownership were not checked.",
+      ] };
+  }
 }
 
 type AddData = Readonly<{

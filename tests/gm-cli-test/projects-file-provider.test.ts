@@ -36,6 +36,61 @@ async function author(root: string, edit = (text: string) => text) {
   return body;
 }
 
+void test("a possible parameterized export gets an unqualified manual hint without changing files", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, () => [
+    'export function makeProjectStoreFileModule(directory: string, mode: "create" | "open") {',
+    "  throw new Error(directory + mode);",
+    "}",
+    'throw new Error("project JS must not run");',
+    "",
+  ].join("\n"));
+  const adapterBefore = await readFile(join(root, adapter));
+  const entries = await readdir(join(root, composition));
+
+  for (const mode of [[], ["--write"], ["--write"]]) {
+    const result = await execute(root, ...mode, "--json");
+    assert.equal(result.exitCode, 2, result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.issues.length, 1);
+    assert.equal(report.issues[0].code, "add.possible-parameterized-export");
+    assert.equal(report.issues[0].path, moduleFile);
+    const { start, end } = report.issues[0].details as { start: number; end: number };
+    assert.match(body.slice(start, end), /^export function makeProjectStoreFileModule/u);
+    assert.match(report.data.messages.join("\n"), /may need a manual group and composition/u);
+    assert.match(report.data.messages.join("\n"), /behavior and resource ownership were not checked/u);
+    assert.deepEqual(await readdir(join(root, composition)), entries);
+    assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+    assert.deepEqual(await readFile(join(root, adapter)), adapterBefore);
+  }
+});
+
+void test("an unrelated same-name export keeps the previous unresolved-export diagnostic", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, () => "export const makeProjectStoreFileModule = 42;\n");
+  const result = await execute(root, "--write", "--json");
+  assert.equal(result.exitCode, 2);
+  assert.equal(JSON.parse(result.stdout).issues[0].code, "authoring.unresolved-export");
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+});
+
+void test("missing contract remains the primary diagnostic for a parameterized export", async t => {
+  const root = await projectFor(t);
+  const body = await author(root, () => "export function makeProjectStoreFileModule(directory: string) { return directory; }\n");
+  const path = join(root, "src/features/projects/composition/projects.contracts.ts");
+  const contracts = await readFile(path, "utf8");
+  const changed = contracts.replace('id: "example/projects/store"', 'id: "example/projects/other-store"');
+  assert.notEqual(changed, contracts);
+  await writeFile(path, changed);
+  const result = await execute(root, "--write", "--json");
+  assert.equal(result.exitCode, 2);
+  assert.equal(JSON.parse(result.stdout).issues[0].code, "add.contract-id-not-found");
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+  assert.equal(await readFile(path, "utf8"), changed);
+});
+
 void test("the first File provider only proposes the three mechanical files and then has no drift", async t => {
   const root = await projectFor(t);
   const memoryBefore = await readFile(join(root, memory));
