@@ -42,6 +42,11 @@ qualification reports exit code 2 when the cache path or a required offline
 archive is missing. The governance roster runs the same case when
 the cache is selected and otherwise reports a skip, with no registry access.
 
+After `npm ci`, the tool checks installation metadata and entrypoint locations;
+it does not recheck installed package bytes or the transitive executable closure.
+The tool root must therefore remain trusted and unchanged throughout use. An
+unchanged lockfile alone does not establish the current contents of that root.
+
 The layout mapper preserves the original public graph and checks source,
 export, and literal CMS layout coverage separately. Foundation 4.5.0 leaves
 TS aliases and package self-imports unverified and keeps unsupported

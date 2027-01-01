@@ -24,10 +24,12 @@ type PackagePin = typeof foundation;
 type GraphModule = Pick<typeof import("@agent-teams/engineering-foundation/source-graph"), "observeSourceGraph">;
 type FmsModule = Pick<typeof import("@agent-teams/feature-module-standard/node"),
   "readFeatureProfile" | "checkFeatureModuleOnDisk">;
-const verifiedInstallation = Symbol("verified Foundation installation");
+// The legacy symbol description stays unchanged for reflective callers; the
+// brand records metadata and entrypoint checks, not installed-byte integrity.
+const metadataCheckedInstallation = Symbol("verified Foundation installation");
 
 export type TrustedFoundationModules = Readonly<{
-  [verifiedInstallation]: true;
+  [metadataCheckedInstallation]: true;
   foundation: GraphModule;
   fms: FmsModule;
 }>;
@@ -56,7 +58,7 @@ function installedFmsModule(value: unknown): value is FmsModule {
     typeof value["checkFeatureModuleOnDisk"] === "function";
 }
 
-async function verifiedEntry(toolRoot: string, pin: PackagePin): Promise<FoundationResult<string>> {
+async function metadataCheckedEntry(toolRoot: string, pin: PackagePin): Promise<FoundationResult<string>> {
   const subject = pin.name;
   const packageRoot = join(toolRoot, "node_modules", subject);
   try {
@@ -95,12 +97,12 @@ async function verifiedEntry(toolRoot: string, pin: PackagePin): Promise<Foundat
   return foundationIncomplete({ code: "foundation.entrypoint-unavailable", subject });
 }
 
-/** Resolve from the private tool's own frozen registry installation. */
+/** Resolve metadata from the private tool's own trusted, externally protected installation. */
 export async function loadTrustedFoundation(): Promise<FoundationResult<TrustedFoundationModules>> {
   const toolRoot = fileURLToPath(new URL("../../../../../", import.meta.url));
-  const graphEntry = await verifiedEntry(toolRoot, foundation);
+  const graphEntry = await metadataCheckedEntry(toolRoot, foundation);
   if (!graphEntry.ok) return graphEntry;
-  const fmsEntry = await verifiedEntry(toolRoot, fms);
+  const fmsEntry = await metadataCheckedEntry(toolRoot, fms);
   if (!fmsEntry.ok) return fmsEntry;
 
   const graphModule: unknown = await import(graphEntry.value).catch(() => undefined);
@@ -111,5 +113,5 @@ export async function loadTrustedFoundation(): Promise<FoundationResult<TrustedF
   if (!installedFmsModule(fmsModule)) {
     return foundationIncomplete({ code: "foundation.entrypoint-unavailable", subject: fms.name });
   }
-  return { ok: true, value: Object.freeze({ [verifiedInstallation]: true, foundation: graphModule, fms: fmsModule }) };
+  return { ok: true, value: Object.freeze({ [metadataCheckedInstallation]: true, foundation: graphModule, fms: fmsModule }) };
 }
