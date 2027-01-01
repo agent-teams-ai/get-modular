@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { access, appendFile, cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
-import { devNull, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
@@ -20,8 +20,9 @@ function isolatedGitEnv(template: string, hooks: string, incoming: NodeJS.Proces
   const env = Object.fromEntries(Object.entries(incoming).filter(([key]) => !/^GIT_/iu.test(key)));
   const name = incoming.TEST_FIXTURE_GIT_NAME ?? "Fixture";
   const email = incoming.TEST_FIXTURE_GIT_EMAIL ?? "fixture@example.invalid";
-  return { ...env, NODE_OPTIONS: "", NODE_PATH: "", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull,
-    GIT_CONFIG_SYSTEM: devNull, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: hooks,
+  const gitconfig = join(template, "empty.gitconfig");
+  return { ...env, NODE_OPTIONS: "", NODE_PATH: "", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: gitconfig,
+    GIT_CONFIG_SYSTEM: gitconfig, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: hooks,
     GIT_TEMPLATE_DIR: template, GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email,
     GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
 }
@@ -80,7 +81,7 @@ void test("Projects input builder rejects substituted inputs and keeps partial o
   const root = await realpath(await mkdtemp(join(await realpath(tmpdir()), "gm-projects-input-TEST-")));
   try {
     const template = join(root, "empty-template"), hooks = join(root, "empty-hooks");
-    await mkdir(template); await mkdir(hooks);
+    await mkdir(template); await mkdir(hooks); await writeFile(join(template, "empty.gitconfig"), "");
     const env = isolatedGitEnv(template, hooks);
     const { tool, fixture, archives } = await prepareTool(root);
     const { repo, head } = await makeRepository(root, env);

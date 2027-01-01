@@ -20,4 +20,4 @@ The private TEST CLI is supplied separately by the adjacent installed-package bu
   --implementation-id example/projects/store-file/default --project "$PWD" --json
 ```
 
-The module author owns the real acquisition and cleanup. The tested CLI candidate may report an unsupported authored shape; preserve and report its actual refusal and use a reviewed manual path when needed. A tutorial scaffold is not the File implementation. The installed package READMEs describe the public Assembly and Resources APIs. No File implementation, root, answer patch or File oracle is included here.
+The module author owns the real acquisition and cleanup. The tested CLI candidate may report an unsupported authored shape; preserve and report its actual refusal and use a reviewed manual path when needed. A tutorial scaffold is not the File implementation. The installed package READMEs describe the public Assembly and Resources APIs. The sequential File store adapter is included as a working dependency; the File provider module you are asked to add, its root, an answer patch and a File oracle are not included here.
