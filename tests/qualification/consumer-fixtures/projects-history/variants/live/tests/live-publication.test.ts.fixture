@@ -7,6 +7,49 @@ import type { StartUpdateResult, UpdateHandle, UpdateRequest } from "live-module
 import { defaultLiveLimits, openLiveHost } from "./live-host.ts";
 
 const timeout = 10000;
+
+test("Host close can finish after runtime cleanup debt is retried", { timeout }, async () => {
+  const cause = new Error("initial-close-failed");
+  const host = await openLiveHost({ cleanupFailures: { A: cause } });
+  const { runtime } = host.start();
+  try {
+    await assert.rejects(host.close(), { code: "ERR_ASSERTION", actual: false, expected: true });
+    assert.equal(runtime.inspect().ownershipReleased, false);
+    assert.equal(host.storeReleases(), 0);
+    assert.equal((await runtime.retryCleanup()).ownershipReleased, true);
+    const closing = host.close();
+    assert.strictEqual(host.close(), closing);
+    await closing;
+    await host.close();
+    assert.equal(host.storeReleases(), 1);
+    assert.equal(host.markers.A.cleanupCalls(), 2);
+    await host.markers.A.assertClosed();
+    await assert.rejects(host.store.read(read.input, host.options), /Projects file store is closed/u);
+  } finally {
+    await runtime.close();
+    await runtime.retryCleanup();
+    await host.close();
+  }
+});
+
+test("a later Host cleanup failure does not close the store twice", { timeout }, async () => {
+  const cause = new Error("after-store-close");
+  let attempts = 0;
+  const host = await openLiveHost({ afterStoreClose: () => { if (++attempts === 1) throw cause; } });
+  host.start();
+  try {
+    await assert.rejects(host.close(), error => error === cause);
+    assert.equal(host.storeReleases(), 1);
+    await assert.rejects(host.store.read(read.input, host.options), /Projects file store is closed/u);
+    await host.close();
+    await host.close();
+    assert.equal(attempts, 2);
+    assert.equal(host.storeReleases(), 1);
+  } finally {
+    await host.close();
+  }
+});
+
 const read = { operation: "history", input: { projectId: "p1" } } as const;
 const rename = (name: string, expectedRevision: number) => ({ projectId: "p1", name, expectedRevision });
 const history = (...names: readonly string[]) => ({
