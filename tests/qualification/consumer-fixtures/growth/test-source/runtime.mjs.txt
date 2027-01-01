@@ -93,9 +93,11 @@ const counts = entries.map(() => ({ factoryCalls: 0, portReads: 0 }));
 const measuredEntries = entries.map((original, index) => implement()(original.declaration, async (dependencies, context) => {
   counts[index].factoryCalls += 1;
   const product = await original.factory(dependencies, context);
-  const capabilities = Object.fromEntries(Object.entries(product.capabilities).map(([id, port]) => [id, {
-    read: () => { counts[index].portReads += 1; return port.read(); },
-  }]));
+  const capabilities = Object.fromEntries(Object.entries(product.capabilities).map(([id, port]) => [id,
+    Object.fromEntries(Object.entries(port).map(([accessor, read]) => [accessor, (...args) => {
+      counts[index].portReads += 1; return read(...args);
+    }])),
+  ]));
   return { ...product, capabilities };
 }));
 const measuredByOriginal = new Map(entries.map((entry, index) => [entry, measuredEntries[index]]));
