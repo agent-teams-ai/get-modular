@@ -25,3 +25,5 @@ packages:
     approvedBreakingChanges:
       - fingerprint: "sha256:047f0a9b0d0f1fcecd8ace6a441ef015c9415804b8b388481393e10c3cf2d902"
         decisionId: ADR-0047
+      - fingerprint: "sha256:aa5c1f2c0b0de14dd1dc04431b17cf5d2f38a1dab905dfa857549f44f9f1b570"
+        decisionId: ADR-0050
