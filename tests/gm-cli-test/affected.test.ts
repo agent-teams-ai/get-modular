@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { devNull, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
@@ -507,46 +507,57 @@ void test("pinned repository workflow still approves only its repository-wide co
   assert.equal(result.selected[0]?.command, manifest.scripts.check);
 });
 
-function runFixtureGit(directory: string, ...args: string[]): string {
-  return execFileSync("git", ["-c", `core.hooksPath=${devNull}`, ...args], {
+function runFixtureGit(directory: string, hooks: string, ...args: string[]): string {
+  return execFileSync("git", ["-c", `core.hooksPath=${hooks}`, ...args], {
     cwd: directory,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
     env: { PATH: process.env.PATH, HOME: process.env.HOME, SystemRoot: process.env.SystemRoot, TMPDIR: process.env.TMPDIR,
       TEMP: process.env.TEMP, TMP: process.env.TMP,
-      GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" },
+      GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" },
   }).trim();
 }
 
 void test("advisory Git selection derives changes from exact commit objects", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "affected-git-"));
   const shallowParent = await mkdtemp(join(tmpdir(), "affected-shallow-"));
+  const hooks = await mkdtemp(join(tmpdir(), "affected-empty-hooks-"));
   try {
-    runFixtureGit(directory, "init", "--quiet");
-    runFixtureGit(directory, "config", "user.name", "iliya");
-    runFixtureGit(directory, "config", "user.email", "iliyazelenkog@gmail.com");
+    runFixtureGit(directory, hooks, "init", "--quiet");
+    const hostileHooks = join(directory, ".git", "hostile-hooks");
+    await mkdir(hostileHooks);
+    await writeFile(join(hostileHooks, "pre-commit"), "#!/bin/sh\nprintf invoked > .git/hostile-hook-ran\nexit 1\n", { mode: 0o755 });
+    runFixtureGit(directory, hooks, "config", "core.hooksPath", hostileHooks);
+    runFixtureGit(directory, hooks, "config", "user.name", "iliya");
+    runFixtureGit(directory, hooks, "config", "user.email", "iliyazelenkog@gmail.com");
     await mkdir(join(directory, "src"));
     await writeFile(join(directory, "README.md"), "base\n");
     await writeFile(join(directory, privateValidation), "export const valid = 1;\n");
     await writeFile(join(directory, "src/renamed.ts"), "export const name = 1;\n");
     await writeFile(join(directory, "src/deleted.ts"), "export const gone = 1;\n");
-    runFixtureGit(directory, "add", ".");
-    runFixtureGit(directory, "commit", "--quiet", "-m", "test: base");
-    const gitBase = runFixtureGit(directory, "rev-parse", "HEAD");
+    runFixtureGit(directory, hooks, "add", ".");
+    runFixtureGit(directory, hooks, "commit", "--quiet", "-m", "test: base");
+    const hookMarker = join(directory, ".git", "hostile-hook-ran");
+    await assert.rejects(readFile(hookMarker), { code: "ENOENT" });
+    assert.throws(() => runFixtureGit(directory, hostileHooks, "commit", "--allow-empty", "-m", "test: hostile hook"));
+    assert.equal(await readFile(hookMarker, "utf8"), "invoked");
+    await rm(hookMarker);
+    const gitBase = runFixtureGit(directory, hooks, "rev-parse", "HEAD");
     await writeFile(join(directory, "README.md"), "head\n");
     await writeFile(join(directory, privateValidation), "export const valid = 2;\n");
     await rename(join(directory, "src/renamed.ts"), join(directory, "src/new-name.ts"));
     await rm(join(directory, "src/deleted.ts"));
     await writeFile(join(directory, "src/added.ts"), "export const added = 1;\n");
-    runFixtureGit(directory, "add", "--all");
-    runFixtureGit(directory, "commit", "--quiet", "-m", "test: changes");
-    const gitHead = runFixtureGit(directory, "rev-parse", "HEAD");
+    runFixtureGit(directory, hooks, "add", "--all");
+    runFixtureGit(directory, hooks, "commit", "--quiet", "-m", "test: changes");
+    const gitHead = runFixtureGit(directory, hooks, "rev-parse", "HEAD");
+    await assert.rejects(readFile(join(directory, ".git", "hostile-hook-ran")), { code: "ENOENT" });
 
     await t.test("modified content and both rename sides are retained", async () => {
       await writeFile(join(directory, "src/untracked.ts"), "not in HEAD");
       // A local Git setting must not hide changes above a supplied subdirectory.
-      runFixtureGit(directory, "config", "diff.relative", "true");
-      const relativeOnly = runFixtureGit(join(directory, "src"), "diff", "--name-only", "-z", gitBase, gitHead, "--");
+      runFixtureGit(directory, hooks, "config", "diff.relative", "true");
+      const relativeOnly = runFixtureGit(join(directory, "src"), hooks, "diff", "--name-only", "-z", gitBase, gitHead, "--");
       assert.ok(!relativeOnly.split("\0").includes("README.md"), "the configured Git default omits an outside file");
       const actual = await readCommitDiff(join(directory, "src"), gitBase, gitHead);
       assert.equal(actual.status, "complete");
@@ -563,9 +574,9 @@ void test("advisory Git selection derives changes from exact commit objects", as
 
     await t.test("modified contents without changed imports select the owner's checks", async () => {
       await writeFile(join(directory, privateValidation), "export const valid = 3;\n");
-      runFixtureGit(directory, "add", privateValidation);
-      runFixtureGit(directory, "commit", "--quiet", "-m", "test: private behavior");
-      const tip = runFixtureGit(directory, "rev-parse", "HEAD");
+      runFixtureGit(directory, hooks, "add", privateValidation);
+      runFixtureGit(directory, hooks, "commit", "--quiet", "-m", "test: private behavior");
+      const tip = runFixtureGit(directory, hooks, "rev-parse", "HEAD");
       // The pure selector cannot independently disprove a falsely complete empty diff.
       const untrusted = selectAffected({ diff: { base: gitHead, head: tip, complete: true, changes: [] },
         base: side(gitHead), head: side(tip), checks });
@@ -584,8 +595,8 @@ void test("advisory Git selection derives changes from exact commit objects", as
       const unchanged = await readCommitDiff(directory, gitHead, gitHead);
       assert.equal(unchanged.status, "complete");
       assert.deepEqual(unchanged.diff.changes, []);
-      runFixtureGit(directory, "-c", "tag.gpgSign=false", "tag", "-a", "fixture-tag", "-m", "tag", gitHead);
-      const tag = runFixtureGit(directory, "rev-parse", "refs/tags/fixture-tag");
+      runFixtureGit(directory, hooks, "-c", "tag.gpgSign=false", "tag", "-a", "fixture-tag", "-m", "tag", gitHead);
+      const tag = runFixtureGit(directory, hooks, "rev-parse", "refs/tags/fixture-tag");
       for (const [left, right, reason] of [["HEAD", gitHead, "invalid-commit"],
         ["f".repeat(40), gitHead, "git-failed"], [gitHead, gitBase, "unrelated"],
         [tag, gitHead, "invalid-commit"]] as const) {
@@ -608,33 +619,34 @@ void test("advisory Git selection derives changes from exact commit objects", as
 
     await t.test("shallow history and partial clone configuration fail closed", async () => {
       const shallow = join(shallowParent, "clone");
-      runFixtureGit(shallowParent, "clone", "--quiet", "--depth=1", pathToFileURL(directory).href, shallow);
+      runFixtureGit(shallowParent, hooks, "clone", "--quiet", "--depth=1", pathToFileURL(directory).href, shallow);
       const result = await readCommitDiff(shallow, gitHead, gitHead);
       assert.equal(result.status, "incomplete");
       if (result.status === "incomplete") assert.equal(result.reason, "shallow");
-      runFixtureGit(directory, "config", "remote.origin.promisor", "true");
+      runFixtureGit(directory, hooks, "config", "remote.origin.promisor", "true");
       const partial = await readCommitDiff(directory, gitBase, gitHead);
       assert.equal(partial.status, "incomplete");
       if (partial.status === "incomplete") assert.equal(partial.reason, "partial-clone");
-      runFixtureGit(directory, "config", "--unset", "remote.origin.promisor");
+      runFixtureGit(directory, hooks, "config", "--unset", "remote.origin.promisor");
     });
 
     await t.test("graft metadata cannot make unrelated commits appear related", async () => {
-      const tree = runFixtureGit(directory, "rev-parse", `${gitHead}^{tree}`);
-      const unrelated = runFixtureGit(directory, "commit-tree", tree, "-m", "test: unrelated");
+      const tree = runFixtureGit(directory, hooks, "rev-parse", `${gitHead}^{tree}`);
+      const unrelated = runFixtureGit(directory, hooks, "commit-tree", tree, "-m", "test: unrelated");
       await mkdir(join(directory, ".git", "info"), { recursive: true });
       await writeFile(join(directory, ".git", "info", "grafts"), `${gitHead} ${unrelated}\n`);
-      runFixtureGit(directory, "merge-base", "--is-ancestor", unrelated, gitHead);
+      runFixtureGit(directory, hooks, "merge-base", "--is-ancestor", unrelated, gitHead);
       const result = await readCommitDiff(directory, unrelated, gitHead);
       assert.equal(result.status, "incomplete");
       if (result.status === "incomplete") assert.equal(result.reason, "grafts");
       const linked = join(shallowParent, "linked");
-      runFixtureGit(directory, "worktree", "add", "--quiet", "--detach", linked, gitHead);
+      runFixtureGit(directory, hooks, "worktree", "add", "--quiet", "--detach", linked, gitHead);
       const linkedResult = await readCommitDiff(linked, unrelated, gitHead);
       assert.equal(linkedResult.status, "incomplete");
       if (linkedResult.status === "incomplete") assert.equal(linkedResult.reason, "grafts");
     });
   } finally {
+    await rm(hooks, { recursive: true, force: true });
     await rm(shallowParent, { recursive: true, force: true });
     await rm(directory, { recursive: true, force: true });
   }
