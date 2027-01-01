@@ -182,7 +182,7 @@ async function verifyFeatureMaps(directory: string, project: string): Promise<vo
             assert.equal(matches.length, 1, `${label}: expected a unique diagnostic anchor ${anchor}`);
             return [featureMapFile, matches[0], probe.codes[index]];
           });
-          assert.equal(result.status === 0, probe.codes.length === 0, `${label}: ${output}`);
+          assert.notEqual(result.status, 0, `${label}: ${output}`);
           assert.deepEqual(diagnostics, expected, `${label}: ${output}`);
         } finally {
           await writeFile(path, probe.original);
