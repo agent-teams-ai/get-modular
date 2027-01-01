@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -48,7 +48,7 @@ void test("a possible parameterized export gets an unqualified manual hint witho
   const adapterBefore = await readFile(join(root, adapter));
   const entries = await readdir(join(root, composition));
 
-  for (const mode of [[], ["--write"], ["--write"]]) {
+  for (const mode of [[], ["--check"], ["--write"], ["--write"]]) {
     const result = await execute(root, ...mode, "--json");
     assert.equal(result.exitCode, 2, result.stdout);
     const report = JSON.parse(result.stdout);
@@ -57,22 +57,101 @@ void test("a possible parameterized export gets an unqualified manual hint witho
     assert.equal(report.issues[0].path, moduleFile);
     const { start, end } = report.issues[0].details as { start: number; end: number };
     assert.match(body.slice(start, end), /^export function makeProjectStoreFileModule/u);
-    assert.match(report.data.messages.join("\n"), /may need a manual group and composition/u);
-    assert.match(report.data.messages.join("\n"), /behavior and resource ownership were not checked/u);
+    const messages = report.data.messages.join("\n");
+    assert.match(messages, /may need a manual group and composition/u);
+    assert.match(messages, /behavior and resource ownership were not checked/u);
+    assert.match(messages, /makeProjectStoreFileModule\(directory, mode\) is the only matching export and projectStoreFileModule is not exported/u);
+    assert.match(messages, /does not choose call arguments, a composition directory, a mode or a resource owner/u);
+    assert.match(messages, /does not execute project code to check acquisition and cleanup/u);
+    assert.match(messages, /store-file\.contracts\.ts, src\/features\/store-file\/composition\/project-store-file\.declaration\.ts, src\/features\/store-file\/composition\/store-file\.group\.ts/u);
+    assert.deepEqual(report.data.edits, []);
     assert.deepEqual(await readdir(join(root, composition)), entries);
     assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
     assert.deepEqual(await readFile(join(root, adapter)), adapterBefore);
   }
 });
 
-void test("an unrelated same-name export keeps the previous unresolved-export diagnostic", async t => {
+void test("a parameterized export of the supported scoped shape is refused before any write", async t => {
   const root = await projectFor(t);
-  const body = await author(root, () => "export const makeProjectStoreFileModule = 42;\n");
-  const result = await execute(root, "--write", "--json");
-  assert.equal(result.exitCode, 2);
-  assert.equal(JSON.parse(result.stdout).issues[0].code, "authoring.unresolved-export");
-  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
-  assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+  const original = await readFile(join(project, moduleFile), "utf8");
+  const parameterized = original
+    .replace("export function makeProjectStoreFileModule(\n", "export function makeProjectStoreFileModule(\n  directory: string,\n")
+    .replace("export const projectStoreFileModule = makeProjectStoreFileModule();\n", "");
+  assert.notEqual(parameterized, original);
+  const body = await author(root, () => parameterized);
+  const adapterBefore = await readFile(join(root, adapter));
+  for (const mode of [[], ["--check"], ["--write"], ["--write"]]) {
+    const result = await execute(root, ...mode, "--json");
+    assert.equal(result.exitCode, 2, result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.issues.length, 1);
+    assert.equal(report.issues[0].code, "add.possible-parameterized-export");
+    assert.equal(report.issues[0].path, moduleFile);
+    const messages = report.data.messages.join("\n");
+    assert.match(messages, /makeProjectStoreFileModule\(directory, seed, files, observe\) is the only matching export/u);
+    assert.match(messages, /projectStoreFileModule is not exported/u);
+    assert.match(messages, /Author projectStoreFileModule at the call site that owns the composition directory, mode and resource/u);
+    assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+    assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+    assert.deepEqual(await readFile(join(root, adapter)), adapterBefore);
+  }
+});
+
+void test("a parameterized File export is refused before an adapter or cleanup difference can qualify it", async t => {
+  const bridge = "src/features/projects/composition/store-file-adapter.ts";
+  for (const [name, prepare] of [
+    ["substituted adapter", async (root: string) => {
+      await writeFile(join(root, bridge), "export function openFileProjectStore() { throw new Error('mock'); }\n");
+    }],
+    ["missing cleanup", async (root: string) => {
+      const path = join(root, moduleFile);
+      await writeFile(path, (await readFile(path, "utf8")).replace("        cleanup: (store) => store.close(),\n", ""));
+    }],
+  ] as const) {
+    await t.test(name, async child => {
+      const root = await projectFor(child);
+      const original = await readFile(join(project, moduleFile), "utf8");
+      await author(root, () => original.replace("export const projectStoreFileModule = makeProjectStoreFileModule();\n", ""));
+      await prepare(root);
+      const kept = await readFile(join(root, moduleFile), "utf8");
+      const result = await execute(root, "--write", "--json");
+      assert.equal(result.exitCode, 2, result.stdout);
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.issues.length, 1);
+      assert.equal(report.issues[0].code, "add.possible-parameterized-export");
+      assert.deepEqual(report.data.edits, []);
+      assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+      assert.equal(await readFile(join(root, moduleFile), "utf8"), kept);
+    });
+  }
+});
+
+void test("a missing concrete entry keeps the unresolved-export diagnostic and writes nothing", async t => {
+  for (const [name, text] of [
+    ["unrelated same-name export", "export const makeProjectStoreFileModule = 42;\n"],
+    ["parameterized arrow export", "export const makeProjectStoreFileModule = (directory: string) => { throw new Error(directory); };\n"],
+    ["zero-argument factory without entry", "export function makeProjectStoreFileModule() { throw new Error('manual'); }\n"],
+    ["no matching export", "export const otherThing = 1;\n"],
+  ] as const) {
+    await t.test(name, async child => {
+      const root = await projectFor(child);
+      const body = await author(root, () => text);
+      for (const mode of [[], ["--check"], ["--write"], ["--write"]]) {
+        const result = await execute(root, ...mode, "--json");
+        assert.equal(result.exitCode, 2, result.stdout);
+        const report = JSON.parse(result.stdout);
+        assert.equal(report.issues.length, 1);
+        assert.equal(report.issues[0].code, "authoring.unresolved-export");
+        assert.equal(report.issues[0].path, moduleFile);
+        const messages = report.data.messages.join("\n");
+        assert.match(messages, /project-store-file\.module\.ts does not export the concrete projectStoreFileModule entry/u);
+        assert.match(messages, /Write is refused\. Export projectStoreFileModule from your scoped factory, or complete the declaration, contracts map and group manually/u);
+        assert.deepEqual(report.data.edits, []);
+        assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
+        assert.equal(await readFile(join(root, moduleFile), "utf8"), body);
+      }
+    });
+  }
 });
 
 void test("missing contract remains the primary diagnostic for a parameterized export", async t => {
@@ -361,4 +440,42 @@ void test("a literal default after the identity observer remains supported", asy
   await author(root, text => text.replace("= (store) => store,", "= (store) => store,\n  retries: number = 3,"));
   assert.equal((await execute(root, "--write")).exitCode, 0);
   assert.equal((await execute(root, "--check")).exitCode, 0);
+});
+
+void test("a repeat keeps an author edit made to a generated mechanical file", async t => {
+  const root = await projectFor(t);
+  await author(root);
+  assert.equal((await execute(root, "--write")).exitCode, 0);
+  const contracts = join(root, composition, "store-file.contracts.ts");
+  const group = join(root, composition, "store-file.group.ts");
+  const editedContracts = "// Author note kept 😀\n" + await readFile(contracts, "utf8");
+  const editedGroup = "// Author note kept 😀\n" + await readFile(group, "utf8");
+  await writeFile(contracts, editedContracts);
+  await writeFile(group, editedGroup);
+  assert.equal((await execute(root, "--check")).exitCode, 0);
+  const repeat = await execute(root, "--write", "--json");
+  assert.equal(repeat.exitCode, 0, repeat.stdout);
+  assert.deepEqual(JSON.parse(repeat.stdout).data.edits, []);
+  assert.equal(await readFile(contracts, "utf8"), editedContracts);
+  assert.equal(await readFile(group, "utf8"), editedGroup);
+});
+
+void test("a failed File provider write leaves no partial mechanical file", async t => {
+  if (process.platform === "win32") return t.skip("POSIX directory permissions");
+  const root = await projectFor(t);
+  await author(root);
+  const directory = join(root, composition);
+  await chmod(directory, 0o555);
+  try {
+    const result = await execute(root, "--write", "--json");
+    assert.equal(result.exitCode, 2, result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.issues.length, 1);
+    assert.equal(report.issues[0].code, "add.write-failed");
+    assert.deepEqual(report.data.applied, []);
+    assert.deepEqual(report.data.restored, []);
+  } finally {
+    await chmod(directory, 0o755);
+  }
+  assert.deepEqual(await readdir(join(root, composition)), ["project-store-file.module.ts"]);
 });
