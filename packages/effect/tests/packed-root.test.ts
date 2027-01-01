@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { pinnedPnpmCli } from "../../../tests/qualification/support/pinned-pnpm.ts";
@@ -27,6 +27,36 @@ function run(command: string, args: readonly string[], cwd: string, expectedStat
 
 async function sha256(path: string): Promise<string> {
   return Buffer.from(await globalThis.crypto.subtle.digest("SHA-256", await readFile(path))).toString("hex");
+}
+
+// Follow only links contained by this installation, including pnpm's local links.
+// Scan package manifests and paths as well as the lock; unreadable/escaping links fail closed.
+async function assertNoLiveUpdates(consumer: string, lock: string): Promise<void> {
+  assert.doesNotMatch(await readFile(lock, "utf8"), /live-module-updates/iu);
+  const root = join(consumer, "node_modules");
+  assert.ok((await lstat(root)).isDirectory(), "node_modules must be an owned directory");
+  const modules = await realpath(root);
+  const visited = new Set<string>();
+  async function visit(path: string): Promise<void> {
+    assert.notEqual(basename(path).toLowerCase(), "live-module-updates", `unexpected LMU path: ${path}`);
+    const entry = await lstat(path);
+    const resolved = entry.isSymbolicLink() ? await realpath(path) : path;
+    const inside = relative(modules, resolved);
+    assert.ok(inside === "" || (!inside.startsWith("..") && !isAbsolute(inside)), `dependency escapes installation: ${path}`);
+    if (visited.has(resolved)) return;
+    visited.add(resolved);
+    const info = entry.isSymbolicLink() ? await stat(resolved) : entry;
+    if (info.isDirectory()) {
+      for (const name of await readdir(resolved)) await visit(join(resolved, name));
+    } else if (info.isFile() && basename(resolved) === "package.json") {
+      const manifest: unknown = JSON.parse(await readFile(resolved, "utf8"));
+      assert.ok(manifest !== null && typeof manifest === "object" && !Array.isArray(manifest));
+      assert.notEqual((manifest as { name?: unknown }).name, "live-module-updates", `unexpected LMU manifest: ${resolved}`);
+    } else {
+      assert.ok(info.isFile(), `unsupported dependency entry: ${resolved}`);
+    }
+  }
+  await visit(modules);
 }
 
 async function archiveConsumer(
@@ -54,11 +84,12 @@ async function archiveConsumer(
   return before;
 }
 
-async function checkPortableTypes(consumer: string, files: readonly string[]): Promise<void> {
+async function checkPortableTypes(consumer: string, files: readonly string[], nodeTypes = false): Promise<void> {
   for (const { path: compiler } of supportedCompilers()) {
     for (const resolution of ["NodeNext", "Bundler"]) {
       await writeFile(join(consumer, "tsconfig.json"), JSON.stringify({ compilerOptions: {
-        strict: true, noEmit: true, skipLibCheck: false, target: "ES2024", types: [], allowImportingTsExtensions: true,
+        strict: true, noEmit: true, skipLibCheck: false, target: "ES2024", types: nodeTypes ? ["node"] : [],
+        ...(nodeTypes ? { typeRoots: [join(workspace, "node_modules/@types")] } : {}), allowImportingTsExtensions: true,
         lib: ["ES2024", "ESNext.Disposable", "ESNext.Promise", "DOM"],
         module: resolution === "NodeNext" ? "NodeNext" : "ESNext", moduleResolution: resolution,
       }, files }));
@@ -76,6 +107,31 @@ function assertSuite(output: string, count: number, name: string): void {
 test("matched public archives preserve native execution, portable types and neutral optionality", async context => {
   const temporary = await mkdtemp(join(tmpdir(), "effect-pack-"));
   try {
+    const probe = join(temporary, "closure-probe"), probeModules = join(probe, "node_modules");
+    const probeLock = join(probe, "pnpm-lock.yaml"), nested = join(probeModules, "outer", "node_modules", "live-module-updates");
+    await mkdir(probeModules, { recursive: true });
+    await writeFile(probeLock, "clean lock\n");
+    await assertNoLiveUpdates(probe, probeLock);
+    await mkdir(nested, { recursive: true });
+    await assert.rejects(assertNoLiveUpdates(probe, probeLock), /unexpected LMU path/u);
+    await rm(join(probeModules, "outer"), { recursive: true });
+    const hidden = join(probeModules, "renamed-package");
+    await mkdir(hidden);
+    await writeFile(join(hidden, "package.json"), '{"name":"live-module-updates"}\n');
+    await assert.rejects(assertNoLiveUpdates(probe, probeLock), /unexpected LMU manifest/u);
+    await rm(hidden, { recursive: true });
+    await writeFile(probeLock, "live-module-updates\n");
+    await assert.rejects(assertNoLiveUpdates(probe, probeLock));
+    await writeFile(probeLock, "clean lock\n");
+    const outside = join(temporary, "outside-dependency");
+    await mkdir(outside);
+    try {
+      await symlink(outside, join(probeModules, "escape"), "junction");
+      await assert.rejects(assertNoLiveUpdates(probe, probeLock), /dependency escapes installation/u);
+    } catch (error) {
+      if (process.platform !== "win32" || !["EPERM", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      context.diagnostic("Windows link privilege unavailable; escaping-link negative control not exercised");
+    }
     const pnpm = await pinnedPnpmCli(workspace);
     const consumer = join(temporary, "consumer");
     const plain = join(temporary, "plain-projects");
@@ -225,6 +281,11 @@ test("matched public archives preserve native execution, portable types and neut
     await cp(join(plainProjects, "src/features"), join(projectsConsumer, "src/features"), { recursive: true });
     await cp(join(workspace, projectsFixture, "p7-fixture.ts"), join(projectsConsumer, "p7-fixture.ts"));
     await cp(join(workspace, projectsFixture, "native-session.ts"), join(projectsConsumer, "native-session.ts"));
+    await mkdir(join(projectsConsumer, "tests"));
+    for (const name of ["projects-client.ts", "projects-oracle.ts"]) {
+      await cp(join(workspace, projectsFixture, "tests", name), join(projectsConsumer, "tests", name));
+    }
+    await assertNoLiveUpdates(consumer, join(consumer, "pnpm-lock.yaml"));
     const journeyInputs = await readFile(join(workspace, projectsFixture, "native-journey-inputs.ts"), "utf8");
     await writeFile(join(projectsConsumer, "native-journey-inputs.ts"),
       journeyInputs.replace('"../../effect-communication/state.ts"', '"../communication/state.ts"'));
@@ -253,6 +314,24 @@ test("matched public archives preserve native execution, portable types and neut
         .replaceAll('"../../../tests/effect-carrier.types.ts"', '"./effect-carrier.types.ts"'));
     }
     await cp(join(workspace, "tests/effect-carrier.types.ts"), join(consumer, "effect-carrier.types.ts"));
+    const staticRoot = join(consumer, "packages/effect/tests");
+    const staticProjects = join(consumer, projectsFixture);
+    await mkdir(staticRoot, { recursive: true });
+    await mkdir(staticProjects, { recursive: true });
+    await cp(join(projectsConsumer, "src"), join(staticProjects, "src"), { recursive: true });
+    await cp(join(projectsConsumer, "tests"), join(staticProjects, "tests"), { recursive: true });
+    await cp(join(projectsConsumer, "native-session.ts"), join(staticProjects, "native-session.ts"));
+    const staticFixture = join(packageRoot, "tests/projects-static.ts");
+    const installedStatic = join(staticRoot, "projects-static.ts");
+    await cp(staticFixture, installedStatic);
+    assert.equal(await sha256(installedStatic), await sha256(staticFixture));
+    const adapter = await readFile(join(packageRoot, "tests/projects-adapter.ts"), "utf8");
+    const privateCarrier = 'from "../dist/index.js"';
+    assert.equal(adapter.split(privateCarrier).length, 2);
+    await writeFile(join(staticRoot, "projects-adapter.ts"), adapter.replace(privateCarrier, 'from "@get-modular/effect"'));
+    run(process.execPath, ["packages/effect/tests/projects-static.ts"], consumer);
+    await checkPortableTypes(consumer, ["packages/effect/tests/projects-static.ts"], true);
+    assert.equal(await sha256(installedStatic), await sha256(staticFixture));
     const communication = await readFile(join(workspace, "tests/effect-communication.test.ts"), "utf8");
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));
