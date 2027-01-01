@@ -43,7 +43,9 @@ function commit(cwd: string, message: string): void {
 }
 
 function outside(t: TestContext): string {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), "get-modular-scope-migration-"));
+  const tempBase = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_TEMP
+    ? process.env.RUNNER_TEMP : tmpdir();
+  const root = mkdtempSync(join(realpathSync(tempBase), "get-modular-scope-migration-"));
   const cwd = join(root, "тест consumer");
   mkdirSync(cwd);
   t.after(() => {rmSync(root, { recursive: true, force: true });});
