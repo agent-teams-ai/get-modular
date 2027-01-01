@@ -84,8 +84,8 @@ export type CapabilitiesOf<T extends AnyContract> = {
           readonly revision: infer OtherRev extends number;
           readonly [contractValue]?: (value: never) => infer OtherValue;
         }
-          ? (<Q>() => Q extends [Rev, Value] ? 1 : 2) extends
-              (<Q>() => Q extends [OtherRev, OtherValue] ? 1 : 2)
+          ? (<Q>(candidate: Q) => Q extends [Rev, Value] ? 1 : 2) extends
+              (<Q>(candidate: Q) => Q extends [OtherRev, OtherValue] ? 1 : 2)
             ? never : `${Id}: conflicting value or revision`
           : never
       : never
