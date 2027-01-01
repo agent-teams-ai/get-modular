@@ -630,6 +630,37 @@ void test("advisory Git selection derives changes from exact commit objects", as
       runFixtureGit(directory, hooks, "config", "--unset", "remote.origin.promisor");
     });
 
+    await t.test("foreign config and graft environment do not rewrite advisory history", async () => {
+      const tree = runFixtureGit(directory, hooks, "rev-parse", `${gitHead}^{tree}`);
+      const unrelated = runFixtureGit(directory, hooks, "commit-tree", tree, "-m", "test: foreign graft");
+      const graft = join(shallowParent, "foreign-grafts");
+      const config = join(shallowParent, "foreign-config");
+      await writeFile(graft, `${gitHead} ${unrelated}\n`);
+      await writeFile(config, '[remote "foreign"]\n\tpromisor = true\n');
+      // The synthetic graft really would forge ancestry if it reached Git.
+      execFileSync("git", ["merge-base", "--is-ancestor", unrelated, gitHead], {
+        cwd: directory, stdio: "pipe", env: { ...process.env, GIT_GRAFT_FILE: graft,
+          GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+      });
+      const injected: Record<string, string> = { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "0",
+        GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "remote.foreign.promisor", GIT_CONFIG_VALUE_0: "true",
+        GIT_GRAFT_FILE: graft, GIT_NO_REPLACE_OBJECTS: "0" };
+      const original = Object.fromEntries(Object.keys(injected).map(key => [key, process.env[key]]));
+      Object.assign(process.env, injected);
+      try {
+        const safe = await readCommitDiff(directory, gitBase, gitHead);
+        assert.equal(safe.status, "complete");
+        const refused = await readCommitDiff(directory, unrelated, gitHead);
+        assert.equal(refused.status, "incomplete");
+        if (refused.status === "incomplete") assert.equal(refused.reason, "unrelated");
+      } finally {
+        for (const [key, value] of Object.entries(original)) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+      }
+    });
+
     await t.test("graft metadata cannot make unrelated commits appear related", async () => {
       const tree = runFixtureGit(directory, hooks, "rev-parse", `${gitHead}^{tree}`);
       const unrelated = runFixtureGit(directory, hooks, "commit-tree", tree, "-m", "test: unrelated");

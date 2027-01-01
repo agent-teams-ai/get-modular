@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { lstat } from "node:fs/promises";
-import { devNull } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -36,10 +35,11 @@ export async function readCommitDiff(directory: string, base: string, head: stri
     TMPDIR: process.env.TMPDIR,
     TEMP: process.env.TEMP,
     TMP: process.env.TMP,
-    GIT_CONFIG_GLOBAL: devNull,
+    // Git understands this literal on every platform, including Git for Windows.
+    GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_NO_REPLACE_OBJECTS: "1",
-    GIT_GRAFT_FILE: devNull,
+    GIT_GRAFT_FILE: "/dev/null",
     GIT_NO_LAZY_FETCH: "1",
     GIT_OPTIONAL_LOCKS: "0",
     GIT_TERMINAL_PROMPT: "0",
