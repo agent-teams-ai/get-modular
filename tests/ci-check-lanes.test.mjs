@@ -146,7 +146,7 @@ function validateLanes(value, manifest = packageJson) {
     assert.equal(job["timeout-minutes"], host === "node24-windows"
       ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
       : host === "node26-windows"
-        ? "${{ (matrix.lane == 'governance' || matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
+        ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
         : host === "windows"
           ? "${{ (matrix.lane == 'governance' || matrix.lane == 'packaging') && 20 || 15 }}"
           : 15, `${host}: checked lane time budget`);
