@@ -5,9 +5,10 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
 
 const entry = resolve(import.meta.dirname, "../../architecture/tooling/gm-cli-test/run.ts");
-const modulePath = resolve(import.meta.dirname, "../../architecture/tooling/gm-cli-test/features/migration/migrate.ts");
+const moduleUrl = pathToFileURL(resolve(import.meta.dirname, "../../architecture/tooling/gm-cli-test/features/migration/migrate.ts")).href;
 const hooks = join(realpathSync(tmpdir()), "get-modular-migrate-hooks");
 
 const automatic = [
@@ -143,13 +144,12 @@ test("an interrupted write is restored from the journal and readable again", asy
   commit(cwd, "baseline");
   const crash = join(dirname(cwd), "crash.mjs");
   writeFileSync(crash, [
-    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `import { migrateProject } from ${JSON.stringify(moduleUrl)};`,
     `await migrateProject(${JSON.stringify(cwd)}, { kind: "migrate", pair: "0.8-0.9", directory: ${JSON.stringify(cwd)}, mode: "write" },`,
     `  { beforeCommit: async path => { if (path === "value2.ts") process.kill(process.pid, "SIGKILL"); } });`,
     "",
   ].join("\n"));
-  const killed = spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 });
-  assert.equal(killed.signal, "SIGKILL");
+  assertCrashed(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 }));
   assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), migrated);
   assert.equal(readFileSync(join(cwd, "value2.ts"), "utf8"), automatic.replaceAll("value", "second").replace("authoredLabel", "secondLabel"));
   assert.ok(list(cwd).includes(".gm-migrate"));
@@ -179,13 +179,12 @@ test("recovery refuses a newer owner edit and keeps the journal", async t => {
   commit(cwd, "baseline");
   const crash = join(dirname(cwd), "crash.mjs");
   writeFileSync(crash, [
-    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `import { migrateProject } from ${JSON.stringify(moduleUrl)};`,
     `await migrateProject(${JSON.stringify(cwd)}, { kind: "migrate", pair: "0.8-0.9", directory: ${JSON.stringify(cwd)}, mode: "write" },`,
     `  { beforeCommit: async () => process.kill(process.pid, "SIGKILL") });`,
     "",
   ].join("\n"));
-  const killed = spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 });
-  assert.equal(killed.signal, "SIGKILL");
+  assertCrashed(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 }));
   writeFileSync(join(cwd, "value.ts"), "export const owner = 1;\n");
   const conflict = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
   assert.equal(conflict.status, 2);
@@ -240,10 +239,16 @@ test("an untracked or dirty project refuses the write and names the obstacle", a
 
 const secondSource = automatic.replaceAll("value", "second").replace("authoredLabel", "secondLabel");
 
+function assertCrashed(result: ReturnType<typeof spawnSync>): void {
+  // Windows has no SIGKILL signal report; the non-zero status still means the runner died mid-write.
+  assert.ok(result.signal === "SIGKILL" || (result.signal === null && result.status !== 0),
+    `expected a forced termination, got signal=${String(result.signal)} status=${String(result.status)} ${String(result.stderr)}`);
+}
+
 function crashRunner(cwd: string, body: string): string {
   const path = join(dirname(cwd), "crash.mjs");
   writeFileSync(path, [
-    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `import { migrateProject } from ${JSON.stringify(moduleUrl)};`,
     `const request = { kind: "migrate", pair: "0.8-0.9", directory: ${JSON.stringify(cwd)}, mode: "write" };`,
     `await migrateProject(${JSON.stringify(cwd)}, request, { beforeCommit: ${body} });`,
     "",
@@ -256,7 +261,7 @@ test("recovery refuses an unreadable target without replacing its bytes", async 
   writeFileSync(join(cwd, "value2.ts"), secondSource);
   commit(cwd, "baseline");
   const crash = crashRunner(cwd, 'async path => { if (path === "value2.ts") process.kill(process.pid, "SIGKILL"); }');
-  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  assertCrashed(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 }));
   writeFileSync(join(cwd, "value.ts"), Buffer.from([0xff, 0xfe, 0x00, 0x01]));
   const conflict = run(cwd, ["migrate", "0.8-0.9", "--project", ".", "--recover", "--json"]);
   assert.equal(conflict.status, 2);
@@ -290,7 +295,7 @@ test("a crash before the first commit still records and removes the write stage"
   const cwd = project(t);
   commit(cwd, "baseline");
   const crash = crashRunner(cwd, 'async () => process.kill(process.pid, "SIGKILL")');
-  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  assertCrashed(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 }));
   const entries = list(cwd);
   const stages = entries.filter(name => name.startsWith(".gm-add-"));
   assert.equal(stages.length, 1);
@@ -305,13 +310,13 @@ test("a crash before the first commit still records and removes the write stage"
   assert.equal(spawnSync("git", ["-C", cwd, "status", "--porcelain"], { encoding: "utf8" }).stdout, "");
 });
 
-test("recovery restores the original file mode", async t => {
+test("recovery restores the original file mode", { skip: process.platform === "win32" }, async t => {
   const cwd = project(t);
   writeFileSync(join(cwd, "value2.ts"), secondSource);
   chmodSync(join(cwd, "value.ts"), 0o755);
   commit(cwd, "baseline");
   const crash = crashRunner(cwd, 'async path => { if (path === "value2.ts") process.kill(process.pid, "SIGKILL"); }');
-  assert.equal(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8" }).signal, "SIGKILL");
+  assertCrashed(spawnSync(process.execPath, [crash], { cwd, encoding: "utf8", timeout: 60_000 }));
   assert.equal(readFileSync(join(cwd, "value.ts"), "utf8"), migrated);
   assert.equal(statSync(join(cwd, "value.ts")).mode & 0o777, 0o755);
 
@@ -362,7 +367,7 @@ test("a commit-time drift rolls back the applied file and keeps the journal", as
   commit(cwd, "baseline");
   const script = join(dirname(cwd), "drift.mjs");
   writeFileSync(script, [
-    `import { migrateProject } from ${JSON.stringify(modulePath)};`,
+    `import { migrateProject } from ${JSON.stringify(moduleUrl)};`,
     `import { readFileSync, writeFileSync } from "node:fs";`,
     `import { join } from "node:path";`,
     `const dir = ${JSON.stringify(cwd)};`,
