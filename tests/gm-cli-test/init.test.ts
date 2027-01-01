@@ -52,6 +52,9 @@ void test("init previews and materializes exactly the qualified starter in new a
     for (const path of roster) {
       assert.deepEqual(await readFile(join(target, path)), await readFile(join(reference, referenceName(path))));
     }
+    const readme = await readFile(join(target, "README.md"), "utf8");
+    assert.match(readme, /If you created this directory with `gm init`, the manifest is already named\s+`package\.json`; skip the copy/u);
+    assert.match(readme, /If you copied this fixture directory\s+directly/u);
   }
   assert.deepEqual((await readdir(root)).toSorted(), ["empty Ω project", "new"]);
 });

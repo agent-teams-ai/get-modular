@@ -1,10 +1,17 @@
 # Get Modular: first TypeScript export
 
-Copy this directory into an empty folder outside the repository. Use Node
-`>=24.18.0 <25 || >=26.10.0 <27`, then run:
+Use Node `>=24.18.0 <25 || >=26.10.0 <27`. If you copied this fixture directory
+directly into an empty folder outside the repository, first materialize its
+manifest:
 
 ```sh
 cp package.json.fixture package.json
+```
+
+If you created this directory with `gm init`, the manifest is already named
+`package.json`; skip the copy. In either case, then run:
+
+```sh
 npm ci
 npm start
 ```
@@ -16,9 +23,9 @@ Hello modules
 One selected formatter, one file owner.
 ```
 
-The first command materializes the included manifest in your empty TEST folder.
-It is stored as a fixture so this standalone consumer stays outside the library's
-workspace package graph. `cp` also works in PowerShell (`Copy-Item`).
+The source manifest is stored as a fixture so this standalone consumer stays
+outside the library's workspace package graph. `cp` also works in PowerShell
+(`Copy-Item`).
 `npm ci` installs exact public npm packages from the committed lockfile.
 `npm start` strictly type checks the source, constructs the grouped composition,
 writes and reads a real file, and closes the owned resources before returning.
