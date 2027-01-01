@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { testAssemblyTypes } from "../../architecture/tooling/test-assembly-types.mjs";
@@ -43,12 +43,29 @@ function commit(cwd: string, message: string): void {
 }
 
 function outside(t: TestContext): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "get-modular-scope-migration-")));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "get-modular-scope-migration-"));
   const cwd = join(root, "тест consumer");
   mkdirSync(cwd);
   t.after(() => {rmSync(root, { recursive: true, force: true });});
   git(cwd, "init", "-q");
   return cwd;
+}
+
+// Inspect only the newly created synthetic root, never its ancestors.
+function missingParentDetail(cwd: string) {
+  let actual: string;
+  try { actual = realpathSync(cwd); } catch { actual = "unavailable"; }
+  const parent = dirname(cwd);
+  const segment = basename(cwd);
+  const detail = { parent, segment, realpath: actual, codePoints: Array.from(segment, char => char.codePointAt(0)) };
+  try {
+    const folded = segment.normalize("NFC").toLowerCase();
+    const found = readdirSync(parent).some(name => name.normalize("NFC").toLowerCase() === folded);
+    return { ...detail, state: found ? "synthetic-child-present" : "synthetic-child-missing" };
+  } catch (error) {
+    const code = error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : "unknown";
+    return { ...detail, state: code === "ENOENT" ? "synthetic-root-missing" : code === "EACCES" ? "synthetic-root-inaccessible" : "synthetic-root-unreadable", code };
+  }
 }
 
 function migration(cwd: string, ...flags: string[]) {
@@ -57,16 +74,28 @@ function migration(cwd: string, ...flags: string[]) {
 
 await test("incomplete migration identifies each preserved backup without overwriting newer changes", async t => {
   const cwd = outside(t);
+  const absent = missingParentDetail(join(cwd, "absent"));
+  assert.equal(absent.state, "synthetic-child-missing");
+  const absentRoot = missingParentDetail(join(cwd, "absent", "child"));
+  assert.equal(absentRoot.state, "synthetic-root-missing");
   const paths = ["first file.ts", "второй файл.ts", "third.ts"];
   for (const [index, path] of paths.entries()) writeFileSync(join(cwd, path), `original ${index}`);
   const edits = paths.map((path, index) => ({ path, before: `original ${index}`, after: `migrated ${index}` }));
-  const receipt = await applyEdits(cwd, edits, async path => {
-    if (path === paths[2]) {
-      writeFileSync(join(cwd, paths[0]!), "newer first");
-      writeFileSync(join(cwd, paths[1]!), "newer second");
-      throw new Error("synthetic third write failure");
+  let receipt: Awaited<ReturnType<typeof applyEdits>>;
+  try {
+    receipt = await applyEdits(cwd, edits, async path => {
+      if (path === paths[2]) {
+        writeFileSync(join(cwd, paths[0]!), "newer first");
+        writeFileSync(join(cwd, paths[1]!), "newer second");
+        throw new Error("synthetic third write failure");
+      }
+    });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "create.parent-missing") {
+      throw new Error(`synthetic cwd missing parent: ${JSON.stringify(missingParentDetail(cwd))}`, { cause: error });
     }
-  });
+    throw error;
+  }
   assert.equal(receipt.complete, false);
   assert.equal(receipt.recovery.length, 2);
   assert.ok(receipt.retainedStage);
