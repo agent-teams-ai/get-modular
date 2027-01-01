@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+
+import { effectFor, implement, input } from "@get-modular/effect";
+import { Context, Effect, Exit, Layer } from "effect";
+
+import {
+  createNativeHistory, createNativeProjects, createProjectWriteAuthority, nativeProjectsDeclarations,
+  NativeProjectsRoots, ProjectSession, ProjectStore,
+} from "../native-session.ts";
+import type { HistoryCapabilities } from "../native-session.ts";
+import {
+  createFileProjectStoreAt, openExistingFileProjectStore,
+} from "../src/features/projects/adapters/outbound/store-file/open-file-project-store.ts";
+import type { ProjectStorePort } from "../src/features/projects/contracts/project-store.ts";
+
+test("reopened Projects preserve history in an Effect scope", async () => {
+  const seed = { projectId: "p1", name: "Alpha", revision: 1, history: [] };
+  const authority = createProjectWriteAuthority(["p1"]);
+  const sessionValue = { readableProjectIds: ["p1"], writeAuthority: authority.authority };
+  const author = implement<HistoryCapabilities>();
+  const external = input<HistoryCapabilities>();
+  const projects = author(nativeProjectsDeclarations.projects, createNativeProjects);
+  const history = author(nativeProjectsDeclarations.history, createNativeHistory);
+  const session = external(nativeProjectsDeclarations.session);
+  const store = external(nativeProjectsDeclarations.borrowedStore);
+  const prepared = await effectFor<HistoryCapabilities>().prepare({
+    profileId: "test/projects/reopen-native",
+    modules: [projects, history],
+    roots: { projects, history },
+    inputs: { session, store },
+  });
+  if (prepared.status !== "prepared") throw new Error("Native preparation failed", { cause: prepared });
+  const preparation = prepared.prepared;
+
+  const releases: string[] = [];
+  let firstPort: ProjectStorePort | undefined;
+  let secondPort: ProjectStorePort | undefined;
+
+  function run(open: "create" | "existing") {
+    return Effect.scoped(Effect.gen(function* () {
+      const owner = yield* Effect.acquireRelease(
+        Effect.tryPromise({
+          try: (signal) => open === "create"
+            ? createFileProjectStoreAt(directory, seed, signal)
+            : openExistingFileProjectStore(directory, signal),
+          catch: (cause) => cause,
+        }),
+        (owned) => Effect.promise(async () => {
+          releases.push(open);
+          await owned.close();
+        }),
+      );
+      if (open === "create") firstPort = owner.port;
+      else secondPort = owner.port;
+      const context = yield* Layer.build(preparation.layer(NativeProjectsRoots, {
+        inputs: { store: { [ProjectStore.id]: owner.port }, session: { [ProjectSession.id]: sessionValue } },
+      }));
+      const roots = Context.get(context, NativeProjectsRoots);
+      if (open === "create") {
+        return yield* Effect.tryPromise({
+          try: (signal) => roots.projects.renameProject({ projectId: "p1", name: "Beta", expectedRevision: 1 }, { signal }),
+          catch: (cause) => cause,
+        });
+      }
+      return yield* Effect.tryPromise({
+        try: (signal) => roots.projects.readHistory({ projectId: "p1" }, { signal }),
+        catch: (cause) => cause,
+      });
+    }));
+  }
+
+  const directory = await mkdtemp(join(tmpdir(), "projects-effect-reopen-"));
+
+  try {
+    const created = await Effect.runPromiseExit(run("create"));
+    assert.ok(Exit.isSuccess(created), String(created));
+    assert.deepEqual(created.value, { kind: "applied", revision: 2 });
+    assert.deepEqual(releases, ["create"]);
+    assert.ok(firstPort);
+    await assert.rejects(firstPort.read({ projectId: "p1" }, { signal: new AbortController().signal }), /closed/u);
+    const file = join(directory, "projects.json");
+    const beforeReopen = await readFile(file, "utf8");
+
+    const reopened = await Effect.runPromiseExit(run("existing"));
+    assert.ok(Exit.isSuccess(reopened), String(reopened));
+    assert.deepEqual(reopened.value, {
+      kind: "found", projectId: "p1", revision: 2,
+      entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 2 }],
+    });
+    assert.equal(await readFile(file, "utf8"), beforeReopen);
+    assert.deepEqual(releases, ["create", "existing"]);
+    assert.ok(secondPort);
+    await assert.rejects(secondPort.read({ projectId: "p1" }, { signal: new AbortController().signal }), /closed/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

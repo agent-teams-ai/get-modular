@@ -34,6 +34,7 @@ const liveSources = [
   "tests/live-publication.test.ts",
   "tests/live-replacement.test.ts",
   "tests/native-live.test.ts",
+  "tests/native-reopen.test.ts",
   "tests/roots/projects-live-preparation.test.ts",
 ] as const;
 
@@ -137,6 +138,7 @@ test("Projects live profile runs against the frozen offline LMU and Effect insta
   const total = /^# tests (\d+)$/mu.exec(report)?.[1];
   assert.ok(total && Number(total) >= 84, report);
   assert.match(report, /^ok \d+ - one Projects client works in static, disabled and live modes$/mu);
+  assert.match(report, /^ok \d+ - reopened Projects preserve history in an Effect scope$/mu);
   assert.match(report, /^ok \d+ - a B marker cannot disguise the A implementation$/mu);
   assert.match(report, /^ok \d+ - B rechecks captured P7 when the original input changes to P8$/mu);
   assert.match(report, /^ok \d+ - live client snapshots rename inputs before deferred dispatch$/mu);
