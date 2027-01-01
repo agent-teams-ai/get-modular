@@ -167,6 +167,9 @@ capability values, causes, signals and run scopes remain opaque. Input records a
 Direct thenable objects, Promise subclasses and Promises with own string properties
 or symbol accessors are unsupported factory carriers. Own symbol data properties
 used by Node async context tracking are permitted and ignored.
+The factory is responsible for handling rejections from unsupported Promise
+carriers. Assembly may report an unsupported carrier without observing its later
+rejection, which can otherwise become an unhandled rejection in the Host.
 
 Build Core first, then run this package's `build`, `typecheck` and `test` commands.
 The runtime test command also invokes the minimum and build TypeScript compilers
