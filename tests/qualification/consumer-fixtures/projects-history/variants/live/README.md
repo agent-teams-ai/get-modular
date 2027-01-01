@@ -26,11 +26,10 @@ Node 26.11.1 remains the runtime for the regular suite.
 Every archive in the cohort except `effect@4.2.2` is a local TEST pack of the
 named source tree. The version numbers match the published npm packages, but the
 registry bytes differ: the registry archives were packed at earlier sources
-(`f9b4a0e679505540c019cfe4a518c3af19698269`, SHA-256
-`2fd49347b46b6b32c57cf3c04021c66116bbfd21311ef7491e38601918920317`, and
-`afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252`), not at the merged cohort. The
-fixture lock keeps `file:` references and the matching sha512 integrity values,
-so an install cannot substitute the registry bytes.
+(`f9b4a0e679505540c019cfe4a518c3af19698269` for Get Modular and
+`afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252` for LMU), not at the merged cohort.
+The fixture lock keeps `file:` references and the matching sha512 integrity
+values, so an install cannot substitute the registry bytes.
 
 | Archive | SHA-256 |
 | --- | --- |
@@ -47,9 +46,18 @@ and SHA-256 digests are recorded in the Assembly runner, and the fixture
 `package-lock.json` records their sha512 integrity values. On a clean checkout of
 Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a`, the five Get Modular
 archives were reproduced with the frozen lock, then each package was packed once
-after its own build:
+after its own build. The LMU archive was built from the source of
+`44ff77c30c918ab7fdf703230fbb209d921d0d1e`; its `dist` bytes equal a fresh
+`pnpm install --frozen-lockfile --ignore-scripts && pnpm run build` of that
+commit. `effect@4.2.2` is the published archive. A different packer produces
+different container bytes, so the runner digest check fails until the recorded
+values above are updated together with the fixture lock and runner pins.
 
 ```sh
+inputs=$(mktemp -d)
+mkdir "$inputs/archives" "$inputs/consumer"
+
+# Run in a clean Get Modular checkout at d3795123d463a28bc264f220b32aeda24dbb109a.
 bun install --frozen-lockfile
 bun run assembly:build
 bun run resources:build
@@ -61,23 +69,16 @@ bun run effect:build
 for package in core assembly resources conformance effect; do
   pnpm --dir "packages/$package" pack --pack-destination "$inputs/archives"
 done
+# Place the LMU archive built from 44ff77c… and the published effect-4.2.2
+# archive in "$inputs/archives" as well.
 ```
 
-The LMU archive was built from the source of
-`44ff77c30c918ab7fdf703230fbb209d921d0d1e`; its `dist` bytes equal a fresh
-`pnpm install --frozen-lockfile --ignore-scripts && pnpm run build` of that
-commit. `effect@4.2.2` is the published archive. A different packer produces
-different container bytes, so the runner digest check fails until the recorded
-values above are updated together with the fixture lock and runner pins.
-
-To provision an empty machine, place those archives and run the installed lock
-once with network access. A previously provisioned archive directory and npm
+To provision an empty machine, run the installed lock once with network access
+after placing those archives. A previously provisioned archive directory and npm
 cache can be used directly.
 
 ```sh
 fixture=tests/qualification/consumer-fixtures/projects-history/variants/live
-inputs=$(mktemp -d)
-mkdir "$inputs/archives" "$inputs/consumer"
 cp "$fixture/package.json.fixture" "$inputs/consumer/package.json"
 cp "$fixture/package-lock.json" "$inputs/consumer/package-lock.json"
 (cd "$inputs/consumer" && npm ci --ignore-scripts --no-audit --no-fund --strict-peer-deps --engine-strict \
