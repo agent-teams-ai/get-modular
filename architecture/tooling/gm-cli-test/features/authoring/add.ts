@@ -445,10 +445,11 @@ const fileModuleFactory = "makeProjectStoreFileModule";
 
 // Both refusals below are read-only: the supported generator needs the
 // concrete module entry before it can prepare any mechanical file.
-function fileEntryRefusal(project: SourceProject, request: ModuleRequest): Plan | undefined {
+type FileIdentity = { readonly moduleId: string; readonly implementationId: string };
+
+function fileEntryRefusal(project: SourceProject, identity: FileIdentity): Plan | undefined {
   const file = project.source(fileEntry);
   if (file.exports.has(fileModuleEntry)) return undefined;
-  const identity = { moduleId: request.moduleId, implementationId: request.implementationId };
   const mechanical = fileProviderEdits().map(edit => edit.path).join(", ");
   const factory = file.exports.has(fileModuleFactory) ? project.exported(file, fileModuleFactory) : undefined;
   if (factory !== undefined && ast.isFunctionDeclaration(factory.node) && factory.node.parameters.length > 0) {
@@ -482,9 +483,10 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
   } catch (cause) {
     if (!isProjectsFileProvider(request) || !(cause instanceof ManualResolution) || cause.diagnostics.length !== 1
       || cause.diagnostics[0]?.code !== "authoring.unresolved-export" || cause.diagnostics[0]?.path !== fileEntry) throw cause;
+    const identity: FileIdentity = { moduleId: request.moduleId, implementationId: request.implementationId };
     let refusal: Plan | undefined;
     try {
-      refusal = await inspectSources(sources, project => fileEntryRefusal(project, request));
+      refusal = await inspectSources(sources, project => fileEntryRefusal(project, identity));
     } catch (inspectionError) {
       if (inspectionError instanceof ManualResolution) throw cause;
       throw inspectionError;
