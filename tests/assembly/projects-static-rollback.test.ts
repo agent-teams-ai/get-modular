@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import test from "node:test";
 import { resolveNpmCli } from "../qualification/support/npm-cli.mjs";
 import { assertInstalledModuleURL, installedModulesURL } from "../qualification/consumer-fixtures/projects-history/variants/static-rollback/paths.mjs";
@@ -25,6 +26,44 @@ const integrity = {
   },
 } as const;
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+// npm ci reads these locked tarballs directly by integrity; registry metadata and
+// unrelated cache content are not needed. Bound memory and verify before copying.
+async function copyPinnedTarballs(source: string, destination: string): Promise<void> {
+  const root = await realpath(source);
+  for (const cohort of [integrity.old, integrity.new]) {
+    for (const name of ["core", "assembly"] as const) {
+      const expected = Buffer.from(cohort[name].slice("sha512-".length), "base64");
+      const digest = expected.toString("hex");
+      const suffix = join("_cacache", "content-v2", "sha512", digest.slice(0, 2), digest.slice(2, 4), digest.slice(4));
+      const input = join(root, suffix);
+      let target: string;
+      try {
+        const entry = await lstat(input);
+        if (!entry.isFile()) throw new Error("test.pinned-cache-unsafe");
+        target = await realpath(input);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error("test.pinned-cache-missing", { cause: error });
+        throw error;
+      }
+      const inside = relative(root, target);
+      if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) throw new Error("test.pinned-cache-unsafe");
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+      for await (const chunk of createReadStream(target)) {
+        const part = Buffer.from(chunk);
+        bytes += part.length;
+        if (bytes > 8 * 1024 * 1024) throw new Error("test.pinned-cache-too-large");
+        chunks.push(part);
+      }
+      const archive = Buffer.concat(chunks);
+      if (!createHash("sha512").update(archive).digest().equals(expected)) throw new Error("test.pinned-cache-integrity");
+      const output = join(destination, suffix);
+      await mkdir(dirname(output), { recursive: true });
+      await writeFile(output, archive, { flag: "wx" });
+    }
+  }
+}
 
 test("installed package containment uses portable file URLs", () => {
   assert.equal(installedModulesURL("C:\\test space\\old", true), "file:///C:/test%20space/old/node_modules/");
@@ -57,7 +96,7 @@ test("installed static Projects switch 0.8 to 0.9 and back with one borrowed fil
   const root = await mkdtemp(join(tmpdir(), "gm-static-rollback-TEST-"));
   context.after(() => rm(root, { recursive: true, force: true }));
   const ownedCache = join(root, "npm-cache");
-  await cp(resolve(cache), ownedCache, { recursive: true });
+  await copyPinnedTarballs(resolve(cache), ownedCache);
   const npm = await resolveNpmCli();
   for (const label of ["old", "new"] as const) {
     const subject = join(root, "cohorts", label);
