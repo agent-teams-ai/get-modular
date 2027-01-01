@@ -1164,6 +1164,7 @@ boundaries:
       - tests/qualification/consumer-fixtures
       - tests/qualification/effect-communication
       - tests/qualification/fixtures
+      - tests/qualification/gm-cli-package
       - tests/qualification/implementation-readiness
       - tests/qualification/lifecycle-qualification-contracts.mts
       - tests/qualification/lifecycle-tool-prepare.mts
@@ -1312,6 +1313,7 @@ boundaries:
       - tests/qualification/consumer-fixtures/projects-history/tests/projects-oracle.ts
       - tests/qualification/effect-communication/native.ts
       - tests/qualification/effect-communication/progress.ts
+      - tests/qualification/gm-cli-package/build.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/projects-export.ts
       - tests/qualification/projects-failure-export.ts
