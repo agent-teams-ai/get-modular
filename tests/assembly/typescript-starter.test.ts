@@ -16,7 +16,7 @@ const executor = createProcessExecutor(createNodeProcessAdapter());
 
 // Maintained starter inputs only: never copy a developer's installed packages, build output or extra files.
 const starterFiles = [
-  "README.md", "composition.ts", "diagnose.ts", "document.ts", "main.ts", "package-lock.json",
+  "README.md", "composition.ts", "diagnose.ts", "document.ts", "index.mjs", "main.ts", "package-lock.json",
   "package.json.fixture", "starter.test.ts", "tsconfig.json",
 ] as const;
 
@@ -97,6 +97,7 @@ test("the copyable TypeScript starter runs against installed archives without wo
     await run(process.execPath, ["resolve.ts"], consumer);
     assert.match(await run(process.execPath, ["diagnose.ts"], consumer), /assembly\.prepare\.unresolved-binding/u);
     assert.equal((await run(process.execPath, ["main.ts"], consumer)).trim(), "Hello modules\nOne selected formatter, one file owner.");
+    assert.equal((await run(process.execPath, ["index.mjs"], consumer)).trim(), "Hello modules\nOne selected formatter, one file owner.");
     const report = await run(process.execPath, ["--test", "--test-reporter=tap", "starter.test.ts"], consumer);
     const summary = (name: string): number => {
       const matches = [...report.matchAll(new RegExp(`^# ${name} (\\d+)$`, "gm"))];

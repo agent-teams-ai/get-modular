@@ -49,7 +49,7 @@ export function parseInit(args: readonly string[]): InitParseResult {
 
 // The exact roster of the independently installed TypeScript starter.
 const files = [
-  "README.md", "composition.ts", "diagnose.ts", "document.ts", "main.ts", "package-lock.json",
+  "README.md", "composition.ts", "diagnose.ts", "document.ts", "index.mjs", "main.ts", "package-lock.json",
   "package.json.fixture", "starter.test.ts", "tsconfig.json",
 ] as const;
 const starter = fileURLToPath(new URL("../../../../../tests/qualification/consumer-fixtures/typescript-starter", import.meta.url));

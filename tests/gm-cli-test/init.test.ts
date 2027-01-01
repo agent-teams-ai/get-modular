@@ -10,7 +10,7 @@ import { initStarter, loadStarter } from "../../architecture/tooling/gm-cli-test
 
 const reference = resolve(import.meta.dirname, "../qualification/consumer-fixtures/typescript-starter");
 const roster = [
-  "README.md", "composition.ts", "diagnose.ts", "document.ts", "main.ts", "package-lock.json",
+  "README.md", "composition.ts", "diagnose.ts", "document.ts", "index.mjs", "main.ts", "package-lock.json",
   "package.json", "starter.test.ts", "tsconfig.json",
 ];
 const referenceName = (name: string) => name === "package.json" ? "package.json.fixture" : name;
