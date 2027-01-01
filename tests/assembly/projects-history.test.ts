@@ -10,6 +10,7 @@ import "../qualification/consumer-fixtures/projects-history/tests/features/proje
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-admission-types.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-provider-comparison.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-file.test.ts";
+import "../qualification/consumer-fixtures/projects-history/tests/features/projects/project-store-reopen.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-layout.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-roots.test.ts";
 import "../qualification/consumer-fixtures/projects-history/tests/roots/projects-add-feature.test.ts";

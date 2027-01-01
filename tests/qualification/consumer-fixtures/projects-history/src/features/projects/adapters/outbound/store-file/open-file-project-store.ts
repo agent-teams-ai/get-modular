@@ -66,6 +66,34 @@ export async function openFileProjectStore(
     await cleanupAndReject(cause, () => files.removeDirectory(directory));
   }
 
+  return activateFileProjectStore(directory, files, true);
+}
+/** TEST: caller owns the directory; use one active store and close before reopening. */
+export async function createFileProjectStoreAt(directory: string, seed: ProjectSnapshot, signal: AbortSignal, files: ProjectStoreFiles = nodeProjectStoreFiles): Promise<OpenFileStore> {
+  signal.throwIfAborted();
+  const current = join(directory, "projects.json");
+  let created = false;
+  try {
+    await using writer = await files.openExclusive(current);
+    created = true;
+    await writer.write(encodeProjectDocument(seed), signal);
+    signal.throwIfAborted();
+  } catch (cause) {
+    if (!created) throw cause;
+    await cleanupAndReject(cause, () => files.removeStaging(current));
+  }
+  return activateFileProjectStore(directory, files, false);
+}
+/** TEST: caller owns the directory and has closed any previous store before reopening. */
+export async function openExistingFileProjectStore(directory: string, signal: AbortSignal, files: ProjectStoreFiles = nodeProjectStoreFiles): Promise<OpenFileStore> {
+  signal.throwIfAborted();
+  const contents = await files.read(join(directory, "projects.json"), signal);
+  signal.throwIfAborted();
+  decodeProjectDocument(contents);
+  return activateFileProjectStore(directory, files, false);
+}
+function activateFileProjectStore(directory: string, files: ProjectStoreFiles, ownsDirectory: boolean): OpenFileStore {
+  const paths = { current: join(directory, "projects.json"), staging: join(directory, "projects.next.json") };
   let accepting = true;
   let tail: Promise<void> = Promise.resolve();
   let closing: Promise<void> | undefined;
@@ -114,7 +142,7 @@ export async function openFileProjectStore(
     port,
     close: () => {
       accepting = false;
-      closing ??= tail.then(() => files.removeDirectory(directory)).catch((error: unknown) => {
+      closing ??= tail.then(() => ownsDirectory ? files.removeDirectory(directory) : Promise.resolve()).catch((error: unknown) => {
         closing = undefined;
         throw error;
       });
