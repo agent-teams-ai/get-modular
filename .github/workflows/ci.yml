@@ -279,7 +279,7 @@ jobs:
       - impact
     if: ${{ needs.impact.outputs.requested == 'true' && (needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'observation') }}
     runs-on: windows-2025
-    timeout-minutes: ${{ (matrix.lane == 'governance' || matrix.lane == 'packaging') && 20 || 15 }}
+    timeout-minutes: ${{ matrix.lane == 'governance' && 25 || matrix.lane == 'packaging' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix: *check-lane-matrix

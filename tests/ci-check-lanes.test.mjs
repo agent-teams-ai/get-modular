@@ -148,7 +148,7 @@ function validateLanes(value, manifest = packageJson) {
       : host === "node26-windows"
         ? "${{ matrix.lane == 'governance' && 25 || (matrix.lane == 'static' || matrix.lane == 'packaging') && 20 || 15 }}"
         : host === "windows"
-          ? "${{ (matrix.lane == 'governance' || matrix.lane == 'packaging') && 20 || 15 }}"
+          ? "${{ matrix.lane == 'governance' && 25 || matrix.lane == 'packaging' && 20 || 15 }}"
           : 15, `${host}: checked lane time budget`);
     assert.equal(job.strategy["fail-fast"], false);
     assert.deepEqual(job.needs, ["impact"], "every lane waits for the trusted scope selection");
