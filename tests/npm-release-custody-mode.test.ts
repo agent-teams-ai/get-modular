@@ -176,7 +176,8 @@ test("consumer receipt binds the cohort and complete successful command ledger",
   // Synthetic receipt-validation inputs; this test does not claim an installed package qualification.
   const ids = ["installed-runtime-roots", "installed-package-install",
     ...(packageIds.includes("lifecycle-kernel") ? ["installed-lifecycle-types", "installed-lifecycle-runtime"] : []),
-    "installed-public-types", "installed-public-runtime", "installed-effect-runtime"];
+    "installed-public-types", "installed-public-runtime", "installed-effect-runtime",
+    ...(packageIds.includes("cli") ? ["installed-cli"] : [])];
   const commands = ids.map(id => ({ id, status: 0, signal: null, error: null, log: reference(`${id}.json`) }));
   const input = { sourceCommit: source, runId: "123", attempt: 2, manifest: manifest(),
     originalManifest: reference("original-release.json"), registryManifest: reference("registry-release.json"),
