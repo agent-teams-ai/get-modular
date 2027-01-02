@@ -440,31 +440,59 @@ async function planAdditionBase(root: string, sources: readonly SourceFile[], re
   };
 }
 
+const fileModuleEntry = "projectStoreFileModule";
+const fileModuleFactory = "makeProjectStoreFileModule";
+
+// Both refusals below are read-only: the supported generator needs the
+// concrete module entry before it can prepare any mechanical file.
+type FileIdentity = { readonly moduleId: string; readonly implementationId: string };
+
+function fileEntryRefusal(project: SourceProject, identity: FileIdentity): Plan | undefined {
+  const file = project.source(fileEntry);
+  if (file.exports.has(fileModuleEntry)) return undefined;
+  const mechanical = fileProviderEdits().map(edit => edit.path).join(", ");
+  const factory = file.exports.has(fileModuleFactory) ? project.exported(file, fileModuleFactory) : undefined;
+  if (factory !== undefined && ast.isFunctionDeclaration(factory.node) && factory.node.parameters.length > 0) {
+    const parameters = factory.node.parameters.map(parameter => parameter.name.getText()).join(", ");
+    return {
+      ...noEdits, ...identity,
+      diagnostics: [{ code: "add.possible-parameterized-export", path: factory.file.path,
+        start: factory.node.getStart(), end: factory.node.end }],
+      messages: [
+        "An export with this name takes parameters and may need a manual group and composition. Its behavior and resource ownership were not checked.",
+        `${fileModuleFactory}(${parameters}) is the only matching export and ${fileModuleEntry} is not exported, so no concrete module entry exists for the declaration or group.`,
+        "Write is refused: the tool does not choose call arguments, a composition directory, a mode or a resource owner, and it does not execute project code to check acquisition and cleanup.",
+        `Author ${fileModuleEntry} at the call site that owns the composition directory, mode and resource; a later run then previews only ${mechanical}.`,
+      ],
+    };
+  }
+  return {
+    ...noEdits, ...identity,
+    diagnostics: [diagnostic("authoring.unresolved-export", fileEntry)],
+    messages: [
+      `${fileEntry} does not export the concrete ${fileModuleEntry} entry.`,
+      `Write is refused. Export ${fileModuleEntry} from your scoped factory, or complete the declaration, contracts map and group manually.`,
+      `This command prepares only ${mechanical}, and only after that entry exists and its supported scoped shape is confirmed.`,
+    ],
+  };
+}
+
 async function planAddition(root: string, sources: readonly SourceFile[], request: ModuleRequest): Promise<Plan> {
   try {
     return await planAdditionBase(root, sources, request);
   } catch (cause) {
     if (!isProjectsFileProvider(request) || !(cause instanceof ManualResolution) || cause.diagnostics.length !== 1
       || cause.diagnostics[0]?.code !== "authoring.unresolved-export" || cause.diagnostics[0]?.path !== fileEntry) throw cause;
-    let possible: EditDiagnostic | undefined;
+    const identity: FileIdentity = { moduleId: request.moduleId, implementationId: request.implementationId };
+    let refusal: Plan | undefined;
     try {
-      possible = await inspectSources(sources, project => {
-        const file = project.source(fileEntry);
-        if (!file.exports.has("makeProjectStoreFileModule") || file.exports.has("projectStoreFileModule")) return undefined;
-        const entry = project.exported(file, "makeProjectStoreFileModule");
-        if (!ast.isFunctionDeclaration(entry.node) || entry.node.parameters.length === 0) return undefined;
-        return { code: "add.possible-parameterized-export", path: entry.file.path,
-          start: entry.node.getStart(), end: entry.node.end };
-      });
+      refusal = await inspectSources(sources, project => fileEntryRefusal(project, identity));
     } catch (inspectionError) {
       if (inspectionError instanceof ManualResolution) throw cause;
       throw inspectionError;
     }
-    if (possible === undefined) throw cause;
-    return { ...noEdits, moduleId: request.moduleId, implementationId: request.implementationId,
-      diagnostics: [possible], messages: [
-        "An export with this name takes parameters and may need a manual group and composition. Its behavior and resource ownership were not checked.",
-      ] };
+    if (refusal === undefined) throw cause;
+    return refusal;
   }
 }
 
