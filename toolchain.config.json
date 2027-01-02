@@ -5,6 +5,7 @@
     "projects": [
       "packages/core/tsconfig.typecheck.json",
       "packages/assembly/tsconfig.json",
+      "packages/cli/tsconfig.json",
       "packages/lifecycle-kernel/tsconfig.json",
       "packages/resources/tsconfig.json",
       "packages/conformance/tsconfig.json",
@@ -17,6 +18,7 @@
     "paths": [
       "packages/core/src",
       "packages/assembly/src",
+      "packages/cli/src",
       "packages/lifecycle-kernel/src",
       "packages/resources/src",
       "packages/conformance/src",
@@ -28,6 +30,7 @@
     "paths": [
       "packages/core/src",
       "packages/assembly/src",
+      "packages/cli/src",
       "packages/lifecycle-kernel/src",
       "packages/resources/src",
       "packages/conformance/src",
