@@ -41,15 +41,22 @@ function manifest(): ReleaseManifest {
   })) };
 }
 
-test("lifecycle enters the release inventory only after its exact leaf is public", () => {
+test("lifecycle and cli enter the release inventory only after their exact leaf is public", () => {
   const candidate = { id: "lifecycle-kernel", name: "@get-modular/lifecycle-kernel",
     root: "packages/lifecycle-kernel", publication: "private-candidate" as const };
-  assert(!releasePackageIds([candidate]).includes("lifecycle-kernel"));
-  assert(releasePackageIds([{ ...candidate, publication: "public" }]).includes("lifecycle-kernel"));
+  const executable = { id: "cli", name: "@get-modular/cli", root: "packages/cli", publication: "public" as const };
+  assert(!releasePackageIds([candidate, executable]).includes("lifecycle-kernel"));
+  assert(releasePackageIds([{ ...candidate, publication: "public" }, executable]).includes("lifecycle-kernel"));
+  assert(releasePackageIds([candidate, executable]).includes("cli"));
   assert.throws(() => releasePackageIds([]), /release.lifecycle-classification/u);
   assert.throws(() => releasePackageIds([candidate, candidate]), /release.lifecycle-classification/u);
-  assert.throws(() => releasePackageIds([{ ...candidate, name: "@foreign/lifecycle-kernel", publication: "public" }]), /release.lifecycle-name/u);
-  assert.throws(() => releasePackageIds([{ ...candidate, root: "packages/other", publication: "public" }]), /release.lifecycle-root/u);
+  assert.throws(() => releasePackageIds([{ ...candidate, name: "@foreign/lifecycle-kernel", publication: "public" }, executable]), /release.lifecycle-name/u);
+  assert.throws(() => releasePackageIds([{ ...candidate, root: "packages/other", publication: "public" }, executable]), /release.lifecycle-root/u);
+  assert.throws(() => releasePackageIds([candidate]), /release.cli-classification/u);
+  assert.throws(() => releasePackageIds([candidate, executable, executable]), /release.cli-classification/u);
+  assert.throws(() => releasePackageIds([candidate, { ...executable, name: "@foreign/cli" }]), /release.cli-name/u);
+  assert.throws(() => releasePackageIds([candidate, { ...executable, root: "packages/other" }]), /release.cli-root/u);
+  assert.throws(() => releasePackageIds([candidate, { ...executable, publication: "private-candidate" }]), /release.cli-publication/u);
 });
 
 test("admitted lifecycle source is inventoried and accepted in the release manifest", () => {
@@ -70,7 +77,7 @@ test("admitted lifecycle source is inventoried and accepted in the release manif
     cpSync(resolve("node_modules/yaml"), join(root, "node_modules/yaml"), { recursive: true, dereference: true });
     mkdirSync(join(root, "node_modules/@agent-teams"));
     cpSync(resolve("node_modules/@agent-teams/engineering-foundation"), join(root, "node_modules/@agent-teams/engineering-foundation"), { recursive: true, dereference: true });
-    const ids = ["core", "assembly", "resources", "conformance", "observation", "effect", "lifecycle-kernel"];
+    const ids = ["core", "assembly", "resources", "conformance", "observation", "effect", "lifecycle-kernel", "cli"];
     for (const id of ids) {
       const dir = join(root, "packages", id); mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "package.json"), JSON.stringify({ name: `@get-modular/${id}`,
@@ -94,7 +101,7 @@ test("admitted lifecycle source is inventoried and accepted in the release manif
       assert(inventory.packages.some(item => item.name === '@get-modular/lifecycle-kernel'));
       const packages = inventory.packages.map(item => ({name:item.name, version:item.version,
         file:'get-modular-' + item.id + '-' + item.version + '.tgz', ...archiveHashes(Buffer.from(item.id))}));
-      assert.equal(manifestFrom({schemaVersion:1, repository, source, packages}, source).packages.length, 7);
+      assert.equal(manifestFrom({schemaVersion:1, repository, source, packages}, source).packages.length, 8);
       const url = 'https://registry.npmjs.org/@get-modular/lifecycle-kernel/-/lifecycle-kernel-0.1.0.tgz';
       assert.equal((await registryArchive(url, {request: async () => new Response('archive')})).toString(), 'archive');
       await assert.rejects(registryArchive(url.replace('/-/lifecycle-kernel-', '/-/other-')), /release.registry-archive-url/);
@@ -517,8 +524,9 @@ test("source inventory defers the Effect candidate and admits only a coordinated
     const lifecyclePublic = packageIds.includes("lifecycle-kernel");
     writeManifest("lifecycle-kernel", { name: "@get-modular/lifecycle-kernel", version: "0.1.0",
       ...(lifecyclePublic ? {} : { private: true }) });
+    writeManifest("cli", { name: "@get-modular/cli", version: "0.1.0" });
     writeManifest("effect", candidate);
-    git(subject.root, "add", "--force", "packages/effect/package.json",
+    git(subject.root, "add", "--force", "packages/effect/package.json", "packages/cli/package.json",
       ...(lifecyclePublic ? ["packages/lifecycle-kernel/package.json"] : []));
     const settings = ["-c", "user.name=iliya", "-c", "user.email=iliyazelenkog@gmail.com"];
     for (const role of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) assert.match(git(subject.root, ...settings, "var", role), /^iliya <iliyazelenkog@gmail\.com> \d+ [+-]\d{4}\n$/u);

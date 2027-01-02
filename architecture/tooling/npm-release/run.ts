@@ -83,9 +83,11 @@ export function installedConsumerReceipt(input: {
   assert.match(input.runId, /^[1-9][0-9]*$/u); assert.ok(Number.isSafeInteger(Number(input.runId)));
   assert.ok(Number.isSafeInteger(input.attempt) && input.attempt > 0);
   const lifecycle = manifest.packages.some(entry => entry.name === "@get-modular/lifecycle-kernel");
+  const executable = manifest.packages.some(entry => entry.name === "@get-modular/cli");
   assert.deepEqual(input.commands.map(command => command.id), ["installed-runtime-roots", "installed-package-install",
     ...(lifecycle ? ["installed-lifecycle-types", "installed-lifecycle-runtime"] : []),
-    "installed-public-types", "installed-public-runtime", "installed-effect-runtime"], "release.consumer-command-roster");
+    "installed-public-types", "installed-public-runtime", "installed-effect-runtime",
+    ...(executable ? ["installed-cli"] : [])], "release.consumer-command-roster");
   for (const command of input.commands) {
     assert.equal(command.status, 0, "release.consumer-command-failed"); assert.equal(command.signal, null); assert.equal(command.error, null); ref(command.log);
   }
@@ -213,6 +215,7 @@ export async function prepare(destination: string, retained?: RetainedPreparatio
     } else run("pnpm", ["--pm-on-fail=ignore", "run", "assembly:build"]);
     for (const script of ["resources:build", "conformance:build", "observation:build", "effect:build"]) run("pnpm", ["--pm-on-fail=ignore", "run", script]);
     if (candidates.some(item => item.id === "lifecycle-kernel")) run("pnpm", ["--pm-on-fail=ignore", "run", "lifecycle:build"]);
+    if (candidates.some(item => item.id === "cli")) run("pnpm", ["--pm-on-fail=ignore", "run", "cli:build"]);
   }
   const entries: ReleasePackage[] = [];
   for (const [index, item] of candidates.entries()) {
@@ -293,9 +296,19 @@ async function verify(original: string, registry: string, evidenceDirectory: str
     for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
       assert.deepEqual(peer[field] ?? {}, {}, "release.effect-peer-closure");
     }
+    const cli = manifest.packages.some(entry => entry.name === "@get-modular/cli");
+    const runtimeDependencies: Record<string, string> = { effect: pathToFileURL(effectPeerPath).href };
+    // The installed consumer installs offline; the admitted executable's catalog
+    // dependencies come from the same checkout root as the Effect peer.
+    if (cli) for (const name of ["semver", "typescript"]) {
+      const dependencyPath = join(root, "node_modules", name);
+      const dependency = record(json(await readFile(join(dependencyPath, "package.json"), "utf8")));
+      assert.match(text(dependency.version), /^\d+\.\d+\.\d+$/u, "release.cli-dependency-version");
+      runtimeDependencies[name] = pathToFileURL(dependencyPath).href;
+    }
     await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "registry-type-consumer", private: true, type: "module",
       dependencies: { ...Object.fromEntries(manifest.packages.map(entry => [entry.name, `file:${join(registry, entry.file)}`])),
-        effect: pathToFileURL(effectPeerPath).href } }));
+        ...runtimeDependencies } }));
     await consumerCommand("installed-package-install", "npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false"], consumer,
       { npm_config_cache: join(consumer, "cache"), npm_config_engine_strict: "true" });
     await copyFile(join(root, "tests/npm-release-consumer.ts"), join(consumer, "consumer.ts"));
@@ -317,6 +330,7 @@ async function verify(original: string, registry: string, evidenceDirectory: str
       "--target", "ES2024", "--lib", "ES2024,DOM,ESNext.Disposable,ESNext.Promise", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--noEmit", "consumer.ts", "effect-consumer.ts"], consumer);
     await consumerCommand("installed-public-runtime", process.execPath, ["consumer.ts"], consumer);
     await consumerCommand("installed-effect-runtime", process.execPath, ["effect-consumer.ts"], consumer);
+    if (cli) await consumerCommand("installed-cli", join(consumer, "node_modules/.bin/gm"), ["--help"], consumer);
     const commands = commandRecords.slice(commandStart).filter(row => row.directory === evidenceDirectory).map(row => row.command);
     for (const command of commands) assert.deepEqual(await fileRef(evidenceDirectory, command.log.path), command.log, "release.consumer-log-changed");
     const receipt = await writeJson(evidenceDirectory, "consumer-receipt.json", installedConsumerReceipt({

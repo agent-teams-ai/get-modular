@@ -7,7 +7,7 @@ import { LEAF_PACKAGES, PUBLIC, type LeafPackage } from "../../checks/leaf-packa
 export const repository = "agent-teams-ai/get-modular";
 const establishedPackageIds = ["core", "assembly", "resources", "conformance", "observation", "effect"] as const;
 const releaseFullCiLanes = ["core", "assembly", "packaging", "governance", "static", "observation"] as const;
-export type PackageId = typeof establishedPackageIds[number] | "lifecycle-kernel";
+export type PackageId = typeof establishedPackageIds[number] | "lifecycle-kernel" | "cli";
 /** A candidate enters the release route only when its independently governed leaf is public. */
 export function releasePackageIds(leaves: readonly Pick<LeafPackage, "id" | "name" | "root" | "publication">[]): readonly PackageId[] {
   const lifecycle = leaves.filter(leaf => leaf.id === "lifecycle-kernel");
@@ -15,7 +15,13 @@ export function releasePackageIds(leaves: readonly Pick<LeafPackage, "id" | "nam
   const leaf = lifecycle[0]; assert(leaf);
   assert.equal(leaf.name, "@get-modular/lifecycle-kernel", "release.lifecycle-name");
   assert.equal(leaf.root, "packages/lifecycle-kernel", "release.lifecycle-root");
-  return Object.freeze([...establishedPackageIds, ...(leaf.publication === PUBLIC ? ["lifecycle-kernel" as const] : [])]);
+  const cli = leaves.filter(candidate => candidate.id === "cli");
+  assert.equal(cli.length, 1, "release.cli-classification");
+  const executable = cli[0]; assert(executable);
+  assert.equal(executable.name, "@get-modular/cli", "release.cli-name");
+  assert.equal(executable.root, "packages/cli", "release.cli-root");
+  assert.equal(executable.publication, PUBLIC, "release.cli-publication");
+  return Object.freeze([...establishedPackageIds, ...(leaf.publication === PUBLIC ? ["lifecycle-kernel" as const] : []), "cli"]);
 }
 export const packageIds = releasePackageIds(LEAF_PACKAGES);
 export interface ReleasePackage {
