@@ -64,8 +64,8 @@ async function prepareTool(root: string) {
   await cp(sourceFixture, fixture, { recursive: true }); await mkdir(archives);
   const lockPath = join(fixture, "package-lock.json");
   const lock = JSON.parse(await readFile(lockPath, "utf8")) as { packages: Record<string, { version: string; resolved: string; integrity: string }> };
-  const cohort: { version: number; provenance: string; archives: Record<string, { file: string; version: string; sha256: string; integrity: string }> } =
-    { version: 1, provenance: "unverified", archives: {} };
+  const cohort: { version: number; provenance: string; sources: Record<string, { commit: string; tree: string }>; archives: Record<string, { file: string; version: string; sha256: string; integrity: string }> } =
+    { version: 1, provenance: "source-commit-verified", sources: { "get-modular": { commit: "1".repeat(40), tree: "2".repeat(40) } }, archives: {} };
   for (const name of names) {
     const entry = lock.packages[`node_modules/@get-modular/${name}`]!;
     const file = entry.resolved.replace("file:archives/", ""); const bytes = Buffer.from(`inert TEST ${name}\n`);
@@ -117,6 +117,15 @@ void test("Projects input builder rejects substituted inputs and keeps partial o
         const out = join(root, "forged"); const r = invoke(tool, repo, head, archives, out, env);
         assert.equal(r.status, 2); assert.match(r.stderr, /^projects-input\.cohort-mismatch:assembly\s*$/u); await absent(out);
       } finally { await writeFile(archive, originalArchive); await writeFile(lockPath, originalLock); }
+    });
+    await t.test("cohort without a verified source commit refuses before output", async () => {
+      const cohortPath = join(fixture, "cohort.json"), originalCohort = await readFile(cohortPath);
+      try {
+        const cohort = JSON.parse(originalCohort.toString("utf8")) as { provenance: string };
+        cohort.provenance = "unverified"; await writeFile(cohortPath, JSON.stringify(cohort, null, 2) + "\n");
+        const out = join(root, "unverified"); const r = invoke(tool, repo, head, archives, out, env);
+        assert.equal(r.status, 2); assert.match(r.stderr, /^projects-input\.cohort-invalid\s*$/u); await absent(out);
+      } finally { await writeFile(cohortPath, originalCohort); }
     });
     await t.test("failure after destination creation never writes a receipt", async () => {
       const invalid = await makeRepository(root, env, "bad-seed", true); const out = join(root, "partial");

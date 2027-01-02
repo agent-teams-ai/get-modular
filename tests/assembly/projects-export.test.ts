@@ -13,6 +13,12 @@ const exporter = fileURLToPath(new URL("../qualification/projects-export.ts", im
 const marker = "d41-private-caller-project";
 const snapshotFiles = ["file.json", "memory.json", "missing-store.json"];
 
+async function workspaceVersion(name: string): Promise<string> {
+  const manifest = object(JSON.parse(await readFile(fileURLToPath(new URL(`../../packages/${name}/package.json`, import.meta.url)), "utf8")));
+  assert.ok(typeof manifest.version === "string");
+  return manifest.version;
+}
+
 function run(args: readonly string[], entry = exporter) {
   const outcome = spawnSync(process.execPath, [entry, ...args], { encoding: "utf8", timeout: 30_000 });
   assert.equal(outcome.error, undefined);
@@ -68,7 +74,9 @@ await test("two fresh Projects snapshots replay exact prepares and include the b
     assert.equal(output.version, 1);
     assert.equal(output.kind, "composition-snapshot");
     assert.deepEqual(output.packages, {
-      "@get-modular/core": "0.9.0", "@get-modular/assembly": "0.9.0", "@get-modular/resources": "0.3.0",
+      "@get-modular/core": await workspaceVersion("core"),
+      "@get-modular/assembly": await workspaceVersion("assembly"),
+      "@get-modular/resources": await workspaceVersion("resources"),
     });
     const plan = object(output.plan);
     const profile = profileFrom(plan);

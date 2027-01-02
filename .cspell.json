@@ -146,6 +146,8 @@
     "Codex",
     "Cordis",
     "Cosign",
+    "EEXIST",
+    "ENOENT",
     "Eadj",
     "Einput",
     "Evalid",

@@ -139,14 +139,14 @@ Host needs it. LMU already owns that coordination for this lifetime.
 
 ### Providing inputs and qualification
 
-- Get Modular source `d3795123d463a28bc264f220b32aeda24dbb109a` (tree
-  `53096f38bc1b9e20efbbfb302e9eadeb487e8fdb`) provides Core and Assembly
+- Get Modular source `5303c6b73c4807de64451d2e27e0809cf8340121` (tree
+  `1e335217174c8be7f4f3e3c17a45631ce109ee28`) provides Core and Assembly
   0.9.0, Resources 0.3.0, Conformance 0.7.0 and the native Effect adapter
   0.4.0 for TEST checks. The archives are local TEST packs of that source, not
   the published registry bytes; their SHA-256 digests and the exact build and
   pack commands are recorded in the
   [live fixture instructions](variants/live/README.md).
-- Live Module Updates source `44ff77c30c918ab7fdf703230fbb209d921d0d1e`
+- Live Module Updates source `58e03be458be7806881e65db60beb1624182e4b0`
   provides `live-module-updates` 0.6.0. Its archive was packed from that
   source, and its `dist` bytes equal a fresh build of that commit. Its
   [public API][lmu-src] provides `firstPublication`, `reconcile`,
@@ -200,7 +200,7 @@ profile after its own installed positive, rejecting and recovery cases run.
 [cohort]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/plans/competitive-extension-implementation-plan.md#c1--source-checked-affected-set-implementation-not-a-second-compiler
 [effect]: ../../../../packages/effect/README.md
 [kernel]: ../../../../packages/lifecycle-kernel/README.md
-[lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/44ff77c30c918ab7fdf703230fbb209d921d0d1e/src/features/update-operation/application
+[lmu-src]: https://github.com/agent-teams-ai/live-module-updates/tree/58e03be458be7806881e65db60beb1624182e4b0/src/features/update-operation/application
 [tutorial]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/docs/tutorials/first-live-update.md
 [composed]: https://github.com/agent-teams-ai/live-module-updates/blob/afcb2273e6ab8bf9ae3b7ac716b7c65e9d85a252/tests/qualification/composed-document/README.md
 

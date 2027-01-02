@@ -107,13 +107,13 @@ Core and Assembly are available from npm. Install both when the Host
 needs construction, or Core alone when it only needs a portable plan:
 
 ```sh
-npm install --save-exact @get-modular/core@0.9.0 @get-modular/assembly@0.9.0
+npm install --save-exact @get-modular/core@0.10.0 @get-modular/assembly@0.10.0
 ```
 
 For native Effect construction, install the integration and its qualified peer:
 
 ```sh
-npm install --save-exact @get-modular/effect@0.4.0 effect@4.2.2
+npm install --save-exact @get-modular/effect@0.4.1 effect@4.2.2
 ```
 
 These are selected exact versions. Use the

@@ -9,7 +9,7 @@ resources. The application owns the work using those resources.
 Install the verified baseline for the native adapter's 0.4 release line:
 
 ```sh
-npm install @get-modular/core@0.9.0 @get-modular/assembly@0.9.0 @get-modular/effect effect@4.2.2
+npm install @get-modular/core@0.10.0 @get-modular/assembly@0.10.0 @get-modular/effect effect@4.2.2
 ```
 
 Keep Core and Assembly on the same release. The adapter declares an exact Effect
@@ -111,7 +111,7 @@ ordering are application recipes in the guide, not a cache or lifecycle runtime.
 
 `@get-modular/effect/testing` has `isolate` for one native module and `smoke` for
 the production composition root. For the installation above, add
-`@get-modular/conformance@0.7.0` and its peer `@get-modular/resources@0.3.0` as
+`@get-modular/conformance@0.7.1` and its peer `@get-modular/resources@0.3.0` as
 development dependencies. The root entry imports neither package.
 
 ```ts
