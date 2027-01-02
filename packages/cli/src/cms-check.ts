@@ -45,28 +45,28 @@ const commit = /^[a-f0-9]{40}$/u;
 const script = /^[a-z0-9][a-z0-9:._-]*$/u;
 
 export function projectPath(value: unknown): string | undefined {
-  if (typeof value !== "string" || /[\\:\p{Cc}]/u.test(value)) return undefined;
+  if (typeof value !== "string" || /[\\:\p{Cc}]/u.test(value)) {return undefined;}
   const relative = value.replace(/^\.\//u, "");
   return relative.split("/").every(part => part !== "" && part !== "." && part !== "..") ? relative : undefined;
 }
 
 function paths(value: unknown): string[] | undefined {
-  if (!Array.isArray(value) || value.length === 0) return undefined;
+  if (!Array.isArray(value) || value.length === 0) {return undefined;}
   const normalized: string[] = [];
   for (const item of value) {
     const path = projectPath(item);
-    if (path === undefined || normalized.includes(path)) return undefined;
+    if (path === undefined || normalized.includes(path)) {return undefined;}
     normalized.push(path);
   }
   return normalized;
 }
 
 function parseStandard(value: unknown): Standard | undefined {
-  if (!object(value)) return undefined;
+  if (!object(value)) {return undefined;}
   const { repository, revision, path, anchor, sha256: digest } = value;
   if (repository !== "agent-teams-ai/get-modular" || path !== "docs/architecture/common-assembly.md"
     || anchor !== "consumer-module-standard" || typeof revision !== "string" || !commit.test(revision)
-    || typeof digest !== "string" || !sha256.test(digest)) return undefined;
+    || typeof digest !== "string" || !sha256.test(digest)) {return undefined;}
   return { repository, revision, path, anchor, sha256: digest };
 }
 
@@ -81,7 +81,7 @@ function parseProfile(value: Record<string, unknown>): Profile | undefined {
     || !Object.entries(cohort).every(([name, version]) => isPackageName(name) && name.startsWith("@get-modular/")
       && typeof version === "string" && semver.valid(version) === version)
     || typeof enforcement !== "string" || !script.test(enforcement)
-    || !object(evidence) || typeof evidence["sha256"] !== "string" || !sha256.test(evidence["sha256"])) return undefined;
+    || !object(evidence) || typeof evidence["sha256"] !== "string" || !sha256.test(evidence["sha256"])) {return undefined;}
   const path = projectPath(evidence["path"]);
   return path === undefined ? undefined : { standard, scope, roots, enforcement, evidence: { path, sha256: evidence["sha256"] } };
 }
@@ -93,7 +93,7 @@ function problem(status: Finding["status"], code: string, path: string, subject?
 async function inspectFile(root: string, path: string): Promise<File> {
   try {
     const absolute = await realpath(join(root, path));
-    if (!within(root, absolute)) return { kind: "outside" };
+    if (!within(root, absolute)) {return { kind: "outside" };}
     return (await stat(absolute)).isFile() ? { kind: "file", absolute } : { kind: "not-file" };
   } catch (error) {
     return { kind: errorCode(error) === "ENOENT" ? "missing" : "unreadable" };
@@ -106,15 +106,12 @@ function fileProblem(file: Exclude<File, { readonly kind: "file" }>, subject: st
 
 async function contentDigest(path: string): Promise<string> {
   const hash = createHash("sha256");
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  for await (const chunk of createReadStream(path) as AsyncIterable<Buffer>) {hash.update(chunk);}
   return hash.digest("hex");
 }
 
 function sameReview(profile: Profile, review: ReviewedCms): boolean {
-  return profile.standard.repository === review.standard.repository
-    && profile.standard.revision === review.standard.revision
-    && profile.standard.path === review.standard.path
-    && profile.standard.anchor === review.standard.anchor
+  return profile.standard.revision === review.standard.revision
     && profile.standard.sha256 === review.standard.sha256
     && profile.evidence.path === review.evidence.path
     && profile.evidence.sha256 === review.evidence.sha256;
@@ -122,100 +119,137 @@ function sameReview(profile: Profile, review: ReviewedCms): boolean {
 
 // A trusted caller may supply independently reviewed identity. A profile never
 // authorizes its own pin and this operation never runs its declared script.
-export async function inspectCms(
-  project: string, request: CmsRequest, manifest?: Record<string, unknown>, review?: ReviewedCms,
-): Promise<Observation> {
+function earlyCms(finding: Finding): Observation {
+  return { checks: ["cms-profile"], findings: [finding], data: { review: "not-assessed", enforcementExecuted: false } };
+}
+
+interface LoadedProfile {
+  readonly location: string;
+  readonly path: string;
+  readonly parsed: Profile;
+}
+
+async function loadProfile(project: string, request: CmsRequest): Promise<LoadedProfile | Observation> {
   const path = projectPath(request.path);
-  const early = (finding: Finding): Observation => ({
-    checks: ["cms-profile"], findings: [finding], data: { review: "not-assessed", enforcementExecuted: false },
-  });
-  if (path === undefined) return early(problem("failed", "cms.profile-outside", "package.json"));
-  if (request.format !== "ef-host-v1") return early(problem("incomplete", "cms.unsupported-format", path));
+  if (path === undefined) {return earlyCms(problem("failed", "cms.profile-outside", "package.json"));}
+  if (request.format !== "ef-host-v1") {return earlyCms(problem("incomplete", "cms.unsupported-format", path));}
   let location: string;
   try {
     location = await realpath(project);
   } catch (error) {
     return errorCode(error) === "ENOENT"
-      ? early(problem("failed", "cms.profile-missing", path))
-      : early(problem("incomplete", "cms.project-unreadable", path));
+      ? earlyCms(problem("failed", "cms.profile-missing", path))
+      : earlyCms(problem("incomplete", "cms.project-unreadable", path));
   }
   const selected = await inspectFile(location, path);
-  if (selected.kind !== "file") return early(fileProblem(selected, "profile", path));
-
+  if (selected.kind !== "file") {return earlyCms(fileProblem(selected, "profile", path));}
+  let text: string;
+  try {
+    text = await readFile(selected.absolute, "utf8");
+  } catch {
+    return earlyCms(problem("incomplete", "cms.profile-unreadable", path));
+  }
   let contents: unknown;
   try {
-    const text = await readFile(selected.absolute, "utf8");
-    try {
-      contents = JSON.parse(text);
-    } catch {
-      return early(problem("failed", "cms.profile-invalid-json", path));
-    }
+    contents = JSON.parse(text);
   } catch {
-    return early(problem("incomplete", "cms.profile-unreadable", path));
+    return earlyCms(problem("failed", "cms.profile-invalid-json", path));
   }
   if (!object(contents) || contents["schemaVersion"] !== 1) {
-    return early(problem("incomplete", "cms.unsupported-schema", path));
+    return earlyCms(problem("incomplete", "cms.unsupported-schema", path));
   }
   const parsed = parseProfile(contents);
-  if (parsed === undefined) return early(problem("failed", "cms.profile-invalid", path));
+  if (parsed === undefined) {return earlyCms(problem("failed", "cms.profile-invalid", path));}
+  return { location, path, parsed };
+}
 
-  const checks = ["cms-profile", "cms-root-files", "cms-enforcement-declaration", "cms-evidence-integrity"];
+async function rootFindings(location: string, parsed: Profile): Promise<Finding[]> {
   const findings: Finding[] = [];
   const scope = parsed.scope.map(item => join(location, item));
   for (const root of parsed.roots) {
     const expected = join(location, root);
-    if (!scope.some(directory => directory !== expected && within(directory, expected))) {
+    const inScope = scope.some(directory => directory !== expected && within(directory, expected));
+    if (!inScope) {
       findings.push(problem("failed", "cms.root-outside-scope", root));
       continue;
     }
     const file = await inspectFile(location, root);
-    if (file.kind !== "file") findings.push(fileProblem(file, "root", root));
-    else if (!scope.some(directory => directory !== file.absolute && within(directory, file.absolute))) {
+    if (file.kind !== "file") {
+      findings.push(fileProblem(file, "root", root));
+    } else if (!scope.some(directory => directory !== file.absolute && within(directory, file.absolute))) {
       findings.push(problem("failed", "cms.root-outside-scope", root));
     }
   }
+  return findings;
+}
 
+function enforcementFindings(manifest: Record<string, unknown> | undefined, parsed: Profile): Finding[] {
   const scripts = manifest?.["scripts"];
   const declared = object(scripts) && Object.hasOwn(scripts, parsed.enforcement);
   const enforcement = declared ? scripts[parsed.enforcement] : undefined;
-  if (manifest === undefined) findings.push(problem("incomplete", "cms.enforcement-manifest-unavailable", "package.json"));
-  else if ((scripts !== undefined && !object(scripts)) || (declared && typeof enforcement !== "string")) {
-    findings.push(problem("incomplete", "cms.enforcement-declaration-unsupported", "package.json", parsed.enforcement));
-  } else if (typeof enforcement !== "string" || enforcement.trim() === "") {
-    findings.push(problem("failed", "cms.enforcement-script-missing", "package.json", parsed.enforcement));
+  if (manifest === undefined) {
+    return [problem("incomplete", "cms.enforcement-manifest-unavailable", "package.json")];
   }
+  if ((scripts !== undefined && !object(scripts)) || (declared && typeof enforcement !== "string")) {
+    return [problem("incomplete", "cms.enforcement-declaration-unsupported", "package.json", parsed.enforcement)];
+  }
+  if (typeof enforcement !== "string" || enforcement.trim() === "") {
+    return [problem("failed", "cms.enforcement-script-missing", "package.json", parsed.enforcement)];
+  }
+  return [];
+}
 
+async function evidenceFindings(location: string, parsed: Profile): Promise<Finding[]> {
   const evidence = await inspectFile(location, parsed.evidence.path);
-  if (evidence.kind !== "file") findings.push(fileProblem(evidence, "evidence", parsed.evidence.path));
-  else {
-    const digest = await contentDigest(evidence.absolute).catch(() => undefined);
-    if (digest === undefined) findings.push(problem("incomplete", "cms.evidence-unreadable", parsed.evidence.path));
-    else if (digest !== parsed.evidence.sha256) findings.push({
-      status: "failed", issue: {
-        code: "cms.evidence-digest-mismatch", path: parsed.evidence.path,
-        details: { expectedSha256: parsed.evidence.sha256, actualSha256: digest },
-      },
-    });
-  }
-
-  const matches = review !== undefined && sameReview(parsed, review);
-  if (review !== undefined) {
-    checks.push("cms-reviewed-identity");
-    if (!matches) findings.push({
-      status: "failed", issue: {
-        code: "cms.reviewed-identity-mismatch", path,
-        details: {
-          expected: { standard: { ...review.standard }, evidence: { ...review.evidence } },
-          actual: { standard: { ...parsed.standard }, evidence: { ...parsed.evidence } },
-        },
-      },
-    });
-  }
-  return {
-    checks, findings,
-    data: {
-      review: review === undefined ? "not-supplied" : matches && findings.length === 0 ? "matched" : "not-confirmed",
-      enforcementExecuted: false,
+  if (evidence.kind !== "file") {return [fileProblem(evidence, "evidence", parsed.evidence.path)];}
+  const digest = await contentDigest(evidence.absolute).catch(() => {});
+  if (digest === undefined) {return [problem("incomplete", "cms.evidence-unreadable", parsed.evidence.path)];}
+  if (digest === parsed.evidence.sha256) {return [];}
+  return [{
+    status: "failed", issue: {
+      code: "cms.evidence-digest-mismatch", path: parsed.evidence.path,
+      details: { expectedSha256: parsed.evidence.sha256, actualSha256: digest },
     },
-  };
+  }];
+}
+
+function reviewFindings(parsed: Profile, review: ReviewedCms, path: string): Finding[] {
+  if (sameReview(parsed, review)) {return [];}
+  return [{
+    status: "failed", issue: {
+      code: "cms.reviewed-identity-mismatch", path,
+      details: {
+        expected: { standard: { ...review.standard }, evidence: { ...review.evidence } },
+        actual: { standard: { ...parsed.standard }, evidence: { ...parsed.evidence } },
+      },
+    },
+  }];
+}
+
+export async function inspectCms(
+  project: string, request: CmsRequest, manifest?: Record<string, unknown>, review?: ReviewedCms,
+): Promise<Observation> {
+  const loaded = await loadProfile(project, request);
+  if ("parsed" in loaded) {
+    const findings = [
+      ...await rootFindings(loaded.location, loaded.parsed),
+      ...enforcementFindings(manifest, loaded.parsed),
+      ...await evidenceFindings(loaded.location, loaded.parsed),
+    ];
+    const checks = ["cms-profile", "cms-root-files", "cms-enforcement-declaration", "cms-evidence-integrity"];
+    let matches = false;
+    if (review !== undefined) {
+      checks.push("cms-reviewed-identity");
+      findings.push(...reviewFindings(loaded.parsed, review, loaded.path));
+      matches = findings.length === 0;
+    }
+    return {
+      checks, findings,
+      data: {
+        review: review === undefined ? "not-supplied" : matches ? "matched" : "not-confirmed",
+        enforcementExecuted: false,
+      },
+    };
+  }
+  return loaded;
 }

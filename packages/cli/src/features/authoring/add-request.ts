@@ -21,7 +21,12 @@ const id = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)+$/
 const values = new Set(["--project", "--namespace", "--first-module", "--provides", "--module-id", "--implementation-id"]);
 const switches = new Set(["--write", "--check", "--help", "--json"]);
 
-export function parseAdd(args: readonly string[]): ParseResult {
+interface ParsedOptions {
+  readonly options: Map<string, string>;
+  readonly positionals: readonly string[];
+}
+
+function parseOptions(args: readonly string[]): ParsedOptions | ParseResult {
   const options = new Map<string, string>();
   const positionals: string[] = [];
   const input = args.values();
@@ -30,56 +35,69 @@ export function parseAdd(args: readonly string[]): ParseResult {
       positionals.push(token);
       continue;
     }
-    if (options.has(token)) {
-      return optionError("usage.duplicate-option");
-    }
+    if (options.has(token)) {return optionError("usage.duplicate-option");}
     if (switches.has(token)) {
       options.set(token, "");
       continue;
     }
-    if (!values.has(token)) {
-      return optionError("usage.unsupported-option");
-    }
+    if (!values.has(token)) {return optionError("usage.unsupported-option");}
     const value = input.next().value;
     if (value === undefined || value.trim() === "" || value.startsWith("-")) {
       return optionError("usage.add-option-value-required");
     }
     options.set(token, value);
   }
+  return { options, positionals };
+}
 
-  if (options.has("--write") && options.has("--check")) {
-    return optionError("usage.add-mode-conflict");
-  }
-  if (options.has("--help")) {
-    return { kind: "help" };
-  }
-  const [target, selection, extra] = positionals;
-  if (selection === undefined || extra !== undefined) {
-    return optionError("usage.add-target-required");
-  }
-  const directory = options.get("--project") ?? ".";
-  const mode: Mode = options.has("--write") ? "write" : options.has("--check") ? "check" : "preview";
+type Base = { readonly kind: "add"; readonly directory: string; readonly mode: Mode };
+
+function featureRequest(options: Map<string, string>, base: Base, selection: string): AddRequest | undefined {
   const namespace = options.get("--namespace");
   const first = options.get("--first-module");
+  if (!name.test(selection) || namespace === undefined || !name.test(namespace)) {return undefined;}
+  if (first !== undefined && !name.test(first)) {return undefined;}
+  if (options.has("--provides") || options.has("--module-id") || options.has("--implementation-id")) {return undefined;}
+  return { ...base, target: "feature", feature: selection, namespace, ...(first === undefined ? {} : { first }) };
+}
+
+function moduleRequest(options: Map<string, string>, base: Base, selection: string): AddRequest | ParseResult | undefined {
+  const [feature, file, remainder] = selection.split("/");
   const provides = options.get("--provides");
   const moduleId = options.get("--module-id");
   const implementationId = options.get("--implementation-id");
-  const base = { kind: "add" as const, directory, mode };
-  if (target === "feature" && name.test(selection) && namespace !== undefined && name.test(namespace)
-    && (first === undefined || name.test(first)) && provides === undefined && moduleId === undefined && implementationId === undefined) {
-    return { ...base, target, feature: selection, namespace, ...(first === undefined ? {} : { first }) };
-  }
-  const [feature, file, remainder] = selection.split("/");
-  if (target !== "module" || feature === undefined || file === undefined || remainder !== undefined || !name.test(feature)
-    || !name.test(file) || provides === undefined || !id.test(provides) || namespace !== undefined || first !== undefined) {
-    return optionError("usage.add-invalid-selection");
-  }
-  if (moduleId === undefined && implementationId === undefined) {
-    return { ...base, target, feature, file, provides };
-  }
-  if (moduleId === undefined || implementationId === undefined || !id.test(moduleId) || !id.test(implementationId)
-    || implementationId.slice(0, implementationId.lastIndexOf("/")) !== moduleId) {
+  if (feature === undefined || file === undefined || remainder !== undefined) {return undefined;}
+  if (!name.test(feature) || !name.test(file) || provides === undefined || !id.test(provides)) {return undefined;}
+  if (options.has("--namespace") || options.has("--first-module")) {return undefined;}
+  const moduleBase = { ...base, target: "module" as const, feature, file, provides };
+  if (moduleId === undefined && implementationId === undefined) {return moduleBase;}
+  if (moduleId === undefined || implementationId === undefined || !id.test(moduleId) || !id.test(implementationId)) {
     return optionError("usage.add-invalid-id-pair");
   }
-  return { ...base, target, feature, file, provides, moduleId, implementationId };
+  if (implementationId.slice(0, implementationId.lastIndexOf("/")) !== moduleId) {
+    return optionError("usage.add-invalid-id-pair");
+  }
+  return { ...moduleBase, moduleId, implementationId };
+}
+
+export function parseAdd(args: readonly string[]): ParseResult {
+  const parsed = parseOptions(args);
+  if ("kind" in parsed) {return parsed;}
+  const { options, positionals } = parsed;
+  if (options.has("--write") && options.has("--check")) {return optionError("usage.add-mode-conflict");}
+  if (options.has("--help")) {return { kind: "help" };}
+  const [target, selection, extra] = positionals;
+  if (selection === undefined || extra !== undefined) {return optionError("usage.add-target-required");}
+  const directory = options.get("--project") ?? ".";
+  const mode: Mode = options.has("--write") ? "write" : options.has("--check") ? "check" : "preview";
+  const base: Base = { kind: "add", directory, mode };
+  if (target === "feature") {
+    const request = featureRequest(options, base, selection);
+    if (request !== undefined) {return request;}
+  }
+  if (target === "module") {
+    const request = moduleRequest(options, base, selection);
+    if (request !== undefined) {return request;}
+  }
+  return optionError("usage.add-invalid-selection");
 }

@@ -7,10 +7,11 @@ import { applyEdits, type EditReceipt } from "./edit-files.js";
 import { includesDescriptor, planFeatureMap } from "./feature-map.js";
 import { camel, title, tutorialFeature } from "./feature-template.js";
 import { planGroupMembership } from "./group.js";
+import { hasEntry } from "./add-shapes.js";
 import { declarationKey, inspectSources, ManualResolution, reject, type Declaration, type Source, type SourceProject } from "./source-project.js";
 
 import { featurePath, featureRoot, inventory, property, sourceFiles } from "./project-sources.js";
-import { fileAdapterImport, fileAdapterSource, fileEntry, fileProviderEdits, firstFileProvider, isProjectsFileProvider } from "./projects-file-provider.js";
+import { fileEntry, fileProviderEdits, firstFileProvider, isProjectsFileProvider } from "./projects-file-provider.js";
 
 type ModuleRequest = Extract<AddRequest, { readonly target: "module" }>;
 type Plan = { readonly edits: readonly Edit[]; readonly messages: readonly string[]; readonly diagnostics: readonly EditDiagnostic[];
@@ -18,245 +19,6 @@ type Plan = { readonly edits: readonly Edit[]; readonly messages: readonly strin
 const noEdits = { edits: [], messages: [], diagnostics: [] } as const;
 const diagnostic = (code: string, path: string): EditDiagnostic => ({ code, path, start: 0, end: 0 });
 const error = (code: string, path: string): Plan => ({ ...noEdits, diagnostics: [diagnostic(code, path)] });
-
-function entryCall(entry: Declaration) {
-  const call = ast.isVariableDeclaration(entry.node) ? entry.node.initializer : undefined;
-  if (call === undefined || !ast.isCallExpression(call)) return undefined;
-  if (ast.isCallExpression(call.expression)) return { call, parameters: [] as string[], wrapper: undefined };
-  if (!ast.isIdentifier(call.expression) || call.arguments.length !== 0) return undefined;
-
-  // Recognize a local, synchronous factory with a single direct return.
-  const wrapper = entry.file.local(call.expression.getText(), call.expression);
-  if (!ast.isFunctionDeclaration(wrapper) || wrapper.asteriskToken !== undefined
-    || wrapper.modifiers?.some(modifier => modifier.kind === ast.SyntaxKind.AsyncKeyword)
-    || wrapper.body?.statements.length !== 1
-    || wrapper.parameters.some(parameter => !ast.isIdentifier(parameter.name)
-      || (parameter.questionToken === undefined && parameter.initializer === undefined))) {
-    return undefined;
-  }
-  const statement = wrapper.body.statements[0];
-  if (statement === undefined || !ast.isReturnStatement(statement) || statement.expression === undefined
-    || !ast.isCallExpression(statement.expression)) return undefined;
-  return { call: statement.expression, parameters: wrapper.parameters.map(parameter => parameter.name.getText()), wrapper };
-}
-
-function objectBinding(parameter: ast.ParameterDeclaration | undefined, key: string): string | undefined {
-  if (parameter === undefined || !ast.isObjectBindingPattern(parameter.name)) return undefined;
-  const matches = parameter.name.elements.filter(element =>
-    !element.dotDotDotToken && !element.initializer && element.name !== undefined && ast.isIdentifier(element.name)
-    && (element.propertyName?.getText() ?? element.name.getText()) === key);
-  return matches.length === 1 ? matches[0]!.name?.getText() : undefined;
-}
-
-function callbackExpression(callback: ast.ArrowFunction | ast.FunctionExpression, allowAwaitStatement: boolean): ast.Expression | undefined {
-  if (!ast.isBlock(callback.body)) return callback.body;
-  if (callback.body.statements.length !== 1) return undefined;
-  const statement = callback.body.statements[0]!;
-  return ast.isReturnStatement(statement) || (allowAwaitStatement && ast.isExpressionStatement(statement)
-    && ast.isAwaitExpression(statement.expression)) ? statement.expression : undefined;
-}
-
-function directExpression(expression: ast.Expression | undefined): ast.Expression | undefined {
-  while (expression !== undefined && (ast.isAwaitExpression(expression) || ast.isParenthesizedExpression(expression))) {
-    expression = expression.expression;
-  }
-  return expression;
-}
-
-function bindsName(name: ast.BindingName | undefined, expected: string): boolean {
-  if (name === undefined) return false;
-  if (ast.isIdentifier(name)) return name.text === expected;
-  return name.elements.some(element => ast.isBindingElement(element) && bindsName(element.name, expected));
-}
-
-// Only the selected no-argument wrapper's literal identity default is accepted.
-function identityDefault(wrapper: ast.FunctionDeclaration | undefined, name: string): boolean {
-  const matches = wrapper?.parameters.filter(parameter => ast.isIdentifier(parameter.name) && parameter.name.text === name) ?? [];
-  const initializer = matches.length === 1 ? matches[0]!.initializer : undefined;
-  if (initializer === undefined || !ast.isArrowFunction(initializer) || (initializer.modifiers?.length ?? 0) !== 0
-    || initializer.parameters.length !== 1) return false;
-  const argument = initializer.parameters[0]!;
-  return ast.isIdentifier(argument.name) && argument.initializer === undefined && !argument.dotDotDotToken
-    && ast.isIdentifier(initializer.body) && initializer.body.text === argument.name.text;
-}
-
-// Parameter defaults execute left to right before the factory body. Unknown
-// expressions could mutate a previously initialized identity callback.
-function safeWrapperDefaults(entry: Declaration, wrapper: ast.FunctionDeclaration | undefined): boolean {
-  if (wrapper === undefined) return true;
-  const names = new Set(wrapper.parameters.filter(parameter => ast.isIdentifier(parameter.name))
-    .map(parameter => parameter.name.getText()));
-  return wrapper.parameters.every(parameter => {
-    const value = parameter.initializer;
-    if (value === undefined) return true;
-    if (ast.isArrowFunction(value)) return ast.isIdentifier(parameter.name) && identityDefault(wrapper, parameter.name.text);
-    if (ast.isStringLiteralLikeNode(value) || ast.isNumericLiteral(value)
-      || value.kind === ast.SyntaxKind.TrueKeyword || value.kind === ast.SyntaxKind.FalseKeyword
-      || value.kind === ast.SyntaxKind.NullKeyword) return true;
-    if (!ast.isIdentifier(value) || names.has(value.text)) return false;
-    const locals = entry.file.locals.get(value.text);
-    if (locals?.length !== 1 || !ast.isVariableDeclaration(locals[0]!)) return false;
-    const declaration = locals[0];
-    return ast.isVariableDeclarationList(declaration.parent) && (declaration.parent.flags & ast.NodeFlags.Const) !== 0;
-  });
-}
-
-// Recognize a straight-line connection from the acquired owner's port to the
-// returned descriptor. Unknown syntax is refused, not evaluated or certified.
-function hasFileResult(
-  project: SourceProject, entry: Declaration, descriptor: Declaration,
-  factory: ast.ArrowFunction | ast.FunctionExpression | ast.FunctionDeclaration,
-  wrapper: ast.FunctionDeclaration | undefined,
-): boolean {
-  const body = factory.body;
-  if (body === undefined || !ast.isBlock(body) || body.statements.length < 2 || !safeWrapperDefaults(entry, wrapper)) return false;
-  const first = body.statements[0]!;
-  if (!ast.isVariableStatement(first) || (first.declarationList.flags & ast.NodeFlags.Const) === 0
-    || first.declarationList.declarations.length !== 1) return false;
-  const owned = first.declarationList.declarations[0]!;
-  if (!ast.isIdentifier(owned.name)) return false;
-  let scope: ast.Node | undefined = factory;
-  while (scope !== undefined && scope !== wrapper) scope = scope.parent;
-  const capturesWrapper = wrapper !== undefined && scope === wrapper;
-  const values = new Set<string>();
-  const isOwnedPort = (value: ast.Expression): boolean => ast.isPropertyAccessExpression(value)
-    && ast.isIdentifier(value.expression) && value.expression.text === owned.name.getText() && value.name.text === "port";
-  const isSource = (value: ast.Expression): boolean => isOwnedPort(value) || (ast.isIdentifier(value) && values.has(value.text));
-  const last = body.statements.at(-1)!;
-  if (!ast.isReturnStatement(last) || last.expression === undefined) return false;
-  for (const statement of body.statements.slice(1, -1)) {
-    if (!ast.isVariableStatement(statement) || (statement.declarationList.flags & ast.NodeFlags.Const) === 0
-      || statement.declarationList.declarations.length !== 1) return false;
-    const declaration = statement.declarationList.declarations[0]!;
-    if (!ast.isIdentifier(declaration.name) || declaration.initializer === undefined
-      || values.has(declaration.name.text) || declaration.name.text === owned.name.text) return false;
-    const value = declaration.initializer;
-    const direct = isSource(value);
-    const identity = ast.isCallExpression(value) && ast.isIdentifier(value.expression)
-      && value.expression.text !== owned.name.text && !values.has(value.expression.text)
-      && !factory.parameters.some(parameter => bindsName(parameter.name, value.expression.getText()))
-      && capturesWrapper && value.arguments.length === 1 && identityDefault(wrapper, value.expression.text) && isSource(value.arguments[0]!);
-    if (!direct && !identity) return false;
-    values.add(declaration.name.text);
-  }
-  if (!ast.isObjectLiteralExpression(last.expression) || last.expression.properties.length !== 2) return false;
-  const caps = property(last.expression, "capabilities");
-  const instance = property(last.expression, "instance");
-  if (caps === undefined || !ast.isObjectLiteralExpression(caps) || caps.properties.length !== 1
-    || instance === undefined || !ast.isObjectLiteralExpression(instance) || instance.properties.length !== 1) return false;
-  const cap = caps.properties[0]!;
-  if (!ast.isPropertyAssignment(cap) || !ast.isComputedPropertyName(cap.name)
-    || !ast.isPropertyAccessExpression(cap.name.expression) || cap.name.expression.name.text !== "id"
-    || !ast.isIdentifier(cap.name.expression.expression) || !isSource(cap.initializer)) return false;
-  const descriptorName = cap.name.expression.expression.text;
-  if (descriptorName === owned.name.text || values.has(descriptorName)
-    || factory.parameters.some(parameter => bindsName(parameter.name, descriptorName))
-    || wrapper?.parameters.some(parameter => bindsName(parameter.name, descriptorName))) return false;
-  if (declarationKey(project.binding(entry.file, cap.name.expression.expression.text, cap.name.expression.expression))
-    !== declarationKey(descriptor)) return false;
-  const read = property(instance, "read");
-  if (read === undefined || !ast.isPropertyAccessExpression(read) || read.name.text !== "read") return false;
-  return isSource(read.expression) && read.expression.getText() === cap.initializer.getText();
-}
-
-// This is a deliberately narrow recognition of the authored tutorial fixture, not a proof of arbitrary factory semantics.
-function hasScopedCallbacks(factory: ast.ArrowFunction | ast.FunctionExpression | ast.FunctionDeclaration, adapter: string): boolean {
-  const resources = objectBinding(factory.parameters[1], "resources");
-  if (resources === undefined || factory.body === undefined || !ast.isBlock(factory.body)
-    || factory.parameters.some(parameter => bindsName(parameter.name, adapter))) return false;
-  const calls: ast.CallExpression[] = [];
-  const acquisitions: ast.CallExpression[] = [];
-  let adapterReferences = 0;
-  let shadowed = false;
-  const visit = (node: ast.Node): void => {
-    if (ast.isCallExpression(node) && ast.isPropertyAccessExpression(node.expression)
-      && ast.isIdentifier(node.expression.expression) && node.expression.expression.text === resources
-      && node.expression.name.text === "setup") calls.push(node);
-    if (ast.isCallExpression(node) && ast.isIdentifier(node.expression) && node.expression.text === adapter) acquisitions.push(node);
-    if (ast.isIdentifier(node) && node.text === adapter) adapterReferences++;
-    if (ast.isVariableDeclaration(node) && bindsName(node.name, adapter)) shadowed = true;
-    if (node.kind === ast.SyntaxKind.Parameter && bindsName((node as ast.ParameterDeclaration).name, adapter)) shadowed = true;
-    if ((ast.isFunctionDeclaration(node) || ast.isClassDeclaration(node)) && node.name?.getText() === adapter) shadowed = true;
-    node.forEachChild(visit);
-  };
-  factory.body.forEachChild(visit);
-  if (shadowed || calls.length !== 1 || adapterReferences !== 1) return false;
-  const call = calls[0]!;
-  if (!ast.isAwaitExpression(call.parent) || !ast.isVariableDeclaration(call.parent.parent)
-    || call.arguments.length !== 1) return false;
-  const declaration = call.parent.parent;
-  if (!ast.isVariableDeclarationList(declaration.parent) || !ast.isVariableStatement(declaration.parent.parent)
-    || declaration.parent.parent.parent !== factory.body || factory.body.statements[0] !== declaration.parent.parent) return false;
-  const acquisition = property(call.arguments[0], "setup");
-  const cleanup = property(call.arguments[0], "cleanup");
-  if (acquisition === undefined || cleanup === undefined
-    || (!ast.isArrowFunction(acquisition) && !ast.isFunctionExpression(acquisition))
-    || (!ast.isArrowFunction(cleanup) && !ast.isFunctionExpression(cleanup))) return false;
-  const signal = objectBinding(acquisition.parameters[0], "signal");
-  const acquire = directExpression(callbackExpression(acquisition, false));
-  const owner = cleanup.parameters[0]?.name;
-  const release = directExpression(callbackExpression(cleanup, true));
-  return signal !== undefined && acquire !== undefined && ast.isCallExpression(acquire)
-    && acquisitions.length === 1 && acquisitions[0] === acquire
-    && ast.isIdentifier(acquire.expression) && acquire.expression.text === adapter
-    && acquire.arguments.length >= 2 && ast.isIdentifier(acquire.arguments[1]!) && acquire.arguments[1]!.text === signal
-    && owner !== undefined && ast.isIdentifier(owner) && release !== undefined && ast.isCallExpression(release)
-    && ast.isPropertyAccessExpression(release.expression) && ast.isIdentifier(release.expression.expression)
-    && release.expression.expression.text === owner.text && release.expression.name.text === "close" && release.arguments.length === 0;
-}
-
-function hasEntry(
-  project: SourceProject, entry: Declaration, declaration: ast.CallExpression, requireScopedFile: boolean, descriptor: Declaration,
-): boolean {
-  const selected = entryCall(entry);
-  if (selected === undefined) return false;
-  const { call, parameters, wrapper } = selected;
-  if (!ast.isCallExpression(call.expression) || !ast.isIdentifier(call.expression.expression)
-    || parameters.includes(call.expression.expression.getText())
-    || !entry.file.assemblyName(call.expression.expression, "implement", true)) {
-    return false;
-  }
-  const [definition, factory, adapter] = call.arguments;
-  if (definition === undefined || !ast.isIdentifier(definition) || parameters.includes(definition.getText())
-    || factory === undefined || (ast.isIdentifier(factory) && parameters.includes(factory.getText()))) {
-    return false;
-  }
-  const bound = project.binding(entry.file, definition.getText(), definition).node;
-  if (!ast.isVariableDeclaration(bound) || bound.initializer !== declaration) {
-    return false;
-  }
-  let fileAdapter: string | undefined;
-  if (requireScopedFile) {
-    const scope = adapter !== undefined && ast.isIdentifier(adapter) && !parameters.includes(adapter.getText())
-      ? entry.file.imports.get(adapter.getText()) : undefined;
-    const map = call.expression.typeArguments?.[0];
-    const type = map !== undefined && ast.isTypeReferenceNode(map) && ast.isIdentifier(map.typeName)
-      ? entry.file.imports.get(map.typeName.getText()) : undefined;
-    const bodyAdapter = [...entry.file.imports].find(([, link]) => link.name === "openFileProjectStore"
-      && link.specifier === fileAdapterImport && link.typeOnly !== true);
-    if (scope?.specifier !== "@get-modular/resources" || scope.name !== "scoped" || scope.typeOnly === true
-      || type?.specifier !== "./store-file.contracts.ts" || type.name !== "StoreFileCapabilities" || bodyAdapter === undefined) {
-      return false;
-    }
-    const [local, link] = bodyAdapter;
-    if (parameters.includes(local)) return false;
-    const boundAdapter = project.binding(entry.file, local, link.node);
-    if (boundAdapter.file.path !== fileAdapterSource || !ast.isFunctionDeclaration(boundAdapter.node)) {
-      return false;
-    }
-    fileAdapter = local;
-  }
-  const binding = ast.isIdentifier(factory) ? project.binding(entry.file, factory.getText(), factory).node : factory;
-  const factoryNode = ast.isVariableDeclaration(binding) ? binding.initializer : binding;
-  if (factoryNode === undefined || (!ast.isArrowFunction(factoryNode) && !ast.isFunctionExpression(factoryNode)
-    && !ast.isFunctionDeclaration(factoryNode))) {
-    return false;
-  }
-  const body = factoryNode.body;
-  return body !== undefined && (!requireScopedFile || (fileAdapter !== undefined && hasScopedCallbacks(factoryNode, fileAdapter)
-    && hasFileResult(project, entry, descriptor, factoryNode, wrapper))) && (!ast.isBlock(body)
-    || (body.statements.length > 0 && !(body.statements.length === 1 && body.statements[0]?.kind === ast.SyntaxKind.ThrowStatement)));
-}
 
 function providesDescriptor(project: SourceProject, source: Source, call: ast.CallExpression, descriptor: Declaration): boolean {
   const provides = property(call.arguments[0], "provides");
@@ -449,7 +211,7 @@ type FileIdentity = { readonly moduleId: string; readonly implementationId: stri
 
 function fileEntryRefusal(project: SourceProject, identity: FileIdentity): Plan | undefined {
   const file = project.source(fileEntry);
-  if (file.exports.has(fileModuleEntry)) return undefined;
+  if (file.exports.has(fileModuleEntry)) {return undefined;}
   const mechanical = fileProviderEdits().map(edit => edit.path).join(", ");
   const factory = file.exports.has(fileModuleFactory) ? project.exported(file, fileModuleFactory) : undefined;
   if (factory !== undefined && ast.isFunctionDeclaration(factory.node) && factory.node.parameters.length > 0) {
@@ -481,17 +243,17 @@ async function planAddition(root: string, sources: readonly SourceFile[], reques
   try {
     return await planAdditionBase(root, sources, request);
   } catch (cause) {
-    if (!isProjectsFileProvider(request) || !(cause instanceof ManualResolution) || cause.diagnostics.length !== 1
-      || cause.diagnostics[0]?.code !== "authoring.unresolved-export" || cause.diagnostics[0]?.path !== fileEntry) throw cause;
+    const issue = cause instanceof ManualResolution && cause.diagnostics.length === 1 ? cause.diagnostics[0] : undefined;
+    if (!isProjectsFileProvider(request) || issue?.code !== "authoring.unresolved-export" || issue.path !== fileEntry) {throw cause;}
     const identity: FileIdentity = { moduleId: request.moduleId, implementationId: request.implementationId };
     let refusal: Plan | undefined;
     try {
       refusal = await inspectSources(sources, project => fileEntryRefusal(project, identity));
     } catch (inspectionError) {
-      if (inspectionError instanceof ManualResolution) throw cause;
+      if (inspectionError instanceof ManualResolution) {throw cause;}
       throw inspectionError;
     }
-    if (refusal === undefined) throw cause;
+    if (refusal === undefined) {throw cause;}
     return refusal;
   }
 }
@@ -506,6 +268,31 @@ type AddData = Readonly<{
 }>;
 type AddObservation = Observation & { readonly data?: AddData };
 
+async function applyPlanEdits(
+  root: string, request: AddRequest, plan: Plan, findings: Finding[], checks: string[],
+): Promise<EditReceipt | undefined> {
+  if (findings.length !== 0 || plan.edits.length === 0) {return undefined;}
+  if (request.mode === "write") {
+    const receipt = await applyEdits(root, plan.edits);
+    if (receipt.issue !== undefined) {
+      findings.push({ status: "incomplete", issue: receipt.issue });
+    } else {
+      checks.push("authoring-write");
+    }
+    return receipt;
+  }
+  if (request.mode === "check") {
+    findings.push({ status: "failed", issue: { code: "add.changes-required" } });
+  }
+  return undefined;
+}
+
+function failureDiagnostics(caught: unknown): readonly EditDiagnostic[] {
+  if (caught instanceof ManualResolution) {return caught.diagnostics;}
+  if (caught instanceof CreateRefusal) {return [diagnostic(caught.code, caught.path)];}
+  return [diagnostic("add.project-unreadable", ".")];
+}
+
 export async function addToProject(root: string, request: AddRequest): Promise<AddObservation> {
   try {
     const sources = await sourceFiles(root);
@@ -515,19 +302,7 @@ export async function addToProject(root: string, request: AddRequest): Promise<A
     const findings: Finding[] = plan.diagnostics.map(({ code, path, start, end }) => ({
       status: "incomplete", issue: { code, path, details: { start, end } },
     }));
-    let receipt: EditReceipt | undefined;
-    if (findings.length === 0 && plan.edits.length > 0) {
-      if (request.mode === "write") {
-        receipt = await applyEdits(root, plan.edits);
-        if (receipt.issue !== undefined) {
-          findings.push({ status: "incomplete", issue: receipt.issue });
-        } else {
-          checks.push("authoring-write");
-        }
-      } else if (request.mode === "check") {
-        findings.push({ status: "failed", issue: { code: "add.changes-required" } });
-      }
-    }
+    const receipt = await applyPlanEdits(root, request, plan, findings, checks);
     return {
       checks, findings, data: {
         state: findings.some(item => item.status === "incomplete") ? "incomplete" : request.mode,
@@ -540,9 +315,7 @@ export async function addToProject(root: string, request: AddRequest): Promise<A
       },
     };
   } catch (caught) {
-    const issues = caught instanceof ManualResolution ? caught.diagnostics
-      : caught instanceof CreateRefusal ? [diagnostic(caught.code, caught.path)]
-      : [diagnostic("add.project-unreadable", ".")];
+    const issues = failureDiagnostics(caught);
     const manualFile = isProjectsFileProvider(request) && issues.some(({ code }) => code === "add.manual-module");
     return { checks: [], findings: issues.map(({ code, path, start, end }) => ({ status: "incomplete", issue: { code, path, details: { start, end } } })),
       ...(manualFile ? { data: { state: "incomplete", edits: [], applied: [], pending: [], restored: [], recovery: [], messages: [
@@ -556,16 +329,16 @@ export function formatAdd(result: AddObservation): string {
     issue.details === undefined ? undefined : JSON.stringify(issue.details)].filter(part => part !== undefined).join(" "));
   const data = result.data;
   if (data !== undefined) {
-    if (data.moduleId !== undefined) lines.push("Module " + data.moduleId);
-    if (data.implementationId !== undefined) lines.push("Implementation " + data.implementationId);
+    if (data.moduleId !== undefined) {lines.push("Module " + data.moduleId);}
+    if (data.implementationId !== undefined) {lines.push("Implementation " + data.implementationId);}
     lines.push(...data.messages);
-    for (const { path, before } of data.edits) lines.push((before === null ? "create " : "edit ") + path);
-    for (const path of data.applied) lines.push("applied " + path);
-    for (const path of data.pending) lines.push("pending " + path);
-    for (const path of data.restored) lines.push("restored " + path);
-    for (const { path, backup } of data.recovery) lines.push("preserved " + path + (backup === null ? "" : " (original at " + backup + ")"));
-    if (data.retainedStage !== undefined) lines.push("Staging directory retained at " + data.retainedStage);
-    if (data.edits.length === 0 && data.messages.length === 0 && result.findings.length === 0) lines.push("No edits required.");
+    for (const { path, before } of data.edits) {lines.push((before === null ? "create " : "edit ") + path);}
+    for (const path of data.applied) {lines.push("applied " + path);}
+    for (const path of data.pending) {lines.push("pending " + path);}
+    for (const path of data.restored) {lines.push("restored " + path);}
+    for (const { path, backup } of data.recovery) {lines.push("preserved " + path + (backup === null ? "" : " (original at " + backup + ")"));}
+    if (data.retainedStage !== undefined) {lines.push("Staging directory retained at " + data.retainedStage);}
+    if (data.edits.length === 0 && data.messages.length === 0 && result.findings.length === 0) {lines.push("No edits required.");}
   }
   return lines.join("\n") + "\n";
 }

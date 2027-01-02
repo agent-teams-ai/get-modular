@@ -79,12 +79,12 @@ function compare(first: string, second: string): number {
 }
 
 export function statusFor(observation: Observation): CheckStatus {
-  if (observation.findings.some(finding => finding.status === "incomplete")) return "incomplete";
+  if (observation.findings.some(finding => finding.status === "incomplete")) {return "incomplete";}
   return observation.findings.length > 0 ? "failed" : "ok";
 }
 
 export function reportFor(command: Command, observation: Observation): Report {
-  const issues = observation.findings.map(finding => finding.issue).sort((first, second) =>
+  const issues = observation.findings.map(finding => finding.issue).toSorted((first, second) =>
     compare(first.code, second.code)
     || compare(first.path ?? "", second.path ?? "")
     || compare(first.subject ?? "", second.subject ?? ""));

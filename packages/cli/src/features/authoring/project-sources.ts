@@ -14,8 +14,8 @@ export async function sourceFiles(root: string): Promise<readonly SourceFile[]> 
     files.push({ relativePath, text: await readRegularText(join(root, relativePath), relativePath) });
   };
   const collect = async (base: string, names: readonly string[]) => {
-    for (const name of names.filter(name => sourceName.test(name))) {
-      await read(`${base}/${name}`);
+    for (const entry of names.filter(candidate => sourceName.test(candidate))) {
+      await read(`${base}/${entry}`);
     }
   };
   const rootDirectory = await inspectDirectory(root);
@@ -103,7 +103,7 @@ export function inventory(project: SourceProject) {
     for (const [name, nodes] of file.locals) {
       for (const node of nodes) {
         const id = contractId(file, node);
-        if (id === undefined) continue;
+        if (id === undefined) {continue;}
         const prior = contracts.get(id);
         if (prior !== undefined && prior.node !== node) {
           reject("add.contract-id-collision", { path: prior.file.path, node: prior.node }, { path: file.path, node });

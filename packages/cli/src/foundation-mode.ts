@@ -31,7 +31,7 @@ export async function inspectFoundation(_project: string): Promise<Observation> 
     } catch {
       installed = false;
     }
-    if (!installed) return incomplete("foundation.package-missing", pin.subject);
+    if (!installed) {return incomplete("foundation.package-missing", pin.subject);}
     try {
       const manifest = JSON.parse(await readFile(join(directory, "package.json"), "utf8")) as {
         readonly name?: unknown; readonly version?: unknown;

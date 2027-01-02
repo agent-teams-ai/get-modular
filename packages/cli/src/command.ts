@@ -38,69 +38,121 @@ type Request =
   | { readonly kind: "inspection"; readonly command: InspectionCommand; readonly directory: string;
       readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest; readonly foundation: boolean; readonly snapshot?: string };
 
+interface InspectionState {
+  directory: string;
+  cmsProfile?: string;
+  cmsFormat?: string;
+  snapshot?: string;
+}
+
+interface OptionIterator { next(): { readonly value: string | undefined } }
+
+function optionValue(options: OptionIterator, code: string): { readonly value: string } | { readonly code: string } {
+  const value = options.next().value;
+  if (value === undefined || value.trim() === "" || value.startsWith("-")) {return { code };}
+  return { value };
+}
+
+function sharedIdentityOption(raw: string, command: InspectionCommand, identities: SharedIdentity[]): Request | undefined {
+  const [name, first, second, ...extra] = raw.split(":");
+  if (extra.length > 0 || !isPackageName(name) || !isPackageName(first) || !isPackageName(second) || first === second) {
+    return { kind: "usage", command, code: "usage.invalid-shared-identity" };
+  }
+  const importers: readonly [string, string] = first < second ? [first, second] : [second, first];
+  if (identities.some(identity => identity.package === name
+    && identity.importers[0] === importers[0] && identity.importers[1] === importers[1])) {
+    return { kind: "usage", command, code: "usage.duplicate-shared-identity" };
+  }
+  identities.push({ package: name, importers });
+  return undefined;
+}
+
+function checkOption(flag: string, options: OptionIterator, state: InspectionState): Request | undefined {
+  const code = flag === "--snapshot" ? "usage.snapshot-value-required" : "usage.cms-option-value-required";
+  const consumed = optionValue(options, code);
+  if ("code" in consumed) {return { kind: "usage", command: "check", code: consumed.code };}
+  if (flag === "--cms-profile") {
+    const profile = projectPath(consumed.value);
+    if (profile === undefined) {return { kind: "usage", command: "check", code: "usage.cms-profile-relative" };}
+    state.cmsProfile = profile;
+  } else if (flag === "--cms-format") {
+    state.cmsFormat = consumed.value;
+  } else {
+    state.snapshot = consumed.value;
+  }
+  return undefined;
+}
+
+function projectOption(options: OptionIterator, command: InspectionCommand, state: InspectionState): Request | undefined {
+  const consumed = optionValue(options, "usage.project-directory-required");
+  if ("code" in consumed) {return { kind: "usage", command, code: consumed.code };}
+  state.directory = consumed.value;
+  return undefined;
+}
+
+function booleanInspectionFlag(flag: string, command: InspectionCommand | null): boolean {
+  return flag === "--help" || flag === "--json" || (flag === "--foundation" && command === "check");
+}
+
+interface InspectionContext {
+  readonly command: InspectionCommand | null;
+  readonly options: OptionIterator;
+  readonly flags: Set<string>;
+  readonly identities: SharedIdentity[];
+  readonly state: InspectionState;
+}
+
+function parseInspectionFlag(flag: string, context: InspectionContext): Request | undefined {
+  const { command, options, flags, identities, state } = context;
+  if (flag === "--shared-identity" && command !== null) {
+    return sharedIdentityOption(options.next().value ?? "", command, identities);
+  }
+  if (flags.has(flag)) {return { kind: "usage", command, code: "usage.duplicate-option" };}
+  flags.add(flag);
+  if (booleanInspectionFlag(flag, command)) {return undefined;}
+  if ((flag === "--cms-profile" || flag === "--cms-format" || flag === "--snapshot") && command === "check") {
+    return checkOption(flag, options, state);
+  }
+  if (flag !== "--project" || command === null) {
+    return { kind: "usage", command, code: "usage.unsupported-option" };
+  }
+  return projectOption(options, command, state);
+}
+
+function finalizeInspection(
+  argsLength: number,
+  command: InspectionCommand | null,
+  flags: ReadonlySet<string>,
+  identities: readonly SharedIdentity[],
+  state: InspectionState,
+): Request {
+  if ((state.cmsProfile === undefined) !== (state.cmsFormat === undefined)) {
+    return { kind: "usage", command, code: "usage.cms-option-pair-required" };
+  }
+  if (flags.has("--help") || argsLength === 0) {return { kind: "help", topic: command ?? "all" };}
+  if (command === null) {return { kind: "usage", command, code: "usage.command-required" };}
+  const cms = state.cmsProfile !== undefined && state.cmsFormat !== undefined
+    ? { path: state.cmsProfile, format: state.cmsFormat } : undefined;
+  return { kind: "inspection", command, directory: state.directory, identities, foundation: flags.has("--foundation"),
+    ...(cms === undefined ? {} : { cms }), ...(state.snapshot === undefined ? {} : { snapshot: state.snapshot }) };
+}
+
 function parseInspection(args: readonly string[]): Request {
   const first = args[0];
   const command = first === "doctor" || first === "check" ? first : null;
   if (command === null && first !== undefined && !first.startsWith("-")) {
     return { kind: "usage", command: null, code: "usage.unknown-command" };
   }
-
   const flags = new Set<string>();
-  let directory = ".";
-  let cmsProfile: string | undefined;
-  let cmsFormat: string | undefined;
-  let snapshot: string | undefined;
   const identities: SharedIdentity[] = [];
+  const state: InspectionState = { directory: "." };
   const options = args.slice(command ? 1 : 0).values();
+  const context: InspectionContext = { command, options, flags, identities, state };
   for (const flag of options) {
-    if (flag === "--shared-identity" && command !== null) {
-      const [name, first, second, ...extra] = (options.next().value ?? "").split(":");
-      if (extra.length > 0 || !isPackageName(name) || !isPackageName(first) || !isPackageName(second) || first === second) {
-        return { kind: "usage", command, code: "usage.invalid-shared-identity" };
-      }
-      const importers: readonly [string, string] = first < second ? [first, second] : [second, first];
-      if (identities.some(identity => identity.package === name
-        && identity.importers[0] === importers[0] && identity.importers[1] === importers[1])) {
-        return { kind: "usage", command, code: "usage.duplicate-shared-identity" };
-      }
-      identities.push({ package: name, importers });
-      continue;
-    }
-    if (flags.has(flag)) return { kind: "usage", command, code: "usage.duplicate-option" };
-    flags.add(flag);
-    if (flag === "--help" || flag === "--json" || (flag === "--foundation" && command === "check")) continue;
-    if ((flag === "--cms-profile" || flag === "--cms-format" || flag === "--snapshot") && command === "check") {
-      const value = options.next().value;
-      if (value === undefined || value.trim() === "" || value.startsWith("-")) {
-        return { kind: "usage", command, code: flag === "--snapshot" ? "usage.snapshot-value-required" : "usage.cms-option-value-required" };
-      }
-      if (flag === "--cms-profile") {
-        cmsProfile = projectPath(value);
-        if (cmsProfile === undefined) return { kind: "usage", command, code: "usage.cms-profile-relative" };
-      } else if (flag === "--cms-format") cmsFormat = value;
-      else snapshot = value;
-      continue;
-    }
-    if (flag !== "--project" || command === null) {
-      return { kind: "usage", command, code: "usage.unsupported-option" };
-    }
-    const value = options.next().value;
-    if (value === undefined || value.trim() === "" || value.startsWith("-")) {
-      return { kind: "usage", command, code: "usage.project-directory-required" };
-    }
-    directory = value;
+    const error = parseInspectionFlag(flag, context);
+    if (error !== undefined) {return error;}
   }
-
-  if ((cmsProfile === undefined) !== (cmsFormat === undefined)) {
-    return { kind: "usage", command, code: "usage.cms-option-pair-required" };
-  }
-  if (flags.has("--help") || args.length === 0) return { kind: "help", topic: command ?? "all" };
-  if (command !== null) {
-    const cms = cmsProfile !== undefined && cmsFormat !== undefined ? { path: cmsProfile, format: cmsFormat } : undefined;
-    return { kind: "inspection", command, directory, identities, foundation: flags.has("--foundation"),
-      ...(cms === undefined ? {} : { cms }), ...(snapshot === undefined ? {} : { snapshot }) };
-  }
-  return { kind: "usage", command, code: "usage.command-required" };
+  return finalizeInspection(args.length, command, flags, identities, state);
 }
 
 function parse(args: readonly string[], hasExplain: boolean): Request {
@@ -116,9 +168,9 @@ function parse(args: readonly string[], hasExplain: boolean): Request {
     const parsed = parseMigrate(args.slice(1));
     return parsed.kind === "help" ? { kind: "help", topic: "migrate" } : parsed;
   }
-  if (!hasExplain || args[0] !== "explain") return parseInspection(args);
+  if (!hasExplain || args[0] !== "explain") {return parseInspection(args);}
   const parsed = parseExplain(args.slice(1));
-  if (parsed.kind === "usage") return { ...parsed, command: "explain" };
+  if (parsed.kind === "usage") {return { ...parsed, command: "explain" };}
   return parsed.kind === "help" ? { kind: "help", topic: "explain" } : parsed;
 }
 
@@ -155,39 +207,50 @@ function combineSnapshot(base: Observation, snapshot: Observation, inspection: I
   };
 }
 
-function text(result: Report): string {
+function coverageText(result: Report): string {
   const coverage = jsonObject(result.data) ? result.data["coverage"] : undefined;
-  const scopes = jsonObject(coverage)
-    ? "Coverage · " + Object.entries(coverage).map(([name, status]) => name + " " + String(status)).join(", ") + "\n"
+  return jsonObject(coverage)
+    ? "Coverage · " + Object.entries(coverage).map(([name, status]) => name + " " + (typeof status === "string" ? status : JSON.stringify(status))).join(", ") + "\n"
     : "";
+}
+
+function skippedText(result: Report): string {
   const foundation = jsonObject(result.data) ? result.data["foundation"] : undefined;
   const withheld = jsonObject(foundation) ? foundation["skipped"] : undefined;
-  const skipped = Array.isArray(withheld) && withheld.length > 0
-    ? "Skipped · " + withheld.join(", ") + "\n"
-    : "";
+  return Array.isArray(withheld) && withheld.length > 0 ? "Skipped · " + withheld.join(", ") + "\n" : "";
+}
 
+function failureAction(result: Report, scopes: string): string {
+  const has = (prefix: string, exact: boolean) => result.issues.some(issue =>
+    exact ? issue.code === prefix : issue.code.startsWith(prefix));
+  if (result.command === "explain") {return "Review the selected snapshot and query.";}
+  if (has("snapshot.", false)) {return "Review the selected snapshot and run the owning project's current-build gate.";}
+  if (has("graph.import-context-unavailable", true)) {
+    return "Run the CLI with node --experimental-import-meta-resolve and retry.";
+  }
+  if (has("graph.shared-identity-diverged", true)) {
+    return "Align the selected importers on one installed instance of the shared package.";
+  }
+  if (has("graph.range-mismatch", true)) {
+    return "Align the indicated importer's declared range with the installed package.";
+  }
+  if (has("cms.", false)) {return "Review the selected CMS profile, format and files and retry.";}
+  if (has("graph.", false)) {return "Review the installed dependencies of the selected project and retry.";}
+  if (scopes !== "") {return "Review the Foundation findings and use the qualified tool installation.";}
+  return result.status === "incomplete"
+    ? "Make package.json readable and retry." : "Fix package.json in the selected project and retry.";
+}
+
+function text(result: Report): string {
+  const scopes = coverageText(result);
+  const skipped = skippedText(result);
   switch (result.status) {
     case "usage":
       return help[result.command === null || result.command === "help" ? "doctor" : result.command].usage
         + "\n" + result.issues.map(issue => issue.code).join("\n") + "\n";
     case "incomplete":
     case "failed": {
-      const graph = result.issues.some(issue => issue.code.startsWith("graph."));
-      const cms = result.issues.some(issue => issue.code.startsWith("cms."));
-      const action = result.command === "explain" ? "Review the selected snapshot and query."
-        : result.issues.some(issue => issue.code.startsWith("snapshot."))
-        ? "Review the selected snapshot and run the owning project's current-build gate."
-        : result.issues.some(issue => issue.code === "graph.import-context-unavailable")
-        ? "Run the CLI with node --experimental-import-meta-resolve and retry."
-        : result.issues.some(issue => issue.code === "graph.shared-identity-diverged")
-        ? "Align the selected importers on one installed instance of the shared package."
-        : result.issues.some(issue => issue.code === "graph.range-mismatch")
-        ? "Align the indicated importer's declared range with the installed package."
-        : cms ? "Review the selected CMS profile, format and files and retry."
-        : graph ? "Review the installed dependencies of the selected project and retry."
-        : scopes !== "" ? "Review the Foundation findings and use the qualified tool installation."
-        : result.status === "incomplete" ? "Make package.json readable and retry."
-        : "Fix package.json in the selected project and retry.";
+      const action = failureAction(result, scopes);
       const issues = result.issues.map(issue => [
         issue.code, issue.path, issue.subject,
         issue.details === undefined ? undefined : JSON.stringify(issue.details),
@@ -211,16 +274,21 @@ function text(result: Report): string {
   }
 }
 
+export interface CommandExecutors {
+  readonly inspect: (
+    absoluteProject: string, identities: readonly SharedIdentity[], command: InspectionCommand, cms?: CmsRequest,
+  ) => Promise<InspectionObservation>;
+  readonly explain?: (request: ExplainRequest, cwd: string) => Promise<{ readonly observation: Observation; readonly text?: string }>;
+  readonly foundation?: (project: string) => Promise<Observation>;
+  readonly snapshot?: (path: string) => Promise<Observation>;
+}
+
 export async function runCommand(
   args: readonly string[],
   cwd: string,
-  inspect: (
-    absoluteProject: string, identities: readonly SharedIdentity[], command: InspectionCommand, cms?: CmsRequest,
-  ) => Promise<InspectionObservation>,
-  executeExplain?: (request: ExplainRequest, cwd: string) => Promise<{ readonly observation: Observation; readonly text?: string }>,
-  executeFoundation?: (project: string) => Promise<Observation>,
-  executeSnapshot?: (path: string) => Promise<Observation>,
+  executors: CommandExecutors,
 ): Promise<{ readonly exitCode: number; readonly stdout: string }> {
+  const { inspect, explain: executeExplain, foundation: executeFoundation, snapshot: executeSnapshot } = executors;
   const request = parse(args, executeExplain !== undefined);
   let result: Report;
   let textOutput: string | undefined;
@@ -231,7 +299,7 @@ export async function runCommand(
     case "help": {
       const commands: (keyof typeof help)[] = request.topic === "all" ? ["doctor"] : [request.topic];
       if (request.topic === "all") {
-        if (executeExplain !== undefined) commands.push("explain");
+        if (executeExplain !== undefined) {commands.push("explain");}
         commands.push("init", "check", "add", "migrate");
       }
       const usage = commands.map(command => help[command].usage).join("\n");
@@ -284,7 +352,7 @@ export async function runCommand(
         const unavailable: Observation = {
           checks: [], findings: [{ status: "incomplete", issue: { code: "foundation.unavailable" } }],
         };
-        const foundation = Promise.resolve().then(() => executeFoundation?.(project)).catch(() => undefined);
+        const foundation = Promise.resolve().then(() => executeFoundation?.(project)).catch(() => {});
         const [checked, extension] = await Promise.all([base, foundation]);
         installation = checked;
         observation = combineCheck(installation, extension ?? unavailable, request.cms !== undefined);
@@ -295,7 +363,7 @@ export async function runCommand(
       if (request.snapshot !== undefined) {
         const path = resolve(cwd, request.snapshot);
         const snapshot = await Promise.resolve().then(() => executeSnapshot?.(path))
-          .catch(() => undefined);
+          .catch(() => {});
         const unavailable: Observation = { checks: [], findings: [{ status: "incomplete", issue: { code: "snapshot.unavailable" } }] };
         observation = combineSnapshot(observation, snapshot ?? unavailable, installation.inspection, request.cms !== undefined);
       }

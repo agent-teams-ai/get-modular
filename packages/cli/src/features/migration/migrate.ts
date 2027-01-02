@@ -20,7 +20,7 @@ type ParseProblem = { readonly path: string; readonly line: number; readonly col
 // One entry per breaking minor whose source rewrite is qualified for the
 // installed command. Only a proven, same-declaration prewrapped factory moves.
 const MIGRATIONS: Readonly<Record<MigrationPair, readonly Transform[]>> = {
-  "0.8-0.9": [scopePreflight as Transform],
+  "0.8-0.9": [scopePreflight],
 };
 const SKIPPED = new Set(["node_modules", "dist", ".git", ".gm-migrate"]);
 const SOURCE = /\.(?:ts|tsx|mts|cts|mjs|js|cjs)$/u;
@@ -49,7 +49,7 @@ const canonical = (path: string): string => {
 };
 
 function sourceFiles(directory: string, root: string): string[] {
-  const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const entries = readdirSync(directory, { withFileTypes: true }).toSorted((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return entries.flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isSymbolicLink() && !SKIPPED.has(entry.name)) {
@@ -134,42 +134,18 @@ function plannedData(pair: MigrationPair, mode: MigrateRequest["mode"], analysis
   };
 }
 
-/** Writes only after a complete, conflict-free plan; keeps original bytes for recovery. */
-export async function migrateProject(
-  requested: string, request: MigrateRequest, hooks: MigrateHooks = {},
-): Promise<Observation> {
-  const directory = canonical(resolve(requested));
-  const checks = ["source-analysis"];
-  if (!existsSync(directory) || !statSync(directory).isDirectory()) {
-    return report([finding("incomplete", "migrate.project-missing", { path: "." })], { pair: request.pair, mode: request.mode }, checks);
-  }
-  if (request.mode === "recover") {
-    return recover(directory, request);
-  }
+function refusalIssue(error: unknown, fallback: string, path: string): Issue {
+  return error instanceof CreateRefusal ? { code: error.code, path: error.path } : { code: fallback, path };
+}
 
-  let analysis: Awaited<ReturnType<typeof inspect>>;
-  try {
-    analysis = await inspect(directory, request.pair);
-  } catch (error) {
-    const issue: Issue = error instanceof CreateRefusal
-      ? { code: error.code, path: error.path }
-      : { code: "migrate.analysis-failed", path: "." };
-    return report([{ status: "incomplete", issue }], { pair: request.pair, mode: request.mode }, checks);
-  }
+interface PreparedWrite {
+  readonly edits: readonly Edit[];
+}
 
-  const base = plannedData(request.pair, request.mode, analysis);
-  const findings: Finding[] = [...parseFindings(analysis.unparsed), ...manualFindings(analysis.manual)];
-  if (findings.length > 0) {
-    return report(findings, base, checks);
-  }
-
-  if (request.mode === "dry") {
-    return report([], base, checks);
-  }
-  if (request.mode === "check") {
-    return report(analysis.changes.length > 0 ? [finding("failed", "migrate.drift", { details: { files: analysis.changes.length } })] : [], base, checks);
-  }
-
+async function prepareWrite(
+  directory: string, request: MigrateRequest, analysis: { readonly changes: readonly { readonly edit: Edit }[] },
+  base: { readonly [key: string]: JsonValue }, checks: readonly string[],
+): Promise<PreparedWrite | Observation> {
   if (await exists(journalDirectory(directory))) {
     return report([finding("incomplete", "migrate.recovery-pending", { path: JOURNAL_DIRECTORY })], base, checks);
   }
@@ -193,6 +169,13 @@ export async function migrateProject(
   if (untracked !== undefined) {
     return report([finding("incomplete", "migrate.untracked-source", { path: untracked.path })], base, checks);
   }
+  return { edits };
+}
+
+async function recordJournal(
+  directory: string, request: MigrateRequest, edits: readonly Edit[], base: { readonly [key: string]: JsonValue },
+  checks: readonly string[],
+): Promise<Observation | undefined> {
   const stage = journalDirectory(directory);
   try {
     await mkdir(stage);
@@ -211,17 +194,51 @@ export async function migrateProject(
     const journal: Journal = { version: JOURNAL_VERSION, pair: request.pair, files: entries };
     await writeFile(journalFile(directory), JSON.stringify(journal, null, 2) + "\n", { flag: "wx" });
   } catch (error) {
-    const issue: Issue = error instanceof CreateRefusal
-      ? { code: error.code, path: error.path }
-      : { code: "migrate.journal-failed", path: JOURNAL_DIRECTORY };
+    const issue = refusalIssue(error, "migrate.journal-failed", JOURNAL_DIRECTORY);
     await rm(stage, { recursive: true, force: true });
     return report([{ status: "incomplete", issue }], base, checks);
   }
+  return undefined;
+}
+
+/** Writes only after a complete, conflict-free plan; keeps original bytes for recovery. */
+export async function migrateProject(
+  requested: string, request: MigrateRequest, hooks: MigrateHooks = {},
+): Promise<Observation> {
+  const directory = canonical(resolve(requested));
+  const checks = ["source-analysis"];
+  if (!existsSync(directory) || !statSync(directory).isDirectory()) {
+    return report([finding("incomplete", "migrate.project-missing", { path: "." })], { pair: request.pair, mode: request.mode }, checks);
+  }
+  if (request.mode === "recover") {
+    return recover(directory, request);
+  }
+
+  let analysis: Awaited<ReturnType<typeof inspect>>;
+  try {
+    analysis = await inspect(directory, request.pair);
+  } catch (error) {
+    return report([{ status: "incomplete", issue: refusalIssue(error, "migrate.analysis-failed", ".") }],
+      { pair: request.pair, mode: request.mode }, checks);
+  }
+
+  const base = plannedData(request.pair, request.mode, analysis);
+  const findings: Finding[] = [...parseFindings(analysis.unparsed), ...manualFindings(analysis.manual)];
+  if (findings.length > 0) {return report(findings, base, checks);}
+  if (request.mode === "dry") {return report([], base, checks);}
+  if (request.mode === "check") {
+    return report(analysis.changes.length > 0 ? [finding("failed", "migrate.drift", { details: { files: analysis.changes.length } })] : [], base, checks);
+  }
+
+  const prepared = await prepareWrite(directory, request, analysis, base, checks);
+  if ("checks" in prepared) {return prepared;}
+  const journalFailure = await recordJournal(directory, request, prepared.edits, base, checks);
+  if (journalFailure !== undefined) {return journalFailure;}
 
   let written: readonly string[] = [];
   try {
-    const receipt = await applyEdits(directory, edits, hooks.beforeCommit, undefined,
-      async staged => recordStage(directory, basename(staged)));
+    const receipt = await applyEdits(directory, prepared.edits, hooks.beforeCommit, undefined,
+      async staged => { await recordStage(directory, basename(staged)); });
     written = receipt.applied;
     if (!receipt.complete) {
       return report([finding("incomplete", "migrate.write-incomplete", {
@@ -233,10 +250,8 @@ export async function migrateProject(
       })], { ...base, written, journal: JOURNAL_DIRECTORY }, [...checks, "source-write"]);
     }
   } catch (error) {
-    const issue: Issue = error instanceof CreateRefusal
-      ? { code: error.code, path: error.path }
-      : { code: "migrate.write-failed", path: "." };
-    return report([{ status: "incomplete", issue }], { ...base, written, journal: JOURNAL_DIRECTORY }, [...checks, "source-write"]);
+    return report([{ status: "incomplete", issue: refusalIssue(error, "migrate.write-failed", ".") }],
+      { ...base, written, journal: JOURNAL_DIRECTORY }, [...checks, "source-write"]);
   }
   await rm(journalDirectory(directory), { recursive: true, force: true });
   return report([], { ...base, written, unchanged: [] }, [...checks, "source-write"]);
@@ -247,6 +262,81 @@ const JOINED_JOURNAL = `${JOURNAL_DIRECTORY}/journal.json`;
 function safeRelative(path: unknown): path is string {
   return typeof path === "string" && path !== "" && !path.includes("\\") && !isAbsolute(path)
     && path.split("/").every(segment => segment !== "" && segment !== "." && segment !== "..");
+}
+
+type JournalRead = { readonly kind: "ok"; readonly journal: Journal } | { readonly kind: "unsupported" | "unreadable" };
+
+function validJournalEntry(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) {return false;}
+  const entry = value as Record<string, unknown>;
+  return safeRelative(entry["path"]) && typeof entry["before"] === "string" && typeof entry["after"] === "string"
+    && typeof entry["backup"] === "string" && safeRelative(entry["backup"])
+    && (entry["mode"] === undefined || Number.isInteger(entry["mode"]));
+}
+
+async function readJournal(directory: string): Promise<JournalRead> {
+  try {
+    const parsed = JSON.parse(await readFile(journalFile(directory), "utf8")) as Partial<Journal>;
+    if (parsed.version !== JOURNAL_VERSION || typeof parsed.pair !== "string" || !Array.isArray(parsed.files)
+      || parsed.files.some(file => !validJournalEntry(file))) {
+      return { kind: "unsupported" };
+    }
+    return { kind: "ok", journal: parsed as Journal };
+  } catch {
+    return { kind: "unreadable" };
+  }
+}
+
+interface RecoveryRun {
+  readonly directory: string;
+  readonly stage: string;
+  readonly restored: string[];
+  readonly alreadyOriginal: string[];
+  readonly findings: Finding[];
+}
+
+async function recoverEntry(run: RecoveryRun, entry: JournalEntry): Promise<void> {
+  const { directory, stage, restored, alreadyOriginal, findings } = run;
+  const target = join(directory, ...entry.path.split("/"));
+  const original = await readBackup(join(stage, entry.backup));
+  if (original === undefined || digest(original) !== entry.before) {
+    findings.push(finding("incomplete", "migrate.journal-backup-mismatch", { path: entry.path }));
+    return;
+  }
+  const state = await readTarget(target);
+  if (state.kind === "missing") {
+    findings.push(finding("incomplete", "migrate.recovery-target-missing", { path: entry.path }));
+    return;
+  }
+  if (state.kind === "unreadable") {
+    findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
+      details: { reason: "target-unreadable" } }));
+    return;
+  }
+  if (digest(state.text) !== entry.before && digest(state.text) !== entry.after) {
+    findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
+      details: { reason: "newer-owner-content" } }));
+    return;
+  }
+  if (state.text === original) {
+    alreadyOriginal.push(entry.path);
+    return;
+  }
+  try {
+    const staged = join(stage, `restore-${randomUUID()}`);
+    await writeFile(staged, original, { flag: "wx", ...(entry.mode === undefined ? {} : { mode: entry.mode }) });
+    if (entry.mode !== undefined) {await chmod(staged, entry.mode);}
+    await rename(staged, target);
+    const reread = await readTarget(target);
+    if (reread.kind !== "text" || reread.text !== original) {
+      findings.push(finding("incomplete", "migrate.recovery-unreadable", { path: entry.path }));
+      return;
+    }
+  } catch {
+    findings.push(finding("incomplete", "migrate.recovery-failed", { path: entry.path }));
+    return;
+  }
+  restored.push(entry.path);
 }
 
 /** Restores the recorded originals after an interrupted write; never invents missing bytes. */
@@ -263,70 +353,22 @@ async function recover(directory: string, request: MigrateRequest): Promise<Obse
     }
     return report([finding("incomplete", "migrate.no-journal", { path: JOURNAL_DIRECTORY })], empty, checks);
   }
-  let journal: Journal;
-  try {
-    const parsed = JSON.parse(await readFile(journalFile(directory), "utf8")) as Partial<Journal>;
-    if (parsed.version !== JOURNAL_VERSION || typeof parsed.pair !== "string" || !Array.isArray(parsed.files)
-      || parsed.files.some(file => typeof file !== "object" || file === null
-        || !safeRelative(file.path) || typeof file.before !== "string" || typeof file.after !== "string"
-        || typeof file.backup !== "string" || !safeRelative(file.backup)
-        || (file.mode !== undefined && !Number.isInteger(file.mode)))) {
-      return report([finding("incomplete", "migrate.journal-unsupported", { path: JOINED_JOURNAL })], empty, checks);
-    }
-    journal = parsed as Journal;
-  } catch {
-    return report([finding("incomplete", "migrate.journal-unreadable", { path: JOURNAL_DIRECTORY })], empty, checks);
+  const read = await readJournal(directory);
+  if (read.kind !== "ok") {
+    return report([finding("incomplete", read.kind === "unreadable" ? "migrate.journal-unreadable" : "migrate.journal-unsupported",
+      { path: read.kind === "unreadable" ? JOURNAL_DIRECTORY : JOINED_JOURNAL })], empty, checks);
   }
+  const { journal } = read;
   if (journal.pair !== request.pair) {
     return report([finding("incomplete", "migrate.journal-pair-mismatch", { path: JOURNAL_DIRECTORY,
       details: { recorded: journal.pair } })], empty, checks);
   }
 
-  const restored: string[] = [];
-  const alreadyOriginal: string[] = [];
-  const findings: Finding[] = [];
+  const run: RecoveryRun = { directory, stage, restored: [], alreadyOriginal: [], findings: [] };
   for (const entry of journal.files) {
-    const target = join(directory, ...entry.path.split("/"));
-    const original = await readBackup(join(stage, entry.backup));
-    if (original === undefined || digest(original) !== entry.before) {
-      findings.push(finding("incomplete", "migrate.journal-backup-mismatch", { path: entry.path }));
-      continue;
-    }
-    const state = await readTarget(target);
-    if (state.kind === "missing") {
-      findings.push(finding("incomplete", "migrate.recovery-target-missing", { path: entry.path }));
-      continue;
-    }
-    if (state.kind === "unreadable") {
-      findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
-        details: { reason: "target-unreadable" } }));
-      continue;
-    }
-    if (digest(state.text) !== entry.before && digest(state.text) !== entry.after) {
-      findings.push(finding("incomplete", "migrate.recovery-conflict", { path: entry.path,
-        details: { reason: "newer-owner-content" } }));
-      continue;
-    }
-    if (state.text === original) {
-      alreadyOriginal.push(entry.path);
-      continue;
-    }
-    try {
-      const staged = join(stage, `restore-${randomUUID()}`);
-      await writeFile(staged, original, { flag: "wx", ...(entry.mode === undefined ? {} : { mode: entry.mode }) });
-      if (entry.mode !== undefined) { await chmod(staged, entry.mode); }
-      await rename(staged, target);
-      const reread = await readTarget(target);
-      if (reread.kind !== "text" || reread.text !== original) {
-        findings.push(finding("incomplete", "migrate.recovery-unreadable", { path: entry.path }));
-        continue;
-      }
-    } catch {
-      findings.push(finding("incomplete", "migrate.recovery-failed", { path: entry.path }));
-      continue;
-    }
-    restored.push(entry.path);
+    await recoverEntry(run, entry);
   }
+  const { restored, alreadyOriginal, findings } = run;
   if (findings.length > 0) {
     return report(findings, { ...empty, restored, alreadyOriginal }, checks);
   }
@@ -373,28 +415,44 @@ async function readBackup(path: string): Promise<string | undefined> {
   }
 }
 
+function displayText(value: JsonValue | undefined): string {
+  if (typeof value === "string") {return value;}
+  if (typeof value === "number" || typeof value === "boolean") {return String(value);}
+  return value === undefined || value === null ? "" : JSON.stringify(value);
+}
+
+function formatRecordList(lines: string[], manual: readonly Readonly<Record<string, JsonValue>>[]): void {
+  if (manual.length === 0) {return;}
+  lines.push("", "fix by hand:");
+  for (const item of manual) {
+    lines.push(`  ${displayText(item["path"])}: ${displayText(item["message"])}`);
+    if (item["text"] !== undefined) {lines.push(`    ${JSON.stringify(item["text"])}`);}
+  }
+}
+
+function formatModeLine(observation: Observation, mode: string, count: string): string {
+  if (mode === "write") {
+    return observation.findings.length === 0 ? `${count} written; run your typecheck` : "nothing written";
+  }
+  if (mode === "recover") {return observation.findings.length === 0 ? "recovery complete" : "recovery incomplete";}
+  return `${count} would change`;
+}
+
 export function formatMigrate(observation: Observation): string {
   const data = observation.data !== undefined && typeof observation.data === "object" && !Array.isArray(observation.data)
     ? observation.data as Readonly<Record<string, JsonValue>> : {};
   const lines: string[] = [];
   const files = Array.isArray(data["files"]) ? data["files"] as readonly Readonly<Record<string, JsonValue>>[] : [];
-  for (const file of files) lines.push(`${String(file["path"])}: ${String(file["edits"])} edit${file["edits"] === 1 ? "" : "s"}`);
-  const manual = Array.isArray(data["manual"]) ? data["manual"] as readonly Readonly<Record<string, JsonValue>>[] : [];
-  if (manual.length > 0) {
-    lines.push("", "fix by hand:");
-    for (const item of manual) {
-      lines.push(`  ${String(item["path"])}: ${String(item["message"])}`);
-      if (item["text"] !== undefined) lines.push(`    ${JSON.stringify(item["text"])}`);
-    }
+  for (const file of files) {
+    lines.push(`${displayText(file["path"])}: ${displayText(file["edits"])} edit${file["edits"] === 1 ? "" : "s"}`);
   }
+  const manual = Array.isArray(data["manual"]) ? data["manual"] as readonly Readonly<Record<string, JsonValue>>[] : [];
+  formatRecordList(lines, manual);
   const restored = Array.isArray(data["restored"]) ? data["restored"] as readonly JsonValue[] : [];
-  if (restored.length > 0) lines.push(`restored: ${restored.join(", ")}`);
-  const mode = String(data["mode"] ?? "");
+  if (restored.length > 0) {lines.push(`restored: ${restored.map(displayText).join(", ")}`);}
+  const mode = displayText(data["mode"]);
   const count = String(files.length) + " file" + (files.length === 1 ? "" : "s");
-  if (mode === "write") lines.push("", observation.findings.length === 0 ? `${count} written; run your typecheck` : "nothing written");
-  else if (mode === "check") lines.push("", `${count} would change`);
-  else if (mode === "recover") lines.push("", observation.findings.length === 0 ? "recovery complete" : "recovery incomplete");
-  else lines.push("", `${count} would change`);
+  lines.push("", formatModeLine(observation, mode, count));
   for (const item of observation.findings) {
     lines.push(`${item.issue.code}${item.issue.path === undefined ? "" : " " + item.issue.path}`);
   }

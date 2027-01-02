@@ -18,7 +18,7 @@ export const fileOf = (node: syntax.Node): CodemodFile => {
   return file;
 };
 export const lineNumber = (node: syntax.Node) => node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
-export const parentOfKind = (node: syntax.Node, kind: syntax.SyntaxKind) => node.parent?.kind === kind ? node.parent : undefined;
+export const parentOfKind = (node: syntax.Node, kind: syntax.SyntaxKind) => node.parent.kind === kind ? node.parent : undefined;
 export const importedName = (specifier: syntax.ImportSpecifier | syntax.ExportSpecifier) => (specifier.propertyName ?? specifier.name).getText();
 export const importNames = (declaration: syntax.ImportDeclaration) => declaration.importClause?.namedBindings?.kind === SyntaxKind.NamedImports
   ? declaration.importClause.namedBindings.elements : [];
@@ -30,7 +30,7 @@ export const moduleName = (declaration: syntax.ImportDeclaration | syntax.Export
   return specifier && syntax.isStringLiteralLikeNode(specifier) ? specifier.text : undefined;
 };
 export const typeOnly = (declaration: syntax.ImportDeclaration | syntax.ExportDeclaration) => syntax.isImportDeclaration(declaration)
-  ? declaration.importClause?.phaseModifier === SyntaxKind.TypeKeyword : declaration.isTypeOnly ?? false;
+  ? declaration.importClause?.phaseModifier === SyntaxKind.TypeKeyword : declaration.isTypeOnly;
 export async function symbolDeclarations(node: syntax.Node): Promise<syntax.Node[]> {
   const symbol = await fileOf(node).checker.getSymbolAtLocation(node);
   const declarations: syntax.Node[] = [];
@@ -55,7 +55,7 @@ export class CodemodProject {
     this.#config = join(resolve(directory), "__get_modular_codemod__.json").replaceAll("\\", "/");
     const contents = Object.fromEntries(this.#files.map(file => [file.path, file.text]));
     contents[this.#config] = JSON.stringify({
-      ...(tsConfigFilePath ? { extends: tsConfigFilePath } : {}),
+      ...(tsConfigFilePath !== undefined ? { extends: tsConfigFilePath } : {}),
       compilerOptions: { allowJs: true, noEmit: true, noLib: true, types: [],
         target: "ESNext", module: "ESNext", moduleResolution: "Bundler", jsx: "preserve" },
       files: this.#files.map(file => file.path), include: [], exclude: [],
@@ -67,8 +67,8 @@ export class CodemodProject {
       // imports and declaration files to resolve through the native host.
       const fileExists = fs.fileExists!;
       const directoryExists = fs.directoryExists!;
-      fs.fileExists = name => fileExists(name) || undefined;
-      fs.directoryExists = name => directoryExists(name) || undefined;
+      fs.fileExists = name => fileExists(name) === true ? true : undefined;
+      fs.directoryExists = name => directoryExists(name) === true ? true : undefined;
     }
     if (isolated) {
       const readFile = fs.readFile!;
@@ -92,7 +92,7 @@ export class CodemodProject {
   get files() { return this.#files; }
   async #refresh(changed?: string) {
     const previous = this.#snapshot;
-    this.#snapshot = await this.#api.updateSnapshot(changed
+    this.#snapshot = await this.#api.updateSnapshot(changed !== undefined
       ? { fileChanges: { changed: [changed] } } : { openProjects: [this.#config] });
     const project = this.#snapshot.getProject(this.#config);
     assert(project, "codemod project must be available");

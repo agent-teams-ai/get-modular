@@ -4,10 +4,10 @@ import type { Finding, SharedIdentity } from "./contracts.js";
 export type RangeCheck = "satisfied" | "mismatch" | "locator" | "unknown";
 
 export function checkRange(version: string, range: string): RangeCheck {
-  if (semver.valid(version) === null) return "unknown";
-  if (/^(?:file|link):/u.test(range)) return "locator";
+  if (semver.valid(version) === null) {return "unknown";}
+  if (/^(?:file|link):/u.test(range)) {return "locator";}
   const parsed = semver.validRange(range);
-  if (parsed === null) return "unknown";
+  if (parsed === null) {return "unknown";}
   return semver.satisfies(version, parsed) ? "satisfied" : "mismatch";
 }
 

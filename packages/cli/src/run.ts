@@ -6,14 +6,12 @@ import { inspectCheck, inspectManifest } from "./doctor.js";
 import { executeExplain } from "./explain.js";
 import { inspectFoundation } from "./foundation-mode.js";
 
-const output = await runCommand(
-  process.argv.slice(2),
-  process.cwd(),
-  (project, identities, command, cms) =>
+const output = await runCommand(process.argv.slice(2), process.cwd(), {
+  inspect: (project, identities, command, cms) =>
     command === "check" ? inspectCheck(project, identities, cms) : inspectManifest(project, identities),
-  executeExplain,
-  inspectFoundation,
-  checkSnapshot,
-);
+  explain: executeExplain,
+  foundation: inspectFoundation,
+  snapshot: checkSnapshot,
+});
 process.stdout.write(output.stdout);
 process.exitCode = output.exitCode;

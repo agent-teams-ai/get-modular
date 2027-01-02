@@ -30,7 +30,9 @@ export function errorCode(error: unknown): unknown {
 const parentFlag = "--experimental-import-meta-resolve";
 
 export function unavailableContext(): string | undefined {
-  if (process.env["NODE_OPTIONS"]?.trim() || process.execArgv.some(argument => argument !== parentFlag)) {
+  const nodeOptions = process.env["NODE_OPTIONS"];
+  if ((nodeOptions !== undefined && nodeOptions.trim() !== "")
+    || process.execArgv.some(argument => argument !== parentFlag)) {
     return "graph.unsupported-loader";
   }
   return process.execArgv.includes(parentFlag) ? undefined : "graph.import-context-unavailable";
@@ -42,7 +44,7 @@ export function resolveFrom(specifier: string, parent: string | URL): URL {
 
 export function canonicalModuleUrl(entry: string, resolved?: URL): string {
   const canonical = pathToFileURL(entry);
-  if (resolved === undefined) return canonical.href;
+  if (resolved === undefined) {return canonical.href;}
   // Node loads distinct URL qualifiers as distinct ES module instances even
   // when fileURLToPath projects both URLs to the same on-disk file.
   const href = resolved.href;
@@ -52,29 +54,35 @@ export function canonicalModuleUrl(entry: string, resolved?: URL): string {
 
 // Check there is an installed candidate within this Host before asking Node
 // to select its ESM target. Node alone can search parent workspace directories.
+async function probeDirectory(installedTree: string, directory: string, name: string): Promise<Candidate | undefined> {
+  const modules = join(directory, "node_modules");
+  try {
+    const actualModules = await realpath(modules);
+    if (actualModules !== modules) {return { status: "outside-project", externalPath: actualModules };}
+    const candidate = join(modules, name);
+    await lstat(candidate);
+    try {
+      const physical = await realpath(candidate);
+      if (!within(installedTree, physical) || physical === installedTree) {return { status: "outside-project", externalPath: physical };}
+      return (await stat(physical)).isDirectory()
+        ? { status: "found", directory: physical } : { status: "unreadable" };
+    } catch {
+      return { status: "unreadable" };
+    }
+  } catch (error) {
+    if (errorCode(error) !== "ENOENT") {return { status: "unreadable" };}
+    return undefined;
+  }
+}
+
 async function installedDirectory(root: string, from: string, name: string): Promise<Candidate> {
   const installedTree = join(root, "node_modules");
   for (let directory = dirname(from); within(root, directory); directory = dirname(directory)) {
     if (directory.split(sep).at(-1) !== "node_modules") {
-      const modules = join(directory, "node_modules");
-      try {
-        const actualModules = await realpath(modules);
-        if (actualModules !== modules) return { status: "outside-project", externalPath: actualModules };
-        const candidate = join(modules, name);
-        await lstat(candidate);
-        try {
-          const physical = await realpath(candidate);
-          if (!within(installedTree, physical) || physical === installedTree) return { status: "outside-project", externalPath: physical };
-          return (await stat(physical)).isDirectory()
-            ? { status: "found", directory: physical } : { status: "unreadable" };
-        } catch {
-          return { status: "unreadable" };
-        }
-      } catch (error) {
-        if (errorCode(error) !== "ENOENT") return { status: "unreadable" };
-      }
+      const candidate = await probeDirectory(installedTree, directory, name);
+      if (candidate !== undefined) {return candidate;}
     }
-    if (directory === root) break;
+    if (directory === root) {break;}
   }
   return { status: "absent" };
 }
@@ -83,7 +91,7 @@ export async function resolveInstalled(root: string, from: EntryPoint, name: str
   const candidate = self === undefined
     ? await installedDirectory(root, from.entry, name)
     : { status: "found" as const, directory: self };
-  if (candidate.status !== "found") return candidate;
+  if (candidate.status !== "found") {return candidate;}
   const { directory } = candidate;
 
   try {
@@ -97,8 +105,8 @@ export async function resolveInstalled(root: string, from: EntryPoint, name: str
   try {
     const resolved = resolveFrom(name, from.moduleUrl);
     const entry = await realpath(fileURLToPath(resolved));
-    if (!within(directory, entry) || entry === directory) return { status: "outside-project", externalPath: entry };
-    if (!(await stat(entry)).isFile()) return { status: "unreadable" };
+    if (!within(directory, entry) || entry === directory) {return { status: "outside-project", externalPath: entry };}
+    if (!(await stat(entry)).isFile()) {return { status: "unreadable" };}
     return { status: "resolved", directory, entry, moduleUrl: canonicalModuleUrl(entry, resolved) };
   } catch (error) {
     const code = errorCode(error);
