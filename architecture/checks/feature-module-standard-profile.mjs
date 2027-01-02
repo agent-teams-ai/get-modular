@@ -121,7 +121,7 @@ const ROOT_SCRIPT_COMMANDS = Object.freeze({
     "qualification:v1-diagnostics-protocol",
     "qualification:v1-graph-semantics",
     "qualification:self-composition-templates",
-    "governance:test tests/gm-cli-test/migrate.test.ts",
+    "governance:test",
   ]),
   "check:fast": Object.freeze([
     "runtime:preflight",
@@ -528,9 +528,9 @@ export function validateFeatureModuleStandardProfile({
   assert(completeCommands.includes("architecture:feature-module-profile:test"),
     "complete gate must include profile tests");
   assertRequiredScript(packageJson, "architecture:feature-module-profile:test");
-  assert(completeCommands.includes("governance:test tests/gm-cli-test/migrate.test.ts"),
+  assert(completeCommands.includes("governance:test"),
     "complete gate must include governance tests");
-  assertRequiredScript(packageJson, "governance:test tests/gm-cli-test/migrate.test.ts");
+  assertRequiredScript(packageJson, "governance:test");
   assert(fastCommands.includes("architecture:feature-module-profile"),
     "fast gate must include profile binding");
 
