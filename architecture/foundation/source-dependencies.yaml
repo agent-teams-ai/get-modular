@@ -1126,6 +1126,28 @@ boundaries:
         - node:url
         - node:util
       runtimeReferences: []
+  - id: cli-development
+    dependencyMode: development
+    roots:
+      - packages/cli/tests
+    entrypoints:
+      - packages/cli/tests/cli-catalog.test.mjs
+      - packages/cli/tests/cli-foundation.test.mjs
+      - packages/cli/tests/cli-init.test.mjs
+      - packages/cli/tests/packed-root.test.mjs
+    allow:
+      boundaries:
+        - repository.development
+      packages: []
+      builtins:
+        - node:assert/strict
+        - node:child_process
+        - node:fs/promises
+        - node:os
+        - node:path
+        - node:test
+        - node:url
+      runtimeReferences: []
   - id: repository.construction-network-controls
     dependencyMode: development
     roots:
@@ -1145,7 +1167,6 @@ boundaries:
       - architecture/contracts/ownership/public-contract.d.ts
       - architecture/checks
       - architecture/tooling
-      - packages/cli/tests
       - tests/assembly
       - tests/assembly-admission-retained.test.mjs
       - tests/assembly-admission.test.mjs
@@ -1221,6 +1242,7 @@ boundaries:
       - tests/qualification/m3-structural-counters.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/projects-export.ts
+      - tests/qualification/public-cli-package/qualify.ts
       - tests/qualification/projects-failure-export.ts
       - tests/qualification/sdk-growth-admission.mjs
       - tests/qualification/sdk-growth-failure-retention.test.ts
@@ -1347,6 +1369,7 @@ boundaries:
       - tests/qualification/gm-cli-package/build.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/projects-export.ts
+      - tests/qualification/public-cli-package/qualify.ts
       - tests/qualification/projects-failure-export.ts
       - tests/qualification/lifecycle-tool-prepare.mts
       - tests/qualification/lifecycle-qualification-contracts.mts
