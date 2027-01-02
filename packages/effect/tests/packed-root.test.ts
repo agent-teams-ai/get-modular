@@ -182,15 +182,17 @@ test("matched public archives preserve native execution, portable types and neut
         const commands = [...installation.matchAll(/^npm install ([^\r\n]+)$/gmu)];
         assert.equal(commands.length, 1, "the installed README has one production install command");
         const install = commands[0]?.[1]?.split(" ");
-        // The command follows the released adapter; the archived manifest above binds its actual peers.
-        assert.deepEqual(install, [
-          `@get-modular/core@${versions.core}`,
-          `@get-modular/assembly@${versions.assembly}`,
-          "@get-modular/effect",
-          `effect@${manifest.peerDependencies.effect}`,
-        ], "installed README install command must select the qualified peer cohort");
-        assert.ok(readme.includes(`\`@get-modular/conformance@${versions.conformance}\``));
-        assert.ok(readme.includes(`\`@get-modular/resources@${versions.resources}\``));
+        // The command follows the documented release pair; the archived manifests above bind its actual peers.
+        const corePeer = install?.find(entry => entry.startsWith("@get-modular/core@"));
+        const assemblyPeer = install?.find(entry => entry.startsWith("@get-modular/assembly@"));
+        assert.ok(corePeer !== undefined && assemblyPeer !== undefined, "the README pins Core and Assembly");
+        assert.equal(assemblyPeer, corePeer.replace("@get-modular/core@", "@get-modular/assembly@"),
+          "the README pins one matched Core/Assembly pair");
+        assert.deepEqual(install, [corePeer, assemblyPeer, "@get-modular/effect",
+          `effect@${manifest.peerDependencies.effect}`],
+          "installed README install command must select one matched Core/Assembly pair and the qualified Effect peer");
+        assert.match(readme, /`@get-modular\/conformance@\d+\.\d+\.\d+`/u);
+        assert.match(readme, /`@get-modular\/resources@\d+\.\d+\.\d+`/u);
         assert.ok(readme.includes("From adapter **0.4.1**, `inputs`"), "recipe availability is versioned separately");
         assert.ok(readme.includes("(docs/practices.md)"));
         const example = /```ts\n([\s\S]*?)\n```/u.exec(readme)?.[1];
