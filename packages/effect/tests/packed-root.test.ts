@@ -237,7 +237,7 @@ test("matched public archives preserve native execution, portable types and neut
       .replace(configRoots, `compilerOptions: { types: [] }, ${configRoots}`);
     await writeFile(join(plainProjects, additionPath), additionInstalled);
     const plainOutput = run(process.execPath, ["--test", "--test-reporter=tap", ...plainProjectTests, additionPath], plainProjects);
-    const plainRuntimeTests = 20;
+    const plainRuntimeTests = 21;
     assertSuite(plainOutput, plainRuntimeTests, "plain Projects");
 
     await writeFile(join(plain, "neutral.ts"), `
