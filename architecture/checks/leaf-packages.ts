@@ -405,7 +405,8 @@ const CLI_BIN_TARGET = /^\.\/dist\/[a-z0-9][a-z0-9/_.-]*\.js$/u;
 function cliProblem(leaf: LeafPackage): string | undefined {
   if (leaf.cli === undefined) return undefined;
   const cli = leaf.cli;
-  if (leaf.publication !== PUBLIC || leaf.peers !== undefined
+  // ADR-0051 admits the executable class only for the named cli identity.
+  if (leaf.id !== "cli" || leaf.publication !== PUBLIC || leaf.peers !== undefined
     || leaf.optionalPeers !== undefined || leaf.externalPeers !== undefined) return "cli";
   const bin = cli.bin;
   if (bin === null || typeof bin !== "object" || Array.isArray(bin)

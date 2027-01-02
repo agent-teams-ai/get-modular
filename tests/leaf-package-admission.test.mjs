@@ -646,6 +646,11 @@ test("only the admitted cli class may declare a bin and exact runtime dependenci
     input.readPackageManifest = async () => ({ ...manifestFor(examplePublic), ...change });
     await assert.rejects(validateLeafPackageAdmission(input), /bin|zero dependencies|dependencies/u, JSON.stringify(change));
   }
+  // Another public leaf cannot borrow the executable class.
+  const other = LEAF_PACKAGES.find(row => row.id === "resources");
+  assert.throws(() => assertLeafPackageTable(LEAF_PACKAGES.map(row => row.id === "resources"
+    ? { ...other, cli: { ...cli.cli, dependencies: { semver: "7.8.5" } } } : row)),
+  /LEAF_PACKAGE_TABLE_INVALID: resources: cli$/u);
   // A cli row with a malformed class declaration never enters the table.
   for (const change of [
     { publication: PRIVATE_CANDIDATE },
