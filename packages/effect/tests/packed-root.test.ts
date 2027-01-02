@@ -344,10 +344,12 @@ test("matched public archives preserve native execution, portable types and neut
     await writeFile(join(consumer, "consumer-communication.test.ts"),
       communication.replaceAll('"./qualification/effect-communication/', '"./communication/'));
     const output = run(process.execPath, ["--test", "--test-reporter=tap", "construction.test.ts", "consumer.test.ts", "lifecycle.test.ts", "communication.test.ts", "communication-load.test.ts", "consumer-communication.test.ts"], consumer);
-    const runtimeTests = 56;
+    const runtimeTests = 58;
     assertSuite(output, runtimeTests, "native Projects and Effect");
     assert.ok(output.split(/\r?\n/u).includes("# Subtest: a timed-out observer retains a failed rename and reads the unchanged owner state"),
       "installed suite must execute the late rename failure scenario");
+    assert.ok(output.split(/\r?\n/u).includes("# Subtest: Host-owner path closes a late file store on interruption before returning its Exit"),
+      "installed suite must execute the Host-owner late resource scenario");
     const workload = output.split(/\r?\n/u).filter(line => line.startsWith("# communication-workload "));
     assert.equal(workload.length, 1, "installed workload must produce exactly one measurement record");
     context.diagnostic(`installed ${workload[0]?.slice(2)}`);
