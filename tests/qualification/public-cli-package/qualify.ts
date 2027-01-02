@@ -57,7 +57,9 @@ async function main() {
   const ciArgs = ["ci", "--ignore-scripts", "--no-audit", "--no-fund", "--strict-peer-deps", ...npmConfig,
     ...(cache ? ["--cache", cache] : [])];
 
-  // Pack the public archive from the package root.
+  // Build the admitted leaf package, then pack the public archive from its root.
+  step("build", [process.execPath, join(repository, "node_modules/typescript/bin/tsc"), "-p", join(packageRoot, "tsconfig.json")], repository);
+  await access(join(packageRoot, "dist/run.js"));
   const packed = step("pack", [process.execPath, await pinnedPnpmCli(repository), "--pm-on-fail=ignore", "pack",
     "--pack-destination", artifacts], packageRoot);
   const packedFile = packed.stdout.trim().split(/\r?\n/u).at(-1)!;
