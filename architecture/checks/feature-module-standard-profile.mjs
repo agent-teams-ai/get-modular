@@ -70,7 +70,7 @@ const REQUIRED_SCRIPT_DEFINITIONS = Object.freeze({
   "lint:typed": "node architecture/tooling/runtime/command.ts tool agent-teams-foundation quality check --consumer .",
   "prelint:typed": "node architecture/checks/compiler-floor.ts",
   "governance:check": "node architecture/checks/governance.mjs",
-  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/ci-workflow.test.ts tests/codemods/codemods.test.mjs tests/codemods/scope-migration.test.ts tests/cms-pin-review.test.ts tests/gm-cli-test/command.test.ts tests/gm-cli-test/authoring.test.ts tests/gm-cli-test/init.test.ts tests/gm-cli-test/add.test.ts tests/gm-cli-test/projects-file-provider.test.ts tests/gm-cli-test/private-package-builder.test.ts tests/gm-cli-test/affected.test.ts tests/gm-cli-test/migrate.test.ts",
+  "governance:test": "node --test tests/governance.test.mjs tests/tracked-file-custody.test.ts tests/build-custody-contract.test.ts tests/construction-witness-projection.test.ts tests/node-runtime-compatibility.test.mjs tests/assembly-admission.test.mjs tests/private-core-start.test.mjs tests/m3-start.test.mjs tests/generated-production-source.test.ts tests/leaf-package-admission.test.mjs tests/ci-check-lanes.test.mjs tests/ci-workflow.test.ts tests/codemods/codemods.test.mjs tests/codemods/scope-migration.test.ts tests/cms-pin-review.test.ts tests/gm-cli-test/command.test.ts tests/gm-cli-test/authoring.test.ts tests/gm-cli-test/init.test.ts tests/gm-cli-test/add.test.ts tests/gm-cli-test/projects-file-provider.test.ts tests/gm-cli-test/private-package-builder.test.ts tests/gm-cli-test/projects-input-builder.test.ts tests/gm-cli-test/affected.test.ts tests/gm-cli-test/migrate.test.ts",
   "qualification:resource-profile": "node tests/qualification/v1-resource-profile.mjs",
   "qualification:foundation-source-graph": "node tests/gm-cli-test/foundation-installed.test.ts --required",
   "qualification:v1-diagnostics-protocol":
@@ -121,7 +121,7 @@ const ROOT_SCRIPT_COMMANDS = Object.freeze({
     "qualification:v1-diagnostics-protocol",
     "qualification:v1-graph-semantics",
     "qualification:self-composition-templates",
-    "governance:test",
+    "governance:test tests/gm-cli-test/migrate.test.ts",
   ]),
   "check:fast": Object.freeze([
     "runtime:preflight",
@@ -528,9 +528,9 @@ export function validateFeatureModuleStandardProfile({
   assert(completeCommands.includes("architecture:feature-module-profile:test"),
     "complete gate must include profile tests");
   assertRequiredScript(packageJson, "architecture:feature-module-profile:test");
-  assert(completeCommands.includes("governance:test"),
+  assert(completeCommands.includes("governance:test tests/gm-cli-test/migrate.test.ts"),
     "complete gate must include governance tests");
-  assertRequiredScript(packageJson, "governance:test");
+  assertRequiredScript(packageJson, "governance:test tests/gm-cli-test/migrate.test.ts");
   assert(fastCommands.includes("architecture:feature-module-profile"),
     "fast gate must include profile binding");
 

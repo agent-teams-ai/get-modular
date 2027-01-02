@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "provenance": "unverified",
+  "archives": {
+    "assembly": {
+      "file": "get-modular-assembly-0.9.0.tgz",
+      "version": "0.9.0",
+      "sha256": "85f2833cd2e21b23ab9211806b7a878e83d9d9ff2d7a422a8d74054e8b6047d4",
+      "integrity": "sha512-vIaBWlv6rObP0ozb0uWXhXWA762UNnw7FqQfa/1xSQgXm7quNi8mj1dtHReg9Zdm4zMLaPtLUQlspPIRI/PdLQ=="
+    },
+    "conformance": {
+      "file": "get-modular-conformance-0.7.0.tgz",
+      "version": "0.7.0",
+      "sha256": "4939c7dbf8ad9c27f18ec97499291527e9bf33f5f4562cb6e54d45b1ad100200",
+      "integrity": "sha512-H8AJV9ky4RJCp0NiMpKGsnf5dFUtdEUXUzwWQdWM7HaxwMROFBr5k7KSprJ+FP1/18z06ElLlAcvJqcJz8O3Sw=="
+    },
+    "core": {
+      "file": "get-modular-core-0.9.0.tgz",
+      "version": "0.9.0",
+      "sha256": "799771dbb641c2172098819fa95e4fcdfb5d2216bd18d775eb7883e83dc1041a",
+      "integrity": "sha512-H9ADTIknO5rxSoHrnXQJQiMLYYaterEW/qq+1YO3t8G8V9s0l/AoYM74nUwaCvbKekfyMJ0jCnacbgKsBoPViQ=="
+    },
+    "resources": {
+      "file": "get-modular-resources-0.3.0.tgz",
+      "version": "0.3.0",
+      "sha256": "e53066c853502148f17f774389916eaeb1020a9300ad62b1410291c46cb2aab0",
+      "integrity": "sha512-uqPnA5gdxy26c6HGxWA63UTRHSPaZLSXajP3GA88pFsshf/DEakFWqlX4kbbyTL//ZiioKW6hIh21AGn5tlxsw=="
+    }
+  }
+}

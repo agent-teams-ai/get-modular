@@ -111,7 +111,9 @@
     "gm-cli-test/add.test.ts",
     "gm-cli-test/projects-file-provider.test.ts",
     "gm-cli-test/private-package-builder.test.ts",
+    "gm-cli-test/projects-input-builder.test.ts",
     "qualification/gm-cli-package/build.ts",
+    "qualification/gm-cli-package/projects-input.ts",
     "../architecture/tooling/cms-pin-review.ts",
     "cms-pin-review.test.ts"
   ],

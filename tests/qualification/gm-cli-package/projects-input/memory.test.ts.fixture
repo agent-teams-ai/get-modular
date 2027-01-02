@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { assemblyFor } from "@get-modular/assembly";
+import { composeProjectsMemory, type ProjectsMemoryCapabilities } from "../src/composition/projects-memory.root.ts";
+import { ProjectSession } from "../src/features/projects/composition/projects.contracts.ts";
+import { createProjectWriteAuthority } from "../src/features/projects/composition/write-authority.ts";
+import { projectsClient } from "./projects-client.ts";
+
+test("memory root supplies the same client with rename and confirmed History", async () => {
+  const prep = await composeProjectsMemory(assemblyFor<ProjectsMemoryCapabilities>());
+  assert.equal(prep.status, "prepared");
+  const ids = Object.freeze(["p1"]);
+  const session = { readableProjectIds: ids, writeAuthority: createProjectWriteAuthority(ids).authority };
+  const controller = new AbortController();
+  const result = await prep.prepared.run({
+    signal: controller.signal,
+    inputs: { session: { [ProjectSession.id]: session } },
+  });
+  assert.equal(result.status, "succeeded");
+  const client = projectsClient(result.roots.projects);
+  assert.deepEqual(
+    await client.rename({ projectId: "p1", name: "  Beta  ", expectedRevision: 3 }, controller),
+    { kind: "applied", revision: 4 },
+  );
+  const expected = {
+    kind: "found", projectId: "p1", revision: 4,
+    entries: [{ projectId: "p1", previousName: "Alpha", name: "Beta", revision: 4 }],
+  };
+  assert.deepEqual(await client.history({ projectId: "p1" }, controller), expected);
+  assert.deepEqual(await result.roots.history.readHistory({ projectId: "p1" }, controller), expected);
+});
+
+test("each rejected or unchanged command preserves baseline History", async () => {
+  const cases = [
+    { name: " Alpha ", id: "p1", revision: 3, allowed: true, expected: { kind: "unchanged", revision: 3 } },
+    { name: "   ", id: "p1", revision: 3, allowed: true, expected: { kind: "rejected", reason: "invalid-name" } },
+    { name: "Beta", id: "p1", revision: 2, allowed: true, expected: { kind: "rejected", reason: "revision-conflict" } },
+    { name: "Beta", id: "p404", revision: 3, allowed: true, expected: { kind: "rejected", reason: "not-found" } },
+    { name: "Beta", id: "p1", revision: 3, allowed: false, expected: { kind: "rejected", reason: "forbidden" } },
+  ] as const;
+  for (const c of cases) {
+    const prep = await composeProjectsMemory(assemblyFor<ProjectsMemoryCapabilities>());
+    assert.equal(prep.status, "prepared");
+    const ids = Object.freeze(["p1", "p404"]);
+    const writes = Object.freeze(c.allowed ? ["p1", "p404"] : []);
+    const controller = new AbortController();
+    const result = await prep.prepared.run({
+      signal: controller.signal,
+      inputs: {
+        session: {
+          [ProjectSession.id]: {
+            readableProjectIds: ids,
+            writeAuthority: createProjectWriteAuthority(writes).authority,
+          },
+        },
+      },
+    });
+    assert.equal(result.status, "succeeded");
+    const client = projectsClient(result.roots.projects);
+    assert.deepEqual(
+      await client.rename({ projectId: c.id, name: c.name, expectedRevision: c.revision }, controller),
+      c.expected,
+    );
+    assert.deepEqual(await client.history({ projectId: "p1" }, controller), {
+      kind: "found", projectId: "p1", revision: 3, entries: [],
+    });
+  }
+});
