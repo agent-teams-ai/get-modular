@@ -1,6 +1,6 @@
 # Synthetic Projects author TEST
 
-This is a disposable synthetic exercise, not a production project or a released CLI. The accompanying `receipt.json` identifies the exact Projects source and the separately selected TEST package cohort. The package cohort provenance is unverified; the archive hashes identify bytes but do not establish their source. Use a supported Node/npm environment and install the checked-in lock:
+This is a disposable synthetic exercise, not a production project or a released CLI. The accompanying `receipt.json` identifies the exact Projects source and the separately selected TEST package cohort. The package cohort is `source-commit-verified`: its manifest names the Get Modular source commit, and the archive hashes identify the exact locked local TEST packs of that commit, not a release. Use a supported Node/npm environment and install the checked-in lock:
 
 ```sh
 npm ci --ignore-scripts

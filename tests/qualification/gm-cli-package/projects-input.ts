@@ -80,9 +80,13 @@ async function build(repository: string, expectedHead: string, archives: string,
   const baseline = await Promise.all(baselineFiles.map(async path => ({ path, bytes: await regular(join(fixture, path)) })));
   const lock = JSON.parse(baseline.find(x => x.path === "package-lock.json")!.bytes.toString("utf8")) as { packages: Record<string, { version?: string; resolved?: string; integrity?: string }> };
   const cohort = JSON.parse(baseline.find(x => x.path === "cohort.json")!.bytes.toString("utf8")) as {
-    version: number; provenance: string; archives: Record<string, { file: string; version: string; sha256: string; integrity: string }>;
+    version: number; provenance: string; sources?: Record<string, { commit?: string; tree?: string }>;
+    archives: Record<string, { file: string; version: string; sha256: string; integrity: string }>;
   };
-  if (cohort.version !== 1 || cohort.provenance !== "unverified" || Object.keys(cohort.archives).sort().join(",") !== "assembly,conformance,core,resources")
+  const sourceCommit = cohort.sources?.["get-modular"]?.commit, sourceTree = cohort.sources?.["get-modular"]?.tree;
+  if (cohort.version !== 1 || cohort.provenance !== "source-commit-verified"
+    || !/^[a-f0-9]{40}$/u.test(sourceCommit ?? "") || !/^[a-f0-9]{40}$/u.test(sourceTree ?? "")
+    || Object.keys(cohort.archives).sort().join(",") !== "assembly,conformance,core,resources")
     throw new Error("projects-input.cohort-invalid");
   const archivesInput = [];
   for (const name of ["assembly", "conformance", "core", "resources"]) {
@@ -130,8 +134,9 @@ async function build(repository: string, expectedHead: string, archives: string,
     throw new Error("projects-input.repository-changed");
   for (const item of baseline) if (!(await regular(join(fixture, item.path))).equals(item.bytes)) throw new Error("projects-input.fixture-changed");
   const receipt = { kind: "synthetic-projects-author-input", version: 1, projectSourceCommit: head,
-    packageCohortProvenance: "unverified",
-    scope: "locked TEST archives; no source, release or current-package qualification claimed",
+    packageCohortProvenance: cohort.provenance,
+    packageCohortSource: { "get-modular": { commit: sourceCommit!, tree: sourceTree! } },
+    scope: "locked TEST archives attributable to the recorded source commit; no release or installed-package qualification claimed",
     builderSha256: sha256(builderBytes),
     fixtureInputs: baseline.map(item => ({ path: item.path, sha256: sha256(item.bytes) })),
     sourceInputs: source.map(item => ({ path: `${project}/${item.path}`, sha256: sha256(item.bytes) })),

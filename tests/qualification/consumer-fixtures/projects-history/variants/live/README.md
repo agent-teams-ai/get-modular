@@ -15,12 +15,12 @@ Node 26.11.1 remains the runtime for the regular suite.
 
 | Package | Exact version | Source |
 | --- | --- | --- |
-| `@get-modular/core` | `0.9.0` | Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a` |
-| `@get-modular/assembly` | `0.9.0` | Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a` |
-| `@get-modular/resources` | `0.3.0` | Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a` |
-| `@get-modular/conformance` | `0.7.0` | Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a` |
-| `live-module-updates` | `0.6.0` | Live Module Updates `44ff77c30c918ab7fdf703230fbb209d921d0d1e` |
-| `@get-modular/effect` | `0.4.0` | Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a` |
+| `@get-modular/core` | `0.9.0` | Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121` |
+| `@get-modular/assembly` | `0.9.0` | Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121` |
+| `@get-modular/resources` | `0.3.0` | Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121` |
+| `@get-modular/conformance` | `0.7.0` | Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121` |
+| `live-module-updates` | `0.6.0` | Live Module Updates `58e03be458be7806881e65db60beb1624182e4b0` |
+| `@get-modular/effect` | `0.4.0` | Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121` |
 | `effect` | `4.2.2` | Published `effect@4.2.2` |
 
 Every archive in the cohort except `effect@4.2.2` is a local TEST pack of the
@@ -38,16 +38,16 @@ values, so an install cannot substitute the registry bytes.
 | `get-modular-resources-0.3.0.tgz` | `e53066c853502148f17f774389916eaeb1020a9300ad62b1410291c46cb2aab0` |
 | `get-modular-conformance-0.7.0.tgz` | `4939c7dbf8ad9c27f18ec97499291527e9bf33f5f4562cb6e54d45b1ad100200` |
 | `get-modular-effect-0.4.0.tgz` | `edd9234698a83bd3985596fde30e2961b7bdd9542d2169836b6c1940431b3dbc` |
-| `live-module-updates-0.6.0.tgz` | `dbb47f08b0af1f7a21c74b65edbe6de864bd297833bd21862e1f34f581faa057` |
+| `live-module-updates-0.6.0.tgz` | `bb63ce51778e5db3ac91c0a2f2d62d59a5da9a4bb0eee2e4d5d1a6a5692da08b` |
 | `effect-4.2.2.tgz` | `347b03a6c8a3add44526f9da660063478b4a9f52fbe4ae98b7cfc0be644b3da0` |
 
 Prepare the seven archives under a local `archives` directory. The archive names
 and SHA-256 digests are recorded in the Assembly runner, and the fixture
 `package-lock.json` records their sha512 integrity values. On a clean checkout of
-Get Modular `d3795123d463a28bc264f220b32aeda24dbb109a`, the five Get Modular
+Get Modular `5303c6b73c4807de64451d2e27e0809cf8340121`, the five Get Modular
 archives were reproduced with the frozen lock, then each package was packed once
 after its own build. The LMU archive was built from the source of
-`44ff77c30c918ab7fdf703230fbb209d921d0d1e`; its `dist` bytes equal a fresh
+`58e03be458be7806881e65db60beb1624182e4b0`; its `dist` bytes equal a fresh
 `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build` of that
 commit. `effect@4.2.2` is the published archive. A different packer produces
 different container bytes, so the runner digest check fails until the recorded
@@ -57,7 +57,7 @@ values above are updated together with the fixture lock and runner pins.
 inputs=$(mktemp -d)
 mkdir "$inputs/archives" "$inputs/consumer"
 
-# Run in a clean Get Modular checkout at d3795123d463a28bc264f220b32aeda24dbb109a.
+# Run in a clean Get Modular checkout at 5303c6b73c4807de64451d2e27e0809cf8340121.
 bun install --frozen-lockfile
 bun run assembly:build
 bun run resources:build
@@ -69,7 +69,7 @@ bun run effect:build
 for package in core assembly resources conformance effect; do
   pnpm --dir "packages/$package" pack --pack-destination "$inputs/archives"
 done
-# Place the LMU archive built from 44ff77c… and the published effect-4.2.2
+# Place the LMU archive built from 58e03be4… and the published effect-4.2.2
 # archive in "$inputs/archives" as well.
 ```
 
