@@ -32,6 +32,15 @@ Compare private and public changes separately, and measure second-provider creat
 
 ## S2.1 — Establish the existing growth subject
 
+Before generation record the exact SHA and lockfile, Node and compiler
+versions, machine, OS, available memory, disk and concurrency, command,
+cache state, output directory and cleanup owner. Select a matching baseline
+and the time, memory and regression limits for the intended decision before
+running the candidate. The existing runner caps are safety limits. A lower
+budget may stop the experiment. Without an agreed baseline and budget retain
+exploratory measurements only. Save the reports, source and output hashes
+and actual commands. Distinguish single samples from repeated measurements.
+
 Read `tests/qualification/consumer-fixtures/growth/{measure.mjs,generate.ts,patches.mjs,worker.mjs,source.ts}` and the fixture documents at the selected SHA. The existing sizes are 8, 100, 500 and 1000; do not pass 2000 or 3000 to this runner. Derive the following oracle from the recipe, independently of the generator:
 
 | N | TS files | declarations including input | modules + groups | edges | full smoke attempts | factory calls |
@@ -51,6 +60,13 @@ Prepare one normal build; the existing runner does not install or build packages
 
 Record only collected prepare, compiler, smoke, aggregate and memory metrics; compiler memory is not process RSS, and historical pre-smoke RSS is not smoke memory. Compare baseline and candidate on the same environment, compiler, seeds, outputs and cache policy, cold separately from warm. Stop at the first ceiling, timeout, watchdog or oracle mismatch. Existing compiler/runtime/aggregate caps are 180/120/600 seconds; do not raise them or shrink smoke to pass. An observer timeout does not prove process completion. Retain failures and leave unmeasured sizes unproved.
 
+Keep full tests and incremental development separate. For process-tree
+peak RSS report the observer, stage, children and units, including smoke
+where available. Otherwise record `not-collected`. Report live resources
+and cleanup only where directly observed. An exceeded budget, child still
+running after shutdown, failed cleanup or unknown completion stops the
+next size. Retain the stage logs and receipt.
+
 ## S2.3 — Verify source and negative type controls on Linux
 
 Read the source runner and README, then run `node tests/qualification/consumer-fixtures/growth/measure-source.ts --directory "$NEW_SOURCE_RESULTS"` with a new result directory and supported installed source runner. It does not run compiler or runtime. Compare source bytes, SHA-256 and census against the S2.2 cold subject; independently require `7N + 3` files and expected predecessor imports. Different bytes mean different subjects.
@@ -67,7 +83,47 @@ For separate lifetimes use existing W-01/02/03: hold the left run, close the rig
 
 ## S2.5 — Decide limits and scale
 
+For maintenance use S2.6 on a disposable copy. Start with the fixed G-03
+edits and H-02 blind diagnosis. For additional affected clients, independently
+list the expected provider, declaration, binding and client edits before the
+trial. If trying a bulk change, compare the diff with that list and the manual
+baseline. Require preservation and a second application with no changes.
+Report any separate script and budget. Keep the original `measure.mjs`
+results identifiable.
+
 Compare compiler, source, construction, smoke and editor results separately by subject identity; write `not-collected` for missing metrics. State explicitly whether S2.4 was skipped and the question remains open. In existing preparation tests check exactly 4096 versus 4097 tree nodes, exactly 4096 versus 4097 selections including input, and path 2048 versus 2049. Tree and selection overflow must produce `assembly.prepare.limit` with zero factories; depth must produce the normal Core diagnostic with saturated actual 2049 and no successful plan. Invalid argv is not a limit control. Choose static recipe, separate lifetimes or references according to the actual question, not the largest count; the old growth N3500 rejection is expected from its tree/depth envelope. Do not raise limits or amend accepted ADRs. Report observed limits without a universal SLA; unmatched bytes or unconfirmed process completion leave the claim pending.
+
+On any failed budget, oracle, diagnostic or cleanup, preserve the failing
+diff, logs and baseline. Restore the TEST source and lockfile checkpoint,
+then rerun the previous control and confirm cleanup before another attempt.
+This evidence cannot authorize a real migration or activate a selector.
+
+## S2.6 — Decide which fleet size an author can maintain
+
+Use S2.2 measurements for 100, 500 and 1000 modules in sequence. For a
+thousand-module recommendation, require the lower tiers and a maintenance
+trial at the target. Reuse S2.5 on the largest completed tier. If that trial
+fails, qualify a smaller tier only when it has its own passing trial. No
+extra 3000-module run or affected-check selector is required.
+
+1. Keep a clean baseline, lock and independent expected site list. Use the
+   existing leaf and shared edits as controls. Hand an author the failing
+   shared edit with one stale client and no answer patch. Ask for the owner,
+   incompatible edge, other affected roots and smallest correct change.
+   Require the expected type or preparation error at the stale site.
+2. Compare reported sites with the oracle. Record wrong leads, manual edits,
+   time to first useful error and time to recovery. Verify unchanged clients
+   outside the affected set. If an editor claim is made, separately measure
+   time to the first accurate diagnostic and its removal after the repair.
+3. Verify the repaired result, independent provider pins and closure. Use
+   the existing full check when impact is unknown. Replay an unchanged
+   check and restore the baseline as in S2.5. Record residual work, any
+   hidden producer assistance and whether a clean consumer can repeat it.
+4. Return the exact graph, tier and profile with separate outcomes for
+   generation, compilation, runtime, maintenance and editor use. Retain the
+   first failed tier and the responsible limit. Missing editor evidence
+   leaves that claim open. A module count says nothing about simultaneous
+   plugin instances, real products or different graph shapes.
 
 ## S3.1 — Build explainable selection
 

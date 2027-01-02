@@ -12,6 +12,77 @@ summary: Plan for safe external-project diagnostics, authoring, and migration to
 
 The [candidate #305](https://github.com/agent-teams-ai/get-modular/tree/88e365818df82f15d8e3f6a027879929ec61d038/architecture/tooling/gm-cli-test) has a private implementation in `architecture/tooling/gm-cli-test/` and tests in `tests/gm-cli-test/`; it is not current main or a released CLI. Continue one implementation on the selected revision; `packages/cli/` is only a possible destination. Before package admission check the package name, bin collision, `architecture/checks/leaf-packages.ts`, adjacent admission and packaging rules. Do not weaken other packages' checks or publish empty commands. Run a trusted candidate by explicit path, never an arbitrary global `gm` or a same-named download. No daemon, CLI plugin SDK, project JS execution, implicit installation, product policy or second runtime is in scope.
 
+## D0.1 — Make one installed author route reviewable
+
+The Get Modular tooling owner supplies the entry and guide. The packaging
+owner verifies the artifact with R2. Start with the selected candidate's help,
+package manifest and implementation. List which inputs work for `doctor`,
+`check`, `init`, `add` and `explain`. Keep D5.3 migration separate. Choose
+one project-local invocation for the supported runtime. Inspect the packed
+executable, its declared name, executable permission, required peers and
+resolved installation. An available private source path proves only the
+private TEST case. Record an absent package entry as a gap and continue
+package admission and author trials separately. No publication in this card.
+
+1. Give an independent author a new synthetic directory, the selected
+   archives, lock inputs and the proposed public instructions. Keep the
+   producer checkout, global commands and source aliases out of resolution.
+   Install using only the documented route. Run installed help and record
+   the resolved executable and version before using it.
+2. Initialize the supported starter and run its documented action. If
+   Projects is a separate example, install it from the documented inputs
+   separately. Do not attribute its behavior to starter generation. Use
+   the same local tool and D3.3 to add the file provider beside the working
+   memory example. Identify handwritten factory, group and binding work.
+   A check plus example is sufficient where S1.3 found no value in generation.
+3. Run the S1.1 rename and independent History read. Verify the file root
+   preserves the result after close and reopen. The memory root opens no
+   file. Compare client sources and unrelated files before and after. Remove
+   one required binding in a copy. Have the author locate the owner and fix
+   the binding using public diagnostics. Assert zero acquisitions on refusal
+   and repeat the successful action from its original fixture state.
+4. Withhold the local executable, omit a required peer and place a different
+   same-name executable on the search path in separate TEST cases. Require
+   the expected local entry or a clear refusal before edits. No automatic
+   download or fallback. Repeat the documented check on the repaired copy
+   and require no unplanned change.
+
+Reuse matching S1 receipts. Record commands, first obstacle, author assistance,
+manual edits and observed behavior. Fix missing steps once in the owning guide
+or package. Repeat the affected task on a fresh copy without hints. Keep the
+first failed attempt. Report private source, installed TEST archive and
+registry availability separately.
+
+## D0.2 — Make upgrade and recovery usable without source
+
+Give a second independent author a separate synthetic project on the earlier
+supported **project dependency set**, its lockfile, a user change and the
+proposed upgrade guide. A prior CLI release is needed only for a CLI upgrade
+claim. Use R2 and R3 to identify the old and new packages, annotated user edit,
+stored state and checkpoint. Verify the old action before changing anything.
+
+1. Identify the installed migration entry and any manual steps. If D5.3
+   requires a checkout, exercise the documented manual route or record
+   missing instructions. Leave installed automation pending. Do not create
+   a second migration implementation.
+2. Preview the affected sites, compare with the independent edit list and
+   apply reviewed changes. Run the documented type and behavior checks.
+   Repeat the check and require no remaining edits. Verify the user change,
+   unrelated file and stored result survive.
+3. Separately introduce an ambiguous edit and an incompatible peer. Identify
+   the manual site or conflicting range before writing. Use D5.3 controls
+   for any automated path. Interrupt a supported multi-file write after
+   one change. Report applied and remaining edits. Restore only matching
+   owned bytes and preserve subsequent user changes.
+4. Restore the previous installation and checkpoint. Reopen the data and
+   demonstrate its useful action. If an older version cannot safely read
+   changed state, refuse the downgrade before writing and demonstrate
+   recovery from the compatible checkpoint on a disposable copy.
+
+Record the exact route that the author completed. Keep missing migration
+automation distinct from a verified manual upgrade. Reuse S1 author evidence
+and R3 recovery results when they cover these same inputs and observations.
+
 ## D1.1 — Identify the installation mismatch
 
 Inspect `packages/effect/tests/packed-root.test.ts` and the packed manifest and documentation, comparing current installation instructions by exact peer name and version, excluding historical examples. In the known adapter 0.4.0 case, distinguish `@get-modular/effect@0.4.0` from `effect@4.2.2`: Core and Assembly 0.8.0 do not satisfy `^0.9.0`. Report each file, package, stated and required version. In a TEST copy change only Assembly back to 0.8.0 and require precisely that mismatch; a network failure is not evidence. Reuse an existing passing drift control if it already detects the mutant.

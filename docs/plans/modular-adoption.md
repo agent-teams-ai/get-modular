@@ -48,6 +48,14 @@ Stop when the stated workflow, failure, cleanup and recovery are reproducible
 with the documented inputs. Report remaining platform or profile limitations
 separately. A synthetic pass does not authorize a production rollout.
 
+**Before recommending broad use.** Link the independent installed author and
+recovery trials in [D0.1 and D0.2](modular-adoption/cli.md), the largest
+maintainable subject in [S2.6](modular-adoption/scale.md) and the exact R2
+package set in one handoff. State which result came from a private checkout.
+Pass the installed identities to the
+[joint TEST procedure](https://github.com/agent-teams-ai/.github/blob/main/docs/plans/modular-integration.md).
+Keep the static result independent of an optional live or Effect profile.
+
 ## Choose the next change
 
 | Need | Primary work cards | Observable handoff |
@@ -56,7 +64,7 @@ separately. A synthetic pass does not authorize a production rollout.
 | Add a capability, group or alternative implementation | [M1 to M3](modular-adoption/modules.md) | One declaration determines the required bindings and consumer types |
 | Read state or react to a fact | [C1 to C3](modular-adoption/communication.md) | Only the owner writes, consumers detach, a late result cannot mutate a closed view |
 | Choose an executor and bind ownership | [E1 to E3](modular-adoption/effect.md) | The Host can identify who cancels, drains and physically releases each acquisition |
-| Scaffold, inspect, diagnose or upgrade | [D1 to D5](modular-adoption/cli.md) | A clean author can fix a failure through a public command without editing generated output |
+| Scaffold, inspect, diagnose or upgrade | [D0 to D5](modular-adoption/cli.md) | A clean author can fix a failure through a public command without editing generated output |
 | Check reuse across many modules | [S1 to S3](modular-adoption/scale.md) | An independent edit succeeds, the affected graph is verified and missing coverage is visible |
 | Package or qualify a proposed change | [R0 to R3](modular-adoption/delivery.md) | Another consumer can install the same cohort and reproduce the useful result |
 
