@@ -1,4 +1,4 @@
-export type Command = "doctor" | "check" | "explain" | "help" | "init" | "add";
+export type Command = "doctor" | "check" | "explain" | "help" | "init" | "add" | "migrate";
 export type Status = "usage" | "incomplete" | "failed" | "ok";
 export type CheckStatus = Exclude<Status, "usage">;
 
