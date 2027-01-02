@@ -120,6 +120,7 @@ test("the scoped decision is accepted and earlier accepted decisions retain exac
     {"id": "ADR-0048", "path": "docs/decisions/0048-qualify-the-effect-adapter-on-effect-4-2-2.md", "immutableDigest": "sha256:0587b0c2ae26ac2542f6cdc0c8c9fa141c96ec94d5750042c29dbed0f3de6770"},
     {"id": "ADR-0049", "path": "docs/decisions/0049-admit-the-testing-subpath-of-the-native-effect-adapter.md", "immutableDigest": "sha256:f047910e824b601272836bf70715bf0eedaad342e4a0a99c86a5b0c7d4d4ecb4"},
     {"id": "ADR-0050", "path": "docs/decisions/0050-reject-incompatible-descriptors-in-capability-unions.md", "immutableDigest": "sha256:55f1bec9f1bcf17a1ab7e38f88d821568f587eb7af9f5a2ebaa03854d801798a"},
+    {"id": "ADR-0051", "path": "docs/decisions/0051-admit-the-public-cli-package.md", "immutableDigest": "sha256:1077a5c2d0c5a7ca2b35fa373dbae60f373dcc35439449c7b60a2670759534d1"},
   ]);
   const paths = execFileSync("git", ["ls-tree", "-r", "--name-only", checkpoint.evidence.base,
     "docs/decisions"], { encoding: "utf8" }).trim().split("\n");

@@ -61,7 +61,8 @@ test("shipping practices admits one exact documentation path without broadening 
     assert.throws(() => assertLeafPackageTable(replaced({ documentation })),
       /LEAF_PACKAGE_TABLE_INVALID: effect: documentation$/u);
   }
-  for (const leaf of LEAF_PACKAGES.filter(row => row.id !== effect.id)) {
+  assert.deepEqual(leafFiles(leafPackageById("cli")), [...PUBLIC_FILES, "docs/diagnostics.md"]);
+  for (const leaf of LEAF_PACKAGES.filter(row => row.id !== effect.id && row.id !== "cli")) {
     assert.deepEqual(leafFiles(leaf), PUBLIC_FILES);
     assert.ok(!leafImportPeers(leaf).includes("effect"), leaf.id);
   }
