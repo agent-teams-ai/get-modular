@@ -17,10 +17,11 @@ when the guarded behavior is removed. C2.3 and C3.3 are out of scope.
 
 ## Inputs
 
-- Get Modular `main`: `cf327303042948dd8b5381739b3c99fe9d610c16` (two commits
-  after `228e09846356a59b37e203a6912f0a10228c4dc1`: `e8bc0536` fixes the
-  fixture file rename after a stale snapshot read and adds its test,
-  `cf327303` adds a CLI plan document only).
+- Get Modular `main`: `cf327303042948dd8b5381739b3c99fe9d610c16` (three
+  commits after `228e09846356a59b37e203a6912f0a10228c4dc1`: the `8fec4e85`
+  release of `0.10.0`, `e8bc0536` fixing the fixture file rename after a
+  stale snapshot read with its test, and `cf327303` adding a CLI plan
+  document only).
 - LMU `main`: `79aa84c3af1986b854a48eb3448deb9dfa414234`; no C1/C3 test
   imports LMU, so this revision is not exercised here.
 - Installed packages: the canonical cohort `cohort-20270102-5303c6b7`
@@ -38,11 +39,11 @@ when the guarded behavior is removed. C2.3 and C3.3 are out of scope.
 
 | Card | Input and command | Expected → received | Negative control |
 | --- | --- | --- | --- |
-| C1.1 confirmed projection and observed roots | `node --test tests/assembly/projects-history-communication.test.ts` (observed memory and file state roots, tests 8–15) | readonly facet, one writer, both roots prepared and run: **28/28 pass**, 0 skipped/cancelled | Remove the projection lower-bound guard in `rename.module.ts.fixture` (`next.revision < requiredRevision`): tests 12 and 14 fail because revision 4 is published after accepting 5 |
+| C1.1 confirmed projection and observed roots | `node --test tests/assembly/projects-history-communication.test.ts` (observed memory and file state roots, tests 8–15) | readonly facet, one writer, both roots prepared and run: **28/28 pass**, 0 skipped/cancelled | Remove the projection lower-bound guard in `rename.module.ts.fixture` (`next.revision < requiredRevision`): tests 12 and 14 fail: the stale revision 5 is published after accepting 6, and the seed revision 4 after accepting 5 |
 | C1.2 watch and latest query | same command, tests 16–22 | watch registered on the read snapshot, latest-only query, reload after failure/missed update, named listener failure: **pass** | Append instead of replace in `history.module.ts.fixture` onResult: tests 1, 4 and 19 fail with duplicated entries |
 | C1.3 tabs without a reverse edge | same command, tests 23–28 | ordered Overview then History row, reversed row follows providers, History removal keeps rename and mandatory history, empty row `[]`: **pass** | Drop `graph.cycle` emission in `packages/core/src/features/composition-semantics/graph-diagnostics.ts`: test 28 fails (cycle no longer reported), 27/28 others stay green |
 | C3.1 Promise history on two roots | `node --test tests/assembly/projects-history.test.ts` (79/79) plus the observed e2e tests 1–7 of the command above | rename 4→5 one entry, conflict on 4, unchanged on 5, invalid name, History closed 5→6 keeps both entries and file bytes, reopen reads authority, failed query and explicit refresh, forbidden sessions perform zero store reads/writes, module rejection of missing required History before any factory: **pass** | Remove mandatory history append from the memory store fixture: tests 1, 8, 12–13, 17–19, 22, 24–26 fail (record lost while the tab is closed) |
-| C3.2 native Effect | `bun run effect:test` (source, **91/91**) and `bun run effect:pack` (installed: plain **21/21**, native **58/58**, NodeNext and Bundler types, 0.10.0/0.4.1 digests above) | shared native source, early subscriber exit, subscribe-before-publish, back-pressure and slow-reader retirement, P7 journey with bounded delivery and latest-state coalescing, late query interruption, typed failure and defect preserved: **pass** | Lazy subscribe in `tests/qualification/effect-communication/native.ts` (`Stream.unwrap`) loses the early fact — the readiness test times out and fails; fire-and-forget `closeWatchScope` (release before settlement, no close report) fails the incomplete bridge-owned Resources assertion |
+| C3.2 native Effect | `bun run effect:test` (source, **91/91**) and `bun run effect:pack` (installed: plain **21/21**, native **58/58**, NodeNext and Bundler types, 0.10.0/0.4.1 digests above) | shared native source, early subscriber exit, subscribe-before-publish, back-pressure and slow-reader retirement, P7 journey with bounded delivery and latest-state coalescing, late query interruption, typed failure and defect preserved: **pass** | Lazy subscribe in `tests/qualification/effect-communication/native.ts` (the mutant wraps the subscription in `Stream.unwrap`, the operator already used in `callback.ts`) loses the early fact: `communication: native subscribe acquires before first publication and does not replay old events` times out and fails; fire-and-forget `closeWatchScope` (release before settlement, no close report) fails `communication: incomplete bridge-owned Resources close remains visible and is not automatically retried` |
 
 Additional observations:
 
