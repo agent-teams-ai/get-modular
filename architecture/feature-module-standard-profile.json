@@ -9,8 +9,19 @@
     "sha256": "851653f96643cf0466b67ab22963661976b00de44840fa3144a48a8c054f95fa"
   },
   "scope": {
-    "workspaceContainers": ["packages"],
-    "productionRoots": ["packages/core/src", "packages/assembly/src", "packages/lifecycle-kernel/src", "packages/resources/src", "packages/conformance/src", "packages/observation/src", "packages/effect/src"],
+    "workspaceContainers": [
+      "packages"
+    ],
+    "productionRoots": [
+      "packages/core/src",
+      "packages/assembly/src",
+      "packages/lifecycle-kernel/src",
+      "packages/resources/src",
+      "packages/conformance/src",
+      "packages/observation/src",
+      "packages/effect/src",
+      "packages/cli/src"
+    ],
     "productionModules": [
       {
         "id": "core",
@@ -46,6 +57,11 @@
         "id": "effect",
         "moduleRoot": "packages/effect",
         "sourceRoot": "packages/effect/src"
+      },
+      {
+        "id": "cli",
+        "moduleRoot": "packages/cli",
+        "sourceRoot": "packages/cli/src"
       }
     ]
   },
@@ -55,7 +71,11 @@
     "profileDocument": "ARCH-FEATURE-MODULE-STANDARD",
     "decision": "ADR-0002",
     "applicationRoots": [],
-    "excludedRoots": ["architecture", "docs", "tests"],
+    "excludedRoots": [
+      "architecture",
+      "docs",
+      "tests"
+    ],
     "abstractLayout": {
       "modules": [
         {
@@ -113,6 +133,14 @@
           "moduleComposition": "packages/effect/src/composition",
           "publicEntrypoint": "packages/effect/src/index.ts",
           "testRoot": "packages/effect/tests"
+        },
+        {
+          "moduleRoot": "packages/cli",
+          "sourceRoot": "packages/cli/src",
+          "featuresRoot": "packages/cli/src/features",
+          "moduleComposition": "packages/cli/src/composition",
+          "publicEntrypoint": "packages/cli/src/index.ts",
+          "testRoot": "packages/cli/tests"
         }
       ]
     },
@@ -152,6 +180,10 @@
       {
         "id": "native-effect-composition",
         "authority": "docs/decisions/0043-plan-optional-native-effect-composition.md"
+      },
+      {
+        "id": "public-cli",
+        "authority": "docs/decisions/0051-admit-the-public-cli-package.md"
       }
     ],
     "deviations": [],

@@ -92,6 +92,9 @@ importers:
       '@get-modular/assembly':
         specifier: workspace:*
         version: link:packages/assembly
+      '@get-modular/cli':
+        specifier: workspace:*
+        version: link:packages/cli
       '@get-modular/conformance':
         specifier: workspace:*
         version: link:packages/conformance
@@ -173,6 +176,18 @@ importers:
       '@get-modular/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/cli:
+    dependencies:
+      '@get-modular/core':
+        specifier: workspace:^
+        version: link:../core
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
 
   packages/conformance:
     dependencies:

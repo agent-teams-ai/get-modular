@@ -22,10 +22,8 @@ policies:
     - oxlint
     - oxlint-tsgolint
     - pnpm
-    - semver
     - tar
     - ts-morph
-    - typescript
     - typescript-minimum
   exactRegistryDevelopmentOnlyPackages:
     - "@agent-teams/docs-protocol"

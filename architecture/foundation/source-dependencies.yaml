@@ -4,6 +4,7 @@ workspace:
   manifest: pnpm-workspace.yaml
 packageRoots:
   - packages/assembly
+  - packages/cli
   - packages/conformance
   - packages/core
   - packages/effect
@@ -18,6 +19,8 @@ governedRoots:
   - packages/assembly/examples
   - packages/assembly/src
   - packages/assembly/tests
+  - packages/cli/src
+  - packages/cli/tests
   - packages/conformance/src
   - packages/conformance/tests
   - packages/effect/src
@@ -1096,6 +1099,55 @@ boundaries:
       runtimeReferences: []
   # Only the finite loopback control imports node:net. Its construction callers
   # retain their ordinary development builtin allowances.
+  # ADR-0051 admits the public CLI as its own package root with pinned runtime dependencies.
+  - id: cli-implementation
+    roots:
+      - packages/cli/src
+    entrypoints:
+      - packages/cli/src/index.ts
+      - packages/cli/src/run.ts
+    allow:
+      boundaries: []
+      packages:
+        - "@get-modular/core"
+        - semver
+        - typescript
+      builtins:
+        - node:assert/strict
+        - node:buffer
+        - node:child_process
+        - node:crypto
+        - node:fs
+        - node:fs/promises
+        - node:module
+        - node:path
+        - node:process
+        - node:test
+        - node:url
+        - node:util
+      runtimeReferences: []
+  - id: cli-development
+    dependencyMode: development
+    roots:
+      - packages/cli/tests
+    entrypoints:
+      - packages/cli/tests/cli-catalog.test.mjs
+      - packages/cli/tests/cli-foundation.test.mjs
+      - packages/cli/tests/cli-init.test.mjs
+      - packages/cli/tests/packed-root.test.mjs
+    allow:
+      boundaries:
+        - repository.development
+      packages: []
+      builtins:
+        - node:assert/strict
+        - node:child_process
+        - node:fs/promises
+        - node:os
+        - node:path
+        - node:test
+        - node:url
+      runtimeReferences: []
   - id: repository.construction-network-controls
     dependencyMode: development
     roots:
@@ -1190,6 +1242,7 @@ boundaries:
       - tests/qualification/m3-structural-counters.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/projects-export.ts
+      - tests/qualification/public-cli-package/qualify.ts
       - tests/qualification/projects-failure-export.ts
       - tests/qualification/sdk-growth-admission.mjs
       - tests/qualification/sdk-growth-failure-retention.test.ts
@@ -1316,6 +1369,7 @@ boundaries:
       - tests/qualification/gm-cli-package/build.ts
       - tests/qualification/metadata-patch-pack.ts
       - tests/qualification/projects-export.ts
+      - tests/qualification/public-cli-package/qualify.ts
       - tests/qualification/projects-failure-export.ts
       - tests/qualification/lifecycle-tool-prepare.mts
       - tests/qualification/lifecycle-qualification-contracts.mts

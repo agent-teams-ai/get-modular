@@ -17,6 +17,7 @@ summary: Index of Get Modular architecture decisions.
 
 ## Accepted decisions
 
+- [ADR-0051: Admit the public CLI package](0051-admit-the-public-cli-package.md)
 - [ADR-0050: Reject incompatible descriptors in capability unions](0050-reject-incompatible-descriptors-in-capability-unions.md)
 - [ADR-0049: Admit the testing subpath of the native Effect adapter](0049-admit-the-testing-subpath-of-the-native-effect-adapter.md)
 - [ADR-0048: Qualify the Effect adapter on Effect 4.2.2](0048-qualify-the-effect-adapter-on-effect-4-2-2.md)

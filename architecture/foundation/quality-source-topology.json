@@ -6,6 +6,7 @@
   "packageRoots": [
     ".",
     "packages/assembly",
+    "packages/cli",
     "packages/conformance",
     "packages/core",
     "packages/effect",
@@ -15,6 +16,7 @@
   ],
   "sourceRoots": [
     "packages/assembly/src",
+    "packages/cli/src",
     "packages/conformance/src",
     "packages/core/src",
     "packages/effect/src",
@@ -24,6 +26,7 @@
   ],
   "testRoots": [
     "packages/assembly/tests",
+    "packages/cli/tests",
     "packages/conformance/tests",
     "packages/core/tests",
     "packages/effect/tests",
@@ -40,7 +43,7 @@
   "derivedFrom": [
     {
       "path": "architecture/feature-module-standard-profile.json",
-      "sha256": "7ec5931a822955220e377bdd2e4c5d646e8ebc93263aa8c0568662b1c3b11ed3"
+      "sha256": "72f445682545c6224f8a222ef3e9874781b084590d4c6409df184b361e86f728"
     },
     {
       "path": "architecture/foundation/quality-source-coverage.yaml",

@@ -7,7 +7,7 @@ import { validateLeafPackageAdmission } from "../architecture/checks/leaf-packag
 import {
   assertLeafPackageTable, expectedLeafExports, expectedLeafImporter, expectedPeerDependencies, expectedPeerDependenciesMeta,
   LEAF_PACKAGES,
-  leafBuildOutputs, leafEntrySources, leafFiles, leafImportPeers, leafManifestPath, leafPackageById, leafSubpaths, PRIVATE_CANDIDATE,
+  leafBuildOutputs, leafEntrySources, leafFiles, leafImportDependencies, leafImportPeers, leafManifestPath, leafPackageById, leafSubpaths, PRIVATE_CANDIDATE,
   PUBLIC, PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "../architecture/checks/leaf-packages.ts";
 
@@ -112,6 +112,7 @@ const manifestFor = leaf => leaf.publication === PUBLIC
     name: leaf.name, type: "module", exports: leaf.id === "observation" || leaf.id === "effect" ? twoEntryExports() : rootExport(),
     files: leafFiles(leaf),
     publishConfig: { ...PUBLIC_PUBLISH_CONFIG }, repository: publicRepository(leaf),
+    ...leaf.cli === undefined ? {} : { bin: leaf.cli.bin, dependencies: leaf.cli.dependencies },
     ...expectedPeerDependencies(leaf) === undefined ? {} : { peerDependencies: expectedPeerDependencies(leaf) },
     ...expectedPeerDependenciesMeta(leaf) === undefined ? {} : { peerDependenciesMeta: expectedPeerDependenciesMeta(leaf) },
   }
@@ -560,11 +561,12 @@ for (const leaf of ROWS) {
         'import type { Core } from "@get-modular/core";',
         'type Secret = import("@get-modular/assembly").Secret;',
         'import { Effect } from "effect";',
-      ].filter(edge => !peers.some(peer => edge.includes(`"${peer}"`))),
-      'import "node:fs";',
-      'import type { Lease } from "@get-modular/lifecycle-kernel";',
+      ].filter(edge => !peers.some(peer => edge.includes(`"${peer}"`))
+        && !leafImportDependencies(leaf).some(name => edge.includes(`"${name}"`))),
+      ...leaf.cli === undefined ? ['import "node:fs";'] : [],
+      ...leaf.cli === undefined ? ['import type { Lease } from "@get-modular/lifecycle-kernel";'] : [],
       'export type { Secret } from "../../core/src/secret.js";',
-      'void import("./internal.js");',
+      ...leaf.cli === undefined ? ['void import("./internal.js");'] : [],
       ...peers.flatMap(peer => [
         `import type { Deep } from "${peer}/internal";`,
         `void import("${peer}");`,
@@ -574,6 +576,21 @@ for (const leaf of ROWS) {
       sources.set(sourcePath, `${substantiveSource}${edge}\n`);
       await assert.rejects(validateLeafPackageAdmission(input),
         new RegExp(`forbidden|outside ${leaf.id} source|dynamic import`, "u"), edge);
+    }
+    // A declared executable dependency is legal through its package root and
+    // its admitted subpaths only.
+    for (const dependency of leafImportDependencies(leaf)) {
+      for (const edge of [`import type { Dep } from "${dependency}";`, `export { dep } from "${dependency}";`,
+        `void import("${dependency}");`]) {
+        sources.set(sourcePath, `${substantiveSource}${edge}\n`);
+        assert.deepEqual(await validateLeafPackageAdmission(input), admitted, edge);
+      }
+      sources.set(sourcePath, `${substantiveSource}import type { Deep } from "${dependency}/internal";\n`);
+      await assert.rejects(validateLeafPackageAdmission(input), /deep import of dependency/u);
+    }
+    for (const subpath of leaf.cli?.dependencySubpaths ?? []) {
+      sources.set(sourcePath, `${substantiveSource}import type { Sub } from "${subpath}";\n`);
+      assert.deepEqual(await validateLeafPackageAdmission(input), admitted, subpath);
     }
     // A declared peer is legal through its package root, as a value or a type.
     for (const peer of peers) {
@@ -611,3 +628,54 @@ for (const leaf of ROWS) {
     await assert.rejects(validateLeafPackageAdmission(input), /must not promote G1/u);
   });
 }
+
+test("only the admitted cli class may declare a bin and exact runtime dependencies", async () => {
+  const cli = leafPackageById("cli");
+  assert.equal(cli.publication, PUBLIC);
+  assert.deepEqual(cli.cli.bin, { gm: "./dist/run.js" });
+  assert.deepEqual(cli.cli.dependencies, { "@get-modular/core": "workspace:^", semver: "catalog:", typescript: "catalog:" });
+  assert.deepEqual(cli.cli.resolvedVersions, { semver: "7.8.5", typescript: "7.0.2" });
+  assert.deepEqual(leafImportDependencies(cli), ["@get-modular/core", "semver", "typescript"]);
+  // An arbitrary public leaf still rejects a bin and runtime dependencies at admission.
+  const { input } = fixture(examplePublic);
+  for (const change of [
+    { bin: { gm: "./dist/run.js" } },
+    { bin: { other: "./dist/other.js" } },
+    { dependencies: { semver: "7.8.5" } },
+    { dependencies: { "@get-modular/core": "0.10.1", semver: "7.8.5", typescript: "7.0.2" } },
+  ]) {
+    input.readPackageManifest = async () => ({ ...manifestFor(examplePublic), ...change });
+    await assert.rejects(validateLeafPackageAdmission(input), /bin|zero dependencies|dependencies/u, JSON.stringify(change));
+  }
+  // Another public leaf cannot borrow the executable class.
+  const other = LEAF_PACKAGES.find(row => row.id === "resources");
+  assert.throws(() => assertLeafPackageTable(LEAF_PACKAGES.map(row => row.id === "resources"
+    ? { ...other, cli: { ...cli.cli, dependencies: { semver: "7.8.5" } } } : row)),
+  /LEAF_PACKAGE_TABLE_INVALID: resources: cli$/u);
+  // A cli row with a malformed class declaration never enters the table.
+  for (const change of [
+    { publication: PRIVATE_CANDIDATE },
+    { peers: ["@get-modular/core"] },
+    { cli: { ...cli.cli, bin: {} } },
+    { cli: { ...cli.cli, bin: { gm: "dist/run.js" } } },
+    { cli: { ...cli.cli, bin: { Bad: "./dist/run.js" } } },
+    { cli: { ...cli.cli, bin: { gm: "./dist/../escape.js" } } },
+    { cli: { ...cli.cli, dependencies: {} } },
+    { cli: { ...cli.cli, dependencies: { semver: "^7.8.5" } } },
+    { cli: { ...cli.cli, dependencies: { ...cli.cli.dependencies, "@get-modular/effect": "workspace:^" } } },
+    { cli: { ...cli.cli, dependencies: { ...cli.cli.dependencies, "@get-modular/core": "0.10.1" } } },
+    { cli: { ...cli.cli, resolvedVersions: { semver: "7.8.5" } } },
+    { cli: { ...cli.cli, dependencySubpaths: ["unknown/subpath"] } },
+    { cli: { ...cli.cli, dependencySubpaths: [] } },
+  ]) {
+    const row = { ...cli, ...change };
+    assert.throws(() => assertLeafPackageTable([...LEAF_PACKAGES.map(candidate => candidate.id === "cli" ? row : candidate)]),
+      /LEAF_PACKAGE_TABLE_INVALID: cli: (?:cli|publication|peers|documentation)$/u, JSON.stringify(change));
+  }
+  // Without the admitted dependency names, a cli source edge is still forbidden.
+  const broken = { ...cli, cli: { ...cli.cli, dependencies: { semver: "catalog:", typescript: "catalog:" } } };
+  const brokenFixture = fixture(broken);
+  brokenFixture.input.leaves = LEAF_PACKAGES.map(candidate => candidate.id === "cli" ? broken : candidate);
+  brokenFixture.sources.set(brokenFixture.sourcePath, `${substantiveSource}import type { Core } from "@get-modular/core";\n`);
+  await assert.rejects(validateLeafPackageAdmission(brokenFixture.input), /forbidden package or builtin import/u);
+});

@@ -24,6 +24,18 @@ export interface LeafPackage {
   /** Additional source documentation shipped in this row's archive. */
   readonly documentation?: readonly string[];
   readonly subpaths?: readonly string[];
+  /**
+   * The admitted executable class (ADR-0051). Only a public row with this
+   * field may declare a bin and exact pinned runtime dependencies.
+   */
+  readonly cli?: {
+    readonly bin: Readonly<Record<string, string>>;
+    readonly dependencies: Readonly<Record<string, string>>;
+    /** Locked versions of catalog dependencies (the workspace catalog owns the pins). */
+    readonly resolvedVersions?: Readonly<Record<string, string>>;
+    /** Exact subpath specifiers of those dependencies the executable imports. */
+    readonly dependencySubpaths?: readonly string[];
+  };
 }
 
 export const PRIVATE_CANDIDATE = "private-candidate";
@@ -238,6 +250,53 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     }),
     gate: "effect:check",
   }),
+  Object.freeze({
+    id: "cli",
+    name: "@get-modular/cli",
+    root: "packages/cli",
+    publication: PUBLIC,
+    // ADR-0051: public 0.x executable; the only class with a bin and runtime dependencies.
+    version: /^0\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u,
+    cli: Object.freeze({
+      bin: Object.freeze({ gm: "./dist/run.js" }),
+      dependencies: Object.freeze({
+        "@get-modular/core": "workspace:^",
+        semver: "catalog:",
+        typescript: "catalog:",
+      }),
+      resolvedVersions: Object.freeze({ semver: "7.8.5", typescript: "7.0.2" }),
+      dependencySubpaths: Object.freeze([
+        "typescript/unstable/ast",
+        "typescript/unstable/async",
+        "typescript/unstable/fs",
+      ]),
+    }),
+    documentation: Object.freeze(["docs/diagnostics.md"]),
+    decision: Object.freeze({
+      id: "ADR-0051",
+      path: "docs/decisions/0051-admit-the-public-cli-package.md",
+      fileDigest: "sha256:542906d5f4276ba2b398b7b7bca9c6feadb8a27d12e41bb59f55b6e723a12cf6",
+      immutableDigest: "sha256:c1bf17e6517dc2156473f981fcfd395305acae437eacae4ee685f62654beca0a",
+    }),
+    extension: Object.freeze({
+      id: "public-cli",
+      authority: "docs/decisions/0051-admit-the-public-cli-package.md",
+    }),
+    requiredTests: Object.freeze([
+      "packages/cli/tests/cli-catalog.test.mjs",
+      "packages/cli/tests/cli-init.test.mjs",
+      "packages/cli/tests/cli-foundation.test.mjs",
+      "packages/cli/tests/packed-root.test.mjs",
+    ]),
+    commands: Object.freeze({
+      "cli:build": "node architecture/tooling/build-leaf-package.ts cli",
+      "cli:typecheck": "node node_modules/typescript/bin/tsc -p packages/cli/tsconfig.json --noEmit",
+      "cli:test": "node --test packages/cli/tests/cli-catalog.test.mjs packages/cli/tests/cli-init.test.mjs packages/cli/tests/cli-foundation.test.mjs",
+      "cli:pack": "node --test packages/cli/tests/packed-root.test.mjs",
+      "cli:check": "node architecture/tooling/runtime/command.ts run cli:build && node architecture/tooling/runtime/command.ts run cli:typecheck && node architecture/tooling/runtime/command.ts run cli:test && node architecture/tooling/runtime/command.ts run cli:pack",
+    }),
+    gate: "cli:check",
+  }),
 ]);
 
 // Get Modular packages that any public row may declare as a peer.
@@ -252,6 +311,10 @@ const leafWorkspacePeers = (leaf: LeafPackage): readonly string[] => [...leafPee
 export const leafImportPeers = (leaf: LeafPackage): readonly string[] =>
   [...leafWorkspacePeers(leaf), ...Object.keys(leafExternalPeers(leaf))];
 export const leafFiles = (leaf: LeafPackage): readonly string[] => [...PUBLIC_FILES, ...(leaf.documentation ?? [])];
+export const leafCliBin = (leaf: LeafPackage): Readonly<Record<string, string>> | undefined => leaf.cli?.bin;
+export const leafCliDependencies = (leaf: LeafPackage): Readonly<Record<string, string>> | undefined => leaf.cli?.dependencies;
+export const leafImportDependencies = (leaf: LeafPackage): readonly string[] => Object.keys(leaf.cli?.dependencies ?? {});
+export const leafDependencySubpaths = (leaf: LeafPackage): readonly string[] => leaf.cli?.dependencySubpaths ?? [];
 
 // Each admitted subpath has one source entry and one ESM carrier.
 export const leafSubpaths = (leaf: LeafPackage): readonly string[] => leaf.subpaths ?? ["."];
@@ -289,7 +352,16 @@ export const expectedPeerDependenciesMeta = (leaf: LeafPackage) =>
 // The lock importer is empty without peers. Each declared GM peer is a workspace
 // link; each qualified registry peer is its exact catalog version.
 export const expectedLeafImporter = (leaf: LeafPackage) =>
-  leafImportPeers(leaf).length === 0
+  leaf.cli !== undefined
+    ? { dependencies: Object.fromEntries(Object.entries(leaf.cli.dependencies)
+      .toSorted(([left], [right]) => left.localeCompare(right))
+      .map(([name, specifier]) => [name, {
+        specifier,
+        version: specifier.startsWith("workspace:")
+          ? `link:../${name.slice("@get-modular/".length)}`
+          : (leaf.cli?.resolvedVersions?.[name] ?? specifier),
+      }])) }
+    : leafImportPeers(leaf).length === 0
     ? {}
     : {
       dependencies: Object.fromEntries([
@@ -332,6 +404,40 @@ function documentationProblem(leaf: LeafPackage): string | undefined {
     ? undefined : "documentation";
 }
 
+const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u;
+const EXACT_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u;
+const CLI_BIN_TARGET = /^\.\/dist\/[a-z0-9][a-z0-9/_.-]*\.js$/u;
+
+// The executable class carries its own runtime closure, so the row must name
+// exactly its bin and exact dependency pins and nothing else from the peer rules.
+function cliProblem(leaf: LeafPackage): string | undefined {
+  if (leaf.cli === undefined) return undefined;
+  const cli = leaf.cli;
+  // ADR-0051 admits the executable class only for the named cli identity.
+  if (leaf.id !== "cli" || leaf.publication !== PUBLIC || leaf.peers !== undefined
+    || leaf.optionalPeers !== undefined || leaf.externalPeers !== undefined) return "cli";
+  const bin = cli.bin;
+  if (bin === null || typeof bin !== "object" || Array.isArray(bin)
+    || Object.keys(bin).length === 0
+    || !Object.entries(bin).every(([name, target]) => /^[a-z][a-z0-9-]*$/u.test(name)
+      && typeof target === "string" && CLI_BIN_TARGET.test(target) && !target.includes(".."))) return "cli";
+  const dependencies = cli.dependencies;
+  if (dependencies === null || typeof dependencies !== "object" || Array.isArray(dependencies)
+    || Object.keys(dependencies).length === 0) return "cli";
+  const subpaths = cli.dependencySubpaths;
+  const subpathsValid = subpaths === undefined || (Array.isArray(subpaths) && subpaths.length > 0
+    && new Set(subpaths).size === subpaths.length && subpaths.every(subpath => typeof subpath === "string"
+      && Object.keys(dependencies).some(name => subpath.startsWith(`${name}/`) && subpath.length > name.length + 1)));
+  const resolved = cli.resolvedVersions ?? {};
+  const versionsValid = Object.entries(dependencies).every(([name, specifier]) => {
+    if (!PACKAGE_NAME.test(name) || leafImportPeers(leaf).includes(name)) return false;
+    if (name.startsWith("@get-modular/")) return BASE_PEERS.includes(name) && specifier === "workspace:^";
+    if (specifier === "catalog:") return typeof resolved[name] === "string" && EXACT_VERSION.test(resolved[name]);
+    return typeof specifier === "string" && EXACT_VERSION.test(specifier);
+  }) && Object.keys(resolved).every(name => dependencies[name] === "catalog:");
+  return subpathsValid && versionsValid ? undefined : "cli";
+}
+
 function peerProblem(leaf: LeafPackage, rows: readonly LeafPackage[], index: number): string | undefined {
   if (leaf.peers === undefined) return undefined;
   if (!Array.isArray(leaf.peers) || leaf.peers.length === 0 || leaf.publication !== PUBLIC
@@ -363,7 +469,7 @@ function identityProblem(leaf: LeafPackage, rows: readonly LeafPackage[], index:
       || other.decision?.path === decision.path) !== index) return "decision";
   if (leaf.extension?.authority !== decision.path) return "extension";
   return peerProblem(leaf, rows, index) ?? optionalPeerProblem(leaf, rows, index)
-    ?? externalPeerProblem(leaf) ?? documentationProblem(leaf);
+    ?? externalPeerProblem(leaf) ?? documentationProblem(leaf) ?? cliProblem(leaf);
 }
 
 // Every command belongs to the row's namespace, its gate runs exactly the other

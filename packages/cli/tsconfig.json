@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "lib": ["ES2024", "ESNext.Disposable", "ESNext.Promise", "DOM"],
+    "types": ["node"],
+    "isolatedDeclarations": false,
+    "allowImportingTsExtensions": false,
+    "declaration": true,
+    "sourceMap": false,
+    "declarationMap": false,
+    "noEmitOnError": true
+  },
+  "files": ["src/index.ts", "src/run.ts"],
+  "include": ["src/**/*.ts"]
+}

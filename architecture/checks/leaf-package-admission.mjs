@@ -5,9 +5,10 @@ import * as ts from "typescript/unstable/ast";
 import { parseTypeScript } from "../../tests/qualification/support/typescript-project.ts";
 import { GENERATED_PRODUCTION_PATH } from "./generated-production-source.ts";
 import {
-  assertLeafPackageTable, expectedLeafExports, expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, leafEntrySources,
-  leafFiles, leafImportPeers, leafManifestPath, leafSubpaths, PUBLIC,
-  PUBLIC_PUBLISH_CONFIG, publicRepository,
+  assertLeafPackageTable, expectedLeafExports, expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES,
+  leafCliBin, leafCliDependencies, leafDependencySubpaths, leafEntrySources, leafFiles, leafImportDependencies,
+  leafImportPeers, leafManifestPath,
+  leafSubpaths, PUBLIC, PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "./leaf-packages.ts";
 
 const PUBLICATION_FIELDS = Object.freeze([
@@ -62,12 +63,22 @@ async function parseSource(path, source, forbidDynamic = true) {
 }
 
 async function assertSourceEdges(leaf, path, source) {
-  const { parsed, specifiers } = await parseSource(path, source);
+  // The admitted executable class may defer its own modules and pinned
+  // dependencies through literal dynamic imports; every specifier is still checked.
+  const { parsed, specifiers } = await parseSource(path, source, leafCliBin(leaf) === undefined);
   for (const specifier of specifiers) {
     // A declared peer is imported through its package root only.
     if (leafImportPeers(leaf).includes(specifier)) continue;
     const deepPeer = leafImportPeers(leaf).find(peer => specifier.startsWith(`${peer}/`));
     assert(deepPeer === undefined, `${path} has a forbidden deep import of peer ${deepPeer}: ${specifier}`);
+    // The admitted executable class may import exactly its pinned dependencies by root
+    // and Node builtins.
+    const dependencies = leafImportDependencies(leaf);
+    if (dependencies.includes(specifier)) continue;
+    if (leafDependencySubpaths(leaf).includes(specifier)) continue;
+    const deepDependency = dependencies.find(name => specifier.startsWith(`${name}/`));
+    assert(deepDependency === undefined, `${path} has a forbidden deep import of dependency ${deepDependency}: ${specifier}`);
+    if (leafCliBin(leaf) !== undefined && specifier.startsWith("node:")) continue;
     assert(specifier.startsWith("./") || specifier.startsWith("../"),
       `${path} has a forbidden package or builtin import: ${specifier}`);
     const target = posix.normalize(posix.join(posix.dirname(path), specifier));
@@ -126,10 +137,18 @@ async function assertLeafManifest(leaf, readPackageManifest) {
     assert.equal(manifest.private, true, `${leaf.name} candidate must remain private`);
   }
   assert.equal(manifest.type, "module", `${leaf.name} must use ESM`);
+  const cliBin = leafCliBin(leaf);
+  const cliDependencies = leafCliDependencies(leaf);
   for (const field of PUBLICATION_FIELDS) {
     if (isPublic && field === "publishConfig") continue;
+    if (isPublic && field === "bin" && cliBin !== undefined) continue;
     assert.equal(manifest[field], undefined,
       `${leaf.name} must not claim publication through ${field}`);
+  }
+  if (cliBin === undefined) {
+    assert.equal(manifest.bin, undefined, `${leaf.name} must not claim publication through bin`);
+  } else {
+    assert.deepEqual(manifest.bin, cliBin, `${leaf.name} requires its exact admitted bin`);
   }
   assert.deepEqual(manifest.exports, expectedLeafExports(leaf), leafSubpaths(leaf).length === 1
     ? `${leaf.name} requires one root-only ESM export and no deep import`
@@ -140,7 +159,15 @@ async function assertLeafManifest(leaf, readPackageManifest) {
         || leaf.documentation?.includes(path))
       && !path.split("/").includes("..")),
   `${leaf.name} requires a bounded archive files allowlist`);
-  for (const field of ["dependencies", "optionalDependencies", "devDependencies"]) {
+  if (cliDependencies === undefined) {
+    assert(manifest.dependencies === undefined
+      || record(manifest.dependencies) && Object.keys(manifest.dependencies).length === 0,
+    `${leaf.name} must have zero dependencies`);
+  } else {
+    assert.deepEqual(manifest.dependencies, cliDependencies,
+      `${leaf.name} requires its exact admitted dependencies`);
+  }
+  for (const field of ["optionalDependencies", "devDependencies"]) {
     assert(manifest[field] === undefined
       || record(manifest[field]) && Object.keys(manifest[field]).length === 0,
     `${leaf.name} must have zero ${field}`);
