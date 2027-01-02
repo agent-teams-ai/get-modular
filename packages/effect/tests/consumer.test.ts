@@ -695,6 +695,114 @@ test("native Projects interruption joins late file acquisition and physical rele
   }
 });
 
+test("Host-owner path closes a late file store on interruption before returning its Exit", { timeout: 10000 }, async context => {
+  const opening = Promise.withResolvers<void>();
+  const allowOpen = Promise.withResolvers<void>();
+  const closing = Promise.withResolvers<void>();
+  const allowClose = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  const custody = observeProjectFiles({
+    createDirectory: async () => {
+      opening.resolve();
+      await allowOpen.promise;
+      return nodeProjectStoreFiles.createDirectory();
+    },
+  }, async () => {
+    closing.resolve();
+    await allowClose.promise;
+  });
+  let published = 0;
+  let exitFlight: Promise<Exit.Exit<unknown, unknown>> | undefined;
+  try {
+    const graph = prepared(await prepareNativeProjectsFile(effectFor<HistoryCapabilities>(), projectSeed, custody.files));
+    const layer = graph.layer(NativeProjectsRoots, { inputs: projectSession });
+    const program = runProjectsSession([], () => Effect.never, operations => Effect.gen(function* () {
+      published += 1;
+      return yield* operations.history(project);
+    })).pipe(Effect.provide(layer));
+    const started = startNativeProjects(program, controller.signal);
+    assert.equal(started.status, "started");
+    exitFlight = started.completion;
+    await Effect.runPromise(Effect.promise(() => opening.promise), { signal: context.signal });
+    controller.abort();
+    allowOpen.resolve();
+    await Effect.runPromise(Effect.promise(() => closing.promise), { signal: context.signal });
+    assert.equal(published, 0, "the interrupted Host never publishes the root");
+    assert.deepEqual(custody.closed, []);
+    const directory = custody.directories[0];
+    assert.ok(directory);
+    const late = custody.handle();
+    assert.ok((await late.stat()).size > 0, "the provider still owns the handle before its cleanup settles");
+    allowClose.resolve();
+    const exit = await exitFlight;
+    assert.ok(Exit.isFailure(exit));
+    assert.equal(Cause.hasInterruptsOnly(exit.cause), true);
+    await assert.rejects(late.stat(), { code: "EBADF" });
+    await assert.rejects(stat(directory), { code: "ENOENT" });
+    assert.deepEqual(custody.closed, [directory]);
+    assert.deepEqual(await Effect.runPromise(program), emptyHistory);
+    assert.equal(published, 1);
+    assert.equal(custody.directories.length, 2);
+    assert.notEqual(custody.handle(1), late);
+    assert.deepEqual(custody.closed, custody.directories);
+    context.diagnostic(JSON.stringify({
+      profileId: "test/projects/native-file", implementationId: "example/projects/store-file/default",
+      phase: "acquisition", owner: "file provider", outcome: "interrupted", published: false,
+      lateRelease: "provider cleanup", hostScope: "joined before Exit",
+    }));
+  } finally {
+    controller.abort();
+    allowOpen.resolve();
+    allowClose.resolve();
+    await exitFlight;
+    await custody.clear();
+  }
+});
+
+test("Host-owner path reports an acquisition failure without publishing or leaving its directory", { timeout: 10000 }, async context => {
+  const diskFailure = new Error("exclusive open failed");
+  let refuse = true;
+  const custody = observeProjectFiles({
+    openExclusive: async (path) => {
+      if (refuse) throw diskFailure;
+      return nodeProjectStoreFiles.openExclusive(path);
+    },
+  });
+  let published = 0;
+  try {
+    const graph = prepared(await prepareNativeProjectsFile(effectFor<HistoryCapabilities>(), projectSeed, custody.files));
+    const layer = graph.layer(NativeProjectsRoots, { inputs: projectSession });
+    const program = runProjectsSession([], () => Effect.never, operations => Effect.gen(function* () {
+      published += 1;
+      return yield* operations.history(project);
+    })).pipe(Effect.provide(layer));
+    const started = startNativeProjects(program, context.signal);
+    assert.equal(started.status, "started");
+    const exit = await started.completion;
+    assert.ok(Exit.isFailure(exit));
+    const failure = Cause.findErrorOption(exit.cause);
+    assert.ok(Option.isSome(failure));
+    assert.ok(failure.value instanceof ProjectsTechnicalFailure);
+    assert.equal(failure.value.operation, "open");
+    assert.strictEqual(failure.value.cause, diskFailure);
+    assert.equal(published, 0);
+    assert.deepEqual(custody.closed, custody.directories);
+    assert.equal(custody.directories.length, 1);
+    await assert.rejects(stat(custody.directories[0] ?? ""), { code: "ENOENT" });
+    refuse = false;
+    assert.deepEqual(await Effect.runPromise(program), emptyHistory);
+    assert.equal(published, 1);
+    assert.equal(custody.directories.length, 2);
+    assert.deepEqual(custody.closed, custody.directories);
+    await assert.rejects(custody.handle(1).stat(), { code: "EBADF" });
+    context.diagnostic(JSON.stringify({
+      profileId: "test/projects/native-file", implementationId: "example/projects/store-file/default",
+      phase: "acquisition", owner: "file adapter", operation: failure.value.operation, published: false,
+      cleanup: "provider directory removed", recovery: "fresh Host run",
+    }));
+  } finally { await custody.clear(); }
+});
+
 test("native Projects confirms a committed rename after its observer was interrupted", { timeout: 10000 }, async context => {
   const custody = observeProjectFiles();
   const submitted = Promise.withResolvers<{

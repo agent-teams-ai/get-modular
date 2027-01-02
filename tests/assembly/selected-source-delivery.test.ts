@@ -108,3 +108,38 @@ test("the callback fixture stops calling a listener removed during delivery", ()
   }
   assert.deepEqual(fixture.inspect(), { live: 0, acquired: 3, released: 3 });
 });
+
+test("the synchronous callback fixture propagates a listener failure instead of isolating it", () => {
+  const fixture = progressFixture();
+  const failure = new Error("listener failed");
+  const calls: string[] = [];
+  const releaseA = fixture.source.subscribe(() => { calls.push("A"); throw failure; });
+  const releaseB = fixture.source.subscribe(value => { calls.push(`B${value.completed}`); return undefined; });
+  try {
+    assert.throws(() => fixture.emit(event(1)), error => error === failure);
+    assert.deepEqual(calls, ["A"], "this callback source has no per-listener failure isolation");
+    assert.deepEqual(fixture.inspect(), { live: 2, acquired: 2, released: 0 });
+  } finally {
+    releaseA();
+    releaseB();
+  }
+  assert.deepEqual(fixture.inspect(), { live: 0, acquired: 2, released: 2 });
+});
+
+test("the synchronous callback fixture emits nested occurrences inline rather than through a deferred queue", () => {
+  const fixture = progressFixture();
+  const calls: string[] = [];
+  const releaseA = fixture.source.subscribe(value => {
+    calls.push(`A${value.completed}`);
+    if (value.completed === 1) fixture.emit(event(2));
+    return undefined;
+  });
+  const releaseB = fixture.source.subscribe(value => { calls.push(`B${value.completed}`); return undefined; });
+  try {
+    fixture.emit(event(1));
+  } finally {
+    releaseA();
+    releaseB();
+  }
+  assert.deepEqual(calls, ["A1", "A2", "B2", "B1"], "nested delivery runs before the outer emit finishes");
+});

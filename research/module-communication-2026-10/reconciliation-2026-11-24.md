@@ -105,6 +105,20 @@ Each real integration must declare its own source semantics. The current
 and [Effect practices](../../packages/effect/docs/practices.md) retain ownership
 of their respective execution and completion contracts.
 
+## C2.2 source contract boundary
+
+The selected ordinary occurrence profiles are synchronous. The callback
+fixture and the Node EventTarget have separate cases for equal occurrences,
+real unsubscribe, removal during dispatch, synchronous acquisition failures
+and the platform error behavior; these observations do not claim a deferred
+queue, capacity limit or universal error isolation. A callback source invokes
+listeners during publication, so a nested publication is inline, and propagates
+a listener throw to the emitter; EventTarget continues the dispatch and reports
+the error to its Host. The bounded native PubSub source waits for capacity, and
+`callbackProgress` reports explicit overflow for a callback source without waiting support;
+those belong to those adapter contracts. No deferred source profile is
+accepted, and no mode flag presents a synchronous source as one.
+
 ## Browser, Desktop, isolation and UI boundaries
 
 These are confirmed architecture targets now. Their platform implementations

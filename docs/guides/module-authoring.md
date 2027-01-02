@@ -1965,6 +1965,17 @@ A consumer releases only its own listener; a sibling and a new session can keep
 using the borrowed source. An EventTarget listener must not throw: the platform
 reports such an error to its Host, outside ordinary session error handling.
 
+The selected synchronous sources do not promise deferred delivery, a bounded
+queue or listener error isolation. A callback fixture invokes listeners inside
+publication, so a nested publication completes before the outer one; a listener
+throw reaches the emitter and skips the remaining listeners for that occurrence.
+The EventTarget adapter instead continues the dispatch and reports a listener
+error to its Host. `callbackProgress` adds an explicit bounded failure boundary
+for a borrowed callback source, and the native PubSub source waits for capacity;
+those are adapter contracts, not properties of the borrowed source. No deferred
+source profile is accepted here, and no mode flag turns a synchronous source
+into one.
+
 An Effect-native subsystem can instead use the
 [complete native session](../../packages/effect/tests/native-session.ts), with
 native subscription readiness and bounded PubSub publication. The

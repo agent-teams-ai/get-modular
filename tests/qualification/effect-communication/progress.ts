@@ -6,8 +6,8 @@ export type ProgressListener = (event: ProgressEvent) => undefined;
  * Borrowed, synchronous, live notifications; duplicates are separate occurrences.
  * subscribe may emit synchronously. On throw it rolls back its own partial work.
  * The returned synchronous disposer detaches this subscription only. No replay, completion,
- * asynchronous processing acknowledgement, or durable-delivery promise.
- * The producer keeps admitted records stable; readonly is not a runtime snapshot.
+ * asynchronous processing acknowledgement, durable-delivery promise, error isolation
+ * or capacity bound. The producer keeps admitted records stable; readonly is not a runtime snapshot.
  */
 export interface ProgressSource {
   readonly subscribe: (listener: ProgressListener) => () => undefined;

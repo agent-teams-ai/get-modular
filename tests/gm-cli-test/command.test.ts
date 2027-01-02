@@ -171,6 +171,61 @@ test("check combines one snapshot check with installation and Foundation without
   }
 });
 
+test("combined coverage preserves an incomplete scope beside every other result", async t => {
+  const root = await fixture(t);
+  const base = (installation: "ok" | "failed" | "incomplete") => async () => ({
+    checks: installation === "incomplete" ? [] : ["installation-check"],
+    findings: installation === "failed"
+      ? [{ status: "failed" as const, issue: { code: "graph.range-mismatch", path: "package.json" } }]
+      : installation === "incomplete"
+        ? [{ status: "incomplete" as const, issue: { code: "manifest.unreadable", path: "package.json" } }]
+        : [],
+    inspection: { installation, cms: "not-requested" as const },
+  });
+  const foundation = (status: "ok" | "incomplete") => async () => ({
+    checks: ["foundation-check"],
+    findings: status === "incomplete"
+      ? [{ status: "incomplete" as const, issue: { code: "foundation.alias-unknown", path: "src/a.ts" } }]
+      : [],
+  });
+  const snapshot = (status: "ok" | "incomplete") => async () => ({
+    checks: status === "incomplete"
+      ? ["snapshot-byte-budget"] : ["snapshot-byte-budget", "snapshot-v1-shape", "composition-replay"],
+    findings: status === "incomplete"
+      ? [{ status: "incomplete" as const, issue: { code: "snapshot.byte-limit", details: { limit: 16_384 } } }]
+      : [],
+    ...(status === "incomplete" ? {} : {
+      data: { assurance: "self-consistency", origin: "unknown", runtime: "unobserved" },
+    }),
+  });
+  const scenarios = [
+    { name: "failed installation, incomplete Foundation", installation: "failed" as const, foundation: "incomplete" as const,
+      snapshot: "ok" as const, coverage: { installation: "failed", cms: "not-requested", foundation: "incomplete", snapshot: "ok" },
+      issues: ["foundation.alias-unknown", "graph.range-mismatch"] },
+    { name: "incomplete installation, completed other scopes", installation: "incomplete" as const, foundation: "ok" as const,
+      snapshot: "ok" as const, coverage: { installation: "incomplete", cms: "not-requested", foundation: "ok", snapshot: "ok" },
+      issues: ["manifest.unreadable"] },
+    { name: "incomplete snapshot, earlier failure retained", installation: "failed" as const, foundation: "ok" as const,
+      snapshot: "incomplete" as const, coverage: { installation: "failed", cms: "not-requested", foundation: "ok", snapshot: "incomplete" },
+      issues: ["graph.range-mismatch", "snapshot.byte-limit"] },
+  ];
+  for (const scenario of scenarios) {
+    const result = await runCommand(["check", "--project", "app", "--foundation", "--snapshot", "plan.json", "--json"],
+      root, base(scenario.installation), undefined, foundation(scenario.foundation), snapshot(scenario.snapshot));
+    assert.equal(result.exitCode, 2, scenario.name);
+    const output = json(result.stdout) as { status: string; issues: { code: string }[]; data: { coverage: Record<string, string> } };
+    assert.equal(output.status, "incomplete", scenario.name);
+    assert.deepEqual(output.issues.map(issue => issue.code), scenario.issues, scenario.name);
+    assert.deepEqual(output.data.coverage, scenario.coverage, scenario.name);
+  }
+  const unavailable = await runCommand(["check", "--project", "app", "--foundation", "--snapshot", "plan.json", "--json"],
+    root, base("ok"));
+  assert.equal(unavailable.exitCode, 2);
+  const missing = json(unavailable.stdout) as { issues: { code: string }[]; data: { coverage: Record<string, string> } };
+  assert.deepEqual(missing.data.coverage, { installation: "ok", cms: "not-requested", foundation: "incomplete", snapshot: "incomplete" });
+  assert.deepEqual(missing.issues.map(issue => issue.code), ["foundation.unavailable", "snapshot.unavailable"]);
+});
+
 test("check verifies an actual snapshot without claiming its build or runtime", async t => {
   const root = await fixture(t);
   const declarations: readonly ModuleDeclaration[] = [{
