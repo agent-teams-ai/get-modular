@@ -52,7 +52,7 @@ test("init preserves an occupied directory and reports changed or missing files"
   assert.deepEqual(result.findings.map(finding => finding.issue.code), ["init.destination-occupied"]);
   assert.equal(result.data.state, "existing");
   assert.deepEqual(result.data.preserved, ["notes.txt"]);
-  assert.equal(result.data.files.find(file => file.path === "main.ts").state, "changed");
+  assert.equal(result.data.files.find(file => file.path === "main.ts").state, "different");
   assert.equal(result.data.files.find(file => file.path === "composition.ts").state, "missing");
   assert.equal(await readFile(join(target, "main.ts"), "utf8"), "author-owned edit");
 });

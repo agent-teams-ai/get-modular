@@ -47,7 +47,7 @@ test("the catalog is the complete, duplicate-free set of emitted diagnostic code
 
 test("emitted report issues use catalogued codes and the documented exit codes", async () => {
   const entry = join(packageRoot, "dist/run.js");
-  const usage = spawnSync(process.execPath, [entry, "doctor", "--unsupported"], { encoding: "utf8" });
+  const usage = spawnSync(process.execPath, [entry, "doctor", "--unsupported", "--json"], { encoding: "utf8" });
   assert.equal(usage.status, 64);
   const report = JSON.parse(usage.stdout);
   assert.equal(report.status, "usage");
