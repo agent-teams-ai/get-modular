@@ -1,6 +1,6 @@
 import { createProjectWriteAuthority } from "../../../src/features/projects/composition/write-authority.ts";
 import assert from "node:assert/strict";
-import { access, readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -261,4 +261,40 @@ test("cancelling behind an active file writer leaves the next queued rename usab
     await owned.close();
   }
   await assert.rejects(access(tracked.directory()), { code: "ENOENT" });
+});
+
+test("rename refuses without overwriting a target changed after the snapshot read", async (t) => {
+  let mutateAfterRead = false;
+  let directory: string | undefined;
+  const files: ProjectStoreFiles = {
+    ...nodeProjectStoreFiles,
+    createDirectory: async () => {
+      directory = await nodeProjectStoreFiles.createDirectory();
+      return directory;
+    },
+    read: async (path, signal) => {
+      const contents = await nodeProjectStoreFiles.read(path, signal);
+      if (mutateAfterRead) {
+        mutateAfterRead = false;
+        await writeFile(path, JSON.stringify({ projects: [{ projectId: "p1", name: "External", revision: 9 }], history: [] }));
+      }
+      return contents;
+    },
+  };
+  const options = new AbortController();
+  const owned = await openFileProjectStore(seed, options.signal, files);
+  t.after(() => owned.close());
+  assert.ok(directory, "the directory was created");
+  const current = join(directory, "projects.json");
+  mutateAfterRead = true;
+
+  assert.deepEqual(await owned.port.renameProject(rename, options, authority), { kind: "rejected", reason: "revision-conflict" });
+  assert.deepEqual(JSON.parse(await readFile(current, "utf8")), {
+    projects: [{ projectId: "p1", name: "External", revision: 9 }], history: [],
+  });
+  assert.deepEqual(await readdir(directory), ["projects.json"]);
+  assert.deepEqual(await owned.port.read({ projectId: "p1" }, options), {
+    projectId: "p1", name: "External", revision: 9, history: [],
+  });
+  await owned.close();
 });
