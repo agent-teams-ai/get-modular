@@ -16,12 +16,12 @@ const variant = join(fixture, "variants/live");
 const executor = createProcessExecutor(createNodeProcessAdapter());
 const archiveDirectory = process.env.GM_PROJECTS_LIVE_ARCHIVE_DIR;
 const archivePins = [
-  ["get-modular-core-0.9.0.tgz", "28af90220718db68f400362dfb081302631803ea37401ebf0c8e1d61326ff63f"],
-  ["get-modular-assembly-0.9.0.tgz", "f90a3d31064cc09cc9fe16eee57c9d4018439cfb760aa6fc6caac717ddf0a11d"],
-  ["get-modular-resources-0.3.0.tgz", "aab43a315247050ac2315913bdbcbce6304196265b940d367d86042810266a7b"],
-  ["get-modular-conformance-0.7.0.tgz", "7b34524444c53145b01692e3fd7e9dc28d6f3b667eeac857d727e26809d5ce53"],
-  ["live-module-updates-0.6.0.tgz", "daa5d5ba5bb9ba3d320178658fbb716912e24a5de1f8d881ab62d31d68272963"],
-  ["get-modular-effect-0.4.0.tgz", "6c802301bc8854087a4de98fc8bf45d474e59a919735cd6eb581e91f2eaee9c7"],
+  ["get-modular-core-0.9.0.tgz", "799771dbb641c2172098819fa95e4fcdfb5d2216bd18d775eb7883e83dc1041a"],
+  ["get-modular-assembly-0.9.0.tgz", "85f2833cd2e21b23ab9211806b7a878e83d9d9ff2d7a422a8d74054e8b6047d4"],
+  ["get-modular-resources-0.3.0.tgz", "e53066c853502148f17f774389916eaeb1020a9300ad62b1410291c46cb2aab0"],
+  ["get-modular-conformance-0.7.0.tgz", "4939c7dbf8ad9c27f18ec97499291527e9bf33f5f4562cb6e54d45b1ad100200"],
+  ["live-module-updates-0.6.0.tgz", "dbb47f08b0af1f7a21c74b65edbe6de864bd297833bd21862e1f34f581faa057"],
+  ["get-modular-effect-0.4.0.tgz", "edd9234698a83bd3985596fde30e2961b7bdd9542d2169836b6c1940431b3dbc"],
   ["effect-4.2.2.tgz", "347b03a6c8a3add44526f9da660063478b4a9f52fbe4ae98b7cfc0be644b3da0"],
 ] as const;
 const liveSources = [
