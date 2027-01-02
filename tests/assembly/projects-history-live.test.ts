@@ -20,7 +20,7 @@ const archivePins = [
   ["get-modular-assembly-0.9.0.tgz", "85f2833cd2e21b23ab9211806b7a878e83d9d9ff2d7a422a8d74054e8b6047d4"],
   ["get-modular-resources-0.3.0.tgz", "e53066c853502148f17f774389916eaeb1020a9300ad62b1410291c46cb2aab0"],
   ["get-modular-conformance-0.7.0.tgz", "4939c7dbf8ad9c27f18ec97499291527e9bf33f5f4562cb6e54d45b1ad100200"],
-  ["live-module-updates-0.6.0.tgz", "dbb47f08b0af1f7a21c74b65edbe6de864bd297833bd21862e1f34f581faa057"],
+  ["live-module-updates-0.6.0.tgz", "bb63ce51778e5db3ac91c0a2f2d62d59a5da9a4bb0eee2e4d5d1a6a5692da08b"],
   ["get-modular-effect-0.4.0.tgz", "edd9234698a83bd3985596fde30e2961b7bdd9542d2169836b6c1940431b3dbc"],
   ["effect-4.2.2.tgz", "347b03a6c8a3add44526f9da660063478b4a9f52fbe4ae98b7cfc0be644b3da0"],
 ] as const;

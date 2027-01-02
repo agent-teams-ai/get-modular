@@ -1,6 +1,12 @@
 {
   "version": 1,
-  "provenance": "unverified",
+  "provenance": "source-commit-verified",
+  "sources": {
+    "get-modular": {
+      "commit": "5303c6b73c4807de64451d2e27e0809cf8340121",
+      "tree": "1e335217174c8be7f4f3e3c17a45631ce109ee28"
+    }
+  },
   "archives": {
     "assembly": {
       "file": "get-modular-assembly-0.9.0.tgz",
