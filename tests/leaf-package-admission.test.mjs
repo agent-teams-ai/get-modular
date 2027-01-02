@@ -628,3 +628,47 @@ for (const leaf of ROWS) {
     await assert.rejects(validateLeafPackageAdmission(input), /must not promote G1/u);
   });
 }
+
+test("only the admitted cli class may declare a bin and exact runtime dependencies", async () => {
+  const cli = leafPackageById("cli");
+  assert.equal(cli.publication, PUBLIC);
+  assert.deepEqual(cli.cli.bin, { gm: "./dist/run.js" });
+  assert.deepEqual(cli.cli.dependencies, { "@get-modular/core": "0.10.1", semver: "7.8.5", typescript: "7.0.2" });
+  assert.deepEqual(leafImportDependencies(cli), ["@get-modular/core", "semver", "typescript"]);
+  // An arbitrary public leaf still rejects a bin and runtime dependencies at admission.
+  const { input } = fixture(examplePublic);
+  for (const change of [
+    { bin: { gm: "./dist/run.js" } },
+    { bin: { other: "./dist/other.js" } },
+    { dependencies: { semver: "7.8.5" } },
+    { dependencies: { "@get-modular/core": "0.10.1", semver: "7.8.5", typescript: "7.0.2" } },
+  ]) {
+    input.readPackageManifest = async () => ({ ...manifestFor(examplePublic), ...change });
+    await assert.rejects(validateLeafPackageAdmission(input), /bin|zero dependencies|dependencies/u, JSON.stringify(change));
+  }
+  // A cli row with a malformed class declaration never enters the table.
+  for (const change of [
+    { publication: PRIVATE_CANDIDATE },
+    { peers: ["@get-modular/core"] },
+    { cli: { ...cli.cli, bin: {} } },
+    { cli: { ...cli.cli, bin: { gm: "dist/run.js" } } },
+    { cli: { ...cli.cli, bin: { Bad: "./dist/run.js" } } },
+    { cli: { ...cli.cli, bin: { gm: "./dist/../escape.js" } } },
+    { cli: { ...cli.cli, dependencies: {} } },
+    { cli: { ...cli.cli, dependencies: { semver: "^7.8.5" } } },
+    { cli: { ...cli.cli, dependencies: { semver: "7.8.5", "@get-modular/assembly": "0.10.1" } } },
+    { cli: { ...cli.cli, dependencies: { semver: "7.8.5", "@get-modular/core": "0.10.1" } } },
+    { cli: { ...cli.cli, dependencySubpaths: ["unknown/subpath"] } },
+    { cli: { ...cli.cli, dependencySubpaths: [] } },
+  ]) {
+    const row = { ...cli, ...change };
+    assert.throws(() => assertLeafPackageTable([...LEAF_PACKAGES.map(candidate => candidate.id === "cli" ? row : candidate)]),
+      /LEAF_PACKAGE_TABLE_INVALID: cli: (?:cli|publication|peers|documentation)$/u, JSON.stringify(change));
+  }
+  // Without the admitted dependency names, a cli source edge is still forbidden.
+  const broken = { ...cli, cli: { ...cli.cli, dependencies: { semver: "7.8.5", typescript: "7.0.2" } } };
+  const brokenFixture = fixture(broken);
+  brokenFixture.input.leaves = LEAF_PACKAGES.map(candidate => candidate.id === "cli" ? broken : candidate);
+  brokenFixture.sources.set(brokenFixture.sourcePath, `${substantiveSource}import type { Core } from "@get-modular/core";\n`);
+  await assert.rejects(validateLeafPackageAdmission(brokenFixture.input), /forbidden package or builtin import/u);
+});

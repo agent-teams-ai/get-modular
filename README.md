@@ -97,6 +97,12 @@ consume both.
   with one writer: the owner creates a store, other modules receive a read-only
   facet and follow the keys they read with `watch` or `load`, bound to their own
   resource scope. Resources is its only peer; Core and Assembly do not import it.
+- [`@get-modular/cli`](packages/cli/README.md) is the public `gm` command-line
+  tool: `doctor`, `check`, `explain`, `init`, `migrate` and `add` over a
+  project's manifest and installed dependencies. Install it locally
+  (`npm install --save-dev @get-modular/cli`); it is a tool, not a runtime
+  dependency of Core or Assembly. `check --foundation` reports an honest
+  incomplete result until a trusted Foundation installation is present.
 
 `conformance` uses the conventional protocol-testing meaning: independently
 owned fixtures prove that an implementation follows the contract. The
