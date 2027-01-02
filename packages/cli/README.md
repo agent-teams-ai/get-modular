@@ -84,8 +84,9 @@ Precedence is 64 > 2 > 1 > 0.
 ## Diagnostics
 
 Every diagnostic code belongs to a steady family (`usage`, `add`, `authoring`,
-`migrate`, `init`, `graph`, `cms`, `snapshot`, `foundation`, `explain`,
-`profile`, `failure`). The complete catalog of this version is in
+`create`, `migrate`, `init`, `graph`, `cms`, `snapshot`, `manifest`,
+`foundation`, `explain`, `profile`, `failure`). The complete catalog of this
+version (181 codes) is in
 [docs/diagnostics.md](docs/diagnostics.md) and is exported as
 `DIAGNOSTIC_CODES` from the package root.
 

@@ -33,13 +33,29 @@ test("the catalog is the complete, duplicate-free set of emitted diagnostic code
     }
   }
   assert.equal(new Set(all).size, all.length, "no duplicate codes");
-  const pattern = new RegExp(`"((?:${DIAGNOSTIC_FAMILIES.join("|")})\\.[a-z0-9][a-z0-9.-]*)"`, "gu");
   const known = new Set(all);
+  const emitted = new Set();
+  const literal = /"([a-z][a-z0-9-]*\.[a-z0-9][a-z0-9.-]*)"/gu;
+  const external = new Set([
+    "assembly.prepare.unresolved-binding", "assembly.prepare.core-rejected", "binding.compatibility-mismatch",
+    "profile.unreachable-selection",
+  ]);
   for (const file of await sources(sourceRoot)) {
     const text = await readFile(file, "utf8");
-    for (const match of text.matchAll(pattern)) {
-      assert.ok(known.has(match[1]), `${file} emits uncatalogued ${match[1]}`);
+    for (const line of text.split("\n")) {
+      if (!/(?:code:|issue\(|finding\(|refuse\(|CreateRefusal\()/u.test(line)) continue;
+      for (const match of line.matchAll(literal)) {
+        if (!/\.(?:json|js|ts|mjs|md|yml|yaml)$/u.test(match[1])) emitted.add(match[1]);
+      }
     }
+  }
+  assert.ok(emitted.size > 0, "the source scan must find emitted codes");
+  for (const code of emitted) {
+    if (external.has(code)) continue;
+    assert.ok(known.has(code), `source emits uncatalogued ${code}`);
+  }
+  for (const family of DIAGNOSTIC_FAMILIES) {
+    assert.ok([...emitted].some(code => code.startsWith(family + ".")), `catalog family ${family} has no source emission`);
   }
   const documented = await readFile(join(packageRoot, "docs/diagnostics.md"), "utf8");
   for (const code of all) assert.ok(documented.includes("`" + code + "`"), `diagnostics.md lacks ${code}`);

@@ -92,6 +92,23 @@ with a changeset and migration note. Issue text, paths and ordering are not stab
 - `cms.unsupported-format`
 - `cms.unsupported-schema`
 
+## `create`
+
+- `create.case-collision`
+- `create.destination-changed`
+- `create.destination-occupied`
+- `create.file-changed`
+- `create.invalid-root`
+- `create.invalid-text`
+- `create.parent-missing`
+- `create.path-collision`
+- `create.replacement-not-allowed`
+- `create.rollback-incomplete`
+- `create.stage-write-failed`
+- `create.unsafe-directory`
+- `create.unsafe-file`
+- `create.unsafe-path`
+
 ## `explain`
 
 - `explain.implementation-not-selected`
@@ -133,6 +150,13 @@ with a changeset and migration note. Issue text, paths and ordering are not stab
 - `init.destination-occupied`
 - `init.files-unreadable`
 - `init.write-failed`
+
+## `manifest`
+
+- `manifest.invalid-json`
+- `manifest.missing`
+- `manifest.not-object`
+- `manifest.unreadable`
 
 ## `migrate`
 

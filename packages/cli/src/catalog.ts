@@ -1,5 +1,5 @@
 // The stable diagnostic codes of the public CLI, grouped by family.
-export const DIAGNOSTIC_FAMILIES = ["add","authoring","cms","explain","failure","foundation","graph","init","migrate","profile","snapshot","usage"] as const;
+export const DIAGNOSTIC_FAMILIES = ["add","authoring","cms","create","explain","failure","foundation","graph","init","manifest","migrate","profile","snapshot","usage"] as const;
 export type DiagnosticFamily = typeof DIAGNOSTIC_FAMILIES[number];
 
 export const DIAGNOSTIC_CODES: Readonly<Record<DiagnosticFamily, readonly string[]>> = Object.freeze({
@@ -88,6 +88,22 @@ export const DIAGNOSTIC_CODES: Readonly<Record<DiagnosticFamily, readonly string
     "cms.unsupported-format",
     "cms.unsupported-schema",
   ]),
+  "create": Object.freeze([
+    "create.case-collision",
+    "create.destination-changed",
+    "create.destination-occupied",
+    "create.file-changed",
+    "create.invalid-root",
+    "create.invalid-text",
+    "create.parent-missing",
+    "create.path-collision",
+    "create.replacement-not-allowed",
+    "create.rollback-incomplete",
+    "create.stage-write-failed",
+    "create.unsafe-directory",
+    "create.unsafe-file",
+    "create.unsafe-path",
+  ]),
   "explain": Object.freeze([
     "explain.implementation-not-selected",
     "explain.slot-not-declared",
@@ -124,6 +140,12 @@ export const DIAGNOSTIC_CODES: Readonly<Record<DiagnosticFamily, readonly string
     "init.destination-occupied",
     "init.files-unreadable",
     "init.write-failed",
+  ]),
+  "manifest": Object.freeze([
+    "manifest.invalid-json",
+    "manifest.missing",
+    "manifest.not-object",
+    "manifest.unreadable",
   ]),
   "migrate": Object.freeze([
     "migrate.analysis-failed",
