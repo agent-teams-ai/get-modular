@@ -4,8 +4,8 @@ import { posix, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 import {
-  expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, leafFiles, leafManifestPath, leafSubpaths, PRIVATE_CANDIDATE, PUBLIC,
-  PUBLIC_PUBLISH_CONFIG, publicRepository,
+  expectedPeerDependencies, expectedPeerDependenciesMeta, LEAF_PACKAGES, leafCliBin, leafCliDependencies, leafFiles,
+  leafManifestPath, leafSubpaths, PRIVATE_CANDIDATE, PUBLIC, PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "./leaf-packages.ts";
 import {
   indexSnapshotPaths,
@@ -304,11 +304,25 @@ export function leafManifestViolations(manifest) {
   } else {
     violations.push(`${leaf.name} has an unsupported publication class: ${leaf.publication}`);
   }
-  for (const field of ["dependencies", "optionalDependencies", "devDependencies"]) {
+  const cliDependencies = leafCliDependencies(leaf);
+  if (cliDependencies === undefined) {
+    const value = manifest.dependencies;
+    if (value !== undefined && (!plainObject(value) || Object.keys(value).length !== 0)) {
+      violations.push(`${leaf.name} dependencies must be absent or empty`);
+    }
+  } else if (!isDeepStrictEqual(manifest.dependencies, cliDependencies)) {
+    violations.push(`${leaf.name} dependencies must be exactly its admitted pins`);
+  }
+  for (const field of ["optionalDependencies", "devDependencies"]) {
     const value = manifest[field];
     if (value !== undefined && (!plainObject(value) || Object.keys(value).length !== 0)) {
       violations.push(`${leaf.name} ${field} must be absent or empty`);
     }
+  }
+  if (leafCliBin(leaf) === undefined) {
+    if (manifest.bin !== undefined) violations.push(`${leaf.name} must not declare bin`);
+  } else if (!isDeepStrictEqual(manifest.bin, leafCliBin(leaf))) {
+    violations.push(`${leaf.name} bin must be exactly its admitted binary`);
   }
   if (!isDeepStrictEqual(manifest.peerDependencies, expectedPeerDependencies(leaf))) {
     violations.push(`${leaf.name} peerDependencies must be exactly its row peers with workspace or catalog specifiers`);

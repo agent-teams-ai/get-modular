@@ -231,6 +231,11 @@
       "id": "ADR-0050",
       "path": "docs/decisions/0050-reject-incompatible-descriptors-in-capability-unions.md",
       "immutableDigest": "sha256:55f1bec9f1bcf17a1ab7e38f88d821568f587eb7af9f5a2ebaa03854d801798a"
+    },
+    {
+      "id": "ADR-0051",
+      "path": "docs/decisions/0051-admit-the-public-cli-package.md",
+      "immutableDigest": "sha256:538243f01f09dd199f2946e147551e1f928712b0065587a0558e75198b1db87b"
     }
   ]
 }

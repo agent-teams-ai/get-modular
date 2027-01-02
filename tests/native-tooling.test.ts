@@ -120,7 +120,7 @@ const qualityInputs = [
 const qualityTopology = "architecture/foundation/quality-source-topology.json";
 
 test("quality projection preserves every production module and binds both actual input byte strings", async () => {
-  const packages = ["assembly", "conformance", "core", "effect", "lifecycle-kernel", "observation", "resources"];
+  const packages = ["assembly", "cli", "conformance", "core", "effect", "lifecycle-kernel", "observation", "resources"];
   const roots = packages.map(name => `packages/${name}`);
   const derivedFrom = await Promise.all(qualityInputs.map(async path => ({
     path, sha256: createHash("sha256").update(await readFile(join(repository, path))).digest("hex"),

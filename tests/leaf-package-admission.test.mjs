@@ -7,7 +7,7 @@ import { validateLeafPackageAdmission } from "../architecture/checks/leaf-packag
 import {
   assertLeafPackageTable, expectedLeafExports, expectedLeafImporter, expectedPeerDependencies, expectedPeerDependenciesMeta,
   LEAF_PACKAGES,
-  leafBuildOutputs, leafEntrySources, leafFiles, leafImportPeers, leafManifestPath, leafPackageById, leafSubpaths, PRIVATE_CANDIDATE,
+  leafBuildOutputs, leafEntrySources, leafFiles, leafImportDependencies, leafImportPeers, leafManifestPath, leafPackageById, leafSubpaths, PRIVATE_CANDIDATE,
   PUBLIC, PUBLIC_PUBLISH_CONFIG, publicRepository,
 } from "../architecture/checks/leaf-packages.ts";
 
@@ -112,6 +112,7 @@ const manifestFor = leaf => leaf.publication === PUBLIC
     name: leaf.name, type: "module", exports: leaf.id === "observation" || leaf.id === "effect" ? twoEntryExports() : rootExport(),
     files: leafFiles(leaf),
     publishConfig: { ...PUBLIC_PUBLISH_CONFIG }, repository: publicRepository(leaf),
+    ...leaf.cli === undefined ? {} : { bin: leaf.cli.bin, dependencies: leaf.cli.dependencies },
     ...expectedPeerDependencies(leaf) === undefined ? {} : { peerDependencies: expectedPeerDependencies(leaf) },
     ...expectedPeerDependenciesMeta(leaf) === undefined ? {} : { peerDependenciesMeta: expectedPeerDependenciesMeta(leaf) },
   }
@@ -560,11 +561,12 @@ for (const leaf of ROWS) {
         'import type { Core } from "@get-modular/core";',
         'type Secret = import("@get-modular/assembly").Secret;',
         'import { Effect } from "effect";',
-      ].filter(edge => !peers.some(peer => edge.includes(`"${peer}"`))),
-      'import "node:fs";',
-      'import type { Lease } from "@get-modular/lifecycle-kernel";',
+      ].filter(edge => !peers.some(peer => edge.includes(`"${peer}"`))
+        && !leafImportDependencies(leaf).some(name => edge.includes(`"${name}"`))),
+      ...leaf.cli === undefined ? ['import "node:fs";'] : [],
+      ...leaf.cli === undefined ? ['import type { Lease } from "@get-modular/lifecycle-kernel";'] : [],
       'export type { Secret } from "../../core/src/secret.js";',
-      'void import("./internal.js");',
+      ...leaf.cli === undefined ? ['void import("./internal.js");'] : [],
       ...peers.flatMap(peer => [
         `import type { Deep } from "${peer}/internal";`,
         `void import("${peer}");`,
@@ -574,6 +576,21 @@ for (const leaf of ROWS) {
       sources.set(sourcePath, `${substantiveSource}${edge}\n`);
       await assert.rejects(validateLeafPackageAdmission(input),
         new RegExp(`forbidden|outside ${leaf.id} source|dynamic import`, "u"), edge);
+    }
+    // A declared executable dependency is legal through its package root and
+    // its admitted subpaths only.
+    for (const dependency of leafImportDependencies(leaf)) {
+      for (const edge of [`import type { Dep } from "${dependency}";`, `export { dep } from "${dependency}";`,
+        `void import("${dependency}");`]) {
+        sources.set(sourcePath, `${substantiveSource}${edge}\n`);
+        assert.deepEqual(await validateLeafPackageAdmission(input), admitted, edge);
+      }
+      sources.set(sourcePath, `${substantiveSource}import type { Deep } from "${dependency}/internal";\n`);
+      await assert.rejects(validateLeafPackageAdmission(input), /deep import of dependency/u);
+    }
+    for (const subpath of leaf.cli?.dependencySubpaths ?? []) {
+      sources.set(sourcePath, `${substantiveSource}import type { Sub } from "${subpath}";\n`);
+      assert.deepEqual(await validateLeafPackageAdmission(input), admitted, subpath);
     }
     // A declared peer is legal through its package root, as a value or a type.
     for (const peer of peers) {

@@ -81,7 +81,7 @@ test("exposes the qualified nested FMS v1 topology consumed by Foundation", () =
       workspaceContainers: ["packages"],
       productionRoots: [
         "packages/core/src", "packages/assembly/src", "packages/lifecycle-kernel/src", "packages/resources/src",
-        "packages/conformance/src", "packages/observation/src", "packages/effect/src",
+        "packages/conformance/src", "packages/observation/src", "packages/effect/src", "packages/cli/src",
       ],
       modules: [
         {
@@ -118,6 +118,11 @@ test("exposes the qualified nested FMS v1 topology consumed by Foundation", () =
           moduleRoot: "packages/effect",
           sourceRoot: "packages/effect/src",
           testRoot: "packages/effect/tests",
+        },
+        {
+          moduleRoot: "packages/cli",
+          sourceRoot: "packages/cli/src",
+          testRoot: "packages/cli/tests",
         },
       ],
     },
@@ -1064,7 +1069,9 @@ test("profile admission rejects a leaf manifest outside its publication class sh
         ? [{ private: true }, /public package must omit private/u]
         : [{ private: false }, /candidate must remain private/u],
       [{ version: "1.0.0" }, new RegExp(`version is not admitted by ${leaf.decision.id}`, "u")],
-      [{ dependencies: { "@get-modular/core": "workspace:*" } }, /dependencies must be absent or empty/u],
+      [{ dependencies: { "@get-modular/core": "workspace:*" } }, leaf.cli === undefined
+        ? /dependencies must be absent or empty/u : /dependencies must be exactly its admitted pins/u],
+      ...(leaf.cli === undefined ? [[{ bin: { gm: "./dist/run.js" } }, /must not declare bin/u]] : []),
       [{ peerDependencies: { ...manifest.peerDependencies, "@example/extra": "workspace:^" } },
         /peerDependencies must be exactly its row peers/u],
       [{ peerDependenciesMeta: { "@get-modular/core": { optional: true } } }, /must not declare optional peers/u],
