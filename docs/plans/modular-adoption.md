@@ -60,6 +60,10 @@ separately. A synthetic pass does not authorize a production rollout.
 | Check reuse across many modules | [S1 to S3](modular-adoption/scale.md) | An independent edit succeeds, the affected graph is verified and missing coverage is visible |
 | Package or qualify a proposed change | [R0 to R3](modular-adoption/delivery.md) | Another consumer can install the same cohort and reproduce the useful result |
 
+The current CLI implementation is a private TEST artifact. [The public `gm`
+CLI proposal](modular-adoption/public-cli.md) records what a public package
+needs and the owner decisions required before admission.
+
 ## One worked path through the cards
 
 1. Pick an operation whose result is visible outside the implementation. In
