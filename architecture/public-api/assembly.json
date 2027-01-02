@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageName": "@get-modular/assembly",
-  "packageVersion": "0.9.0",
+  "packageVersion": "0.10.0",
   "extractorVersion": "typescript-native/7.0.2",
   "entrypoints": [
     {
@@ -12,7 +12,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type AnyContract = Contract<string, unknown, number>;"
+          "signature": "export type AnyContract = Omit<Contract<string, unknown, number>, typeof contractValue | typeof contractIdentity> & {\n    readonly [contractValue]?: (value: never) => unknown;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!AnyEntry:type",
@@ -96,7 +96,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type CapabilitiesOf<T extends AnyContract> = {\n    readonly [X in T as X[\"id\"]]: X extends {\n        readonly id: infer Id extends string;\n        readonly revision: infer Rev extends number;\n        readonly [contractValue]?: infer V;\n    } ? CapabilityContract<V, `${Id}/r${Rev}`> : never;\n};"
+          "signature": "export type CapabilitiesOf<T extends AnyContract> = {\n    readonly [X in T as X[\"id\"]]: (true extends IsUnion<`${X[\"id\"]}/r${X[\"revision\"]}`> | ({} extends Record<`${X[\"id\"]}/r${X[\"revision\"]}`, never> ? true : false) ? [\n        X\n    ] extends [\n        infer Descriptor extends AnyContract\n    ] ? Descriptor extends unknown ? {} extends Record<Descriptor[\"id\"], never> ? \"expected one literal capability ID\" : true extends IsUnion<Descriptor[\"id\"]> ? \"expected one literal capability ID\" : {} extends Record<`${Descriptor[\"revision\"]}`, never> ? `${Descriptor[\"id\"]}: expected one literal revision` : true extends IsUnion<Descriptor[\"revision\"]> ? `${Descriptor[\"id\"]}: expected one literal revision` : never : never : never : never) | (NoInfer<readonly [\n        X,\n        X\n    ]> extends readonly [\n        infer Descriptor extends AnyContract,\n        infer Other extends AnyContract\n    ] ? Descriptor extends unknown ? Other extends unknown ? NonNullable<Contract<Descriptor[\"id\"], NonNullable<Descriptor[typeof contractValue]> extends (value: never) => infer Value ? Value : unknown, Descriptor[\"revision\"]>[typeof contractIdentity]>[\"left\"] extends NonNullable<Contract<Other[\"id\"], NonNullable<Other[typeof contractValue]> extends (value: never) => infer Value ? Value : unknown, Other[\"revision\"]>[typeof contractIdentity]>[\"right\"] ? never : `${Descriptor[\"id\"]}: conflicting value or revision` : never : never : never);\n}[T[\"id\"]] extends infer Problem ? [\n    Problem\n] extends [\n    never\n] ? {\n    readonly [X in T as X[\"id\"]]: X extends {\n        readonly id: infer Id extends string;\n        readonly revision: infer Rev extends number;\n        readonly [contractValue]?: (value: never) => infer Value;\n    } ? CapabilityContract<Value, `${Id}/r${Rev}`> : never;\n} : {\n    readonly \"invalid capability contracts\": Problem;\n} & ({\n    readonly [invalidCapabilityMap]: \"descriptor\";\n} | {\n    readonly [invalidCapabilityMap]: \"aggregate\";\n}) : never;"
         },
         {
           "canonicalReference": "@get-modular/assembly!CapabilitiesProvidedBy:type",
@@ -145,7 +145,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type Contract<Id extends string, V, Rev extends number> = {\n    readonly id: Id;\n    readonly revision: Rev;\n    readonly provide: () => ProvidedEntry<Id, Rev>;\n    readonly slot: <const S extends string, const K extends Cardinality>(slotId: S, cardinality: K) => SlotEntry<Id, Rev, S, K>;\n    readonly [contractValue]?: V;\n};"
+          "signature": "export type Contract<Id extends string, V, Rev extends number> = {\n    readonly id: Id;\n    readonly revision: Rev;\n    readonly provide: () => ProvidedEntry<Id, Rev>;\n    readonly slot: <const S extends string, const K extends Cardinality>(slotId: S, cardinality: K) => SlotEntry<Id, Rev, S, K>;\n    readonly [contractValue]?: (value: V) => V;\n    readonly [contractIdentity]?: {\n        readonly left: <Q>(candidate: Q) => Q extends [\n            Rev,\n            V\n        ] ? 1 : 2;\n        readonly right: <Q>(candidate: Q) => Q extends [\n            Rev,\n            V\n        ] ? 1 : 2;\n    };\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!CreatedEntry:type",
@@ -285,7 +285,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type IsUnion<T, Whole = T> = T extends Whole ? [\n    Whole\n] extends [\n    T\n] ? false : true : never;"
+          "signature": "export type IsUnion<T, Whole = T> = T extends Whole ? NoInfer<Whole> extends T ? false : [\n    Whole\n] extends [\n    T\n] ? false : true : never;"
         },
         {
           "canonicalReference": "@get-modular/assembly!KnownCapabilities:type",
@@ -362,7 +362,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E ? [\n    E\n] extends [\n    never\n] ? unknown : (E extends {\n    readonly [scopeRequirement]: (scope: never) => infer S;\n} ? [\n    S\n] extends [\n    never\n] ? (scope: never) => void : [\n    S\n] extends [\n    NoScope\n] ? never : (scope: S) => void : (scope: unknown) => void) extends infer Constraints ? [\n    Constraints\n] extends [\n    never\n] ? NoScope : [\n    Constraints\n] extends [\n    (scope: infer S) => void\n] ? S : unknown : unknown : unknown;"
+          "signature": "export type RequiredScopeOf<M extends readonly unknown[]> = EntriesOf<M[number]> extends infer E ? [\n    E\n] extends [\n    never\n] ? unknown : [\n    E\n] extends [\n    {\n        readonly [scopeRequirement]: (scope: NoScope) => NoScope;\n    }\n] ? NoScope : (E extends {\n    readonly [scopeRequirement]: (scope: never) => infer S;\n} ? [\n    S\n] extends [\n    never\n] ? (scope: never) => void : [\n    S\n] extends [\n    NoScope\n] ? never : (scope: S) => void : (scope: unknown) => void) extends infer Constraints ? [\n    Constraints\n] extends [\n    never\n] ? NoScope : [\n    Constraints\n] extends [\n    (scope: infer S) => void\n] ? S : unknown : unknown : unknown;"
         },
         {
           "canonicalReference": "@get-modular/assembly!ReturnedProduct:type",
@@ -460,7 +460,7 @@
           "kind": "TypeAlias",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export type ValidDeclaration<C, D extends ModuleDeclaration> = true extends IsUnion<D> | IsUnion<D[\"slots\"]> | IsUnion<D[\"provides\"]> | (D[\"slots\"] extends infer Slots extends readonly unknown[] ? {\n    [K in keyof Slots]: IsUnion<Slots[K]>;\n}[number] : never) | (D[\"provides\"] extends infer Provides extends readonly unknown[] ? {\n    [K in keyof Provides]: IsUnion<Provides[K]>;\n}[number] : never) ? never : number extends D[\"provides\"][\"length\"] | D[\"slots\"][\"length\"] ? never : [\n    (D[\"provides\"][number] | D[\"slots\"][number] extends infer P ? P extends {\n        readonly capabilityId: infer K extends string;\n        readonly compatibility: infer T;\n    } ? string extends K ? P : true extends IsUnion<K> ? P : K extends keyof C ? [\n        T,\n        (K extends keyof C ? C[K] extends {\n            readonly compatibility: infer Compat;\n        } ? Compat : never : never)\n    ] extends [\n        (K extends keyof C ? C[K] extends {\n            readonly compatibility: infer Compat;\n        } ? Compat : never : never),\n        T\n    ] ? never : P : P : P : never) | (D[\"slots\"][number] extends infer S ? S extends {\n        readonly slotId: infer K extends string;\n        readonly cardinality: {\n            readonly kind: infer Q;\n        };\n    } ? string extends K ? S : true extends IsUnion<K> | IsUnion<Q> ? S : never : S : never)\n] extends [\n    never\n] ? unknown : never;"
+          "signature": "export type ValidDeclaration<C, D extends ModuleDeclaration> = true extends (C extends {\n    readonly [invalidCapabilityMap]: unknown;\n} ? true : false) | IsUnion<D> | IsUnion<D[\"slots\"]> | IsUnion<D[\"provides\"]> | (D[\"slots\"] extends infer Slots extends readonly unknown[] ? {\n    [K in keyof Slots]: IsUnion<Slots[K]>;\n}[number] : never) | (D[\"provides\"] extends infer Provides extends readonly unknown[] ? {\n    [K in keyof Provides]: IsUnion<Provides[K]>;\n}[number] : never) ? never : number extends D[\"provides\"][\"length\"] | D[\"slots\"][\"length\"] ? never : [\n    (D[\"provides\"][number] | D[\"slots\"][number] extends infer P ? P extends {\n        readonly capabilityId: infer K extends string;\n        readonly compatibility: infer T;\n    } ? string extends K ? P : true extends IsUnion<K> ? P : K extends keyof C ? (C[K] extends {\n        readonly compatibility: T;\n    } ? [\n        T\n    ] extends [\n        never\n    ] ? false : T extends C[K][\"compatibility\" & keyof C[K]] ? true : false : false) extends true ? never : [\n        T,\n        (C[K] extends {\n            readonly compatibility: infer Compat;\n        } ? Compat : never)\n    ] extends [\n        (C[K] extends {\n            readonly compatibility: infer Compat;\n        } ? Compat : never),\n        T\n    ] ? never : P : P : P : never) | (D[\"slots\"][number] extends infer S ? S extends {\n        readonly slotId: infer K extends string;\n        readonly cardinality: {\n            readonly kind: infer Q;\n        };\n    } ? string extends K ? S : true extends IsUnion<K> | IsUnion<Q> ? S : never : S : never)\n] extends [\n    never\n] ? unknown : never;"
         },
         {
           "canonicalReference": "@get-modular/assembly!Wiring:type",
@@ -565,7 +565,7 @@
           "kind": "Function",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export declare function implement<C>(): {\n    <const D extends ModuleDeclaration, I>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I> & {\n        readonly validateRunScope?: never;\n    }): ModuleEntry<C, D, I, NoScope>;\n    <const D extends ModuleDeclaration, I, X, S>(declaration: D & ValidDeclaration<C, NoInfer<D>>, factory: ModuleFactory<C, NoInfer<D>, I, X> & {\n        readonly validateRunScope?: never;\n    }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;\n};"
+          "signature": "export declare function implement<C>(): {\n    <const D extends ModuleDeclaration, I>(declaration: D & NoInfer<ValidDeclaration<C, D>>, factory: ModuleFactory<C, NoInfer<D>, I> & {\n        readonly validateRunScope?: never;\n    }): ModuleEntry<C, D, I, NoScope>;\n    <const D extends ModuleDeclaration, I, X, S>(declaration: D & NoInfer<ValidDeclaration<C, D>>, factory: ModuleFactory<C, NoInfer<D>, I, X> & {\n        readonly validateRunScope?: never;\n    }, adapter: ContextAdapter<X, S>): ModuleEntry<C, D, I, S>;\n};"
         },
         {
           "canonicalReference": "@get-modular/assembly!injectionDependencies:function(1)",
@@ -579,7 +579,7 @@
           "kind": "Function",
           "parentReference": "@get-modular/assembly!",
           "parentKind": "EntryPoint",
-          "signature": "export declare function input<C>(): <const D extends ModuleDeclaration & {\n    readonly slots: readonly [\n    ];\n}>(declaration: D & ValidDeclaration<C, NoInfer<D>>) => InputEntry<C, D>;"
+          "signature": "export declare function input<C>(): <const D extends ModuleDeclaration & {\n    readonly slots: readonly [\n    ];\n}>(declaration: D & NoInfer<ValidDeclaration<C, D>>) => InputEntry<C, D>;"
         },
         {
           "canonicalReference": "@get-modular/assembly!snapshotFactoryProduct:function(1)",

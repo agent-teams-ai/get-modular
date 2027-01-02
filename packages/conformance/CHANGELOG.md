@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [d379512]
+- Updated dependencies [c4189fe]
+  - @get-modular/assembly@0.10.0
+  - @get-modular/core@0.10.0
+
 ## 0.7.0
 
 ### Minor Changes
