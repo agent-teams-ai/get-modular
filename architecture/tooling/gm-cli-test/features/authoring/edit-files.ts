@@ -57,6 +57,7 @@ export async function applyEdits(
   edits: readonly Edit[],
   beforeCommit?: BeforeCommit,
   empty?: EmptyRoot,
+  onStage?: (stage: string) => Promise<void>,
 ): Promise<EditReceipt> {
   if (empty === undefined) {
     validateEditPaths(edits);
@@ -110,6 +111,15 @@ export async function applyEdits(
 
   const stage = await mkdtemp(join(root, empty === undefined ? ".gm-add-" : ".gm-init-"));
   const stageIdentity = (await inspectDirectory(stage)).target!;
+  if (onStage !== undefined) {
+    // Publishing the stage lets a caller record it before any file is replaced.
+    try {
+      await onStage(stage);
+    } catch {
+      await rm(stage, { recursive: true, force: true });
+      throw new CreateRefusal("add.stage-record-failed", ".");
+    }
+  }
   owned.get(root)?.names.add(basename(stage));
   const staged = edits.map((edit, index) => ({
     edit, next: join(stage, `next-${index}`), backup: edit.before === null ? null : join(stage, `before-${index}`),

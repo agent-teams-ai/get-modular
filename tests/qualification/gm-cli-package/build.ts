@@ -157,6 +157,8 @@ export async function build(tool: string, cache: string, npmCli: string, output:
       ...await sourceTree(join(repository, cli)),
       join(repository, cli, "foundation-mode.mjs"),
       join(repository, "architecture/tooling/codemods/project.ts"),
+      join(repository, "architecture/tooling/codemods/analyze.ts"),
+      join(repository, "architecture/tooling/codemods/0.8-0.9/scope-preflight.ts"),
       ...starterFiles.map(name => join(repository, starter, name)),
       join(repository, "tests/tsconfig.native-tooling.json"),
       join(repository, qualification, "package.json.fixture"),
@@ -164,8 +166,8 @@ export async function build(tool: string, cache: string, npmCli: string, output:
       fileURLToPath(import.meta.url),
     ];
     const snapshots = await Promise.all(inputs.map(async path => ({ path, bytes: await file(path) })));
-    for (const { path, bytes } of snapshots.filter(item =>
-      item.path.startsWith(join(repository, cli) + "/") || item.path.endsWith("/architecture/tooling/codemods/project.ts"))) {
+    const packedPrefixes = [join(repository, cli) + "/", join(repository, "architecture/tooling/codemods") + "/"];
+    for (const { path, bytes } of snapshots.filter(item => packedPrefixes.some(prefix => item.path.startsWith(prefix)))) {
       const destination = join(stage, relative(repository, path));
       await mkdir(dirname(destination), { recursive: true });
       await writeFile(destination, bytes);
@@ -180,7 +182,7 @@ export async function build(tool: string, cache: string, npmCli: string, output:
     await writeFile(join(stage, "tsconfig.json"), JSON.stringify({
       compilerOptions: { ...native.compilerOptions, noEmit: false, noEmitOnError: true, allowJs: true, checkJs: false,
         rewriteRelativeImportExtensions: true, rootDir: ".", outDir: packed },
-      include: [cli + "/**/*", "architecture/tooling/codemods/project.ts"],
+      include: [cli + "/**/*", "architecture/tooling/codemods/**/*.ts"],
     }));
     const env = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) =>
       !/^npm_config_/iu.test(key) && key !== "NODE_COMPILE_CACHE")), NODE_OPTIONS: "", NODE_PATH: "",

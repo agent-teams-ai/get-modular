@@ -5,6 +5,7 @@ import { isPackageName, reportFor, statusFor, type Command, type InspectionObser
 
 import { addDescription, addUsage, parseAdd, type AddRequest } from "./features/authoring/add-request.ts";
 import { formatInit, initDescription, initStarter, initUsage, parseInit, type InitRequest } from "./features/authoring/init.ts";
+import { migrateUsage, migrateDescription, parseMigrate, type MigrateRequest } from "./features/migration/migrate-request.ts";
 
 type InspectionCommand = "doctor" | "check";
 const sharedOptions = "[--project <dir>] [--shared-identity <package>:<importer-a>:<importer-b>]";
@@ -23,6 +24,7 @@ const help = {
   },
   init: { usage: initUsage, description: initDescription },
   add: { usage: addUsage, description: addDescription },
+  migrate: { usage: migrateUsage, description: migrateDescription },
 };
 const exitCodes = { usage: 64, incomplete: 2, failed: 1, ok: 0 } as const satisfies Record<Status, number>;
 
@@ -32,6 +34,7 @@ type Request =
   | ExplainRequest
   | InitRequest
   | AddRequest
+  | MigrateRequest
   | { readonly kind: "inspection"; readonly command: InspectionCommand; readonly directory: string;
       readonly identities: readonly SharedIdentity[]; readonly cms?: CmsRequest; readonly foundation: boolean; readonly snapshot?: string };
 
@@ -108,6 +111,10 @@ function parse(args: readonly string[], hasExplain: boolean): Request {
   if (args[0] === "init") {
     const parsed = parseInit(args.slice(1));
     return parsed.kind === "help" ? { kind: "help", topic: "init" } : parsed;
+  }
+  if (args[0] === "migrate") {
+    const parsed = parseMigrate(args.slice(1));
+    return parsed.kind === "help" ? { kind: "help", topic: "migrate" } : parsed;
   }
   if (!hasExplain || args[0] !== "explain") return parseInspection(args);
   const parsed = parseExplain(args.slice(1));
@@ -225,7 +232,7 @@ export async function runCommand(
       const commands: (keyof typeof help)[] = request.topic === "all" ? ["doctor"] : [request.topic];
       if (request.topic === "all") {
         if (executeExplain !== undefined) commands.push("explain");
-        commands.push("init", "check", "add");
+        commands.push("init", "check", "add", "migrate");
       }
       const usage = commands.map(command => help[command].usage).join("\n");
       const description = commands.map(command => help[command].description).join("\n");
@@ -259,6 +266,13 @@ export async function runCommand(
       const observation = await addToProject(resolve(cwd, request.directory), request);
       result = reportFor("add", observation);
       textOutput = formatAdd(observation);
+      break;
+    }
+    case "migrate": {
+      const { formatMigrate, migrateProject } = await import("./features/migration/migrate.ts");
+      const observation = await migrateProject(resolve(cwd, request.directory), request);
+      result = reportFor("migrate", observation);
+      textOutput = formatMigrate(observation);
       break;
     }
     case "inspection": {
