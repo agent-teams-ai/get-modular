@@ -36,7 +36,7 @@ const canonicalAggregateBody = "set -euo pipefail\njq -e --arg tier \"$IMPACT_TI
 const baseline = [
   "runtime:preflight", "lockfile:peers:check", "runtime:policy:typecheck",
   "runtime:policy:test", "governance:check", "release-owned-files:check",
-  "assembly:build", "lifecycle:check", "resources:check", "conformance:check", "observation:check", "effect:check", "foundation:check", "sdk-growth:check",
+  "assembly:build", "lifecycle:check", "resources:check", "conformance:check", "observation:check", "effect:check", "cli:check", "foundation:check", "sdk-growth:check",
   "lint:typed", "docs:protocol:check", "architecture:feature-module-profile",
   "architecture:feature-module-profile:test", "core:typecheck:prepared", "core:test",
   "assembly:typecheck", "assembly:test", "contracts:check", "contracts:test",
@@ -48,7 +48,7 @@ const primary = {
   observation: ["observation:check"],
   core: ["core:typecheck:prepared", "core:test"],
   assembly: ["assembly:typecheck", "assembly:test"],
-  packaging: ["lifecycle:check", "resources:check", "conformance:check", "effect:check", "foundation:check", "sdk-growth:check", "lint:typed"],
+  packaging: ["lifecycle:check", "resources:check", "conformance:check", "effect:check", "cli:check", "foundation:check", "sdk-growth:check", "lint:typed"],
   governance: [
     "ownership:checkpoint:test", "runtime:policy:typecheck", "runtime:policy:test",
     "governance:check", "release-owned-files:check", "governance:test",
@@ -67,7 +67,7 @@ const laneScripts = {
   assembly: [...sharedBuilds, ...primary.assembly].join(" "),
   packaging: [
     "runtime:preflight", "governance:check", "assembly:build", "lifecycle:check",
-    "resources:check", "conformance:check", "observation:build", "effect:check",
+    "resources:check", "conformance:check", "observation:build", "effect:check", "cli:check",
     "foundation:check", "sdk-growth:check", "lint:typed",
   ].join(" "),
   governance: [
@@ -492,7 +492,8 @@ function assertOwnedBuildClosure(manifest) {
     "conformance:build", "observation:build", "effect:build"];
   for (const row of laneRows) {
     const builds = scriptsOf(row).flatMap(script => expand(script)).filter(script => script.endsWith(":build"));
-    assert.deepEqual(builds, expected, row.lane + ": check-owned build closure");
+    assert.deepEqual(builds, row.lane === "packaging" ? [...expected, "cli:build"] : expected,
+      row.lane + ": check-owned build closure");
   }
 }
 
