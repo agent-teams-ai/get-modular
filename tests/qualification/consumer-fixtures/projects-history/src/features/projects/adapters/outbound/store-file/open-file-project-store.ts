@@ -20,8 +20,8 @@ async function cleanupAndReject(cause: unknown, cleanup: () => Promise<void>): P
 
 async function replaceDocument(
   files: ProjectStoreFiles, paths: StorePaths, contents: string, signal: AbortSignal,
-  authorization?: Readonly<{ authority: ProjectWriteAuthority; projectId: string }>,
-): Promise<boolean> {
+  authorization?: Readonly<{ authority: ProjectWriteAuthority; projectId: string; expected: string }>,
+): Promise<"applied" | "forbidden" | "stale"> {
   signal.throwIfAborted();
   let ownsStaging = false;
   try {
@@ -35,17 +35,24 @@ async function replaceDocument(
     if (authorization) {
       const decision = await authorization.authority.commit(authorization.projectId, signal, async () => {
         signal.throwIfAborted();
+        if (await files.read(paths.current, signal) !== authorization.expected) return "stale" as const;
         await files.replace(paths.staging, paths.current);
+        return "applied" as const;
       });
       if (decision.kind === "forbidden") {
         ownsStaging = false;
         await files.removeStaging(paths.staging);
-        return false;
+        return "forbidden";
+      }
+      if (decision.value === "stale") {
+        ownsStaging = false;
+        await files.removeStaging(paths.staging);
+        return "stale";
       }
     } else {
       await files.replace(paths.staging, paths.current);
     }
-    return true;
+    return "applied";
   } catch (cause) {
     if (!ownsStaging) throw cause;
     return cleanupAndReject(cause, () => files.removeStaging(paths.staging));
@@ -105,20 +112,20 @@ function activateFileProjectStore(directory: string, files: ProjectStoreFiles, o
     return result;
   }
 
-  async function readSnapshot(operationSignal: AbortSignal): Promise<ProjectSnapshot> {
+  async function readSnapshot(operationSignal: AbortSignal): Promise<{ text: string; snapshot: ProjectSnapshot }> {
     operationSignal.throwIfAborted();
     const text = await files.read(paths.current, operationSignal);
     operationSignal.throwIfAborted();
-    return decodeProjectDocument(text);
+    return { text, snapshot: decodeProjectDocument(text) };
   }
 
   const port: ProjectStorePort = {
     read: ({ projectId }, { signal }) => enqueue(async () => {
-      const snapshot = await readSnapshot(signal);
+      const { snapshot } = await readSnapshot(signal);
       return projectId === snapshot.projectId ? snapshot : null;
     }),
     renameProject: ({ projectId, name, expectedRevision }, { signal }, authority) => enqueue(async () => {
-      const snapshot = await readSnapshot(signal);
+      const { text, snapshot } = await readSnapshot(signal);
       const admission = await authority.commit(projectId, signal, async () => {
         signal.throwIfAborted();
         if (projectId !== snapshot.projectId) return { kind: "rejected", reason: "not-found" } as const;
@@ -132,8 +139,9 @@ function activateFileProjectStore(directory: string, files: ProjectStoreFiles, o
       const revision = snapshot.revision + 1;
       const entry = { projectId, previousName: snapshot.name, name, revision };
       const next = { projectId, name, revision, history: [...snapshot.history, entry] };
-      const committed = await replaceDocument(files, paths, encodeProjectDocument(next), signal, { authority, projectId });
-      if (!committed) return { kind: "rejected", reason: "forbidden" };
+      const committed = await replaceDocument(files, paths, encodeProjectDocument(next), signal, { authority, projectId, expected: text });
+      if (committed === "forbidden") return { kind: "rejected", reason: "forbidden" };
+      if (committed === "stale") return { kind: "rejected", reason: "revision-conflict" };
       return { kind: "applied", revision };
     }),
   };
