@@ -276,7 +276,7 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
       id: "ADR-0051",
       path: "docs/decisions/0051-admit-the-public-cli-package.md",
       fileDigest: "sha256:542906d5f4276ba2b398b7b7bca9c6feadb8a27d12e41bb59f55b6e723a12cf6",
-      immutableDigest: "sha256:PLACEHOLDER_CANONICAL_DIGEST",
+      immutableDigest: "sha256:c1bf17e6517dc2156473f981fcfd395305acae437eacae4ee685f62654beca0a",
     }),
     extension: Object.freeze({
       id: "public-cli",

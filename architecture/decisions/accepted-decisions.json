@@ -235,7 +235,7 @@
     {
       "id": "ADR-0051",
       "path": "docs/decisions/0051-admit-the-public-cli-package.md",
-      "immutableDigest": "sha256:PLACEHOLDER_CANONICAL_DIGEST"
+      "immutableDigest": "sha256:c1bf17e6517dc2156473f981fcfd395305acae437eacae4ee685f62654beca0a"
     }
   ]
 }
