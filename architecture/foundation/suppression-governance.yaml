@@ -7,5 +7,6 @@ governedRoots:
   - packages/conformance/src
   - packages/observation/src
   - packages/effect/src
+  - packages/cli/src
 nonWaivableRulePrefixes: []
 waivers: []

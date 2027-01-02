@@ -31,6 +31,8 @@ export interface LeafPackage {
   readonly cli?: {
     readonly bin: Readonly<Record<string, string>>;
     readonly dependencies: Readonly<Record<string, string>>;
+    /** Locked versions of catalog dependencies (the workspace catalog owns the pins). */
+    readonly resolvedVersions?: Readonly<Record<string, string>>;
     /** Exact subpath specifiers of those dependencies the executable imports. */
     readonly dependencySubpaths?: readonly string[];
   };
@@ -258,10 +260,11 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     cli: Object.freeze({
       bin: Object.freeze({ gm: "./dist/run.js" }),
       dependencies: Object.freeze({
-        "@get-modular/core": "0.10.1",
-        semver: "7.8.5",
-        typescript: "7.0.2",
+        "@get-modular/core": "workspace:^",
+        semver: "catalog:",
+        typescript: "catalog:",
       }),
+      resolvedVersions: Object.freeze({ semver: "7.8.5", typescript: "7.0.2" }),
       dependencySubpaths: Object.freeze([
         "typescript/unstable/ast",
         "typescript/unstable/async",
@@ -272,8 +275,8 @@ export const LEAF_PACKAGES: readonly LeafPackage[] = Object.freeze([
     decision: Object.freeze({
       id: "ADR-0051",
       path: "docs/decisions/0051-admit-the-public-cli-package.md",
-      fileDigest: "sha256:538243f01f09dd199f2946e147551e1f928712b0065587a0558e75198b1db87b",
-      immutableDigest: "sha256:1077a5c2d0c5a7ca2b35fa373dbae60f373dcc35439449c7b60a2670759534d1",
+      fileDigest: "sha256:542906d5f4276ba2b398b7b7bca9c6feadb8a27d12e41bb59f55b6e723a12cf6",
+      immutableDigest: "sha256:PLACEHOLDER_CANONICAL_DIGEST",
     }),
     extension: Object.freeze({
       id: "public-cli",
@@ -352,7 +355,12 @@ export const expectedLeafImporter = (leaf: LeafPackage) =>
   leaf.cli !== undefined
     ? { dependencies: Object.fromEntries(Object.entries(leaf.cli.dependencies)
       .toSorted(([left], [right]) => left.localeCompare(right))
-      .map(([name, version]) => [name, { specifier: version, version }])) }
+      .map(([name, specifier]) => [name, {
+        specifier,
+        version: specifier.startsWith("workspace:")
+          ? `link:../${name.slice("@get-modular/".length)}`
+          : (leaf.cli?.resolvedVersions?.[name] ?? specifier),
+      }])) }
     : leafImportPeers(leaf).length === 0
     ? {}
     : {
@@ -420,11 +428,14 @@ function cliProblem(leaf: LeafPackage): string | undefined {
   const subpathsValid = subpaths === undefined || (Array.isArray(subpaths) && subpaths.length > 0
     && new Set(subpaths).size === subpaths.length && subpaths.every(subpath => typeof subpath === "string"
       && Object.keys(dependencies).some(name => subpath.startsWith(`${name}/`) && subpath.length > name.length + 1)));
-  return subpathsValid && Object.entries(dependencies).every(([name, version]) => PACKAGE_NAME.test(name)
-    && !leafImportPeers(leaf).includes(name)
-    && (!name.startsWith("@get-modular/") || BASE_PEERS.includes(name))
-    && typeof version === "string" && EXACT_VERSION.test(version))
-    ? undefined : "cli";
+  const resolved = cli.resolvedVersions ?? {};
+  const versionsValid = Object.entries(dependencies).every(([name, specifier]) => {
+    if (!PACKAGE_NAME.test(name) || leafImportPeers(leaf).includes(name)) return false;
+    if (name.startsWith("@get-modular/")) return BASE_PEERS.includes(name) && specifier === "workspace:^";
+    if (specifier === "catalog:") return typeof resolved[name] === "string" && EXACT_VERSION.test(resolved[name]);
+    return typeof specifier === "string" && EXACT_VERSION.test(specifier);
+  }) && Object.keys(resolved).every(name => dependencies[name] === "catalog:");
+  return subpathsValid && versionsValid ? undefined : "cli";
 }
 
 function peerProblem(leaf: LeafPackage, rows: readonly LeafPackage[], index: number): string | undefined {

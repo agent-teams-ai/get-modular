@@ -633,7 +633,8 @@ test("only the admitted cli class may declare a bin and exact runtime dependenci
   const cli = leafPackageById("cli");
   assert.equal(cli.publication, PUBLIC);
   assert.deepEqual(cli.cli.bin, { gm: "./dist/run.js" });
-  assert.deepEqual(cli.cli.dependencies, { "@get-modular/core": "0.10.1", semver: "7.8.5", typescript: "7.0.2" });
+  assert.deepEqual(cli.cli.dependencies, { "@get-modular/core": "workspace:^", semver: "catalog:", typescript: "catalog:" });
+  assert.deepEqual(cli.cli.resolvedVersions, { semver: "7.8.5", typescript: "7.0.2" });
   assert.deepEqual(leafImportDependencies(cli), ["@get-modular/core", "semver", "typescript"]);
   // An arbitrary public leaf still rejects a bin and runtime dependencies at admission.
   const { input } = fixture(examplePublic);
@@ -661,8 +662,9 @@ test("only the admitted cli class may declare a bin and exact runtime dependenci
     { cli: { ...cli.cli, bin: { gm: "./dist/../escape.js" } } },
     { cli: { ...cli.cli, dependencies: {} } },
     { cli: { ...cli.cli, dependencies: { semver: "^7.8.5" } } },
-    { cli: { ...cli.cli, dependencies: { semver: "7.8.5", "@get-modular/assembly": "0.10.1" } } },
-    { cli: { ...cli.cli, dependencies: { semver: "7.8.5", "@get-modular/core": "0.10.1" } } },
+    { cli: { ...cli.cli, dependencies: { ...cli.cli.dependencies, "@get-modular/effect": "workspace:^" } } },
+    { cli: { ...cli.cli, dependencies: { ...cli.cli.dependencies, "@get-modular/core": "0.10.1" } } },
+    { cli: { ...cli.cli, resolvedVersions: { semver: "7.8.5" } } },
     { cli: { ...cli.cli, dependencySubpaths: ["unknown/subpath"] } },
     { cli: { ...cli.cli, dependencySubpaths: [] } },
   ]) {
@@ -671,7 +673,7 @@ test("only the admitted cli class may declare a bin and exact runtime dependenci
       /LEAF_PACKAGE_TABLE_INVALID: cli: (?:cli|publication|peers|documentation)$/u, JSON.stringify(change));
   }
   // Without the admitted dependency names, a cli source edge is still forbidden.
-  const broken = { ...cli, cli: { ...cli.cli, dependencies: { semver: "7.8.5", typescript: "7.0.2" } } };
+  const broken = { ...cli, cli: { ...cli.cli, dependencies: { semver: "catalog:", typescript: "catalog:" } } };
   const brokenFixture = fixture(broken);
   brokenFixture.input.leaves = LEAF_PACKAGES.map(candidate => candidate.id === "cli" ? broken : candidate);
   brokenFixture.sources.set(brokenFixture.sourcePath, `${substantiveSource}import type { Core } from "@get-modular/core";\n`);

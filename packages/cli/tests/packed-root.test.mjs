@@ -36,9 +36,9 @@ test("the public archive installs one root-only ESM package with the gm binary",
     const manifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
     assert.deepEqual(manifest.bin, { gm: "./dist/run.js" });
     assert.deepEqual(manifest.dependencies, {
-      "@get-modular/core": "0.10.1",
-      semver: "7.8.5",
-      typescript: "7.0.2",
+      "@get-modular/core": "workspace:^",
+      semver: "catalog:",
+      typescript: "catalog:",
     });
     assert.equal(manifest.private, undefined);
     assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });

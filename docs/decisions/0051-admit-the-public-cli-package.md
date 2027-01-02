@@ -39,14 +39,17 @@ distribution is an executable (`cli` row class in `LEAF_PACKAGES`). This class,
 and only this class, may declare:
 
 - one `bin` entry `gm` that points into the package's own `dist` directory;
-- exact pinned runtime `dependencies` listed in its admission row.
+- runtime `dependencies` listed in its admission row: Get Modular packages
+  only through the workspace 0.10 minor range, and catalog-pinned registry
+  packages at their exact workspace catalog versions, together with the exact
+  dependency subpaths its source imports.
 
-The CLI's pinned closure for 0.1.0 is `@get-modular/core@0.10.1`,
+The CLI's pinned closure for 0.1.0 is `@get-modular/core` on the 0.10 minor,
 `semver@7.8.5` (the qualified semver parser) and `typescript@7.0.2` (the exact
-compiler the qualified codemods inspect). Exact pins keep a CLI release
-deterministic; a newer cohort ships as a new CLI release. The CLI declares no
-peers, no optional dependencies, no install-time scripts and no dev
-dependencies.
+compiler the qualified codemods inspect). The workspace and catalog protocols
+resolve these to exact published versions, keeping a CLI release deterministic;
+a newer cohort ships as a new CLI release. The CLI declares no peers, no
+optional dependencies, no install-time scripts and no dev dependencies.
 
 Every other leaf row keeps the existing rule: a leaf that is not admitted as a
 CLI remains rejected if its manifest declares `bin`, `dependencies`, or if its
