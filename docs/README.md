@@ -79,6 +79,7 @@ resource policy is the single profile described in the current contract.
 - [Documentation dependency security plan](qualification/dependency-security-2026-11.md) - bounded parser update plan, dual-manager checks and the Bun security-update support limit.
 - [Communication research reconciliation](../research/module-communication-2026-10/reconciliation-2026-11-24.md) - current disposition of PR210/213/222, exact archival sources and bounded adapter E2E scope; routes to the preserved industry failure cases and adversarial review without treating them as current runtime qualification.
 - [Typed build custody and construction verification](qualification/typed-build-custody-2026-11.md) - bounded E2E refactor plan, independent review and verification record.
+- [Communication C1.1–C3.2 on the current cohort](qualification/communication-c1-c3-current-cohort-2027-01.md) - current-main re-run of the observed Projects/History and native Effect TESTs with their negative controls.
 - [Foundational runtime refactor](qualification/foundational-runtime-refactor-2026-11.md) - audit findings, bounded preparation and ownership fixes, verification plan and review record.
 - [Current TypeScript tooling qualification](qualification/native-typescript-tooling.md) - current native compiler scope, historical input custody and the separate release handoff.
 - [Historical implementation-readiness audit](../research/implementation-readiness/report.md) - dispositions belong to the recorded historical subjects; use the current contract and roadmap for today's start conditions.
