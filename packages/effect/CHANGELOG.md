@@ -1,5 +1,21 @@
 # @get-modular/effect
 
+## 0.4.1
+
+### Patch Changes
+
+- 1f16208: Correct the native Effect installation instructions for the 0.4 release line.
+  Use matching Core and Assembly 0.9.0 with Effect 4.2.2. Document the optional
+  Conformance 0.7.0 and Resources 0.3.0 testing dependencies separately.
+- 1f16208: Allow native smoke tests to supply a synchronous input-record recipe for each
+  actual attempt. Existing static input records keep their reuse semantics. The
+  recipe creates borrowed views only; it adds no acquisition or disposal owner.
+- Updated dependencies [d379512]
+- Updated dependencies [c4189fe]
+  - @get-modular/assembly@0.10.0
+  - @get-modular/core@0.10.0
+  - @get-modular/conformance@0.7.1
+
 ## 0.4.0
 
 ### Minor Changes
