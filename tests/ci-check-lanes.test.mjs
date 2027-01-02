@@ -836,7 +836,7 @@ test("the feature profile rejects removing parity tests from the complete gate",
     .replace(" && node --test tests/gm-cli-test/foundation-installed.test.ts", "");
   assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: withoutFoundationQualification }),
     /foundation:check/u);
-  for (const path of ["tests/ci-check-lanes.test.mjs", "tests/ci-workflow.test.ts"]) {
+  for (const path of ["tests/ci-check-lanes.test.mjs", "tests/ci-workflow.test.ts", "tests/gm-cli-test/projects-input-builder.test.ts"]) {
     const omitted = clone(packageJson);
     omitted.scripts["governance:test"] = omitted.scripts["governance:test"].replace(` ${path}`, "");
     assert.throws(() => validateFeatureModuleStandardProfile({ ...inputs, packageJson: omitted }), /governance:test/u);
