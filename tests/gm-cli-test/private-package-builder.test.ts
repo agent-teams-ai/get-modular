@@ -181,8 +181,20 @@ test("private CLI archive runs without the producing checkout", {
       "})));",
       "",
     ].join("\n");
+    const gitHooks = join(root, "git-hooks");
+    const gitConfig = join(root, "empty.gitconfig");
+    await mkdir(gitHooks);
+    await writeFile(gitConfig, "");
+    const gitEnv: NodeJS.ProcessEnv = {
+      ...Object.fromEntries(Object.entries(env).filter(([key]) => !/^GIT_/iu.test(key))),
+      GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_SYSTEM: gitConfig,
+      GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: gitHooks,
+      GIT_CONFIG_KEY_1: "commit.gpgsign", GIT_CONFIG_VALUE_1: "false",
+      GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid",
+      GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
+    };
     const git = (cwd: string, ...args: string[]) => {
-      const result = spawnSync("git", args, { cwd, encoding: "utf8", env });
+      const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnv });
       assert.equal(result.status, 0, result.stderr);
     };
     const migrateProject = join(isolated, "migrate-project");
@@ -190,10 +202,8 @@ test("private CLI archive runs without the producing checkout", {
     const migrateValue = join(migrateProject, "value.ts");
     await writeFile(migrateValue, migrateSource);
     git(migrateProject, "init", "-q");
-    git(migrateProject, "config", "user.email", "fixture@example.invalid");
-    git(migrateProject, "config", "user.name", "fixture");
     git(migrateProject, "add", "value.ts");
-    git(migrateProject, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "baseline");
+    git(migrateProject, "commit", "-q", "-m", "baseline");
     const migrate = (...args: string[]) =>
       invoke([cli, "migrate", "0.8-0.9", "--project", ".", ...args], migrateProject, toolEnv);
     const preview = migrate("--json");
@@ -227,10 +237,8 @@ test("private CLI archive runs without the producing checkout", {
     const manualSource = migrateSource.replace("scoped(declaration.implementationId, ", 'scoped("historic-label", ');
     await writeFile(join(manualProject, "value.ts"), manualSource);
     git(manualProject, "init", "-q");
-    git(manualProject, "config", "user.email", "fixture@example.invalid");
-    git(manualProject, "config", "user.name", "fixture");
     git(manualProject, "add", "value.ts");
-    git(manualProject, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "baseline");
+    git(manualProject, "commit", "-q", "-m", "baseline");
     const manual = invoke([cli, "migrate", "0.8-0.9", "--project", ".", "--write", "--json"], manualProject, toolEnv);
     assert.equal(manual.status, 1, manual.stderr);
     assert.equal((JSON.parse(manual.stdout) as { issues: readonly { code: string }[] }).issues[0]?.code, "migrate.manual-work");
