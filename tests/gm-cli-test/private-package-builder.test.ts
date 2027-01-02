@@ -167,6 +167,76 @@ test("private CLI archive runs without the producing checkout", {
     assert.equal(doctor.status, 0, doctor.stderr);
     assert.equal((JSON.parse(doctor.stdout) as { status: string }).status, "ok");
 
+    const migrateSource = [
+      'import { declareModule, implement } from "@get-modular/assembly";',
+      'import { scoped } from "@get-modular/resources";',
+      "export const declaration = declareModule({",
+      '  moduleId: "synthetic/value", implementationId: "synthetic/value/default",',
+      '  owner: { authority: "synthetic", path: ["value"] }, provides: [], slots: [],',
+      "});",
+      "// USER EDIT: keep the chosen label exactly as written.",
+      'export const authoredLabel = "owner choice: cafe";',
+      "export const value = implement<{}>()(declaration, scoped(declaration.implementationId, async () => ({",
+      "  instance: { label: authoredLabel }, capabilities: {},",
+      "})));",
+      "",
+    ].join("\n");
+    const git = (cwd: string, ...args: string[]) => {
+      const result = spawnSync("git", args, { cwd, encoding: "utf8", env });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    const migrateProject = join(isolated, "migrate-project");
+    await mkdir(migrateProject);
+    const migrateValue = join(migrateProject, "value.ts");
+    await writeFile(migrateValue, migrateSource);
+    git(migrateProject, "init", "-q");
+    git(migrateProject, "config", "user.email", "fixture@example.invalid");
+    git(migrateProject, "config", "user.name", "fixture");
+    git(migrateProject, "add", "value.ts");
+    git(migrateProject, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "baseline");
+    const migrate = (...args: string[]) =>
+      invoke([cli, "migrate", "0.8-0.9", "--project", ".", ...args], migrateProject, toolEnv);
+    const preview = migrate("--json");
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.deepEqual(JSON.parse(preview.stdout), {
+      version: 1, command: "migrate", status: "ok", checks: ["source-analysis"], issues: [],
+      data: { pair: "0.8-0.9", mode: "dry", files: [{ path: "value.ts", edits: 1 }], manual: [], unparsed: [] },
+    });
+    assert.equal(await readFile(migrateValue, "utf8"), migrateSource);
+    const drift = migrate("--check", "--json");
+    assert.equal(drift.status, 1, drift.stderr);
+    assert.equal((JSON.parse(drift.stdout) as { issues: readonly { code: string }[] }).issues[0]?.code, "migrate.drift");
+    const write = migrate("--write", "--json");
+    assert.equal(write.status, 0, write.stderr);
+    assert.deepEqual((JSON.parse(write.stdout) as { data: { written: readonly string[] } }).data.written, ["value.ts"]);
+    const migratedSource = await readFile(migrateValue, "utf8");
+    assert.ok(migratedSource.includes("}), scoped);"), migratedSource);
+    assert.ok(migratedSource.includes("// USER EDIT: keep the chosen label exactly as written."));
+    const clean = migrate("--check", "--json");
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.equal((JSON.parse(clean.stdout) as { data: { files: readonly unknown[] } }).data.files.length, 0);
+    const repeat = migrate("--write", "--json");
+    assert.equal(repeat.status, 0, repeat.stderr);
+    assert.deepEqual((JSON.parse(repeat.stdout) as { data: unknown }).data, {
+      pair: "0.8-0.9", mode: "write", files: [], manual: [], unparsed: [], written: [], unchanged: [],
+    });
+    assert.equal(await readFile(migrateValue, "utf8"), migratedSource);
+
+    const manualProject = join(isolated, "migrate-manual");
+    await mkdir(manualProject);
+    const manualSource = migrateSource.replace("scoped(declaration.implementationId, ", 'scoped("historic-label", ');
+    await writeFile(join(manualProject, "value.ts"), manualSource);
+    git(manualProject, "init", "-q");
+    git(manualProject, "config", "user.email", "fixture@example.invalid");
+    git(manualProject, "config", "user.name", "fixture");
+    git(manualProject, "add", "value.ts");
+    git(manualProject, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "baseline");
+    const manual = invoke([cli, "migrate", "0.8-0.9", "--project", ".", "--write", "--json"], manualProject, toolEnv);
+    assert.equal(manual.status, 1, manual.stderr);
+    assert.equal((JSON.parse(manual.stdout) as { issues: readonly { code: string }[] }).issues[0]?.code, "migrate.manual-work");
+    assert.equal(await readFile(join(manualProject, "value.ts"), "utf8"), manualSource);
+    assert.deepEqual((await readdir(manualProject)).filter(name => name !== ".git"), ["value.ts"]);
+
     const missing = join(isolated, "missing");
     await mkdir(missing);
     await writeFile(join(missing, "package.json"), JSON.stringify({ name: "missing-peer-test", version: "1.0.0",
